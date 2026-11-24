@@ -1,0 +1,27 @@
+{
+  "browser": "Google Chrome",
+  "version": "158.0.8127.37",
+  "headless": true,
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "checks": [
+    "桌面通过量化工作区导航打开策略目录，完整显示空目录与本人空列表",
+    "真实 CLI 安装与复验；键盘选择、焦点回归、核对参数、登记成功、刷新回读固定版本",
+    "业务启停和可用性分离；真实移走文件触发部分不可用，恢复文件后可原地重试",
+    "通过受控 GET 503 验证加载、错误与手动重试",
+    "未登录 API 401；移动视口管理员与只读账号无横向溢出；只读账号无法登记、停用或看到他人版本"
+  ],
+  "unexpected": [],
+  "artifact": "sha256:ceb03eebefa36650ba214805b937851b9f83e12a2e073700986667d6833f95f8",
+  "source_hash": "sha256:44b0c820d0206f97df42d89c8646bf3daf3abab13f19c9d09a4cce4bc980de48",
+  "reference_hash": "sha256:543d5b1c2bdae63d2f7bd2ed41d1c5da3e9db3db09135e3a70bc8e4fb3d53891",
+  "environment": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440"
+}

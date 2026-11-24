@@ -1,0 +1,25 @@
+{
+  "browser": "Google Chrome",
+  "version": "158.0.8127.37",
+  "headless": true,
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "checks": [
+    "桌面键盘打开配置，空态链接指向标准数据输入，关闭后焦点回到版本按钮",
+    "加载与 503 重试、无 Dataset 拒绝、早于组合或数据可知时点的预检拒绝",
+    "实测页面预检与直接 API 完全一致；表单变更撤下旧预检；重复提交复用同一申请",
+    "刷新后按本人历史回读同一快照，窄屏无溢出；只读和未登录请求按权限拒绝"
+  ],
+  "unexpected_errors": [],
+  "application_id": "20ebcc98-c88e-45b0-8530-1da11fedf5a8",
+  "snapshot_hash": "sha256:5d823810dd33a1d17a77c2246ffa3ea5807244b9e7590e97057228cf93a97e1a",
+  "dataset_id": "sha256:79f78bbcec20f6697b932406656297376cd7b8f58077caa4cd045fa300454d3b"
+}

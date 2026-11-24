@@ -1,0 +1,29 @@
+{
+  "chrome": "158.0.8127.37",
+  "headless": true,
+  "viewports": [
+    [
+      1440,
+      900
+    ],
+    [
+      390,
+      844
+    ]
+  ],
+  "source_path": "/tasks/runs?operation=strategy.run&runId=74a2ffb5-b8f2-420d-87fe-0c0c4b6e0919#run-detail",
+  "result_path": "/tasks/runs?operation=backtest.fixed&runId=57efd613-6ff7-4ae1-907f-2f685fe6e223#run-detail",
+  "input_error_recovered": true,
+  "pending_disabled": true,
+  "new_run_list_filter": true,
+  "keyboard_date_pickers": true,
+  "mobile_overflow": false,
+  "original_read_recovered": true,
+  "idempotent_status": 200,
+  "conflict_status": 409,
+  "other_owner_submit": 404,
+  "other_owner_read": 404,
+  "page_errors": [],
+  "hold_empty_result_verified": true,
+  "fill_table_fits_both_viewports": true
+}

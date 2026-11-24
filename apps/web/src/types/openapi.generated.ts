@@ -22,6 +22,98 @@ export type OpenApiSchemas = {
     uri: string;
     verified: boolean;
   };
+  "BacktestDrawdownEpisode": {
+    peak_date: string | null;
+    recovery_date: string | null;
+    trough_date: string;
+  };
+  "BacktestExecutionEvidence": {
+    cancelled_remainder_quantity?: number | null;
+    cash_affordable_quantity?: number | null;
+    cash_after: string;
+    cash_before: string;
+    eligible_quantity: number;
+    event_hash: string;
+    execution_scenario_hash?: string | null;
+    fee_lines?: Array<OpenApiSchemas["BacktestFeeLine"]> | null;
+    gross_amount: string | null;
+    intended_execute_on?: string | null;
+    minimum_order_quantity?: number | null;
+    order_quantity_step?: number | null;
+    position_after: number;
+    position_before: number;
+    resolved_policy_hash?: string | null;
+    rule_book_hash?: string | null;
+    rule_hash?: string | null;
+    sellable_quantity?: number | null;
+    sequence: number;
+    slippage_bps?: string | null;
+    volume_cap_quantity?: number | null;
+  };
+  "BacktestFeeLine": {
+    amount: string;
+    category: string;
+    fee_code: string;
+    fee_hash: string;
+  };
+  "BacktestFillRow": {
+    asset_id: string;
+    commission: string;
+    evidence: OpenApiSchemas["BacktestExecutionEvidence"] | null;
+    filled_quantity: number;
+    kind: "fill";
+    market_row_identity: string | null;
+    order_id: string;
+    price: string | null;
+    reason: string | null;
+    requested_quantity: number;
+    side: "buy" | "sell";
+    signal_id: string | null;
+    status: "filled" | "partial" | "blocked";
+    tax: string;
+    trade_date: string;
+  };
+  "BacktestLedgerRow": {
+    asset_id: string | null;
+    cash_delta: string;
+    event_hash: string | null;
+    event_type: string;
+    kind: "ledger";
+    quantity_delta: number;
+    reference_id: string;
+    sequence: number;
+    trade_date: string;
+  };
+  "BacktestOverviewPoint": {
+    return_rate: string;
+    total_equity: string;
+    trade_date: string;
+  };
+  "BacktestPosition": {
+    asset_id: string;
+    closing_price: string;
+    quantity: number;
+  };
+  "BacktestRiskSummary": {
+    annualized_volatility: string;
+    drawdown_episode: OpenApiSchemas["BacktestDrawdownEpisode"] | null;
+    observation_count: number;
+    periods_per_year: number;
+    policy_hash: string;
+    report_hash: string;
+  };
+  "BacktestSessionRow": {
+    cash_delta: string;
+    closing_cash: string;
+    kind: "session";
+    ledger_entry_hash: string;
+    market_value: string;
+    opening_cash: string;
+    positions: Array<OpenApiSchemas["BacktestPosition"]>;
+    reconciliation_hash: string;
+    total_equity: string;
+    trade_date: string;
+  };
   "BrokerAccountBindingRead": {
     account_id: string;
     connection_id: string;
@@ -570,10 +662,19 @@ export type OpenApiSchemas = {
     source_key: string;
     updated_by: string;
   };
+  "DatasetChoice": {
+    configuration_id: string;
+    dataset_id: string;
+  };
   "DatasetComponentRead": {
     component: string;
     rows: number;
     version_ids: Array<string>;
+  };
+  "DatasetInputVersion": {
+    data_name: string;
+    reference_id: string;
+    version_id: string;
   };
   "DatasetInspectionRead": {
     components: Array<OpenApiSchemas["DatasetComponentRead"]>;
@@ -608,7 +709,7 @@ export type OpenApiSchemas = {
     dispatch_enabled: boolean;
     execution_enabled: boolean;
     execution_environment_id: string;
-    operation?: "risk.calculate" | "data.prepare" | "dataset.create" | "dataset.check" | "factor.evaluate";
+    operation?: "risk.calculate" | "data.prepare" | "dataset.create" | "dataset.check" | "factor.evaluate" | "strategy.run" | "backtest.fixed";
     platform: string;
     profile_id: string;
     python: string;
@@ -766,6 +867,42 @@ export type OpenApiSchemas = {
   };
   "FailureCategory": "INPUT" | "INFRASTRUCTURE" | "TIMEOUT" | "PROGRAM" | "PERMISSION";
   "FindingSeverity": "INFO" | "WARNING" | "ERROR";
+  "FixedBacktestCreate": {
+    additional_delay_sessions: 0 | 1;
+    asset_id: string;
+    bars?: Array<OpenApiSchemas["FixedMarketBar"]>;
+    expected_record_hash: string;
+    initial_cash: string;
+    market_reference_id?: string | null;
+    signal_id: string;
+  };
+  "FixedBacktestDetailsRead": {
+    artifact_hash: string;
+    currency: "CNY";
+    items: Array<OpenApiSchemas["BacktestSessionRow"] | OpenApiSchemas["BacktestFillRow"] | OpenApiSchemas["BacktestLedgerRow"]>;
+    ledger_report_hash: string;
+    page: number;
+    page_size: number;
+    result_hash: string;
+    run_id: string;
+    section: "sessions" | "fills" | "ledger";
+    total: number;
+  };
+  "FixedBacktestOverview": {
+    benchmark_status?: "not_bound";
+    currency: "CNY";
+    maximum_drawdown: string;
+    performance_hash: string;
+    points: Array<OpenApiSchemas["BacktestOverviewPoint"]>;
+    request_hash: string;
+    result_hash: string;
+    risk: OpenApiSchemas["BacktestRiskSummary"] | null;
+    total_return: string;
+  };
+  "FixedBacktestOverviewRead": {
+    artifact_hash: string;
+    overview: OpenApiSchemas["FixedBacktestOverview"];
+  };
   "FixedDataPageRead": {
     items: Array<OpenApiSchemas["FixedDataReferenceRead"]>;
     next_cursor: string | null;
@@ -837,6 +974,18 @@ export type OpenApiSchemas = {
     standard_inputs: Array<Record<string, string>>;
     start: string;
     symbols: Array<string>;
+  };
+  "FixedMarketBar": {
+    close: string;
+    lower_limit: string;
+    open: string;
+    trade_date: string;
+    upper_limit: string;
+    volume: number;
+  };
+  "FixedStrategyRunSummary": {
+    name: string;
+    version: string;
   };
   "FrozenInputRead": {
     assembly_end?: string | null;
@@ -1214,6 +1363,10 @@ export type OpenApiSchemas = {
     verified_rows: number;
     version_id: string;
     versions: Array<OpenApiSchemas["InputLineageVersionRead"]>;
+  };
+  "InstalledStrategyRead": {
+    artifact_id: string;
+    receipt: OpenApiSchemas["StrategyReceipt"];
   };
   "InstrumentDataFreshnessRead": {
     expected_latest_trade_date: string | null;
@@ -1877,6 +2030,12 @@ export type OpenApiSchemas = {
     portfolio_id: string;
     updated_at: string;
   };
+  "PortfolioInput": {
+    as_of: string;
+    cash?: Record<string, string>;
+    exposures?: Record<string, number>;
+    positions?: Record<string, string>;
+  };
   "PortfolioRead": {
     base_currency: string;
     created_at: string;
@@ -2241,6 +2400,13 @@ export type OpenApiSchemas = {
     priority: number;
     scheduled_at: string;
   };
+  "RealMarketOption": {
+    asset_id: string;
+    end: string;
+    label: string;
+    reference_id: string;
+    start: string;
+  };
   "RebalanceAdjustRequest": {
     expected_review_version: number;
     legs: Array<OpenApiSchemas["RebalanceLegAdjustmentInput"]>;
@@ -2588,7 +2754,7 @@ export type OpenApiSchemas = {
     dispatch_status?: "not_dispatched" | "pending" | "published";
     environment_snapshot: Record<string, unknown>;
     input_snapshot: Record<string, unknown>;
-    operation?: "risk.calculate" | "data.prepare" | "dataset.create" | "dataset.check" | "factor.evaluate";
+    operation?: "risk.calculate" | "data.prepare" | "dataset.create" | "dataset.check" | "factor.evaluate" | "strategy.run" | "backtest.fixed";
     persist_result?: boolean;
     projection_version?: number;
     recovery_attempts?: number;
@@ -2664,6 +2830,7 @@ export type OpenApiSchemas = {
     factor_evaluation?: OpenApiSchemas["FactorRunSummary"] | null;
     failure_code: string | null;
     finished_at: string | null;
+    fixed_strategy?: OpenApiSchemas["FixedStrategyRunSummary"] | null;
     has_result: boolean;
     lock_version: number;
     max_attempts: number;
@@ -2960,6 +3127,200 @@ export type OpenApiSchemas = {
     description?: string | null;
     label: string;
     value: string | number | boolean;
+  };
+  "StrategyApplicationCreate": {
+    expected_snapshot_hash: string;
+    plan: OpenApiSchemas["StrategyExecutionPlan"];
+  };
+  "StrategyApplicationPage": {
+    items: Array<OpenApiSchemas["StrategyApplicationSummary"]>;
+    next_cursor: string | null;
+  };
+  "StrategyApplicationRead": {
+    created_at: string;
+    id: string;
+    plan: OpenApiSchemas["StrategyExecutionPlan"];
+    reused: boolean;
+    snapshot: OpenApiSchemas["StrategyExecutionSnapshot"];
+    snapshot_hash: string;
+    status: "submitted";
+  };
+  "StrategyApplicationSummary": {
+    created_at: string;
+    id: string;
+    snapshot_hash: string;
+    strategy_version_id: string;
+  };
+  "StrategyAvailabilityUpdate": {
+    enabled: boolean;
+    revision: number;
+  };
+  "StrategyComparisonCondition": {
+    baseline: string;
+    key: string;
+    label: string;
+    matches: boolean;
+    variant: string;
+  };
+  "StrategyComparisonMetrics": {
+    blocked_count: number;
+    fill_count: number;
+    final_equity: string;
+    maximum_drawdown: string;
+    total_direct_cost: string;
+    total_return: string;
+  };
+  "StrategyComparisonRead": {
+    baseline: OpenApiSchemas["StrategyComparisonSide"];
+    baseline_metrics: OpenApiSchemas["StrategyComparisonMetrics"] | null;
+    benchmark_status?: "not_bound";
+    can_review: boolean;
+    comparable: boolean;
+    comparison_hash: string;
+    conditions: Array<OpenApiSchemas["StrategyComparisonCondition"]>;
+    currency: "CNY";
+    review: OpenApiSchemas["StrategyReviewRead"] | null;
+    review_revision: number;
+    variant: OpenApiSchemas["StrategyComparisonSide"];
+    variant_metrics: OpenApiSchemas["StrategyComparisonMetrics"] | null;
+  };
+  "StrategyComparisonSide": {
+    artifact_hash: string;
+    implementation_hash: string;
+    manifest_hash: string;
+    parameters: Record<string, string | boolean | number | null>;
+    request_hash: string;
+    result_hash: string;
+    run_id: string;
+    source_run_id: string;
+    strategy_name: string;
+    strategy_version: string;
+  };
+  "StrategyDatasetOption": {
+    dataset_id: string;
+    id: string;
+    name: string;
+  };
+  "StrategyDatasetOptions": {
+    items: Array<OpenApiSchemas["StrategyDatasetOption"]>;
+    next_cursor: string | null;
+  };
+  "StrategyDatasetSnapshot": {
+    as_of: string;
+    configuration_hash: string;
+    configuration_id: string;
+    dataset_id: string;
+    end: string;
+    input_versions: Array<OpenApiSchemas["DatasetInputVersion"]>;
+    name: string;
+    snapshot_id: string;
+    source_versions: Array<string>;
+    start: string;
+    workspace_key: string;
+  };
+  "StrategyDirectoryRead": {
+    can_manage: boolean;
+    catalog_configured: boolean;
+    catalog_issue: string | null;
+    items: Array<OpenApiSchemas["StrategyVersionRead"]>;
+    next_offset: number | null;
+    packages: Array<OpenApiSchemas["InstalledStrategyRead"]>;
+    rejected_packages: number;
+  };
+  "StrategyDispatchCreate": {
+    expected_snapshot_hash: string;
+  };
+  "StrategyDispatchRead": {
+    reused: boolean;
+    run_id: string;
+    status: OpenApiSchemas["ProgramRunStatus"];
+  };
+  "StrategyExecutionPlan": {
+    datasets: Record<string, unknown>;
+    logical_time: string;
+    parameter_overrides?: Record<string, unknown>;
+    portfolio?: OpenApiSchemas["PortfolioInput"] | null;
+    random_seed: number;
+    strategy_revision: number;
+    strategy_version_id: string;
+  };
+  "StrategyExecutionSnapshot": {
+    artifact_id: string;
+    contract?: "wealth-os.strategy-execution/v1";
+    dataset_mode: "single" | "named";
+    datasets: Record<string, unknown>;
+    logical_time: string;
+    parameters: Record<string, unknown>;
+    policy: OpenApiSchemas["StrategyPolicySnapshot"];
+    portfolio: OpenApiSchemas["StrategyPortfolioSnapshot"] | null;
+    receipt: OpenApiSchemas["StrategyReceipt"];
+  };
+  "StrategyPackage": {
+    dataset_names: Array<string>;
+    entry: string;
+    name: string;
+    parameter_defaults: Record<string, unknown>;
+    schema_version: "wealth-os.strategy-package/v1";
+    source_hash: string;
+    title: string;
+    version: string;
+  };
+  "StrategyPolicySnapshot": {
+    cooperative_timeout_seconds: number | null;
+    maximum_observed_steps: number;
+    profile: "research";
+    random_seed: number;
+  };
+  "StrategyPortfolioSnapshot": {
+    as_of: string;
+    cash?: Record<string, string>;
+    exposures?: Record<string, number>;
+    positions?: Record<string, string>;
+    view_hash: string;
+  };
+  "StrategyPreflight": {
+    plan: OpenApiSchemas["StrategyExecutionPlan"];
+    snapshot: OpenApiSchemas["StrategyExecutionSnapshot"];
+    snapshot_hash: string;
+  };
+  "StrategyReceipt": {
+    package: OpenApiSchemas["StrategyPackage"];
+    reference: OpenApiSchemas["StrategyReference"];
+    source_identity: string;
+  };
+  "StrategyReference": {
+    configuration_hash: string;
+    identity_hash: string;
+    implementation_hash: string;
+    name: string;
+    package_hash: null;
+    reference_hash: string;
+    schema_version: "wealth-quant.strategy-ref/v1";
+    version: string;
+  };
+  "StrategyRegistration": {
+    artifact_id: string;
+  };
+  "StrategyReviewRead": {
+    comparison_hash: string;
+    decision: "adopt" | "reject" | "watch";
+    reason: string;
+    revision: number;
+    updated_at: string;
+  };
+  "StrategyReviewSave": {
+    decision: "adopt" | "reject" | "watch";
+    expected_comparison_hash: string;
+    expected_revision: number;
+    reason: string;
+  };
+  "StrategyVersionRead": {
+    artifact_id: string;
+    available: boolean;
+    enabled: boolean;
+    id: string;
+    receipt: OpenApiSchemas["StrategyReceipt"];
+    revision: number;
   };
   "StreamDefinitionRead": {
     capability_code: string;

@@ -42,6 +42,11 @@ import { FactorEvaluationExport } from "@/features/factors/factor-export-button"
 import { FactorEvaluationFacts } from "@/features/factors/factor-evaluation-facts";
 
 import { duration, Fact, failureMessage, RunPhase } from "./run-presenters";
+import { BacktestDetails } from "./backtest-details";
+import { BacktestOverview } from "./backtest-overview";
+import { FixedBacktestFacts, FixedBacktestLauncher } from "./fixed-backtest";
+import { StrategyComparison } from "./strategy-comparison";
+import { StrategyResultFacts } from "./strategy-result-facts";
 
 export function RunDetailPanel({
   token,
@@ -52,7 +57,7 @@ export function RunDetailPanel({
   token: string;
   owner: string;
   runId: string;
-  onSelect: (id: string) => void;
+  onSelect: (id: string, target?: "backtest.fixed") => void;
 }) {
   const queryClient = useQueryClient();
   const { notify } = useNotifications();
@@ -126,16 +131,17 @@ export function RunDetailPanel({
     );
   const data = detail.data;
   const run = data.summary;
+  const strategySnapshot = data.input_snapshot.snapshot as { portfolio?: unknown } | undefined;
   const value = result.isSuccess ? result.data.result : data.result_projection;
   return (
     <div className="flex min-w-0 flex-col gap-5">
       <Card>
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <CardTitle>运行详情</CardTitle>
+            <CardTitle>{run.operation === "backtest.fixed" ? "固定回测详情" : "运行详情"}</CardTitle>
             <RunPhase phase={run.phase} />
           </div>
-          <CardDescription className="break-all">{runId}</CardDescription>
+          <CardDescription className="break-all">{run.operation === "strategy.run" ? "宿主 ProgramRun · " : ""}{runId}</CardDescription>
         </CardHeader>
         <CardContent className="flex min-w-0 flex-col gap-5">
           {run.phase === "cancelling" ? (
@@ -247,6 +253,25 @@ export function RunDetailPanel({
           {result.isError ? <ApiErrorAlert error={result.error} /> : null}
         </CardContent>
       </Card>
+      {run.operation === "backtest.fixed" ? (
+        <>
+          <BacktestOverview
+            token={token}
+            owner={owner}
+            runId={runId}
+            available={run.status === "SUCCEEDED" && run.has_result}
+          />
+          <BacktestDetails
+            token={token}
+            owner={owner}
+            runId={runId}
+            available={run.status === "SUCCEEDED" && run.has_result}
+          />
+          {run.status === "SUCCEEDED" && run.has_result ? (
+            <StrategyComparison token={token} owner={owner} baseline={runId} />
+          ) : null}
+        </>
+      ) : null}
       <Card>
         <CardHeader>
           <CardTitle>结果</CardTitle>
@@ -296,7 +321,13 @@ export function RunDetailPanel({
                   <p className="text-sm text-muted-foreground">读取原始结果后可查看预测有效性。</p>
                 ) : null}
               </>
-            ) : <RiskValues value={value} />
+            ) : run.operation === "strategy.run" ? (
+              <>
+                <StrategyResultFacts value={value} />
+                {run.has_result ? <FixedBacktestLauncher token={token} sourceRunId={runId} value={value} portfolioBound={Boolean(strategySnapshot?.portfolio)} onSelect={(id) => onSelect(id, "backtest.fixed")} /> : null}
+              </>
+            ) : run.operation === "backtest.fixed" ? <FixedBacktestFacts value={value} />
+            : <RiskValues value={value} />
           ) : (
             <EmptyState
               title={run.status === "SUCCEEDED" ? "展示投影缺失" : "尚无结果"}

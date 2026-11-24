@@ -13,6 +13,15 @@ from typing import Any
 
 from app.application.program_runs import ExecutionRecord
 from app.domain.factor_execution import validate_factor_result
+from app.domain.fixed_backtest import ARTIFACT_KIND as BACKTEST_ARTIFACT_KIND
+from app.domain.fixed_backtest import OPERATION as BACKTEST_OPERATION
+from app.domain.fixed_backtest import FixedBacktestInput, validate_backtest_result
+from app.domain.strategy_runs import (
+    ARTIFACT_KIND,
+    OPERATION,
+    StrategyRunInput,
+    validate_strategy_result,
+)
 
 
 class CandidateProcess:
@@ -79,6 +88,12 @@ def validate_record_response(response: Any, record: ExecutionRecord) -> None:
         dataset=values if record.run.runner.name == "dataset.create" else None,
         dataset_check=values if record.run.runner.name == "dataset.check" else None,
         factor=values if record.run.runner.name == "factor.evaluate" else None,
+        backtest=FixedBacktestInput.from_json(record.input_json)
+        if record.run.runner.name == BACKTEST_OPERATION
+        else None,
+        strategy=StrategyRunInput.from_json(record.input_json)
+        if record.run.runner.name == OPERATION
+        else None,
     )
 
 
@@ -90,6 +105,8 @@ def validate_response(
     dataset: dict[str, Any] | None = None,
     dataset_check: dict[str, Any] | None = None,
     factor: dict[str, Any] | None = None,
+    strategy: StrategyRunInput | None = None,
+    backtest: FixedBacktestInput | None = None,
 ) -> None:
     if isinstance(response, dict) and "isolation" in response:
         receipt = response["isolation"]
@@ -117,9 +134,18 @@ def validate_response(
         response = {key: value for key, value in response.items() if key != "runtime"}
     if isinstance(response, dict) and set(response) == {"artifact_reference"}:
         ref = response["artifact_reference"]
+        kind = (
+            BACKTEST_ARTIFACT_KIND
+            if backtest is not None
+            else ARTIFACT_KIND
+            if strategy is not None
+            else "diagnostics"
+            if factor is not None
+            else "risk_report"
+        )
         if (
             not isinstance(ref, dict)
-            or ref.get("kind") != ("diagnostics" if factor is not None else "risk_report")
+            or ref.get("kind") != kind
             or ref.get("media_type") != "application/json"
             or isinstance(ref.get("byte_count"), bool)
             or not isinstance(ref.get("byte_count"), int)
@@ -128,7 +154,13 @@ def validate_response(
             raise ValueError("公共结果引用无效。")
         return
     if isinstance(response, dict) and set(response) == {"artifact_payload"}:
-        validate_response({"result": response["artifact_payload"]}, assets, factor=factor)
+        validate_response(
+            {"result": response["artifact_payload"]},
+            assets,
+            factor=factor,
+            strategy=strategy,
+            backtest=backtest,
+        )
         return
     if (
         isinstance(response, dict)
@@ -161,6 +193,16 @@ def validate_response(
         "concentration_hhi",
         "variance_contributions",
     }
+    if backtest is not None:
+        if not isinstance(response, dict) or set(response) != {"result"}:
+            raise ValueError("固定回测响应缺少原生结果。")
+        validate_backtest_result(response["result"], backtest)
+        return
+    if strategy is not None:
+        if not isinstance(response, dict) or set(response) != {"result"}:
+            raise ValueError("策略运行响应缺少技术结果。")
+        validate_strategy_result(response["result"], strategy)
+        return
     if factor is not None:
         if not isinstance(response, dict) or set(response) != {"result"}:
             raise ValueError("固定因子评估响应缺少结果。")

@@ -4448,7 +4448,11 @@
             "schema": {
               "anyOf": [
                 {
-                  "const": "factor.evaluate",
+                  "enum": [
+                    "factor.evaluate",
+                    "strategy.run",
+                    "backtest.fixed"
+                  ],
                   "type": "string"
                 },
                 {
@@ -4637,6 +4641,108 @@
         ]
       }
     },
+    "/api/v1/program-runs/{run_id}/backtest-details": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "backtest_details_api_v1_program_runs__run_id__backtest_details_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "section",
+            "required": false,
+            "schema": {
+              "default": "sessions",
+              "enum": [
+                "sessions",
+                "fills",
+                "ledger"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 128,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 2,
+              "maximum": 10,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/FixedBacktestDetailsRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/program-runs/{run_id}/backtest-overview": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "backtest_overview_api_v1_program_runs__run_id__backtest_overview_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/FixedBacktestOverviewRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/program-runs/{run_id}/cancel": {
       "post": {
         "deprecated": false,
@@ -4756,6 +4862,95 @@
           "200": {
             "application/json": {
               "$ref": "#/components/schemas/RunConsoleEvents"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/program-runs/{run_id}/fixed-backtest-markets": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "fixed_backtest_markets_api_v1_program_runs__run_id__fixed_backtest_markets_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "items": {
+                "$ref": "#/components/schemas/RealMarketOption"
+              },
+              "type": "array"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/program-runs/{run_id}/fixed-backtests": {
+      "post": {
+        "deprecated": false,
+        "operation_id": "create_fixed_backtest_api_v1_program_runs__run_id__fixed_backtests_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/FixedBacktestCreate"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "application/json": {
+              "$ref": "#/components/schemas/RiskExecutionRead"
             }
           },
           "422": {
@@ -4894,6 +5089,100 @@
           "202": {
             "application/json": {
               "$ref": "#/components/schemas/RiskExecutionRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/program-runs/{run_id}/strategy-comparison": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "strategy_comparison_api_v1_program_runs__run_id__strategy_comparison_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "variant_run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/StrategyComparisonRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/program-runs/{run_id}/strategy-comparison/review": {
+      "put": {
+        "deprecated": false,
+        "operation_id": "save_strategy_review_api_v1_program_runs__run_id__strategy_comparison_review_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "variant_run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/StrategyReviewSave"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/StrategyReviewRead"
             }
           },
           "422": {
@@ -7109,6 +7398,393 @@
         ]
       }
     },
+    "/api/v1/strategy-applications": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "list_applications_api_v1_strategy_applications_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/StrategyApplicationPage"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "deprecated": false,
+        "operation_id": "submit_api_v1_strategy_applications_post",
+        "parameters": [],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/StrategyApplicationCreate"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/StrategyApplicationRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/strategy-applications/datasets": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "dataset_options_api_v1_strategy_applications_datasets_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/StrategyDatasetOptions"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/strategy-applications/preflight": {
+      "post": {
+        "deprecated": false,
+        "operation_id": "preflight_api_v1_strategy_applications_preflight_post",
+        "parameters": [],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/StrategyExecutionPlan"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/StrategyPreflight"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/strategy-applications/{application_id}": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_application_api_v1_strategy_applications__application_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/StrategyApplicationRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/strategy-applications/{application_id}/runs": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "application_runs_api_v1_strategy_applications__application_id__runs_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 256,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/RunConsolePage"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "deprecated": false,
+        "operation_id": "start_run_api_v1_strategy_applications__application_id__runs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/StrategyDispatchCreate"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "application/json": {
+              "$ref": "#/components/schemas/StrategyDispatchRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/strategy-versions": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "list_versions_api_v1_strategy_versions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/StrategyDirectoryRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "deprecated": false,
+        "operation_id": "register_api_v1_strategy_versions_post",
+        "parameters": [],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/StrategyRegistration"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/StrategyVersionRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/strategy-versions/{version_id}/availability": {
+      "put": {
+        "deprecated": false,
+        "operation_id": "set_availability_api_v1_strategy_versions__version_id__availability_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/StrategyAvailabilityUpdate"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/StrategyVersionRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/system/status": {
       "get": {
         "deprecated": false,
@@ -7540,6 +8216,576 @@
         "size_bytes",
         "created_at",
         "verified"
+      ],
+      "type": "object"
+    },
+    "BacktestDrawdownEpisode": {
+      "properties": {
+        "peak_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recovery_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "trough_date": {
+          "format": "date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "peak_date",
+        "trough_date",
+        "recovery_date"
+      ],
+      "type": "object"
+    },
+    "BacktestExecutionEvidence": {
+      "properties": {
+        "cancelled_remainder_quantity": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cash_affordable_quantity": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cash_after": {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        "cash_before": {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        "eligible_quantity": {
+          "type": "integer"
+        },
+        "event_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "execution_scenario_hash": {
+          "anyOf": [
+            {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fee_lines": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/BacktestFeeLine"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "gross_amount": {
+          "anyOf": [
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "intended_execute_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "minimum_order_quantity": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "order_quantity_step": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "position_after": {
+          "type": "integer"
+        },
+        "position_before": {
+          "type": "integer"
+        },
+        "resolved_policy_hash": {
+          "anyOf": [
+            {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rule_book_hash": {
+          "anyOf": [
+            {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rule_hash": {
+          "anyOf": [
+            {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sellable_quantity": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sequence": {
+          "type": "integer"
+        },
+        "slippage_bps": {
+          "anyOf": [
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "volume_cap_quantity": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "event_hash",
+        "sequence",
+        "eligible_quantity",
+        "cash_before",
+        "cash_after",
+        "position_before",
+        "position_after",
+        "gross_amount"
+      ],
+      "type": "object"
+    },
+    "BacktestFeeLine": {
+      "properties": {
+        "amount": {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "fee_code": {
+          "type": "string"
+        },
+        "fee_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "fee_code",
+        "category",
+        "amount",
+        "fee_hash"
+      ],
+      "type": "object"
+    },
+    "BacktestFillRow": {
+      "properties": {
+        "asset_id": {
+          "type": "string"
+        },
+        "commission": {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        "evidence": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/BacktestExecutionEvidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "filled_quantity": {
+          "type": "integer"
+        },
+        "kind": {
+          "const": "fill",
+          "type": "string"
+        },
+        "market_row_identity": {
+          "anyOf": [
+            {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "order_id": {
+          "type": "string"
+        },
+        "price": {
+          "anyOf": [
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "requested_quantity": {
+          "type": "integer"
+        },
+        "side": {
+          "enum": [
+            "buy",
+            "sell"
+          ],
+          "type": "string"
+        },
+        "signal_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "filled",
+            "partial",
+            "blocked"
+          ],
+          "type": "string"
+        },
+        "tax": {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        "trade_date": {
+          "format": "date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "order_id",
+        "trade_date",
+        "asset_id",
+        "side",
+        "status",
+        "reason",
+        "requested_quantity",
+        "filled_quantity",
+        "price",
+        "commission",
+        "tax",
+        "signal_id",
+        "market_row_identity",
+        "evidence"
+      ],
+      "type": "object"
+    },
+    "BacktestLedgerRow": {
+      "properties": {
+        "asset_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cash_delta": {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        "event_hash": {
+          "anyOf": [
+            {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "event_type": {
+          "type": "string"
+        },
+        "kind": {
+          "const": "ledger",
+          "type": "string"
+        },
+        "quantity_delta": {
+          "type": "integer"
+        },
+        "reference_id": {
+          "type": "string"
+        },
+        "sequence": {
+          "type": "integer"
+        },
+        "trade_date": {
+          "format": "date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "sequence",
+        "trade_date",
+        "event_type",
+        "asset_id",
+        "cash_delta",
+        "quantity_delta",
+        "reference_id",
+        "event_hash"
+      ],
+      "type": "object"
+    },
+    "BacktestOverviewPoint": {
+      "properties": {
+        "return_rate": {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        "total_equity": {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        "trade_date": {
+          "format": "date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "trade_date",
+        "total_equity",
+        "return_rate"
+      ],
+      "type": "object"
+    },
+    "BacktestPosition": {
+      "properties": {
+        "asset_id": {
+          "type": "string"
+        },
+        "closing_price": {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        "quantity": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "asset_id",
+        "quantity",
+        "closing_price"
+      ],
+      "type": "object"
+    },
+    "BacktestRiskSummary": {
+      "properties": {
+        "annualized_volatility": {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        "drawdown_episode": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/BacktestDrawdownEpisode"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observation_count": {
+          "type": "integer"
+        },
+        "periods_per_year": {
+          "type": "integer"
+        },
+        "policy_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "report_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "annualized_volatility",
+        "periods_per_year",
+        "observation_count",
+        "report_hash",
+        "policy_hash",
+        "drawdown_episode"
+      ],
+      "type": "object"
+    },
+    "BacktestSessionRow": {
+      "properties": {
+        "cash_delta": {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        "closing_cash": {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        "kind": {
+          "const": "session",
+          "type": "string"
+        },
+        "ledger_entry_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "market_value": {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        "opening_cash": {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        "positions": {
+          "items": {
+            "$ref": "#/components/schemas/BacktestPosition"
+          },
+          "type": "array"
+        },
+        "reconciliation_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "total_equity": {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        "trade_date": {
+          "format": "date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "trade_date",
+        "opening_cash",
+        "cash_delta",
+        "closing_cash",
+        "market_value",
+        "total_equity",
+        "positions",
+        "reconciliation_hash",
+        "ledger_entry_hash"
       ],
       "type": "object"
     },
@@ -10491,6 +11737,24 @@
       ],
       "type": "object"
     },
+    "DatasetChoice": {
+      "additionalProperties": false,
+      "properties": {
+        "configuration_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "dataset_id": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "configuration_id",
+        "dataset_id"
+      ],
+      "type": "object"
+    },
     "DatasetComponentRead": {
       "properties": {
         "component": {
@@ -10510,6 +11774,28 @@
         "component",
         "version_ids",
         "rows"
+      ],
+      "type": "object"
+    },
+    "DatasetInputVersion": {
+      "additionalProperties": false,
+      "properties": {
+        "data_name": {
+          "type": "string"
+        },
+        "reference_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "version_id": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "data_name",
+        "version_id",
+        "reference_id"
       ],
       "type": "object"
     },
@@ -10677,7 +11963,9 @@
             "data.prepare",
             "dataset.create",
             "dataset.check",
-            "factor.evaluate"
+            "factor.evaluate",
+            "strategy.run",
+            "backtest.fixed"
           ],
           "type": "string"
         },
@@ -11619,6 +12907,215 @@
       ],
       "type": "string"
     },
+    "FixedBacktestCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "additional_delay_sessions": {
+          "enum": [
+            0,
+            1
+          ],
+          "type": "integer"
+        },
+        "asset_id": {
+          "pattern": "^60[0135][0-9]{3}\\.SH$",
+          "type": "string"
+        },
+        "bars": {
+          "default": [],
+          "items": {
+            "$ref": "#/components/schemas/FixedMarketBar"
+          },
+          "maxItems": 3,
+          "type": "array"
+        },
+        "expected_record_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "initial_cash": {
+          "pattern": "^(?:[1-9][0-9]{0,5}(?:\\.[0-9]{1,4})?|0\\.[0-9]{1,4})$",
+          "type": "string"
+        },
+        "market_reference_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "signal_id": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "expected_record_hash",
+        "signal_id",
+        "asset_id",
+        "initial_cash",
+        "additional_delay_sessions"
+      ],
+      "type": "object"
+    },
+    "FixedBacktestDetailsRead": {
+      "properties": {
+        "artifact_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "currency": {
+          "const": "CNY",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "fill": "#/components/schemas/BacktestFillRow",
+                "ledger": "#/components/schemas/BacktestLedgerRow",
+                "session": "#/components/schemas/BacktestSessionRow"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BacktestSessionRow"
+              },
+              {
+                "$ref": "#/components/schemas/BacktestFillRow"
+              },
+              {
+                "$ref": "#/components/schemas/BacktestLedgerRow"
+              }
+            ]
+          },
+          "type": "array"
+        },
+        "ledger_report_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "page": {
+          "type": "integer"
+        },
+        "page_size": {
+          "type": "integer"
+        },
+        "result_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "section": {
+          "enum": [
+            "sessions",
+            "fills",
+            "ledger"
+          ],
+          "type": "string"
+        },
+        "total": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "run_id",
+        "artifact_hash",
+        "result_hash",
+        "ledger_report_hash",
+        "currency",
+        "section",
+        "page",
+        "page_size",
+        "total",
+        "items"
+      ],
+      "type": "object"
+    },
+    "FixedBacktestOverview": {
+      "properties": {
+        "benchmark_status": {
+          "const": "not_bound",
+          "default": "not_bound",
+          "type": "string"
+        },
+        "currency": {
+          "const": "CNY",
+          "type": "string"
+        },
+        "maximum_drawdown": {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        "performance_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "points": {
+          "items": {
+            "$ref": "#/components/schemas/BacktestOverviewPoint"
+          },
+          "maxItems": 3,
+          "type": "array"
+        },
+        "request_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "result_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "risk": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/BacktestRiskSummary"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "total_return": {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_hash",
+        "result_hash",
+        "performance_hash",
+        "currency",
+        "total_return",
+        "maximum_drawdown",
+        "risk",
+        "points"
+      ],
+      "type": "object"
+    },
+    "FixedBacktestOverviewRead": {
+      "properties": {
+        "artifact_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "overview": {
+          "$ref": "#/components/schemas/FixedBacktestOverview"
+        }
+      },
+      "required": [
+        "artifact_hash",
+        "overview"
+      ],
+      "type": "object"
+    },
     "FixedDataPageRead": {
       "properties": {
         "items": {
@@ -12036,6 +13533,60 @@
         "start",
         "end",
         "history_mode"
+      ],
+      "type": "object"
+    },
+    "FixedMarketBar": {
+      "additionalProperties": false,
+      "properties": {
+        "close": {
+          "pattern": "^(?:[1-9][0-9]{0,5}(?:\\.[0-9]{1,4})?|0\\.[0-9]{1,4})$",
+          "type": "string"
+        },
+        "lower_limit": {
+          "pattern": "^(?:[1-9][0-9]{0,5}(?:\\.[0-9]{1,4})?|0\\.[0-9]{1,4})$",
+          "type": "string"
+        },
+        "open": {
+          "pattern": "^(?:[1-9][0-9]{0,5}(?:\\.[0-9]{1,4})?|0\\.[0-9]{1,4})$",
+          "type": "string"
+        },
+        "trade_date": {
+          "format": "date",
+          "type": "string"
+        },
+        "upper_limit": {
+          "pattern": "^(?:[1-9][0-9]{0,5}(?:\\.[0-9]{1,4})?|0\\.[0-9]{1,4})$",
+          "type": "string"
+        },
+        "volume": {
+          "maximum": 1000000000.0,
+          "minimum": 0.0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "trade_date",
+        "open",
+        "close",
+        "lower_limit",
+        "upper_limit",
+        "volume"
+      ],
+      "type": "object"
+    },
+    "FixedStrategyRunSummary": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version"
       ],
       "type": "object"
     },
@@ -14093,6 +15644,22 @@
         "verified_rows",
         "verification_query_hash",
         "source_identity"
+      ],
+      "type": "object"
+    },
+    "InstalledStrategyRead": {
+      "properties": {
+        "artifact_id": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "receipt": {
+          "$ref": "#/components/schemas/StrategyReceipt"
+        }
+      },
+      "required": [
+        "artifact_id",
+        "receipt"
       ],
       "type": "object"
     },
@@ -18041,6 +19608,54 @@
       ],
       "type": "object"
     },
+    "PortfolioInput": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "cash": {
+          "additionalProperties": {
+            "pattern": "^-?\\d{1,18}(\\.\\d{1,12})?$",
+            "type": "string"
+          },
+          "maxProperties": 16,
+          "propertyNames": {
+            "maxLength": 128,
+            "minLength": 1
+          },
+          "type": "object"
+        },
+        "exposures": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "maxProperties": 32,
+          "propertyNames": {
+            "maxLength": 128,
+            "minLength": 1
+          },
+          "type": "object"
+        },
+        "positions": {
+          "additionalProperties": {
+            "pattern": "^-?\\d{1,18}(\\.\\d{1,12})?$",
+            "type": "string"
+          },
+          "maxProperties": 64,
+          "propertyNames": {
+            "maxLength": 128,
+            "minLength": 1
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "as_of"
+      ],
+      "type": "object"
+    },
     "PortfolioRead": {
       "properties": {
         "base_currency": {
@@ -20055,6 +21670,37 @@
       ],
       "type": "object"
     },
+    "RealMarketOption": {
+      "properties": {
+        "asset_id": {
+          "pattern": "^60[0135][0-9]{3}\\.SH$",
+          "type": "string"
+        },
+        "end": {
+          "format": "date",
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "reference_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "start": {
+          "format": "date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reference_id",
+        "label",
+        "asset_id",
+        "start",
+        "end"
+      ],
+      "type": "object"
+    },
     "RebalanceAdjustRequest": {
       "properties": {
         "expected_review_version": {
@@ -22009,7 +23655,9 @@
             "data.prepare",
             "dataset.create",
             "dataset.check",
-            "factor.evaluate"
+            "factor.evaluate",
+            "strategy.run",
+            "backtest.fixed"
           ],
           "type": "string"
         },
@@ -22449,6 +24097,16 @@
             {
               "format": "date-time",
               "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fixed_strategy": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/FixedStrategyRunSummary"
             },
             {
               "type": "null"
@@ -24106,6 +25764,1076 @@
       "required": [
         "value",
         "label"
+      ],
+      "type": "object"
+    },
+    "StrategyApplicationCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "expected_snapshot_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "plan": {
+          "$ref": "#/components/schemas/StrategyExecutionPlan"
+        }
+      },
+      "required": [
+        "plan",
+        "expected_snapshot_hash"
+      ],
+      "type": "object"
+    },
+    "StrategyApplicationPage": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/StrategyApplicationSummary"
+          },
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "items",
+        "next_cursor"
+      ],
+      "type": "object"
+    },
+    "StrategyApplicationRead": {
+      "additionalProperties": false,
+      "properties": {
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "plan": {
+          "$ref": "#/components/schemas/StrategyExecutionPlan"
+        },
+        "reused": {
+          "type": "boolean"
+        },
+        "snapshot": {
+          "$ref": "#/components/schemas/StrategyExecutionSnapshot"
+        },
+        "snapshot_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "status": {
+          "const": "submitted",
+          "type": "string"
+        }
+      },
+      "required": [
+        "plan",
+        "snapshot",
+        "snapshot_hash",
+        "id",
+        "created_at",
+        "status",
+        "reused"
+      ],
+      "type": "object"
+    },
+    "StrategyApplicationSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "snapshot_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "strategy_version_id": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "strategy_version_id",
+        "snapshot_hash",
+        "created_at"
+      ],
+      "type": "object"
+    },
+    "StrategyAvailabilityUpdate": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "revision": {
+          "minimum": 1.0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "enabled",
+        "revision"
+      ],
+      "type": "object"
+    },
+    "StrategyComparisonCondition": {
+      "properties": {
+        "baseline": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "matches": {
+          "type": "boolean"
+        },
+        "variant": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "label",
+        "baseline",
+        "variant",
+        "matches"
+      ],
+      "type": "object"
+    },
+    "StrategyComparisonMetrics": {
+      "properties": {
+        "blocked_count": {
+          "type": "integer"
+        },
+        "fill_count": {
+          "type": "integer"
+        },
+        "final_equity": {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        "maximum_drawdown": {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        "total_direct_cost": {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        "total_return": {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "final_equity",
+        "total_return",
+        "maximum_drawdown",
+        "total_direct_cost",
+        "fill_count",
+        "blocked_count"
+      ],
+      "type": "object"
+    },
+    "StrategyComparisonRead": {
+      "properties": {
+        "baseline": {
+          "$ref": "#/components/schemas/StrategyComparisonSide"
+        },
+        "baseline_metrics": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/StrategyComparisonMetrics"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "benchmark_status": {
+          "const": "not_bound",
+          "default": "not_bound",
+          "type": "string"
+        },
+        "can_review": {
+          "type": "boolean"
+        },
+        "comparable": {
+          "type": "boolean"
+        },
+        "comparison_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "conditions": {
+          "items": {
+            "$ref": "#/components/schemas/StrategyComparisonCondition"
+          },
+          "type": "array"
+        },
+        "currency": {
+          "const": "CNY",
+          "type": "string"
+        },
+        "review": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/StrategyReviewRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "review_revision": {
+          "type": "integer"
+        },
+        "variant": {
+          "$ref": "#/components/schemas/StrategyComparisonSide"
+        },
+        "variant_metrics": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/StrategyComparisonMetrics"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "baseline",
+        "variant",
+        "conditions",
+        "comparison_hash",
+        "comparable",
+        "currency",
+        "baseline_metrics",
+        "variant_metrics",
+        "can_review",
+        "review_revision",
+        "review"
+      ],
+      "type": "object"
+    },
+    "StrategyComparisonSide": {
+      "properties": {
+        "artifact_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "implementation_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "manifest_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "parameters": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": "object"
+        },
+        "request_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "result_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "source_run_id": {
+          "type": "string"
+        },
+        "strategy_name": {
+          "type": "string"
+        },
+        "strategy_version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "source_run_id",
+        "strategy_name",
+        "strategy_version",
+        "implementation_hash",
+        "parameters",
+        "request_hash",
+        "result_hash",
+        "artifact_hash",
+        "manifest_hash"
+      ],
+      "type": "object"
+    },
+    "StrategyDatasetOption": {
+      "additionalProperties": false,
+      "properties": {
+        "dataset_id": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "dataset_id"
+      ],
+      "type": "object"
+    },
+    "StrategyDatasetOptions": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/StrategyDatasetOption"
+          },
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "items",
+        "next_cursor"
+      ],
+      "type": "object"
+    },
+    "StrategyDatasetSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "configuration_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "configuration_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "dataset_id": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "end": {
+          "format": "date",
+          "type": "string"
+        },
+        "input_versions": {
+          "items": {
+            "$ref": "#/components/schemas/DatasetInputVersion"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        },
+        "snapshot_id": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "source_versions": {
+          "items": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "start": {
+          "format": "date",
+          "type": "string"
+        },
+        "workspace_key": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "configuration_id",
+        "configuration_hash",
+        "dataset_id",
+        "workspace_key",
+        "snapshot_id",
+        "name",
+        "as_of",
+        "start",
+        "end",
+        "source_versions",
+        "input_versions"
+      ],
+      "type": "object"
+    },
+    "StrategyDirectoryRead": {
+      "properties": {
+        "can_manage": {
+          "type": "boolean"
+        },
+        "catalog_configured": {
+          "type": "boolean"
+        },
+        "catalog_issue": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/StrategyVersionRead"
+          },
+          "type": "array"
+        },
+        "next_offset": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "packages": {
+          "items": {
+            "$ref": "#/components/schemas/InstalledStrategyRead"
+          },
+          "type": "array"
+        },
+        "rejected_packages": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "can_manage",
+        "catalog_configured",
+        "catalog_issue",
+        "rejected_packages",
+        "packages",
+        "items",
+        "next_offset"
+      ],
+      "type": "object"
+    },
+    "StrategyDispatchCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "expected_snapshot_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "expected_snapshot_hash"
+      ],
+      "type": "object"
+    },
+    "StrategyDispatchRead": {
+      "additionalProperties": false,
+      "properties": {
+        "reused": {
+          "type": "boolean"
+        },
+        "run_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/components/schemas/ProgramRunStatus"
+        }
+      },
+      "required": [
+        "run_id",
+        "status",
+        "reused"
+      ],
+      "type": "object"
+    },
+    "StrategyExecutionPlan": {
+      "additionalProperties": false,
+      "properties": {
+        "datasets": {
+          "maxProperties": 8,
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{0,62}$": {
+              "$ref": "#/components/schemas/DatasetChoice"
+            }
+          },
+          "type": "object"
+        },
+        "logical_time": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "parameter_overrides": {
+          "maxProperties": 24,
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{0,62}$": {
+              "anyOf": [
+                {
+                  "maxLength": 256,
+                  "type": "string"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "type": "object"
+        },
+        "portfolio": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/PortfolioInput"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "random_seed": {
+          "maximum": 2147483647.0,
+          "minimum": 0.0,
+          "type": "integer"
+        },
+        "strategy_revision": {
+          "maximum": 2147483647.0,
+          "minimum": 1.0,
+          "type": "integer"
+        },
+        "strategy_version_id": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "strategy_version_id",
+        "strategy_revision",
+        "datasets",
+        "random_seed",
+        "logical_time"
+      ],
+      "type": "object"
+    },
+    "StrategyExecutionSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_id": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "contract": {
+          "const": "wealth-os.strategy-execution/v1",
+          "default": "wealth-os.strategy-execution/v1",
+          "type": "string"
+        },
+        "dataset_mode": {
+          "enum": [
+            "single",
+            "named"
+          ],
+          "type": "string"
+        },
+        "datasets": {
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{0,62}$": {
+              "$ref": "#/components/schemas/StrategyDatasetSnapshot"
+            }
+          },
+          "type": "object"
+        },
+        "logical_time": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "parameters": {
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{0,62}$": {
+              "anyOf": [
+                {
+                  "maxLength": 256,
+                  "type": "string"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "type": "object"
+        },
+        "policy": {
+          "$ref": "#/components/schemas/StrategyPolicySnapshot"
+        },
+        "portfolio": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/StrategyPortfolioSnapshot"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "receipt": {
+          "$ref": "#/components/schemas/StrategyReceipt"
+        }
+      },
+      "required": [
+        "artifact_id",
+        "receipt",
+        "dataset_mode",
+        "datasets",
+        "parameters",
+        "policy",
+        "logical_time",
+        "portfolio"
+      ],
+      "type": "object"
+    },
+    "StrategyPackage": {
+      "additionalProperties": false,
+      "properties": {
+        "dataset_names": {
+          "items": {
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "type": "string"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "type": "array"
+        },
+        "entry": {
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "type": "string"
+        },
+        "parameter_defaults": {
+          "maxProperties": 24,
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{0,62}$": {
+              "anyOf": [
+                {
+                  "maxLength": 256,
+                  "type": "string"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "type": "object"
+        },
+        "schema_version": {
+          "const": "wealth-os.strategy-package/v1",
+          "type": "string"
+        },
+        "source_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "version": {
+          "pattern": "^[0-9][a-zA-Z0-9.+_-]{0,63}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "name",
+        "version",
+        "title",
+        "entry",
+        "source_hash",
+        "parameter_defaults",
+        "dataset_names"
+      ],
+      "type": "object"
+    },
+    "StrategyPolicySnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "cooperative_timeout_seconds": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "maximum_observed_steps": {
+          "type": "integer"
+        },
+        "profile": {
+          "const": "research",
+          "type": "string"
+        },
+        "random_seed": {
+          "maximum": 2147483647.0,
+          "minimum": 0.0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "profile",
+        "random_seed",
+        "maximum_observed_steps",
+        "cooperative_timeout_seconds"
+      ],
+      "type": "object"
+    },
+    "StrategyPortfolioSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "cash": {
+          "additionalProperties": {
+            "pattern": "^-?\\d{1,18}(\\.\\d{1,12})?$",
+            "type": "string"
+          },
+          "maxProperties": 16,
+          "propertyNames": {
+            "maxLength": 128,
+            "minLength": 1
+          },
+          "type": "object"
+        },
+        "exposures": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "maxProperties": 32,
+          "propertyNames": {
+            "maxLength": 128,
+            "minLength": 1
+          },
+          "type": "object"
+        },
+        "positions": {
+          "additionalProperties": {
+            "pattern": "^-?\\d{1,18}(\\.\\d{1,12})?$",
+            "type": "string"
+          },
+          "maxProperties": 64,
+          "propertyNames": {
+            "maxLength": 128,
+            "minLength": 1
+          },
+          "type": "object"
+        },
+        "view_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "as_of",
+        "view_hash"
+      ],
+      "type": "object"
+    },
+    "StrategyPreflight": {
+      "additionalProperties": false,
+      "properties": {
+        "plan": {
+          "$ref": "#/components/schemas/StrategyExecutionPlan"
+        },
+        "snapshot": {
+          "$ref": "#/components/schemas/StrategyExecutionSnapshot"
+        },
+        "snapshot_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "plan",
+        "snapshot",
+        "snapshot_hash"
+      ],
+      "type": "object"
+    },
+    "StrategyReceipt": {
+      "additionalProperties": false,
+      "properties": {
+        "package": {
+          "$ref": "#/components/schemas/StrategyPackage"
+        },
+        "reference": {
+          "$ref": "#/components/schemas/StrategyReference"
+        },
+        "source_identity": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "package",
+        "reference",
+        "source_identity"
+      ],
+      "type": "object"
+    },
+    "StrategyReference": {
+      "additionalProperties": false,
+      "properties": {
+        "configuration_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "identity_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "implementation_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "type": "string"
+        },
+        "package_hash": {
+          "type": "null"
+        },
+        "reference_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "wealth-quant.strategy-ref/v1",
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "name",
+        "version",
+        "identity_hash",
+        "implementation_hash",
+        "configuration_hash",
+        "package_hash",
+        "reference_hash"
+      ],
+      "type": "object"
+    },
+    "StrategyRegistration": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_id": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "artifact_id"
+      ],
+      "type": "object"
+    },
+    "StrategyReviewRead": {
+      "properties": {
+        "comparison_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "decision": {
+          "enum": [
+            "adopt",
+            "reject",
+            "watch"
+          ],
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "comparison_hash",
+        "decision",
+        "reason",
+        "revision",
+        "updated_at"
+      ],
+      "type": "object"
+    },
+    "StrategyReviewSave": {
+      "additionalProperties": false,
+      "properties": {
+        "decision": {
+          "enum": [
+            "adopt",
+            "reject",
+            "watch"
+          ],
+          "type": "string"
+        },
+        "expected_comparison_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "expected_revision": {
+          "maximum": 2147483646.0,
+          "minimum": 0.0,
+          "type": "integer"
+        },
+        "reason": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "expected_comparison_hash",
+        "expected_revision",
+        "decision",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "StrategyVersionRead": {
+      "properties": {
+        "artifact_id": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "id": {
+          "type": "string"
+        },
+        "receipt": {
+          "$ref": "#/components/schemas/StrategyReceipt"
+        },
+        "revision": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "artifact_id",
+        "receipt",
+        "id",
+        "enabled",
+        "revision",
+        "available"
       ],
       "type": "object"
     },

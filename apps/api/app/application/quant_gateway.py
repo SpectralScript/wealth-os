@@ -10,6 +10,20 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Protocol
 
+from app.domain.fixed_backtest import (
+    FixedBacktestCreate,
+    FixedBacktestInput,
+    FixedBacktestOverview,
+    RealMarketSnapshot,
+    RealMarketSource,
+)
+from app.domain.strategy_applications import (
+    PortfolioInput,
+    StrategyPolicySnapshot,
+    StrategyPortfolioSnapshot,
+)
+from app.domain.strategy_runs import StrategyRunInput
+
 
 class QuantGatewayError(RuntimeError):
     """WealthQuant 调用失败，且已在平台边界完成错误收敛。"""
@@ -777,6 +791,72 @@ class QuantPITSignalBacktestResult:
 
 
 class QuantGateway(Protocol):
+    def describe_fixed_backtest(self, payload: Mapping[str, object]) -> FixedBacktestOverview: ...
+
+    def read_fixed_backtest(
+        self, reference: Mapping[str, object], *, store_root: Path
+    ) -> Mapping[str, object]: ...
+
+    def save_fixed_backtest(
+        self,
+        payload: Mapping[str, object],
+        *,
+        store_root: Path,
+        created_at: datetime,
+        metadata: Mapping[str, object],
+    ) -> Mapping[str, object]: ...
+
+    def run_fixed_backtest(
+        self, inputs: FixedBacktestInput, *, source_store: Path, scratch: Path
+    ) -> Mapping[str, object]: ...
+
+    def prepare_fixed_backtest(
+        self,
+        native: Mapping[str, object],
+        setup: FixedBacktestCreate,
+        *,
+        source_run_id: str,
+        artifact_hash: str,
+        strategy_name: str,
+        strategy_version: str,
+        market: RealMarketSnapshot | None = None,
+    ) -> str: ...
+
+    def freeze_backtest_market(
+        self, source: RealMarketSource, *, workspace_key: str = ""
+    ) -> RealMarketSnapshot: ...
+
+    def run_strategy(
+        self, entry: object, inputs: StrategyRunInput, *, scratch: Path
+    ) -> Mapping[str, object]: ...
+
+    def save_strategy_result(
+        self,
+        payload: Mapping[str, object],
+        *,
+        store_root: Path,
+        created_at: datetime,
+        metadata: Mapping[str, object],
+    ) -> Mapping[str, object]: ...
+
+    def read_strategy_result(
+        self, reference: Mapping[str, object], *, store_root: Path
+    ) -> Mapping[str, object]: ...
+
+    def prepare_strategy_context(
+        self, random_seed: int, logical_time: datetime, portfolio: PortfolioInput | None
+    ) -> tuple[StrategyPolicySnapshot, StrategyPortfolioSnapshot | None]: ...
+
+    def bind_strategy_entry(
+        self,
+        entry: object,
+        *,
+        name: str,
+        version: str,
+        parameters: Mapping[str, object],
+        package_hash: str,
+    ) -> tuple[str, Mapping[str, object]]: ...
+
     def list_factors(self) -> QuantFactorCatalog: ...
 
     def describe_factor(self, name: str) -> QuantFactorDetail | None: ...
@@ -787,7 +867,9 @@ class QuantGateway(Protocol):
 
     def create_dataset(self, request: QuantDatasetRequest) -> Mapping[str, object]: ...
 
-    def read_dataset(self, dataset_id: str, *, workspace_key: str) -> Mapping[str, object]: ...
+    def read_dataset(
+        self, dataset_id: str, *, workspace_key: str, include_rows: bool = True
+    ) -> Mapping[str, object]: ...
 
     def inspect_dataset(self, request: QuantDatasetInspectionRequest) -> Mapping[str, object]: ...
 

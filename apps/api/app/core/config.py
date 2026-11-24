@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     program_run_result_root: Path | None = None
     program_run_dispatch_enabled: bool = False
     program_run_environment_root: Path | None = None
+    strategy_package_root: Path | None = None
     celery_data_queue: str = "data"
     data_metrics_port: int = 9101
     fx_auto_sync_enabled: bool = True

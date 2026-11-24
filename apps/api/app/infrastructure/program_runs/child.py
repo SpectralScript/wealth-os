@@ -8,6 +8,7 @@ import platform
 import resource
 import sys
 import time
+from contextlib import redirect_stdout
 from pathlib import Path
 
 
@@ -43,6 +44,7 @@ def run() -> dict[str, object]:
         QuantGatewayInputError,
         QuantRiskRequest,
     )
+    from app.domain.strategy_versions import StrategyPackageError
     from app.infrastructure.wealth_quant import WealthQuantGateway
 
     try:
@@ -63,18 +65,32 @@ def run() -> dict[str, object]:
         gateway = WealthQuantGateway(
             runtime_root="/data-root"
             if profile["operation"]
-            in {"data.prepare", "dataset.create", "dataset.check", "factor.evaluate"}
+            in {
+                "data.prepare",
+                "dataset.create",
+                "dataset.check",
+                "factor.evaluate",
+                "strategy.run",
+            }
             else "/candidate/storage/work",
             environment_root=environment,
             expected_environment_id=profile["execution_environment_id"],
         )
         factor_evaluation = profile["operation"] == "factor.evaluate"
+        fixed_backtest = profile["operation"] == "backtest.fixed"
+        strategy_run = profile["operation"] == "strategy.run"
         io = payload.get("artifact_request")
         if io:
             from datetime import datetime
 
-            save = gateway.save_factor_result if factor_evaluation else gateway.save_risk_result
-            read = gateway.read_factor_result if factor_evaluation else gateway.read_risk_result
+            if fixed_backtest:
+                save, read = gateway.save_fixed_backtest, gateway.read_fixed_backtest
+            elif strategy_run:
+                save, read = gateway.save_strategy_result, gateway.read_strategy_result
+            elif factor_evaluation:
+                save, read = gateway.save_factor_result, gateway.read_factor_result
+            else:
+                save, read = gateway.save_risk_result, gateway.read_risk_result
             if io["action"] == "save":
                 reference = save(
                     io["value"],
@@ -90,6 +106,32 @@ def run() -> dict[str, object]:
                 return {"artifact_payload": read(io["reference"], store_root=Path("/result-store"))}
             return {"error": "artifact_invalid"}
         values = payload["input"]
+        if fixed_backtest:
+            from app.domain.fixed_backtest import FixedBacktestInput
+            from app.domain.risk_execution import canonical
+
+            return {
+                "result": gateway.run_fixed_backtest(
+                    FixedBacktestInput.from_json(canonical(values)),
+                    source_store=Path("/result-store"),
+                    scratch=Path("/candidate/storage/work"),
+                )
+            }
+        if strategy_run:
+            from app.domain.risk_execution import canonical
+            from app.domain.strategy_runs import StrategyRunInput
+            from app.infrastructure.strategy_packages import StrategyPackages
+
+            inputs = StrategyRunInput.from_json(canonical(values))
+            scratch = Path("/candidate/storage/work")
+            packages = StrategyPackages(Path("/strategy-packages"))
+            with (
+                redirect_stdout(sys.stderr),
+                packages.load(
+                    gateway, inputs.snapshot.receipt, scratch=scratch, rebind_runtime=True
+                ) as entry,
+            ):
+                return {"result": gateway.run_strategy(entry, inputs, scratch=scratch)}
         if factor_evaluation:
             from app.domain.risk_execution import canonical
 
@@ -165,7 +207,7 @@ def run() -> dict[str, object]:
         return {"error": "factor_no_samples"}
     except QuantDatasetNotReadyError:
         return {"error": "input_not_ready"}
-    except QuantGatewayArtifactError:
+    except (QuantGatewayArtifactError, StrategyPackageError):
         return {"error": "artifact_invalid"}
     except QuantGatewayInputError:
         return {

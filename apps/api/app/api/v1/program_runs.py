@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Annotated, Any, Literal
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
 from sqlalchemy.orm import Session, sessionmaker
@@ -14,7 +17,6 @@ from app.application.data_preparation import (
     preparation_source,
     require_preparation_role,
 )
-from app.application.factor_execution import require_factor_access
 from app.application.program_run_console import detail as console_detail
 from app.application.program_run_recovery import request_retry
 from app.application.program_runs import (
@@ -27,19 +29,45 @@ from app.application.program_runs import (
     request_cancellation,
     submit_execution,
 )
+from app.application.quant_gateway import (
+    QuantGatewayArtifactError,
+    QuantGatewayDependencyError,
+    QuantGatewayIncompatibleError,
+    QuantGatewayInputError,
+)
+from app.application.strategy_comparison import StrategyComparisonConflict, StrategyComparisons
+from app.application.strategy_versions import EDITORS
 from app.core.config import get_settings
 from app.core.time import now_china
 from app.db.session import get_db
 from app.domain.data_preparation import DataPreparationSubmission, freeze_preparation_input
+from app.domain.fixed_backtest import OPERATION as BACKTEST_OPERATION
+from app.domain.fixed_backtest import (
+    FixedBacktestCreate,
+    FixedBacktestOverviewRead,
+    RealMarketOption,
+)
+from app.domain.fixed_backtest_details import (
+    MAX_DETAIL_PAGE,
+    MAX_DETAIL_ROWS,
+    DetailSection,
+    FixedBacktestDetailsRead,
+    backtest_details_view,
+)
 from app.domain.program_run import (
     IdempotencyConflictError,
     ProgramRunConcurrencyError,
     ProgramRunStatus,
     ProgramRunTransitionError,
 )
+from app.domain.strategy_runs import OPERATION as STRATEGY_OPERATION
 from app.infrastructure.program_runs.catalog import FixedEnvironmentCatalog
 from app.infrastructure.program_runs.console import events as console_events
 from app.infrastructure.program_runs.console import list_runs
+from app.infrastructure.program_runs.fixed_backtest import (
+    list_market_references,
+    submit_fixed_backtest,
+)
 from app.infrastructure.program_runs.isolation import IsolationUnavailable
 from app.infrastructure.program_runs.recovery import restore_projection
 from app.infrastructure.program_runs.repository import SqlExecutionRepository
@@ -48,8 +76,14 @@ from app.infrastructure.program_runs.results import (
     ResultTooLarge,
     ResultUnavailable,
     result_contract,
+    result_projection,
     summary,
 )
+from app.infrastructure.program_runs.strategy import (
+    require_run_result_access,
+    require_strategy_consumer_access,
+)
+from app.infrastructure.wealth_quant.dependencies import get_quant_gateway
 from app.models import User
 from app.schemas.data_preparation import DataPreparationCreate, DataPreparationOptionsRead
 from app.schemas.program_run import ProgramRunRead
@@ -64,6 +98,11 @@ from app.schemas.run_console import (
     RunConsoleDetail,
     RunConsoleEvents,
     RunConsolePage,
+)
+from app.schemas.strategy_comparison import (
+    StrategyComparisonRead,
+    StrategyReviewRead,
+    StrategyReviewSave,
 )
 
 router = APIRouter(prefix="/program-runs", tags=["program-runs"])
@@ -229,7 +268,7 @@ def list_owned(
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
     before: Annotated[str | None, Query(max_length=256)] = None,
     status: ProgramRunStatus | None = None,
-    operation: Literal["factor.evaluate"] | None = None,
+    operation: Literal["factor.evaluate", "strategy.run", "backtest.fixed"] | None = None,
 ) -> RunConsolePage:
     try:
         return RunConsolePage.model_validate(
@@ -258,7 +297,7 @@ def console(run_id: str, user: CurrentUser, db: DbSession) -> RunConsoleDetail:
         record = query_execution(
             SqlExecutionRepository(db), owner=user.id, active=user.is_active, run_id=run_id
         )
-        require_factor_access(db, record)
+        require_run_result_access(db, record)
         return RunConsoleDetail.model_validate(console_detail(record, now_china()))
     except ExecutionNotFoundError as error:
         raise HTTPException(404, str(error)) from error
@@ -301,7 +340,7 @@ def detail(run_id: str, user: CurrentUser, db: DbSession) -> RiskExecutionRead:
         record = query_execution(
             SqlExecutionRepository(db), owner=user.id, active=user.is_active, run_id=run_id
         )
-        require_factor_access(db, record)
+        require_run_result_access(db, record)
     except ExecutionNotFoundError as error:
         raise HTTPException(404, str(error)) from error
     except ExecutionForbiddenError as error:
@@ -314,7 +353,7 @@ def cancel(
     run_id: str, payload: CancelExecutionRequest, user: CurrentUser, db: DbSession
 ) -> RiskExecutionRead:
     try:
-        require_factor_access(
+        require_run_result_access(
             db,
             query_execution(
                 SqlExecutionRepository(db), owner=user.id, active=user.is_active, run_id=run_id
@@ -353,21 +392,135 @@ def result(
     db: DbSession,
     max_bytes: Annotated[int, Query(ge=1, le=32768)] = 32768,
 ) -> dict[str, Any]:
+    record, value = read_saved_result(run_id, user, db, max_bytes=max_bytes)
+    return {
+        "reference": summary(record.result_reference),
+        "contract": result_contract(record),
+        "result": result_projection(record, value),
+    }
+
+
+@router.get(
+    "/{run_id}/backtest-overview",
+    response_model=FixedBacktestOverviewRead,
+    summary="从本人已保存的固定回测读取总览",
+)
+def backtest_overview(run_id: str, user: CurrentUser, db: DbSession) -> FixedBacktestOverviewRead:
+    record, value = read_saved_result(
+        run_id, user, db, max_bytes=32768, operation=BACKTEST_OPERATION
+    )
+    assert record.result_reference is not None
     try:
-        record, value = query_result(
+        return FixedBacktestOverviewRead(
+            artifact_hash=str(record.result_reference["artifact_hash"]),
+            overview=get_quant_gateway().describe_fixed_backtest(value),
+        )
+    except QuantGatewayArtifactError as error:
+        raise HTTPException(410, str(error)) from error
+    except (QuantGatewayDependencyError, QuantGatewayIncompatibleError) as error:
+        raise HTTPException(503, str(error)) from error
+
+
+@router.get(
+    "/{run_id}/backtest-details",
+    response_model=FixedBacktestDetailsRead,
+    summary="有界读取本人固定回测明细和约束证据",
+)
+def backtest_details(
+    run_id: str,
+    user: CurrentUser,
+    db: DbSession,
+    section: DetailSection = "sessions",
+    page: Annotated[int, Query(ge=1, le=MAX_DETAIL_PAGE)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=MAX_DETAIL_ROWS)] = 2,
+) -> FixedBacktestDetailsRead:
+    record, value = read_saved_result(
+        run_id, user, db, max_bytes=32768, operation=BACKTEST_OPERATION
+    )
+    assert record.result_reference is not None
+    try:
+        return backtest_details_view(
+            value,
+            run_id=record.run.run_id,
+            artifact_hash=str(record.result_reference["artifact_hash"]),
+            section=section,
+            page=page,
+            page_size=page_size,
+        )
+    except (ValueError, TypeError, KeyError) as error:
+        raise HTTPException(410, "已保存的回测制品未通过明细契约校验。") from error
+
+
+@contextmanager
+def strategy_comparison_errors() -> Iterator[None]:
+    try:
+        yield
+    except ExecutionNotFoundError as error:
+        raise HTTPException(404, str(error)) from error
+    except ExecutionForbiddenError as error:
+        raise HTTPException(403, str(error)) from error
+    except StrategyComparisonConflict as error:
+        raise HTTPException(409, str(error)) from error
+    except ResultTooLarge as error:
+        raise HTTPException(413, str(error)) from error
+    except ResultUnavailable as error:
+        raise HTTPException(410, str(error)) from error
+    except IsolationUnavailable as error:
+        raise HTTPException(503, str(error)) from error
+
+
+@router.get(
+    "/{run_id}/strategy-comparison",
+    response_model=StrategyComparisonRead,
+    summary="比较本人两次固定策略回测",
+)
+def strategy_comparison(
+    run_id: UUID, variant_run_id: UUID, user: CurrentUser, db: DbSession
+) -> StrategyComparisonRead:
+    service = StrategyComparisons(
+        db, ManagedResults(get_settings().program_run_result_root), user=user
+    )
+    with strategy_comparison_errors():
+        return service.compare(str(run_id), str(variant_run_id))
+
+
+@router.put(
+    "/{run_id}/strategy-comparison/review",
+    response_model=StrategyReviewRead,
+    summary="保存本人对固定策略比较的人工结论",
+)
+def save_strategy_review(
+    run_id: UUID,
+    variant_run_id: UUID,
+    payload: StrategyReviewSave,
+    user: CurrentUser,
+    db: DbSession,
+) -> StrategyReviewRead:
+    service = StrategyComparisons(
+        db, ManagedResults(get_settings().program_run_result_root), user=user
+    )
+    with strategy_comparison_errors():
+        return service.save(str(run_id), str(variant_run_id), payload)
+
+
+def read_saved_result(
+    run_id: str, user: User, db: Session, *, max_bytes: int, operation: str | None = None
+) -> tuple[ExecutionRecord, dict[str, Any]]:
+    def check_access(record: ExecutionRecord) -> None:
+        if operation is not None and record.run.runner.name != operation:
+            raise ExecutionNotFoundError("该运行没有固定回测结果。")
+        require_run_result_access(db, record)
+
+    try:
+        return query_result(
             SqlExecutionRepository(db),
             ManagedResults(get_settings().program_run_result_root),
             owner=user.id,
             active=user.is_active,
             run_id=run_id,
             max_bytes=max_bytes,
-            check_access=lambda value: require_factor_access(db, value),
+            check_access=check_access,
         )
-        return {
-            "reference": summary(record.result_reference),
-            "contract": result_contract(record),
-            "result": value,
-        }
     except ExecutionNotFoundError as error:
         raise HTTPException(404, str(error)) from error
     except ExecutionForbiddenError as error:
@@ -378,6 +531,86 @@ def result(
         raise HTTPException(410, str(error)) from error
     except IsolationUnavailable as error:
         raise HTTPException(503, str(error)) from error
+
+
+@router.get(
+    "/{run_id}/fixed-backtest-markets",
+    response_model=list[RealMarketOption],
+    summary="列出本人策略可选择的固定归档行情",
+)
+def fixed_backtest_markets(
+    run_id: UUID, user: CurrentUser, db: DbSession
+) -> list[RealMarketOption]:
+    try:
+        source = query_execution(
+            SqlExecutionRepository(db), owner=user.id, active=user.is_active, run_id=str(run_id)
+        )
+        if (
+            source.run.runner.name != STRATEGY_OPERATION
+            or source.run.status != ProgramRunStatus.SUCCEEDED
+        ):
+            raise ExecutionNotFoundError("该运行没有可用于回测的策略信号。")
+        if not {role.code for role in user.roles} & EDITORS:
+            raise ExecutionForbiddenError("当前角色不可配置固定回测。")
+        require_run_result_access(db, source)
+        return list_market_references(db, user.id)
+    except ExecutionNotFoundError as error:
+        raise HTTPException(404, str(error)) from error
+    except ExecutionForbiddenError as error:
+        raise HTTPException(403, str(error)) from error
+    except ValueError as error:
+        raise HTTPException(410, "已授权的归档引用不满足固定行情契约。") from error
+
+
+@router.post(
+    "/{run_id}/fixed-backtests",
+    response_model=RiskExecutionRead,
+    status_code=202,
+    summary="从本人策略信号发起固定模拟回测",
+)
+def create_fixed_backtest(
+    run_id: str,
+    payload: FixedBacktestCreate,
+    response: Response,
+    user: CurrentUser,
+    db: DbSession,
+    key: Annotated[
+        str,
+        Header(
+            alias="Idempotency-Key",
+            min_length=1,
+            max_length=128,
+            pattern=r"^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+        ),
+    ],
+) -> RiskExecutionRead:
+    try:
+        source = query_execution(
+            SqlExecutionRepository(db), owner=user.id, active=user.is_active, run_id=run_id
+        )
+        if not {role.code for role in user.roles} & EDITORS:
+            raise ExecutionForbiddenError("当前角色不可配置固定回测。")
+        record, reused = submit_fixed_backtest(db, source, payload, key)
+    except ExecutionNotFoundError as error:
+        raise HTTPException(404, str(error)) from error
+    except ExecutionForbiddenError as error:
+        raise HTTPException(403, str(error)) from error
+    except IdempotencyConflictError as error:
+        db.rollback()
+        raise HTTPException(409, str(error)) from error
+    except (ResultUnavailable, ResultTooLarge, QuantGatewayArtifactError) as error:
+        raise HTTPException(410, "策略原生制品缺失、超出容量或完整性校验失败。") from error
+    except (
+        ExecutionEnvironmentError,
+        IsolationUnavailable,
+        QuantGatewayDependencyError,
+        QuantGatewayIncompatibleError,
+    ) as error:
+        raise HTTPException(503, str(error)) from error
+    except (QuantGatewayInputError, ValueError) as error:
+        raise HTTPException(422, str(error)) from error
+    response.status_code = 200 if reused else 202
+    return response_for(record, reused)
 
 
 @router.post(
@@ -406,7 +639,8 @@ def retry(
         parent = query_execution(
             SqlExecutionRepository(db), owner=user.id, active=user.is_active, run_id=run_id
         )
-        require_factor_access(db, parent)
+        require_run_result_access(db, parent)
+        require_strategy_consumer_access(db, parent, execute=True)
         if parent.run.runner.name == "data.prepare":
             require_preparation_role(user)
         record, reused = request_retry(

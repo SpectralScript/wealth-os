@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 API_ROOT = Path(__file__).resolve().parents[1]
-FINAL_REVISION = "20261124_0138"
+FINAL_REVISION = "20261124_0141"
 PRE_CLEANUP_REVISION = "20260724_0092"
 
 LEGACY_TABLES = frozenset(
@@ -144,6 +144,9 @@ def _assert_pure_target_schema(database_path: Path) -> None:
     with sqlite3.connect(database_path) as connection:
         tables = _tables(connection)
         assert "factor_comparison_views" in tables
+        assert "strategy_versions" in tables
+        assert "strategy_execution_applications" in tables
+        assert "strategy_comparison_reviews" in tables
         revision = connection.execute("SELECT version_num FROM alembic_version").fetchone()
         assert revision == (FINAL_REVISION,)
         assert not tables & LEGACY_TABLES

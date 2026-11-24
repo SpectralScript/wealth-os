@@ -94,6 +94,9 @@ def validate() -> list[str]:
         "apps/api/app/infrastructure/wealth_quant/dataset_inspection.py",
         "apps/api/app/infrastructure/wealth_quant/factor_execution.py",
         "apps/api/app/infrastructure/wealth_quant/factor_values.py",
+        "apps/api/app/infrastructure/wealth_quant/strategy_execution.py",
+        "apps/api/app/infrastructure/wealth_quant/fixed_backtest.py",
+        "apps/api/app/infrastructure/wealth_quant/backtest_market.py",
     }
     if set(direct_importers) != expected_importers:
         errors.append(

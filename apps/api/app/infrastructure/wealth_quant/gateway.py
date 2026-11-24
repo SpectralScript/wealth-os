@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Mapping
+from dataclasses import asdict
 from datetime import datetime
+from decimal import Decimal
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -75,6 +77,20 @@ from app.application.quant_gateway import (
     QuantVectorbtScreenRequest,
     QuantVectorbtScreenResult,
 )
+from app.domain.fixed_backtest import ARTIFACT_KIND as BACKTEST_ARTIFACT_KIND
+from app.domain.fixed_backtest import (
+    FixedBacktestCreate,
+    FixedBacktestInput,
+    FixedBacktestOverview,
+    RealMarketSnapshot,
+    RealMarketSource,
+)
+from app.domain.strategy_applications import (
+    PortfolioInput,
+    StrategyPolicySnapshot,
+    StrategyPortfolioSnapshot,
+)
+from app.domain.strategy_runs import ARTIFACT_KIND, StrategyRunInput
 from app.infrastructure.wealth_quant.source import verify_source_runtime
 
 T = TypeVar("T")
@@ -167,6 +183,194 @@ class WealthQuantGateway(QuantGateway):
             ) from error
         return result
 
+    def run_strategy(
+        self, entry: object, inputs: StrategyRunInput, *, scratch: Path
+    ) -> Mapping[str, object]:
+        from app.infrastructure.wealth_quant.strategy_execution import run
+
+        self._require_risk_operation()
+        result = run(
+            self._runtime_root, entry, inputs, str(self._loaded_environment_id), scratch=scratch
+        )
+        self._require_risk_operation()
+        return result
+
+    def save_strategy_result(
+        self,
+        payload: Mapping[str, object],
+        *,
+        store_root: Path,
+        created_at: datetime,
+        metadata: Mapping[str, object],
+    ) -> Mapping[str, object]:
+        from app.infrastructure.wealth_quant.strategy_execution import verify_result
+
+        self._require_risk_operation()
+        verify_result(payload)
+        return self._save_result(
+            payload,
+            store_root=store_root,
+            kind=ARTIFACT_KIND,
+            created_at=created_at,
+            metadata=metadata,
+        )
+
+    def read_strategy_result(
+        self, reference: Mapping[str, object], *, store_root: Path
+    ) -> Mapping[str, object]:
+        from app.infrastructure.wealth_quant.strategy_execution import verify_result
+
+        value = self._read_result(reference, store_root=store_root, kind=ARTIFACT_KIND)
+        verify_result(value)
+        return value
+
+    def prepare_fixed_backtest(
+        self,
+        native: Mapping[str, object],
+        setup: FixedBacktestCreate,
+        *,
+        source_run_id: str,
+        artifact_hash: str,
+        strategy_name: str,
+        strategy_version: str,
+        market: RealMarketSnapshot | None = None,
+    ) -> str:
+        from app.infrastructure.wealth_quant.fixed_backtest import prepare
+
+        self._require_risk_operation()
+        request = prepare(
+            native,
+            setup,
+            source_run_id=source_run_id,
+            artifact_hash=artifact_hash,
+            strategy_name=strategy_name,
+            strategy_version=strategy_version,
+            market=market,
+        )
+        self._require_risk_operation()
+        return str(request.request_hash)
+
+    def run_fixed_backtest(
+        self, inputs: FixedBacktestInput, *, source_store: Path, scratch: Path
+    ) -> Mapping[str, object]:
+        from app.infrastructure.wealth_quant.fixed_backtest import prepare, run
+
+        native = self.read_strategy_result(inputs.source_reference, store_root=source_store)
+        if (
+            inputs.source_identity != self._loaded_environment_id
+            or native.get("run_id") != inputs.technical_run_id
+        ):
+            raise QuantGatewayArtifactError("策略来源与冻结回测身份不同。")
+        request = prepare(
+            native,
+            inputs.setup,
+            source_run_id=str(inputs.source_run_id),
+            artifact_hash=inputs.source_reference["artifact_hash"],
+            strategy_name=inputs.strategy_name,
+            strategy_version=inputs.strategy_version,
+            market=inputs.market,
+        )
+        if str(request.request_hash) != inputs.request_hash:
+            raise QuantGatewayArtifactError("重建的公开回测请求摘要与冻结输入不同。")
+        result = run(request, scratch=scratch)
+        self._require_risk_operation()
+        return result
+
+    def save_fixed_backtest(
+        self,
+        payload: Mapping[str, object],
+        *,
+        store_root: Path,
+        created_at: datetime,
+        metadata: Mapping[str, object],
+    ) -> Mapping[str, object]:
+        from app.infrastructure.wealth_quant.fixed_backtest import verify_result
+
+        self._require_risk_operation()
+        verify_result(payload)
+        return self._save_result(
+            payload,
+            store_root=store_root,
+            kind=BACKTEST_ARTIFACT_KIND,
+            created_at=created_at,
+            metadata=metadata,
+        )
+
+    def describe_fixed_backtest(self, payload: Mapping[str, object]) -> FixedBacktestOverview:
+        from app.infrastructure.wealth_quant.fixed_backtest import describe_overview
+
+        self._require_risk_operation()
+        overview = describe_overview(payload)
+        self._require_risk_operation()
+        return overview
+
+    def read_fixed_backtest(
+        self, reference: Mapping[str, object], *, store_root: Path
+    ) -> Mapping[str, object]:
+        from app.infrastructure.wealth_quant.fixed_backtest import verify_result
+
+        value = self._read_result(reference, store_root=store_root, kind=BACKTEST_ARTIFACT_KIND)
+        verify_result(value)
+        return value
+
+    def prepare_strategy_context(
+        self, random_seed: int, logical_time: datetime, portfolio: PortfolioInput | None
+    ) -> tuple[StrategyPolicySnapshot, StrategyPortfolioSnapshot | None]:
+        self._require_risk_operation()
+        from wealth_quant.strategy import Policy, PortfolioView
+
+        view_snapshot = None
+        try:
+            policy = StrategyPolicySnapshot.model_validate(
+                asdict(Policy(profile="research", random_seed=random_seed))
+            )
+            if portfolio is not None:
+                view = PortfolioView(
+                    as_of=portfolio.as_of,
+                    positions={key: Decimal(value) for key, value in portfolio.positions.items()},
+                    cash={key: Decimal(value) for key, value in portfolio.cash.items()},
+                    exposures=portfolio.exposures,
+                )
+                if view.as_of > logical_time:
+                    raise QuantGatewayInputError("组合快照时点不能晚于策略逻辑时间。")
+                view_snapshot = StrategyPortfolioSnapshot(
+                    as_of=view.as_of,
+                    positions={key: format(value, "f") for key, value in view.positions.items()},
+                    cash={key: format(value, "f") for key, value in view.cash.items()},
+                    exposures=dict(view.exposures),
+                    view_hash=str(view.view_hash),
+                )
+        except (TypeError, ValueError) as error:
+            raise QuantGatewayInputError("种子或组合快照未满足 WealthQuant 公共契约。") from error
+        return policy, view_snapshot
+
+    def bind_strategy_entry(
+        self,
+        entry: object,
+        *,
+        name: str,
+        version: str,
+        parameters: Mapping[str, object],
+        package_hash: str,
+    ) -> tuple[str, Mapping[str, object]]:
+        self._require_risk_operation()
+        from wealth_quant.strategy.identity import StrategyIdentity
+
+        identity = str(self._loaded_environment_id)
+        try:
+            reference = StrategyIdentity.from_strategy(
+                entry,
+                name=name,
+                version=version,
+                configuration=dict(parameters),
+                dependencies={"host_package": package_hash, "host_environment": identity},
+            ).to_ref()
+            value = json.loads(json.dumps(reference.to_canonical_value(), default=str))
+        except (TypeError, ValueError) as error:
+            raise QuantGatewayInputError("策略入口未满足 WealthQuant 公共身份契约。") from error
+        self._require_risk_operation()
+        return identity, value
+
     def list_factors(self) -> QuantFactorCatalog:
         from app.infrastructure.wealth_quant.factor_catalog import list_definitions
 
@@ -186,6 +390,19 @@ class WealthQuantGateway(QuantGateway):
         workspace_key: str = "",
         bounded_namespace: bool = False,
     ) -> Any:
+        return self._call_fixed_workspace(
+            lambda opened, identity: operation(opened.data, identity),
+            workspace_key=workspace_key,
+            bounded_namespace=bounded_namespace,
+        )
+
+    def _call_fixed_workspace(
+        self,
+        operation: Callable[[Any, str], Any],
+        *,
+        workspace_key: str,
+        bounded_namespace: bool = False,
+    ) -> Any:
         from app.infrastructure.wealth_quant.data_preparation import workspace_root
         from app.infrastructure.wealth_quant.fixed_data import workspace
 
@@ -198,7 +415,7 @@ class WealthQuantGateway(QuantGateway):
 
                 preflight(selected)
             with workspace(selected) as opened:
-                result = operation(opened.data, str(self._loaded_environment_id))
+                result = operation(opened, str(self._loaded_environment_id))
             self._require_risk_operation()
             return result
         except QuantGatewayError:
@@ -227,6 +444,15 @@ class WealthQuantGateway(QuantGateway):
             return tuple(str(v.version_id) for v in versions)
 
         return self._call_fixed_data(read)  # type: ignore[no-any-return]
+
+    def freeze_backtest_market(
+        self, source: RealMarketSource, *, workspace_key: str = ""
+    ) -> RealMarketSnapshot:
+        from app.infrastructure.wealth_quant.backtest_market import read_market
+
+        return self._call_fixed_workspace(  # type: ignore[no-any-return]
+            lambda opened, _identity: read_market(opened, source), workspace_key=workspace_key
+        )
 
     def describe_input_definitions(self) -> QuantInputDefinitions:
         from app.infrastructure.wealth_quant.input_configuration import definitions
@@ -322,14 +548,20 @@ class WealthQuantGateway(QuantGateway):
                 "公共固定 Dataset 创建失败，请核对精确依赖和受管归档。"
             ) from error
 
-    def read_dataset(self, dataset_id: str, *, workspace_key: str) -> Mapping[str, object]:
+    def read_dataset(
+        self, dataset_id: str, *, workspace_key: str, include_rows: bool = True
+    ) -> Mapping[str, object]:
         from app.infrastructure.wealth_quant.dataset_execution import read
 
         if not self._require_risk_operation():
             raise QuantGatewayIncompatibleError("固定 Dataset 回读只在源码开发环境准入。")
         try:
             result = read(
-                self._runtime_root, dataset_id, workspace_key, str(self._loaded_environment_id)
+                self._runtime_root,
+                dataset_id,
+                workspace_key,
+                str(self._loaded_environment_id),
+                include_rows=include_rows,
             )
             self._require_risk_operation()
             return result

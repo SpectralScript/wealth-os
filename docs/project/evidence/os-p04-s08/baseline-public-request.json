@@ -1,0 +1,289 @@
+{
+  "bars": [
+    {
+      "asset_id": "600000.SH",
+      "cash_dividend": "0",
+      "close": "10.17",
+      "currency": "CNY",
+      "lower_limit": "9.18",
+      "open": "10.22",
+      "price_unit": "currency_per_share",
+      "source": {
+        "dataset": {
+          "dataset_id": "sha256:be27766eb3f5e6fa4b6eac28b2a01b541ab8bf6ab241a68dc67ce432e40f7fb5",
+          "name": "archived_execution_market",
+          "schema_version": "wealth-quant.backtest-data-reference/v1",
+          "version_id": "sha256:2c7e42286795db22e427e96b3e757aed7d0f5bea5a317e26db6bae55070acd6f"
+        },
+        "primary_key": {
+          "symbol": "600000.SH",
+          "trade_date": "2026-11-11"
+        },
+        "row_identity": "sha256:661cf90f82ee863f9bbd430aba785336445c5223e6006123f43b45413edd3147"
+      },
+      "split_factor": "1",
+      "suspended": false,
+      "trade_date": "2026-11-11",
+      "upper_limit": "11.22",
+      "volume": 48504583,
+      "volume_unit": "share"
+    },
+    {
+      "asset_id": "600000.SH",
+      "cash_dividend": "0",
+      "close": "10.21",
+      "currency": "CNY",
+      "lower_limit": "9.15",
+      "open": "10.14",
+      "price_unit": "currency_per_share",
+      "source": {
+        "dataset": {
+          "dataset_id": "sha256:be27766eb3f5e6fa4b6eac28b2a01b541ab8bf6ab241a68dc67ce432e40f7fb5",
+          "name": "archived_execution_market",
+          "schema_version": "wealth-quant.backtest-data-reference/v1",
+          "version_id": "sha256:2c7e42286795db22e427e96b3e757aed7d0f5bea5a317e26db6bae55070acd6f"
+        },
+        "primary_key": {
+          "symbol": "600000.SH",
+          "trade_date": "2026-11-12"
+        },
+        "row_identity": "sha256:fb6db866d8f40f3505123644de118154698fa24ab53c791b9b78b8771caa8b1e"
+      },
+      "split_factor": "1",
+      "suspended": false,
+      "trade_date": "2026-11-12",
+      "upper_limit": "11.19",
+      "volume": 50081746,
+      "volume_unit": "share"
+    }
+  ],
+  "execution_policy": {
+    "policy_hash": "sha256:247987ae2b20af8c6ae037f9334d892c6ee7b30cb537ac5c6a4205598b82de0a",
+    "rule_policy": {
+      "assumptions": {
+        "assumptions_hash": "sha256:73828c2d65ca8fb79d2d6b1f8c4ca9dbb9dbb43b9a85b7aed11874527707dd0a",
+        "impact_coefficient_bps": "0",
+        "maximum_impact_bps": "0",
+        "maximum_volume_participation": "0.1",
+        "schema_version": "wealth-quant.backtest-execution-assumptions/v1",
+        "slippage_bps": "0"
+      },
+      "corporate_action_order": "split_then_dividend_before_orders",
+      "known_at": "2026-11-10T08:00:00.000000Z",
+      "money_quantum": "0.0001",
+      "policy_hash": "sha256:899aa8808723e523603a86494d0f944a248c9c311977c4ae28d3d4527ac34d67",
+      "production_comparable": false,
+      "rounding_mode": "ROUND_HALF_EVEN",
+      "rule_book": {
+        "fees": [
+          {
+            "authority": "broker_agreement",
+            "category": "broker_commission",
+            "currency": "CNY",
+            "effective_from": "2026-11-11",
+            "effective_to": null,
+            "fee_code": "archive_commission_assumption_v1",
+            "fee_hash": "sha256:51d5198a8db6d04d4b744a5c46af5ceb411d5261b125a6f86ab003d8c3e77a27",
+            "minimum_amount": "5",
+            "rate_bps": "3",
+            "schema_version": "wealth-quant.trading-fee/v1",
+            "scope": {
+              "exchange": "SSE",
+              "listing_board": "main",
+              "market": "mainland_china",
+              "product_subtype": null,
+              "risk_warning": false,
+              "security_type": "stock"
+            },
+            "side": "both",
+            "source": {
+              "history_mode": "complete",
+              "ingested_at": "2026-11-10T08:00:00.000000Z",
+              "known_at": "2026-11-10T08:00:00.000000Z",
+              "published_at": "2026-11-10T08:00:00.000000Z",
+              "publisher": "WealthOS 历史回测假设",
+              "reference_hash": "sha256:9a1a5e551e1923aa72005b0901f5074a745505f9b731b1b9987f19cadc545e0d",
+              "source_version": "archived_sse_main_v1",
+              "title": "模拟佣金假设",
+              "url": "https://example.invalid/wealth-os/archive-commission-assumption-v1"
+            }
+          },
+          {
+            "authority": "law",
+            "category": "tax",
+            "currency": "CNY",
+            "effective_from": "2023-08-28",
+            "effective_to": null,
+            "fee_code": "cn_stock_stamp_duty",
+            "fee_hash": "sha256:e86fe819e39447d9f3bc8f32bc0f9d6e761dfc1153c5f423adcfca2547298030",
+            "minimum_amount": "0",
+            "rate_bps": "5",
+            "schema_version": "wealth-quant.trading-fee/v1",
+            "scope": {
+              "exchange": "SSE",
+              "listing_board": null,
+              "market": "mainland_china",
+              "product_subtype": null,
+              "risk_warning": null,
+              "security_type": "stock"
+            },
+            "side": "sell",
+            "source": {
+              "history_mode": "complete",
+              "ingested_at": "2026-08-31T15:59:59.000000Z",
+              "known_at": "2023-08-26T16:00:00.000000Z",
+              "published_at": "2023-08-26T16:00:00.000000Z",
+              "publisher": "财政部、国家税务总局",
+              "reference_hash": "sha256:578daab958c9b4104c2a7cfffeedd158ed712de24aa1b4ac9234ea93bf1ba9de",
+              "source_version": "mof-sta-2023-39",
+              "title": "关于减半征收证券交易印花税的公告",
+              "url": "https://shanxi.chinatax.gov.cn/web/detail/sx-11400-545-1780448"
+            }
+          }
+        ],
+        "rule_book_hash": "sha256:f2c4679bead6530e63637d80263e0e9c9b1ea3c763e1e1867a680ad624d57357",
+        "rules": [
+          {
+            "currency": "CNY",
+            "effective_from": "2026-07-06",
+            "effective_to": null,
+            "minimum_order_quantity": 100,
+            "odd_lot_policy": "sell_remainder_once",
+            "order_quantity_step": 100,
+            "order_unit_mode": "fixed",
+            "price_limit_down_ratio": "0.1",
+            "price_limit_exempt_first_sessions": 5,
+            "price_limit_mode": "percentage",
+            "price_limit_up_ratio": "0.1",
+            "rule_hash": "sha256:f3a955292107c8c0f528ebd5cbfe706af3fb376d9dcb00a71a4721037a284912",
+            "schema_version": "wealth-quant.trading-rule/v1",
+            "scope": {
+              "exchange": "SSE",
+              "listing_board": "main",
+              "market": "mainland_china",
+              "product_subtype": null,
+              "risk_warning": false,
+              "security_type": "stock"
+            },
+            "sell_eligibility_sessions": 1,
+            "settlement_sessions": 1,
+            "source": {
+              "history_mode": "complete",
+              "ingested_at": "2026-08-31T15:59:59.000000Z",
+              "known_at": "2026-04-23T16:00:00.000000Z",
+              "published_at": "2026-04-23T16:00:00.000000Z",
+              "publisher": "上海证券交易所",
+              "reference_hash": "sha256:b16175c37d6b4159030326dbfc1ed213e8045c1daf884b8701c7288d95bd9612",
+              "source_version": "sse-2026-41",
+              "title": "上海证券交易所交易规则（2026年修订）",
+              "url": "https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/exchange/c/c_20260424_10816482.shtml"
+            }
+          }
+        ],
+        "schema_version": "wealth-quant.trading-rule-book/v1"
+      },
+      "schema_version": "wealth-quant.rule-driven-event-backtest-policy/v1",
+      "scope_bindings": [
+        {
+          "asset_id": "600000.SH",
+          "binding_hash": "sha256:ea6acba02c9370834c3c608f4f5c871633975004953226a4ebcba6b70a35adf2",
+          "effective_from": "2026-11-11",
+          "effective_to": null,
+          "known_at": "2026-11-10T08:00:00.000000Z",
+          "schema_version": "wealth-quant.backtest-rule-scope-binding/v1",
+          "scope": {
+            "exchange": "SSE",
+            "listing_board": "main",
+            "market": "mainland_china",
+            "product_subtype": null,
+            "risk_warning": false,
+            "security_type": "stock"
+          },
+          "source_reference": "sha256:be27766eb3f5e6fa4b6eac28b2a01b541ab8bf6ab241a68dc67ce432e40f7fb5"
+        }
+      ]
+    },
+    "scenario": {
+      "additional_delay_sessions": 0,
+      "capacity_constraints": [],
+      "partial_fill_policy": "allow_and_cancel_remainder",
+      "price_mode": "next_open",
+      "scenario_hash": "sha256:dfc2260978e7b459e1de1620b2baead3da16cb2a50930362b5b5dcac83f87b9b",
+      "schema_version": "wealth-quant.backtest-execution-scenario/v1",
+      "vwap_quotes": []
+    },
+    "schema_version": "wealth-quant.scenario-driven-event-backtest-policy/v1"
+  },
+  "orders": [],
+  "request_hash": "sha256:7d09f0c121adcf3adff528b226ad364d585e915443f1d022401df79f8744043c",
+  "schema_version": "wealth-quant.backtest-run-request/v2",
+  "spec": {
+    "backtest_id": "sha256:5f6888b92b7377f15c8600923a529e5b4d24820b3ea2d7351ec90df7edc1beb1",
+    "base_currency": "CNY",
+    "data_reference": {
+      "dataset_id": "sha256:be27766eb3f5e6fa4b6eac28b2a01b541ab8bf6ab241a68dc67ce432e40f7fb5",
+      "name": "archived_execution_market",
+      "schema_version": "wealth-quant.backtest-data-reference/v1",
+      "version_id": "sha256:2c7e42286795db22e427e96b3e757aed7d0f5bea5a317e26db6bae55070acd6f"
+    },
+    "data_version_id": "sha256:2c7e42286795db22e427e96b3e757aed7d0f5bea5a317e26db6bae55070acd6f",
+    "end_date": "2026-11-12",
+    "initial_cash": "10000",
+    "parameters": {
+      "archived_market": {
+        "asset_id": "600000.SH",
+        "calendar": "sha256:cc2c0162a479be981197e2c470987463b4605d09b17b7f6e9e62484a38685e25",
+        "dataset_id": "sha256:be27766eb3f5e6fa4b6eac28b2a01b541ab8bf6ab241a68dc67ce432e40f7fb5",
+        "end": "2026-11-13",
+        "execution": "sha256:5620fd6fb4902d6373827a809b0fd99559a252cdf4a7ead8ca6f545bdce60275",
+        "open_time": "09:30:00",
+        "price_basis": "unadjusted",
+        "prices": "sha256:2c7e42286795db22e427e96b3e757aed7d0f5bea5a317e26db6bae55070acd6f",
+        "session_rule_hash": "sha256:cc9560e46c815a2abd8432f23fd24abcff69db1478530ef550bcbf1d55dad015",
+        "start": "2026-11-11",
+        "trading": "sha256:7d15f0d32e5df37fc24b4a8caad019ce6b8ebba4f3f5a2a5fd074c43d8435e4a"
+      },
+      "execution_evidence": {
+        "rows": [],
+        "version": "sha256:5620fd6fb4902d6373827a809b0fd99559a252cdf4a7ead8ca6f545bdce60275"
+      },
+      "initial_portfolio_hash": "sha256:bec31819187f64e126cf93e8864ec343ef3a89e57f7eb43bfc0f3f2888d69966",
+      "market_snapshot_hash": "sha256:5a79e11ddd5460a0d5637779677f2e360fbcca5ca8c9e749c7074963bd3d93c6",
+      "signal_id": "sha256:5f6888b92b7377f15c8600923a529e5b4d24820b3ea2d7351ec90df7edc1beb1",
+      "source_artifact_hash": "sha256:aee51610c0408510bf44ea4d34232ed1192e5752d094d6af6b0a84272c45e9f8",
+      "source_rule_book_hash": "sha256:4c3240b5a31ec8e773ee2c77a5c809a995ce4250843241f1d231e77d4f4782c7",
+      "source_run_id": "f99ffebc-ffa4-43db-8cb2-cd9f1f278854",
+      "standard_trading_evidence": {
+        "rows": [
+          {
+            "asset_id": "600000.SH",
+            "buy": true,
+            "day": "2026-11-11",
+            "reason": "verified_observation",
+            "sell": true
+          },
+          {
+            "asset_id": "600000.SH",
+            "buy": true,
+            "day": "2026-11-12",
+            "reason": "verified_observation",
+            "sell": true
+          }
+        ],
+        "version": "sha256:7d15f0d32e5df37fc24b4a8caad019ce6b8ebba4f3f5a2a5fd074c43d8435e4a"
+      },
+      "standard_trading_version": "sha256:7d15f0d32e5df37fc24b4a8caad019ce6b8ebba4f3f5a2a5fd074c43d8435e4a",
+      "strategy_dataset_inputs": {
+        "s02_fixed_eval": "sha256:d1e0b8984e75e177f18fa9fea70b68e0525768287eebe573f83eff992fca8f68"
+      },
+      "strategy_record_hash": "sha256:e8ce3b328c4c7e7c48ea1b919ff45fcfd739bda92abd945ef34844845127dfb0",
+      "technical_run_id": "sha256:168fb962a23d7b1b2c77bf85721ec58ebe7b0f3708aed7cd3704ba087144949f"
+    },
+    "schema_version": "wealth-quant.backtest-spec/v1",
+    "seed": 0,
+    "start_date": "2026-11-11",
+    "strategy_name": "comparison_sample",
+    "strategy_version": "1.0.0"
+  },
+  "target_portfolio_hash": null
+}

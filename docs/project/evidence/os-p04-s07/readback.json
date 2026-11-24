@@ -1,0 +1,9 @@
+{
+  "worker_runs_immutable": true,
+  "artifact_reader_metrics_exact": true,
+  "review_rows": 1,
+  "review_revisions": 3,
+  "audit_rows": 3,
+  "duplicate_save_single_audit": true,
+  "program_run_count": 7
+}

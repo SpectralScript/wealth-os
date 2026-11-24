@@ -14,7 +14,13 @@ from uuid import UUID
 
 from app.application.program_runs import ExecutionRecord
 from app.domain.factor_execution import RESULT_CONTRACT
+from app.domain.fixed_backtest import OPERATION as BACKTEST_OPERATION
+from app.domain.fixed_backtest import RESULT_CONTRACT as BACKTEST_CONTRACT
+from app.domain.fixed_backtest import backtest_result_view
 from app.domain.risk_execution import canonical
+from app.domain.strategy_runs import OPERATION as STRATEGY_OPERATION
+from app.domain.strategy_runs import RESULT_CONTRACT as STRATEGY_CONTRACT
+from app.domain.strategy_runs import strategy_result_view
 from app.infrastructure.program_runs.isolation import DockerSandbox, IsolationUnavailable
 
 MAX_BYTES = 32768
@@ -43,9 +49,19 @@ class ResultPort(Protocol):
 
 
 def result_contract(record: ExecutionRecord) -> str:
+    if record.run.runner.name == BACKTEST_OPERATION:
+        return BACKTEST_CONTRACT
+    if record.run.runner.name == STRATEGY_OPERATION:
+        return STRATEGY_CONTRACT
     return (
         RESULT_CONTRACT if record.run.runner.name == "factor.evaluate" else "wealth-os.risk-dto/v1"
     )
+
+
+def result_projection(record: ExecutionRecord, value: dict[str, Any]) -> dict[str, Any]:
+    if record.run.runner.name == BACKTEST_OPERATION:
+        return backtest_result_view(value)
+    return strategy_result_view(value) if record.run.runner.name == STRATEGY_OPERATION else value
 
 
 def summary(reference: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -62,7 +78,10 @@ class ManagedResults:
         self.root = root
 
     def directory(self, record: ExecutionRecord, *, create: bool) -> Path:
-        if self.root is None or str(UUID(record.run.run_id)) != record.run.run_id:
+        return self.run_directory(record.run.run_id, create=create)
+
+    def run_directory(self, run_id: str, *, create: bool) -> Path:
+        if self.root is None or str(UUID(run_id)) != run_id:
             raise ResultUnavailable("结果存储未配置或运行身份无效。")
         if not self.root.is_absolute():
             raise ResultUnavailable("结果存储必须使用受管绝对目录。")
@@ -74,7 +93,7 @@ class ManagedResults:
 
         if root.stat().st_mode & 0o077:
             raise ResultUnavailable("结果根目录须仅允许宿主用户访问。")
-        directory = root / record.run.run_id
+        directory = root / run_id
         store = directory / "store"
         if directory.is_symlink() or store.is_symlink():
             raise ResultUnavailable("结果目录不能包含符号链接。")
@@ -232,11 +251,14 @@ class ManagedResults:
             # 已授权的结果 DTO 只借当前公共 reader 验真；不重跑计算、不改历史环境或技术字节。
             try:
                 gateway = get_quant_gateway()
-                read = (
-                    gateway.read_factor_result
-                    if record.run.runner.name == "factor.evaluate"
-                    else gateway.read_risk_result
-                )
+                if record.run.runner.name == BACKTEST_OPERATION:
+                    read = gateway.read_fixed_backtest
+                elif record.run.runner.name == STRATEGY_OPERATION:
+                    read = gateway.read_strategy_result
+                elif record.run.runner.name == "factor.evaluate":
+                    read = gateway.read_factor_result
+                else:
+                    read = gateway.read_risk_result
                 result = dict(read(reference, store_root=directory / "store"))
                 validate_record_response({"result": result}, record)
             except (QuantGatewayDependencyError, QuantGatewayIncompatibleError) as error:

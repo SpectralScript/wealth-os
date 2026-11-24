@@ -2,7 +2,7 @@
 
 类型：动态文档导航
 状态：维护中
-最后核验：2026-11-24（OS-P03-S07 因子工作台验收）
+最后核验：2026-11-24（OS-P04-S08 策略 MVP 验收）
 
 本目录以当前开发计划、代码状态、实现映射和架构契约为主。仍被自动门禁读取的 M0—M6 文档作为已关闭
 迁移与交付证据保留；其旧版本、当时状态和回滚步骤不得解释为当前运行指引。开发路线只使用
@@ -22,6 +22,14 @@
 - [首次输入配置记录](wealth-os-input-configuration.md)：S04 首次宿主冻结与当时缺口；[历史机器证据](wealth-os-input-configuration-evidence.json)，当前结论由上述补全承接。
 - [就绪、质量与血缘补全](wealth-os-input-readiness-completion.md)：S05 冻结公共策略、逐项质量、来源链、同一 Worker 输入验证和本人实际消费索引；最终验收及未验证边界见[机器记录](wealth-os-input-readiness-completion-evidence.json)。[首次记录](wealth-os-input-readiness.md)与原证据保留。
 - [OS-P02 阶段验收](wealth-os-p02-acceptance.md)汇总六轮开发验收，含真实复权因子修订、固定 Dataset、双视口和恢复。[机器证据](wealth-os-p02-acceptance-evidence.json)
+- [OS-P04 策略 MVP 验收](wealth-os-strategy-mvp-acceptance.md)记录真实固定行情、公开规则、原生重放、比较与恢复。[机器证据](wealth-os-strategy-mvp-acceptance-evidence.json)
+- [策略比较与人工复核](wealth-os-strategy-comparison.md)记录可比条件、原生指标、人工结论版本与审计。[机器证据](wealth-os-strategy-comparison-evidence.json)
+- [回测明细与解释](wealth-os-backtest-details.md)记录逐日持仓现金、模拟成交、规则来源和账本的分页与行回链。[机器证据](wealth-os-backtest-details-evidence.json)
+- [回测总览图表](wealth-os-backtest-overview.md)记录原生净值与绩效、最大回撤区间、基准缺失和双视口验收。[机器证据](wealth-os-backtest-overview-evidence.json)
+- [固定回测](wealth-os-fixed-backtest.md)记录来源信号、合成会话、公开事件引擎和双视口验收。[机器证据](wealth-os-fixed-backtest-evidence.json)
+- [策略执行结果](wealth-os-strategy-runs.md)记录固定申请派发、技术结果和回测交接。[机器证据](wealth-os-strategy-runs-evidence.json)
+- [策略执行配置与申请](wealth-os-strategy-applications.md)记录固定输入预检、申请与 S03 交接。[机器证据](wealth-os-strategy-applications-evidence.json)
+- [策略目录与版本](wealth-os-strategy-directory.md)记录受管策略制品、固定登记、启停与 S02 输入。[机器证据](wealth-os-strategy-directory-evidence.json)
 - [OS-P03 因子工作台验收](wealth-os-factor-workbench-acceptance.md)记录目录到授权下载的闭环、双视口、原制品与下载复核。[机器记录](wealth-os-factor-workbench-acceptance-evidence.json)
 - [因子比较与筛选](wealth-os-factor-comparison.md)记录 P03-S06 同一冻结样本的比较、筛选视图及研究判断。[机器记录](wealth-os-factor-comparison-evidence.json)
 - [分组收益与局限](wealth-os-factor-group-returns.md)记录 P03-S05 公共分组毛收益、单调性、缺失状态和费用边界。[机器记录](wealth-os-factor-group-returns-evidence.json)

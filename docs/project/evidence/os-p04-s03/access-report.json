@@ -1,0 +1,10 @@
+{
+  "restored_native_reference": "sha256:2b865c15bdfa660e6c9b11ed4504aea85c651bf91aa5523cce7f9c83f9c63a7c",
+  "corrupted_result_status": 410,
+  "after_restore_status": 200,
+  "restored_projection_same_result": true,
+  "projection_restore_version": 2,
+  "revoked_source_result_status": 403,
+  "revoked_source_dispatch_status": 409,
+  "historical_application_after_revoke": 200
+}

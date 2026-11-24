@@ -89,6 +89,9 @@ from app.models.source_control import (
     SourceControlConnection,
     SourceControlHealthObservation,
 )
+from app.models.strategy_application import StrategyExecutionApplication
+from app.models.strategy_comparison import StrategyComparisonReview
+from app.models.strategy_version import StrategyVersion
 from app.models.watchlist import Watchlist, WatchlistItem
 from app.models.workflow import (
     WorkflowApproval,
@@ -169,6 +172,9 @@ __all__ = [
     "SourceControlAuditEvent",
     "SourceControlConnection",
     "SourceControlHealthObservation",
+    "StrategyComparisonReview",
+    "StrategyExecutionApplication",
+    "StrategyVersion",
     "TargetPortfolio",
     "TargetPosition",
     "TargetPositionFactorExposure",

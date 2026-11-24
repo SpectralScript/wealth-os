@@ -1,0 +1,8 @@
+{
+  "artifact_hash": "sha256:bc209b19ddc43d2e0a001620360e59f63c36d8462116672e506415569c9d9ff2",
+  "byte_count": 12570,
+  "kind": "backtest_report",
+  "locator": "file:artifacts/sha256/bc/bc209b19ddc43d2e0a001620360e59f63c36d8462116672e506415569c9d9ff2.json",
+  "manifest_hash": "sha256:6628ee1da12fb5e2a42cda38da298b14d3cc3dc32a9b59d9fca58c48f1cc4327",
+  "media_type": "application/json"
+}

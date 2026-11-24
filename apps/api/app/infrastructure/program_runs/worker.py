@@ -29,13 +29,16 @@ from app.application.program_runs import (
 )
 from app.application.source_control_contracts import CatalogAccessError
 from app.core.time import now_china
+from app.domain.fixed_backtest import OPERATION as BACKTEST_OPERATION
 from app.domain.program_run import FailureCategory, ProgramRunConcurrencyError
+from app.domain.strategy_runs import OPERATION as STRATEGY_OPERATION
 from app.infrastructure.program_runs.catalog import FixedEnvironmentCatalog
 from app.infrastructure.program_runs.isolation import IsolationUnavailable
 from app.infrastructure.program_runs.process import validate_record_response
 from app.infrastructure.program_runs.recovery import recover_expired
 from app.infrastructure.program_runs.repository import SqlExecutionRepository
-from app.infrastructure.program_runs.results import ResultPort, ResultUnavailable
+from app.infrastructure.program_runs.results import ResultPort, ResultUnavailable, result_projection
+from app.infrastructure.program_runs.strategy import require_strategy_consumer_access
 from app.models import AuditLog
 from app.models.program_run import ProgramRunRecord
 
@@ -73,6 +76,9 @@ def execute_run(
         if not json.loads(record.environment_json).get("dispatch_enabled"):
             response = {"error": "environment_mismatch"}
         else:
+            if record.run.runner.name in {STRATEGY_OPERATION, BACKTEST_OPERATION}:
+                with sessions() as db:
+                    require_strategy_consumer_access(db, record, execute=True)
             recovered = (
                 results.recover(record, pulse)
                 if record.persist_result and results is not None
@@ -122,6 +128,11 @@ def execute_run(
                 reference = results.save(record, response["result"], pulse)
     except (LeaseLostError, ProgramRunConcurrencyError, IsolationUnavailable):
         return
+    except ExecutionForbiddenError:
+        response = {
+            "error": "source_unavailable",
+            "isolation": {"exit_confirmed": True, "reclaimed": True},
+        }
     except ResultUnavailable as error:
         response = {
             "error": "artifact_invalid",
@@ -137,6 +148,7 @@ def execute_run(
             if run.cancel_request is None and "result" in response:
                 try:
                     require_factor_access(db, replace(record, run=run))
+                    require_strategy_consumer_access(db, replace(record, run=run), execute=True)
                 except ExecutionForbiddenError:
                     response = {
                         "error": "source_unavailable",
@@ -224,7 +236,7 @@ def execute_run(
                     update(ProgramRunRecord)
                     .where(ProgramRunRecord.id == run_id)
                     .values(
-                        result_projection=response["result"],
+                        result_projection=result_projection(record, response["result"]),
                         result_reference=reference,
                         projection_version=ProgramRunRecord.projection_version + 1,
                     )
@@ -294,7 +306,9 @@ def relay(sessions: Sessions, publish: Callable[[str, str], None], *, limit: int
                 )
                 if current != record.environment_json:
                     raise ExecutionEnvironmentError("冻结环境正文与当前目录不一致。")
-            except ExecutionEnvironmentError:
+                require_strategy_consumer_access(db, record, execute=True)
+            except (ExecutionEnvironmentError, ExecutionForbiddenError) as error:
+                access_revoked = isinstance(error, ExecutionForbiddenError)
                 repository = SqlExecutionRepository(db)
                 try:
                     rejected = claim(repository, run_id, secrets.token_hex(32), "admission", now)
@@ -305,17 +319,23 @@ def relay(sessions: Sessions, publish: Callable[[str, str], None], *, limit: int
                         repository,
                         rejected,
                         now=now,
-                        category=FailureCategory.INFRASTRUCTURE,
-                        code="environment_mismatch",
+                        category=FailureCategory.INPUT
+                        if access_revoked
+                        else FailureCategory.INFRASTRUCTURE,
+                        code="source_unavailable" if access_revoked else "environment_mismatch",
                         exit_confirmed=True,
                     )
                     db.add(
                         AuditLog(
                             user_id=rejected.run.owner_ref,
-                            action="program_run.environment_rejected",
+                            action="program_run.strategy_access_rejected"
+                            if access_revoked
+                            else "program_run.environment_rejected",
                             entity_type="ProgramRun",
                             entity_id=run_id,
-                            message="派发前源码或调用环境已变化，已拒绝本次运行。",
+                            message="派发前策略或回测来源授权已失效，已拒绝本次运行。"
+                            if access_revoked
+                            else "派发前源码或调用环境已变化，已拒绝本次运行。",
                             details={"attempt": rejected.run.current_attempt.number},
                         )
                     )

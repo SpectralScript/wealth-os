@@ -13,7 +13,14 @@ from typing import Any
 from app.application.program_run_worker import CancellationRequested
 from app.application.program_runs import ExecutionRecord
 from app.application.quant_gateway import QuantGatewayError
+from app.core.config import get_settings
+from app.domain.fixed_backtest import OPERATION as BACKTEST_OPERATION
+from app.domain.fixed_backtest import FixedBacktestInput
+from app.domain.strategy_runs import OPERATION as STRATEGY_OPERATION
+from app.domain.strategy_runs import StrategyRunInput
+from app.domain.strategy_versions import StrategyPackageError
 from app.infrastructure.program_runs.isolation import DockerSandbox
+from app.infrastructure.strategy_packages import StrategyPackages
 from app.infrastructure.wealth_quant.data_preparation import preflight, workspace_root
 
 
@@ -21,7 +28,50 @@ class PlatformExecutor:
     def __init__(self, root: str | Path):
         self.root = Path(root).expanduser().absolute()
 
+    def execute_strategy(
+        self, record: ExecutionRecord, pulse: Callable[[], None]
+    ) -> dict[str, Any]:
+        from app.infrastructure.wealth_quant.dataset_execution import dataset_root
+
+        try:
+            inputs = StrategyRunInput.from_json(record.input_json)
+            workspaces = {
+                item.workspace_key: dataset_root(self.root, item.workspace_key)
+                for item in inputs.snapshot.datasets.values()
+            }
+            for selected in workspaces.values():
+                preflight(selected)
+            packages = StrategyPackages(get_settings().strategy_package_root)
+            with packages.stage(inputs.snapshot.receipt) as mount:
+                return DockerSandbox(strategy_datasets=workspaces, strategy_packages=mount).execute(
+                    record, pulse
+                )
+        except (OSError, ValueError, QuantGatewayError, StrategyPackageError):
+            return {
+                "error": "artifact_invalid",
+                "isolation": {"exit_confirmed": True, "reclaimed": True},
+            }
+
     def execute(self, record: ExecutionRecord, pulse: Callable[[], None]) -> dict[str, Any]:
+        if record.run.runner.name == BACKTEST_OPERATION:
+            from app.infrastructure.program_runs.results import ManagedResults, ResultUnavailable
+
+            try:
+                inputs = FixedBacktestInput.from_json(record.input_json)
+                store = (
+                    ManagedResults(get_settings().program_run_result_root).run_directory(
+                        str(inputs.source_run_id), create=False
+                    )
+                    / "store"
+                )
+                return DockerSandbox(storage=store, storage_readonly=True).execute(record, pulse)
+            except (OSError, ValueError, ResultUnavailable):
+                return {
+                    "error": "artifact_invalid",
+                    "isolation": {"exit_confirmed": True, "reclaimed": True},
+                }
+        if record.run.runner.name == STRATEGY_OPERATION:
+            return self.execute_strategy(record, pulse)
         if record.run.runner.name in {"dataset.check", "factor.evaluate"}:
             from app.infrastructure.wealth_quant.dataset_execution import dataset_root
 

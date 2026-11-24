@@ -1,0 +1,176 @@
+{
+  "schema_version": "wealth-os.strategy-applications-acceptance/v1",
+  "round": "OS-P04-S02",
+  "date": "2026-11-24",
+  "scope": "source_development",
+  "status": "accepted",
+  "wealth_os": {
+    "branch": "feat/wealth-quant-integration",
+    "base_commit": "c46b61f24ed279c2cd3dc510edf2f62b5aa06bb1",
+    "initial_changed_paths": 45,
+    "initial_status_sha256": "2fb19e9d3abbdde011c1973764a2a8647945a65415d696881a65d08d7a4d0bb1",
+    "uncommitted_s01_continued": true
+  },
+  "wealth_quant_source": {
+    "version": "0.2.0",
+    "source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+    "source_file_count": 2358,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+    "source_dirty": true,
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "editable": true,
+    "execution_environment_id": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+    "worktree_changed_paths": 62,
+    "worktree_before_sha256": "c3d1dc264b4065a768cc300720dc00813d11240974cd3b67004f1039294ad248",
+    "worktree_preserved": true,
+    "branch": "feat/industry-steady-momentum"
+  },
+  "prerequisites": {
+    "OS-P04-S01": {
+      "evidence_sha256": "503d3c13bc736e6bdf0fafe4e8ffdf914725adfc19986a8cffd189a7f0ed1fc0",
+      "verified_evidence_files": 7,
+      "artifact_id": "sha256:ceb03eebefa36650ba214805b937851b9f83e12a2e073700986667d6833f95f8"
+    },
+    "OS-P03-S02": {
+      "archive_manifest_sha256": "efd752b2791089932035d29c1de949efcd2924a3957daa1ceddbb0accad4078c",
+      "verified_archive_files": 212,
+      "dataset_id": "sha256:79f78bbcec20f6697b932406656297376cd7b8f58077caa4cd045fa300454d3b"
+    }
+  },
+  "golden": {
+    "artifact_id": "sha256:ceb03eebefa36650ba214805b937851b9f83e12a2e073700986667d6833f95f8",
+    "dataset_id": "sha256:79f78bbcec20f6697b932406656297376cd7b8f58077caa4cd045fa300454d3b",
+    "dataset_mode": "single",
+    "application_id": "20ebcc98-c88e-45b0-8530-1da11fedf5a8",
+    "snapshot_hash": "sha256:5d823810dd33a1d17a77c2246ffa3ea5807244b9e7590e97057228cf93a97e1a",
+    "application_evidence": "evidence/os-p04-s02/frozen-application.json"
+  },
+  "verification": {
+    "development_gate": {
+      "tests": 12,
+      "passed": true
+    },
+    "api_focused": {
+      "tests": 91,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "postgresql_strategy_regression": {
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "static": [
+      "Ruff",
+      "mypy",
+      "OpenAPI",
+      "TypeScript",
+      "ESLint"
+    ],
+    "policy": true,
+    "gateway_inventory": {
+      "methods": 48,
+      "call_sites": 67,
+      "existing_worker_dispatch": 4
+    },
+    "web": {
+      "tests": 273,
+      "files": 60,
+      "build": true
+    },
+    "chrome": {
+      "browser": "Google Chrome",
+      "version": "158.0.8127.37",
+      "headless": true,
+      "viewports": [
+        {
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "width": 390,
+          "height": 844
+        }
+      ],
+      "checks": [
+        "桌面键盘打开配置，空态链接指向标准数据输入，关闭后焦点回到版本按钮",
+        "加载与 503 重试、无 Dataset 拒绝、早于组合或数据可知时点的预检拒绝",
+        "实测页面预检与直接 API 完全一致；表单变更撤下旧预检；重复提交复用同一申请",
+        "刷新后按本人历史回读同一快照，窄屏无溢出；只读和未登录请求按权限拒绝"
+      ],
+      "unexpected_errors": [],
+      "application_id": "20ebcc98-c88e-45b0-8530-1da11fedf5a8",
+      "snapshot_hash": "sha256:5d823810dd33a1d17a77c2246ffa3ea5807244b9e7590e97057228cf93a97e1a",
+      "dataset_id": "sha256:79f78bbcec20f6697b932406656297376cd7b8f58077caa4cd045fa300454d3b"
+    },
+    "direct_public_python": {
+      "dataset": {
+        "name": "s02_fixed_eval",
+        "dataset_id": "sha256:79f78bbcec20f6697b932406656297376cd7b8f58077caa4cd045fa300454d3b",
+        "snapshot_id": "sha256:40a016510ce089dc6562e03105c7eb0bf7ac42e45be9c883918a39eff45d219d",
+        "as_of": "2026-11-24T02:40:01.924200+00:00",
+        "verified_sources": 33
+      },
+      "portfolio_view_hash": "sha256:71fa549d46de73114f689cbb55428c389c44df91206203a3b281ec761b55931d",
+      "policy": {
+        "profile": "research",
+        "random_seed": 23,
+        "maximum_observed_steps": 10000,
+        "cooperative_timeout_seconds": null
+      }
+    },
+    "postgresql": {
+      "database": "PostgreSQL 16",
+      "alembic_head": "20261124_0140",
+      "worker_runs": [
+        [
+          "data.prepare",
+          "SUCCEEDED"
+        ],
+        [
+          "dataset.create",
+          "SUCCEEDED"
+        ]
+      ],
+      "strategy_program_runs": 0,
+      "application_count": 1,
+      "application_audit_count": 1,
+      "revoked_source": {
+        "preflight_status": 409,
+        "submission_status": 409,
+        "historical_snapshot_unchanged": true
+      }
+    },
+    "qa_cleanup": {
+      "removed_qa_services": [
+        "api",
+        "worker",
+        "beat",
+        "web"
+      ],
+      "removed_containers": [
+        "wealth-os-p04-s02-postgres",
+        "wealth-os-p04-s02-redis"
+      ],
+      "credentials_removed": true
+    }
+  },
+  "evidence_files": {
+    "evidence/os-p04-s02/browser-report.json": "5e8c12dcdf2106103d759233a66931cfdc913a2b6c1c08e6c2f50ea910edc392",
+    "evidence/os-p04-s02/desktop-preflight.png": "d1a83d9f46a3bdc5fedf7a62b3e0b33e8ddb1a2a83654baefeab993734e8c14d",
+    "evidence/os-p04-s02/frozen-application.json": "eb5b9de5c61f80d42a679a8e0c555e4cf5eaeac2fe979e77e70f571783e96500",
+    "evidence/os-p04-s02/mobile-saved.png": "37404261c0e7f32c82c5ac2067f8e622beff475edabf124039506523e9b151a2",
+    "evidence/os-p04-s02/postgres-report.json": "4d5843d9716a30d0930d2e06341af79d3f00b2a67faa710fa92dd4ef12773797",
+    "evidence/os-p04-s02/public-check.json": "8497b9dafd4205e91995bf23668207c71f8167c32e19fff2d1c6238dbb2af9dc"
+  },
+  "next_round": "OS-P04-S03",
+  "unverified": [
+    "API 全量回归。",
+    "实际策略派发、Runner 执行、信号与结果重放。",
+    "真实账本自动生成组合快照。",
+    "非开发部署的 wheel/hash 与容器出货。"
+  ]
+}

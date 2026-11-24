@@ -13,6 +13,7 @@ from app.domain.data_preparation import DataPreparationSubmission
 from app.domain.dataset_execution import DatasetSubmission
 from app.domain.dataset_readiness import DatasetCheckSubmission
 from app.domain.factor_execution import FactorEvaluationSubmission
+from app.domain.fixed_backtest import FixedBacktestSubmission
 from app.domain.program_run import (
     IdempotencyConflictError,
     InputSnapshotRef,
@@ -24,6 +25,7 @@ from app.domain.program_run import (
     create_or_reuse_program_run,
 )
 from app.domain.risk_execution import OPERATION, ExecutionSubmission, content_hash
+from app.domain.strategy_runs import StrategyRunSubmission
 
 
 class ExecutionForbiddenError(ValueError):
@@ -74,7 +76,8 @@ def submit_execution(
     | DataPreparationSubmission
     | DatasetSubmission
     | DatasetCheckSubmission
-    | FactorEvaluationSubmission,
+    | FactorEvaluationSubmission
+    | StrategyRunSubmission,
     now: datetime,
     queue: str,
     storage_available: bool = True,
@@ -93,19 +96,7 @@ def submit_execution(
         raise ExecutionEnvironmentError("长期结果存储未配置。")
     environment_json = catalog.resolve(command.environment_profile_id)
     environment = json.loads(environment_json)
-    operation = (
-        command.operation
-        if isinstance(
-            command,
-            (
-                DataPreparationSubmission,
-                DatasetSubmission,
-                DatasetCheckSubmission,
-                FactorEvaluationSubmission,
-            ),
-        )
-        else OPERATION
-    )
+    operation = OPERATION if isinstance(command, ExecutionSubmission) else command.operation
     if environment.get("operation", OPERATION) != operation:
         raise ExecutionEnvironmentError("执行环境与请求操作不匹配。")
     input_hash = content_hash(json.loads(command.input_json))
@@ -113,7 +104,11 @@ def submit_execution(
     spec = ProgramRunCreateSpec(
         owner_ref=owner,
         task_id=None,
-        domain_run_ref=json.loads(command.input_json)["configuration_id"]
+        domain_run_ref=json.loads(command.input_json)["source_run_id"]
+        if isinstance(command, FixedBacktestSubmission)
+        else json.loads(command.input_json)["application_id"]
+        if isinstance(command, StrategyRunSubmission)
+        else json.loads(command.input_json)["configuration_id"]
         if isinstance(
             command, (DatasetSubmission, DatasetCheckSubmission, FactorEvaluationSubmission)
         )
@@ -122,7 +117,11 @@ def submit_execution(
         input_snapshots=(
             InputSnapshotRef(
                 "wealth-os",
-                "factor_evaluation_input"
+                "fixed_backtest_input"
+                if isinstance(command, FixedBacktestSubmission)
+                else "strategy_run_input"
+                if isinstance(command, StrategyRunSubmission)
+                else "factor_evaluation_input"
                 if operation == "factor.evaluate"
                 else "dataset_input"
                 if operation in {"dataset.create", "dataset.check"}

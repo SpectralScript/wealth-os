@@ -53,6 +53,8 @@ class DockerSandbox:
         dataset_key: str = "",
         dataset_readonly: bool = False,
         input_workspaces: dict[str, Path] | None = None,
+        strategy_datasets: dict[str, Path] | None = None,
+        strategy_packages: Path | None = None,
     ):
         if not re.fullmatch(r"[a-z0-9-]{1,48}", namespace):
             raise ValueError("隔离命名空间无效。")
@@ -66,11 +68,16 @@ class DockerSandbox:
         self.preparation_key = preparation_key
         if bool(dataset_workspace) != bool(re.fullmatch(r"[0-9a-f]{64}", dataset_key)):
             raise ValueError("Dataset 输出目录须绑定冻结身份。")
-        if any(not re.fullmatch(r"[0-9a-f]{64}", k) for k in (input_workspaces or {})):
+        if any(
+            not re.fullmatch(r"[0-9a-f]{64}", key)
+            for key in (*(input_workspaces or {}), *(strategy_datasets or {}))
+        ):
             raise ValueError("Dataset 输入目录身份无效。")
         self.dataset_workspace, self.dataset_key = dataset_workspace, dataset_key
         self.dataset_readonly = dataset_readonly
         self.input_workspaces = dict(input_workspaces or {})
+        self.strategy_datasets = dict(strategy_datasets or {})
+        self.strategy_packages = strategy_packages
         self.source = source.resolve()
         self.namespace = namespace
         self.policy = dict(POLICY if policy is None else policy)
@@ -167,6 +174,22 @@ class DockerSandbox:
                         + (",readonly" if self.dataset_readonly else ""),
                     ]
                     if self.dataset_workspace
+                    else []
+                ),
+                *[
+                    arg
+                    for key, path in sorted(self.strategy_datasets.items())
+                    for arg in (
+                        "--mount",
+                        f"type=bind,src={path},dst=/data-root/datasets/{key},readonly",
+                    )
+                ],
+                *(
+                    [
+                        "--mount",
+                        f"type=bind,src={self.strategy_packages},dst=/strategy-packages,readonly",
+                    ]
+                    if self.strategy_packages
                     else []
                 ),
                 *[

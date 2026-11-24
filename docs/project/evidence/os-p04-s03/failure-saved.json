@@ -1,0 +1,36 @@
+{
+  "reference": {
+    "artifact_hash": "sha256:04b8b689b4587c2eeae4db6910ce334b98affda30d26310de282ab1f39e80af2",
+    "manifest_hash": "sha256:2ba5a59b172b1c8ac27ec096f2803df639513039f5d40e1f38b439a2fd1faaec",
+    "kind": "strategy_run_result",
+    "media_type": "application/json",
+    "byte_count": 1554
+  },
+  "contract": "wealth-os.strategy-result/v1",
+  "result": {
+    "contract": "wealth-os.strategy-result/v1",
+    "technical_status": "failed",
+    "technical_run_id": "sha256:d294985113f17bcc1a1e7933fb3a76802af1d7b9e32baf34290d5710a075c491",
+    "record_hash": "sha256:f31db5354d52f95ca28394f8a88e0ce185bc65dd97dee593a3e1613ed5453059",
+    "decision_hash": null,
+    "strategy_hash": "sha256:83cea48f320a322983fd0ebcc2222ac63a19319f7103b837cd84dcb8d0614bf7",
+    "logical_time": "2026-11-25T12:00:00.000000Z",
+    "fingerprint": {
+      "configuration_hash": "sha256:8f368cf8ea5ee799673942b99a77375e53d42df26dd48415385612db04fc3097",
+      "environment_hash": "sha256:c8f8a2566e2749d14bfe3f6f9fb879f96ec4463aa1ecca16ebb0686b5ae9dbae",
+      "implementation_hash": "sha256:83cea48f320a322983fd0ebcc2222ac63a19319f7103b837cd84dcb8d0614bf7",
+      "input_bindings_hash": "sha256:58e5fa51135bae4ae87b0ad23037512664dbb123434811d486e5902bcdee6e2b",
+      "policy_hash": "sha256:d4ba2959a41f3eebba1872e97391b0fb32daaef3ea58213aaec9e8afd1a2b812",
+      "portfolio_view_hash": "sha256:c406d3e10f2b4d73c687dad0858d5f0a66793085067718808e1f27011c80d1c6",
+      "schema_version": "wealth-quant.strategy-run-fingerprint/v2",
+      "state_hash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    "elapsed_seconds": 5.687499651685357e-05,
+    "steps": 0,
+    "signals": [],
+    "failure": {
+      "code": "strategy_execution_failed",
+      "stage": "strategy_call"
+    }
+  }
+}

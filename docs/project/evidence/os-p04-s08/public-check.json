@@ -1,0 +1,26 @@
+{
+  "baseline-strategy": {
+    "status": "succeeded",
+    "technical_run_id": "sha256:168fb962a23d7b1b2c77bf85721ec58ebe7b0f3708aed7cd3704ba087144949f",
+    "decision_hash": "sha256:6c29687980ccbddd6218a73f9e273130ca315f89b4c722dff0b7f76fc9353d93",
+    "signal_ids": [
+      "sha256:5f6888b92b7377f15c8600923a529e5b4d24820b3ea2d7351ec90df7edc1beb1"
+    ],
+    "fixed_fingerprint_equal": true,
+    "worker_record_hash": "sha256:e8ce3b328c4c7e7c48ea1b919ff45fcfd739bda92abd945ef34844845127dfb0",
+    "direct_record_hash": "sha256:58a68bb059a8a4150197e9aa9abbca817d2030d83068cfd060de8f860f2689a9",
+    "artifact_hash": "sha256:aee51610c0408510bf44ea4d34232ed1192e5752d094d6af6b0a84272c45e9f8"
+  },
+  "variant-strategy": {
+    "status": "succeeded",
+    "technical_run_id": "sha256:d48f610bfe3d4cab7ff8d3ecb4206edc0498f454cb8c4fe808d4a5bf6451acb1",
+    "decision_hash": "sha256:a034e77c2e9a9635aa1c6618f650cf87cfd708dfbcb2ff4da90fbe6e62c5b707",
+    "signal_ids": [
+      "sha256:1aa40ff25daffd368498fdd79612d6a24d55e0910830d7ac9d49b330cf49500a"
+    ],
+    "fixed_fingerprint_equal": true,
+    "worker_record_hash": "sha256:fcdeb21bf7cba4b1d101753457b09b5e64aa5c8b5bee65d62bf0a2e854bc12ba",
+    "direct_record_hash": "sha256:819f21c9236f4894d1a7f4015b0fb4f7cf118ee733268249d989b0148e6f1730",
+    "artifact_hash": "sha256:437faa91a93c0e23d3ac24efd3971453d3cbd422cdcd98c119a9f58691167098"
+  }
+}

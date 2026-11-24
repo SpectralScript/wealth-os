@@ -1,0 +1,24 @@
+{
+  "browser": "Google Chrome",
+  "version": "158.0.8127.37",
+  "headless": true,
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "checks": [
+    "键盘从固定申请派发，宿主排队后自动读到技术成功；同一幂等键回到原运行",
+    "公开结果 503 时保留已接收状态，可原地再验真；技术 Run、指纹和目标信号与重放一致",
+    "移动端可读原值与证据，匿名及跨账号无法读取，超预算读取拒绝",
+    "有效的技术失败作为已接收证据展示，无信号、无原始异常内容"
+  ],
+  "unexpected_errors": [],
+  "replayed_program_run_id": "9d7389a4-7027-48e5-9edd-aab623d1c652",
+  "technical_run_id": "sha256:b1d3dd409368c653388897d5edf6254814fb0e2442ca13087ca9f6de8031d11e"
+}

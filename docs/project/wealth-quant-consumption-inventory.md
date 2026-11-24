@@ -1,8 +1,24 @@
 # WealthQuant 消费契约与接入处置
 
-P02-S05 补全当前状态：40 个 Gateway 方法、64 处命名调用、16 个准入方法、24 个旧端口阻断、4 条旧派发。新增 inspect_dataset/require_dataset_ready，原样投影公共质量并通过同一 Worker 验证固定输入；冻结策略、资源/权限边界、真实运行与最终验收见[补全记录](wealth-os-input-readiness-completion.md)。后续段落保留对应历史时点，不作为当前完成状态。
+P04-S08 通过同一 Gateway 消费精确归档行情、限价、交易状态和日历，调用 WealthQuant 公开会话解析及执行证据绑定，再由现有 Worker 模拟回测。清单覆盖 57 个 Gateway 方法、73 处命名调用和原平台 Worker。[策略阶段验收](wealth-os-strategy-mvp-acceptance.md)
 
-P02-S04 补全历史状态：38 个 Gateway 方法、61 处命名调用、14 个准入方法、24 个旧端口阻断和 4 条旧派发。新增 create_dataset/read_dataset，data.prepare v2 冻结有限公共计划组；复用同一 ProgramRun/Worker，公共算法与技术 writer 全部留在 WealthQuant。固定版本、跨目录恢复、真实 Dataset 和 Chrome 通过，见[补全记录](wealth-os-fixed-dataset-completion.md)。以下记录描述相应交付时点，当前以本文顶部 S05 补全与机器清单为准。
+P04-S07 复用同一授权结果读取和原生回测 reader，比较两份固定结果的证据并在宿主存人工复核。[策略比较验收](wealth-os-strategy-comparison.md)
+
+P04-S06 复用同一原生回测 reader，通过宿主有界投影提供逐日核对、成交、账本及公开事件证据。[回测明细验收](wealth-os-backtest-details.md)
+
+P04-S05 新增同一原生回测制品的总览读取及公开绩效报告消费。机器清单覆盖 56 个 Gateway 方法和 71 处命名调用。[回测总览验收](wealth-os-backtest-overview.md)
+
+P04-S04 新增公开固定回测请求、事件引擎调用与原生结果读写。机器清单覆盖 55 个 Gateway 方法和 70 处命名调用。[固定回测验收](wealth-os-fixed-backtest.md)
+
+P04-S03 新增公开 Runner 调用及原生结果读写。机器清单覆盖 51 个 Gateway 方法和 68 处命名调用。原平台 Worker、隔离和结果恢复共用既有入口。[运行验收](wealth-os-strategy-runs.md)
+
+P04-S02 时点增加 `prepare_strategy_context`，通过 WealthQuant 公开 `Policy` 和 `PortfolioView` 固定种子和只读组合。沿用 `read_dataset` 的元数据回读及 P02 授权校验，未增加 Worker 派发。精确覆盖见机器清单。[策略申请验收](wealth-os-strategy-applications.md)
+
+P04-S01 时点覆盖 47 个 Gateway 方法、65 处命名调用和 4 条既有 Worker 派发。新增 `bind_strategy_entry`，在受管安装和加载时调用 WealthQuant 公开 `StrategyIdentity.from_strategy().to_ref()`。归属、制品登记和禁用由平台持有，策略执行由后续轮次承接。[策略目录验收](wealth-os-strategy-directory.md)
+
+P02-S05 补全时点：40 个 Gateway 方法、64 处命名调用、16 个准入方法、24 个旧端口阻断、4 条旧派发。新增 inspect_dataset/require_dataset_ready，原样投影公共质量并通过同一 Worker 验证固定输入；冻结策略、资源/权限边界、真实运行与最终验收见[补全记录](wealth-os-input-readiness-completion.md)。后续段落保留对应历史时点，不作为当前完成状态。
+
+P02-S04 补全历史状态：38 个 Gateway 方法、61 处命名调用、14 个准入方法、24 个旧端口阻断和 4 条旧派发。新增 create_dataset/read_dataset，data.prepare v2 冻结有限公共计划组；复用同一 ProgramRun/Worker，公共算法与技术 writer 全部留在 WealthQuant。固定版本、跨目录恢复、真实 Dataset 和 Chrome 通过，见[补全记录](wealth-os-fixed-dataset-completion.md)。以下记录描述相应交付时点，当前以本文顶部的最新轮次与机器清单为准。
 
 P02-S06 续验：36 方法、58 命名调用、12 准入及平台 Worker 均未扩展。经用户授权由公共维护调用取得真实 TuShare 小归档，现有 Worker 离线发布与直接版本一致，12 字段 Query/Gateway/HTTP/Chrome 对齐；归档失败、原计划恢复及双视口通过。输入检查页只修正表格最小宽度并登记摘要。INPUT-G01/02、同范围新观察选择及真实修订场景仍阻断完整轮次，见[当前续验](wealth-os-real-data-followup.md)。
 
@@ -79,10 +95,10 @@ S03 更新：唯一 Gateway 的候选风险调用已在隔离环境验收，生�
 | `estimate_covariance` | `pure` / wealth-quant | `estimate_shrunk_covariance` | 新增收益单位/频率字段应显式映射，不只看同名函数；OS-P07-S08 / G07 |
 | `calculate_tail_risk` | `pure` / wealth-quant | `calculate_historical_tail_risk` | 按固定收益矩阵/单位验收尾部口径；OS-P07-S08 / G07 |
 | `calculate_forward_risk` | `pure` / wealth-quant | `calculate_forward_scenario_risk` | 固定随机性/期限/路径预算，迁移默认参数与结果；OS-P07-S08 / G07 |
-| `optimize` | `pure` / wealth-quant | `portfolio.DeterministicMinimumVarianceOptimizer / providers.portfolio.CvxpyMinimumVarianceOptimizer` | 确定性路径先验收；旧 Cvxpy 根导出不可直接用；OS-P04-S04 / G06 |
+| `optimize` | `pure` / wealth-quant | `portfolio.DeterministicMinimumVarianceOptimizer / providers.portfolio.CvxpyMinimumVarianceOptimizer` | 旧 Cvxpy 根导出不可直接用；需要优化的策略比较按 OS-P04-S07 / G06 单独准入 |
 | `estimate_factor_risk` | `pure` / wealth-quant | `estimate_linear_factor_risk` | 真实 optional 依赖与矩阵单位需独立验证；OS-P07-S08 / G07 |
-| `screen_vectorbt` | `pure` / wealth-quant | `providers.vectorbt.run_vectorbt_screen` | 移动公共命名空间并验收 backtest extra，不阻断首个风险任务；OS-P04-S04 / G06 |
-| `run_backtest` | `pure` / wealth-quant | `EventBacktester.run/BacktestRunRequest` | 旧 SnapshotRef/规则/行情血缘转为新版请求，保存按需追加公共 writer；OS-P04-S04 / G08 |
+| `screen_vectorbt` | `pure` / wealth-quant | `providers.vectorbt.run_vectorbt_screen` | 移动公共命名空间并验收 backtest extra；对应可选筛选场景启用时处理 / G06 |
+| `run_backtest` | `pure` / wealth-quant | `EventBacktester.run/BacktestRunRequest` | 旧 Job 路径保持阻断。S04 由 `backtest.fixed` 消费新请求与原生 writer；真实固定行情承接 OS-P04-S08 / G08 |
 | `run_pit_signal_backtest` | `domain_io` / wealth-os | `OS 组合 data/datasets/strategy.Runner/backtest 公共调用` | 旧 workflow 已消失；保留 PIT→信号→T+1 黄金语义，不复制算法；OS-P04-S08 / G08 |
 
 ## 宿主执行与 DTO 处置
@@ -124,7 +140,7 @@ S05 新增候选子进程风险调用后，S07 新增保存/读取后共 45 个�
 | G05 模型治理 | 候选 ModelRegistry 只有 register/get/list_versions，无旧 transition/current/history 等价状态机 | OS 拆出人工采用历史，WQ 提供技术版本；冻结状态迁移和旧事件保留规则，阻断 P05-S05，不用版本列表冒充事件链 |
 | G06 可选计算 | WQ `providers.qlib`、`providers.vectorbt`、`providers.portfolio` 及 extras | S02 首个环境不安装 Qlib/优化等非必需依赖；对应操作到 P04/P05 单独做签名/平台/数值验证，未通过只禁用该操作 |
 | G07 数值口径 | WQ 风险函数的新单位、频率、样本数、随机性与默认值；OS 显式映射 | 共用历史输入逐字段比较结果与错误；阻断相关风险/再平衡新计算，不因同名导出就宣称兼容 |
-| G08 PIT/回测 | 新 BacktestRunRequest、行情 provenance、交易规则、Runner 和 Dataset | OS 编排公开调用；WQ 提供计算。迁移旧 PIT→信号→T+1 黄金样本，阻断 P04-S04/S08；不恢复已消失 workflow facade |
+| G08 PIT/回测 | 新 BacktestRunRequest、行情 provenance、交易规则、Runner 和 Dataset | S04 的固定合成闭环通过；真实 Dataset 行情、交易会话和成交日需在 P04-S08 交叉验证。沿用公开契约，旧 workflow facade 停用 |
 | G09 宿主运行时 | OS 的环境身份、操作白名单、作业/attempt、队列、资源、日志、恢复、结果授权 | S02—S09 实现，首轮只冻结样本和契约。无风险 Job 是宿主缺口，不要求 WQ 提供后台服务 |
 | G10 展示和报告 | OS 的图表/分页/索引；WQ 的有界结果读取和实际指标 | 未发布 Portal 不作为依赖；只在公共结果缺字段/读取能力时交给 WQ。阻断具体 P03/P04 展示轮，不阻断运行基座 |
 | G11 环境核心依赖 | 候选 METADATA 要求 filelock>=3.16、pyarrow>=18；当前解释器缺 filelock | S02 独立安装完整核心依赖并冻结 lock；当前窄样本通过不能代替完整环境准入 |

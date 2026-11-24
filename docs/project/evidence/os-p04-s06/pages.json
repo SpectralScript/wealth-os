@@ -1,0 +1,327 @@
+{
+  "drawdown-sessions": [
+    {
+      "run_id": "3a760877-60e1-4042-8707-3c4c43a625e9",
+      "artifact_hash": "sha256:2e7a912c87c3240ee3a1dc481534dbab0e1af0841274593a29edc55cc6322d5c",
+      "result_hash": "sha256:11e5852b05e9ed31f5066f29557f054ed23e4157374ae72c153bc4c8c7826152",
+      "ledger_report_hash": "sha256:0f740ae6e390ed7195be6f38d7f97145e252c3db402063af4a2f323ecd4ab9cf",
+      "currency": "CNY",
+      "section": "sessions",
+      "page": 1,
+      "page_size": 2,
+      "total": 3,
+      "items": [
+        {
+          "kind": "session",
+          "trade_date": "2026-11-26",
+          "opening_cash": "10000",
+          "cash_delta": "0",
+          "closing_cash": "10000",
+          "market_value": "0",
+          "total_equity": "10000",
+          "positions": [],
+          "reconciliation_hash": "sha256:77ae556735f4ae7918b717815cc21595c06696cb3cd3edd3406e9548930b15c6",
+          "ledger_entry_hash": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        {
+          "kind": "session",
+          "trade_date": "2026-11-27",
+          "opening_cash": "10000",
+          "cash_delta": "-1055",
+          "closing_cash": "8945",
+          "market_value": "1100",
+          "total_equity": "10045",
+          "positions": [
+            {
+              "asset_id": "600000.SH",
+              "quantity": 100,
+              "closing_price": "11"
+            }
+          ],
+          "reconciliation_hash": "sha256:af6c72a57ac27b5ae454a381cdfb9d35b7c95e27abe8ba1c18bd11fe376cd484",
+          "ledger_entry_hash": "sha256:612ddf2a886fe3dc709e4444c979da87a06a19134110288579c28bfc6254b969"
+        }
+      ]
+    },
+    {
+      "run_id": "3a760877-60e1-4042-8707-3c4c43a625e9",
+      "artifact_hash": "sha256:2e7a912c87c3240ee3a1dc481534dbab0e1af0841274593a29edc55cc6322d5c",
+      "result_hash": "sha256:11e5852b05e9ed31f5066f29557f054ed23e4157374ae72c153bc4c8c7826152",
+      "ledger_report_hash": "sha256:0f740ae6e390ed7195be6f38d7f97145e252c3db402063af4a2f323ecd4ab9cf",
+      "currency": "CNY",
+      "section": "sessions",
+      "page": 2,
+      "page_size": 2,
+      "total": 3,
+      "items": [
+        {
+          "kind": "session",
+          "trade_date": "2026-11-30",
+          "opening_cash": "8945",
+          "cash_delta": "0",
+          "closing_cash": "8945",
+          "market_value": "910",
+          "total_equity": "9855",
+          "positions": [
+            {
+              "asset_id": "600000.SH",
+              "quantity": 100,
+              "closing_price": "9.1"
+            }
+          ],
+          "reconciliation_hash": "sha256:8669f92cbc76833b52626331166ba38ed581a0449b9929a9214922fcd6a79566",
+          "ledger_entry_hash": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        }
+      ]
+    }
+  ],
+  "drawdown-fills": [
+    {
+      "run_id": "3a760877-60e1-4042-8707-3c4c43a625e9",
+      "artifact_hash": "sha256:2e7a912c87c3240ee3a1dc481534dbab0e1af0841274593a29edc55cc6322d5c",
+      "result_hash": "sha256:11e5852b05e9ed31f5066f29557f054ed23e4157374ae72c153bc4c8c7826152",
+      "ledger_report_hash": "sha256:0f740ae6e390ed7195be6f38d7f97145e252c3db402063af4a2f323ecd4ab9cf",
+      "currency": "CNY",
+      "section": "fills",
+      "page": 1,
+      "page_size": 2,
+      "total": 1,
+      "items": [
+        {
+          "kind": "fill",
+          "order_id": "sha256:4aafa7a0fa2d92c5f5be336d6b0303206009694a4150cf90c53fb15470e56131",
+          "trade_date": "2026-11-27",
+          "asset_id": "600000.SH",
+          "side": "buy",
+          "status": "filled",
+          "reason": null,
+          "requested_quantity": 100,
+          "filled_quantity": 100,
+          "price": "10.5",
+          "commission": "5",
+          "tax": "0",
+          "signal_id": "sha256:eaa150f553e90d4f0664568fdab090adf0fd1c9b6650b232f09943a88bb646a1",
+          "market_row_identity": "sha256:8256717fc94934b82c6a2b3f3c608e888c493a055c518811b3004482bf232498",
+          "evidence": {
+            "event_hash": "sha256:d48e85c26ca0003a4f54319b77e2a35cbe7ede314971cb032b6cfca62065062a",
+            "sequence": 1,
+            "eligible_quantity": 100,
+            "cash_before": "10000",
+            "cash_after": "8945",
+            "position_before": 0,
+            "position_after": 100,
+            "gross_amount": "1050",
+            "rule_hash": "sha256:f3a955292107c8c0f528ebd5cbfe706af3fb376d9dcb00a71a4721037a284912",
+            "rule_book_hash": "sha256:b83775cbed77c0eeed5a5f7b72a692dababc02822f73f64de8e1c6ef9319669e",
+            "resolved_policy_hash": "sha256:2e23f8ac9d57ed56572dae1337bf4d4d6f60e5c338571a7433109e04c2db53ac",
+            "execution_scenario_hash": "sha256:59324e431588ed8701fe8e7271909bed2ca60cde4c84e3770cf8900849618ad3",
+            "intended_execute_on": "2026-11-26",
+            "volume_cap_quantity": 1000,
+            "minimum_order_quantity": 100,
+            "order_quantity_step": 100,
+            "cash_affordable_quantity": 100,
+            "sellable_quantity": null,
+            "cancelled_remainder_quantity": 0,
+            "slippage_bps": "0",
+            "fee_lines": [
+              {
+                "fee_code": "synthetic_commission_v1",
+                "category": "broker_commission",
+                "amount": "5",
+                "fee_hash": "sha256:32e61df3365effe82bee245d58ddae26c6b9bcef931ebb6f35611fc061530c02"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "drawdown-ledger": [
+    {
+      "run_id": "3a760877-60e1-4042-8707-3c4c43a625e9",
+      "artifact_hash": "sha256:2e7a912c87c3240ee3a1dc481534dbab0e1af0841274593a29edc55cc6322d5c",
+      "result_hash": "sha256:11e5852b05e9ed31f5066f29557f054ed23e4157374ae72c153bc4c8c7826152",
+      "ledger_report_hash": "sha256:0f740ae6e390ed7195be6f38d7f97145e252c3db402063af4a2f323ecd4ab9cf",
+      "currency": "CNY",
+      "section": "ledger",
+      "page": 1,
+      "page_size": 2,
+      "total": 1,
+      "items": [
+        {
+          "kind": "ledger",
+          "sequence": 1,
+          "trade_date": "2026-11-27",
+          "event_type": "buy",
+          "asset_id": "600000.SH",
+          "cash_delta": "-1055",
+          "quantity_delta": 100,
+          "reference_id": "sha256:4aafa7a0fa2d92c5f5be336d6b0303206009694a4150cf90c53fb15470e56131",
+          "event_hash": "sha256:d48e85c26ca0003a4f54319b77e2a35cbe7ede314971cb032b6cfca62065062a"
+        }
+      ]
+    }
+  ],
+  "blocked-sessions": [
+    {
+      "run_id": "aaa24a5a-3f02-43c2-957b-4cfe7f0ea058",
+      "artifact_hash": "sha256:2b16cb4ae4ee34ba75e1563540043f45a44b66c0098b0a93fb86d36308c3333d",
+      "result_hash": "sha256:72b3fb4085b99b13d0321f37591ec331c70a988aa3836c79816496836767f6d5",
+      "ledger_report_hash": "sha256:0afe65cc0f5e4dc6c1b90c7a3c69ee13cd34de85046eb91b02daea336f1844df",
+      "currency": "CNY",
+      "section": "sessions",
+      "page": 1,
+      "page_size": 2,
+      "total": 1,
+      "items": [
+        {
+          "kind": "session",
+          "trade_date": "2026-11-26",
+          "opening_cash": "10000",
+          "cash_delta": "0",
+          "closing_cash": "10000",
+          "market_value": "0",
+          "total_equity": "10000",
+          "positions": [],
+          "reconciliation_hash": "sha256:77ae556735f4ae7918b717815cc21595c06696cb3cd3edd3406e9548930b15c6",
+          "ledger_entry_hash": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        }
+      ]
+    }
+  ],
+  "blocked-fills": [
+    {
+      "run_id": "aaa24a5a-3f02-43c2-957b-4cfe7f0ea058",
+      "artifact_hash": "sha256:2b16cb4ae4ee34ba75e1563540043f45a44b66c0098b0a93fb86d36308c3333d",
+      "result_hash": "sha256:72b3fb4085b99b13d0321f37591ec331c70a988aa3836c79816496836767f6d5",
+      "ledger_report_hash": "sha256:0afe65cc0f5e4dc6c1b90c7a3c69ee13cd34de85046eb91b02daea336f1844df",
+      "currency": "CNY",
+      "section": "fills",
+      "page": 1,
+      "page_size": 2,
+      "total": 1,
+      "items": [
+        {
+          "kind": "fill",
+          "order_id": "sha256:4aafa7a0fa2d92c5f5be336d6b0303206009694a4150cf90c53fb15470e56131",
+          "trade_date": "2026-11-26",
+          "asset_id": "600000.SH",
+          "side": "buy",
+          "status": "blocked",
+          "reason": "liquidity",
+          "requested_quantity": 100,
+          "filled_quantity": 0,
+          "price": null,
+          "commission": "0",
+          "tax": "0",
+          "signal_id": "sha256:eaa150f553e90d4f0664568fdab090adf0fd1c9b6650b232f09943a88bb646a1",
+          "market_row_identity": "sha256:357daca9e261405653e28d9b6d6e3f40161a53c9335b9ae1178ba9d7a53f8a50",
+          "evidence": {
+            "event_hash": "sha256:3aaf6abc31e0fec16ec608d1afaf10b902b2209f2e5ff1a1527b39a6863239b8",
+            "sequence": 1,
+            "eligible_quantity": 0,
+            "cash_before": "10000",
+            "cash_after": "10000",
+            "position_before": 0,
+            "position_after": 0,
+            "gross_amount": null,
+            "rule_hash": "sha256:f3a955292107c8c0f528ebd5cbfe706af3fb376d9dcb00a71a4721037a284912",
+            "rule_book_hash": "sha256:b83775cbed77c0eeed5a5f7b72a692dababc02822f73f64de8e1c6ef9319669e",
+            "resolved_policy_hash": "sha256:1225ffec8f31f0fca03074f9f2f01bb320d83afe9f316423435bec0f07e513a9",
+            "execution_scenario_hash": "sha256:dfc2260978e7b459e1de1620b2baead3da16cb2a50930362b5b5dcac83f87b9b",
+            "intended_execute_on": "2026-11-26",
+            "volume_cap_quantity": 0,
+            "minimum_order_quantity": null,
+            "order_quantity_step": null,
+            "cash_affordable_quantity": null,
+            "sellable_quantity": null,
+            "cancelled_remainder_quantity": null,
+            "slippage_bps": null,
+            "fee_lines": null
+          }
+        }
+      ]
+    }
+  ],
+  "blocked-ledger": [
+    {
+      "run_id": "aaa24a5a-3f02-43c2-957b-4cfe7f0ea058",
+      "artifact_hash": "sha256:2b16cb4ae4ee34ba75e1563540043f45a44b66c0098b0a93fb86d36308c3333d",
+      "result_hash": "sha256:72b3fb4085b99b13d0321f37591ec331c70a988aa3836c79816496836767f6d5",
+      "ledger_report_hash": "sha256:0afe65cc0f5e4dc6c1b90c7a3c69ee13cd34de85046eb91b02daea336f1844df",
+      "currency": "CNY",
+      "section": "ledger",
+      "page": 1,
+      "page_size": 2,
+      "total": 0,
+      "items": []
+    }
+  ],
+  "hold-sessions": [
+    {
+      "run_id": "d6f649cc-b3e9-4559-86d8-adf24586e605",
+      "artifact_hash": "sha256:3f69b3bb68098be2ccc445cebf4b39c3ce4a0a81bad0677fc26d3f7e4aebb461",
+      "result_hash": "sha256:850aee5bb7fa27355fafcbc32aae9c681443dbc8703f2f6eeb60ce342600753d",
+      "ledger_report_hash": "sha256:224e83c5d7f727db72b9246690031c2b9c02f60b764770874ea43ff49fc5c6e5",
+      "currency": "CNY",
+      "section": "sessions",
+      "page": 1,
+      "page_size": 2,
+      "total": 2,
+      "items": [
+        {
+          "kind": "session",
+          "trade_date": "2026-11-26",
+          "opening_cash": "10000",
+          "cash_delta": "0",
+          "closing_cash": "10000",
+          "market_value": "0",
+          "total_equity": "10000",
+          "positions": [],
+          "reconciliation_hash": "sha256:77ae556735f4ae7918b717815cc21595c06696cb3cd3edd3406e9548930b15c6",
+          "ledger_entry_hash": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        {
+          "kind": "session",
+          "trade_date": "2026-11-27",
+          "opening_cash": "10000",
+          "cash_delta": "0",
+          "closing_cash": "10000",
+          "market_value": "0",
+          "total_equity": "10000",
+          "positions": [],
+          "reconciliation_hash": "sha256:5a54e7aebcae21bc0022107b42bdd6045e8ec5f8f3dad8a881e250fd769caf31",
+          "ledger_entry_hash": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        }
+      ]
+    }
+  ],
+  "hold-fills": [
+    {
+      "run_id": "d6f649cc-b3e9-4559-86d8-adf24586e605",
+      "artifact_hash": "sha256:3f69b3bb68098be2ccc445cebf4b39c3ce4a0a81bad0677fc26d3f7e4aebb461",
+      "result_hash": "sha256:850aee5bb7fa27355fafcbc32aae9c681443dbc8703f2f6eeb60ce342600753d",
+      "ledger_report_hash": "sha256:224e83c5d7f727db72b9246690031c2b9c02f60b764770874ea43ff49fc5c6e5",
+      "currency": "CNY",
+      "section": "fills",
+      "page": 1,
+      "page_size": 2,
+      "total": 0,
+      "items": []
+    }
+  ],
+  "hold-ledger": [
+    {
+      "run_id": "d6f649cc-b3e9-4559-86d8-adf24586e605",
+      "artifact_hash": "sha256:3f69b3bb68098be2ccc445cebf4b39c3ce4a0a81bad0677fc26d3f7e4aebb461",
+      "result_hash": "sha256:850aee5bb7fa27355fafcbc32aae9c681443dbc8703f2f6eeb60ce342600753d",
+      "ledger_report_hash": "sha256:224e83c5d7f727db72b9246690031c2b9c02f60b764770874ea43ff49fc5c6e5",
+      "currency": "CNY",
+      "section": "ledger",
+      "page": 1,
+      "page_size": 2,
+      "total": 0,
+      "items": []
+    }
+  ]
+}

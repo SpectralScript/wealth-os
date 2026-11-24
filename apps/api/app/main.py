@@ -25,6 +25,8 @@ from app.api.v1.reviews import router as reviews_router
 from app.api.v1.risk import router as risk_router
 from app.api.v1.risk_budgets import router as risk_budgets_router
 from app.api.v1.settings import router as settings_router
+from app.api.v1.strategy_applications import router as strategy_applications_router
+from app.api.v1.strategy_versions import router as strategy_versions_router
 from app.api.v1.system import router as system_router
 from app.api.v1.trading import router as trading_router
 from app.api.v1.watchlists import router as watchlists_router
@@ -181,6 +183,8 @@ def create_app() -> FastAPI:
     app.include_router(data_platform_router, prefix=settings.api_v1_prefix)
     app.include_router(reviews_router, prefix=settings.api_v1_prefix)
     app.include_router(settings_router, prefix=settings.api_v1_prefix)
+    app.include_router(strategy_versions_router, prefix=settings.api_v1_prefix)
+    app.include_router(strategy_applications_router, prefix=settings.api_v1_prefix)
     app.include_router(system_router, prefix=settings.api_v1_prefix)
     app.include_router(dev_seed_router, prefix=settings.api_v1_prefix)
 

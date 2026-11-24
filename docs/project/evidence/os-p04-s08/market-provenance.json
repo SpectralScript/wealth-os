@@ -1,0 +1,138 @@
+{
+  "captures": {
+    "daily_20261111": {
+      "original_snapshot_id": "sha256:7f1aa1bfcd212228f96357d260ba1726e1cc1e52b09ae489a9e59f13c248f76b",
+      "original_raw_version_id": "sha256:642b3d8c6c162e221d454ae9752924de3ad27eb6f04f9b97814b00b223f69262",
+      "scoped_raw_version_id": "sha256:1780203e68381ada7834e5125e08a89aedf2626b8cbd9ab32d9ed3b9cf475eed",
+      "retrieved_at": "2026-11-12T10:13:47.039663+00:00",
+      "parameters": {
+        "trade_date": "20261111",
+        "limit": 3000,
+        "offset": 0
+      },
+      "original_rows": 3000,
+      "selected_rows": 1
+    },
+    "stk_limit_20261111": {
+      "original_snapshot_id": "sha256:ac9458b1b6ca7e03938071a05a41299bc9979315229fbae7bace9ee38e7d8462",
+      "original_raw_version_id": "sha256:b32f76536d024b99e100df022e633a1a033bf2949098b51755c57640c646dd0a",
+      "scoped_raw_version_id": "sha256:ae1a19865d9d9271f82617f06650c19958ef8090b57ef392f12a3ec80c16c0f2",
+      "retrieved_at": "2026-11-12T10:13:53.652262+00:00",
+      "parameters": {
+        "trade_date": "20261111",
+        "limit": 3000,
+        "offset": 0
+      },
+      "original_rows": 3000,
+      "selected_rows": 1
+    },
+    "suspend_d_20261111": {
+      "original_snapshot_id": "sha256:913a5f61f272f4c4e8fa8f703e75f88321359fdaf870345f4ac3565644f42eae",
+      "original_raw_version_id": "sha256:cd8addfbdb0f664722eab9920de605b5cb2ac8b54f659cb876e11fc9c81faef9",
+      "scoped_raw_version_id": "sha256:d4a920fd93cb3387e9565c77e15567631ba169ecb45fddb2ea5a80f7b6e775b6",
+      "retrieved_at": "2026-11-12T10:13:55.955577+00:00",
+      "parameters": {
+        "trade_date": "20261111"
+      },
+      "original_rows": 7,
+      "selected_rows": 0
+    },
+    "dividend_20261111": {
+      "original_snapshot_id": "sha256:35764bed48b931b47abbc9a879ab6d43ffb1c393eec14efe5e6c6e7178c7b3b9",
+      "original_raw_version_id": "sha256:4083b06eb4a34cbd5c35fa19627470c93008576fd75a44411b7756c5874bf246",
+      "scoped_raw_version_id": "sha256:550fcb71db8bcbab6512468c9ed6e034b9b0b6c7d05433456063b616e0a04881",
+      "retrieved_at": "2026-11-12T10:13:56.454991+00:00",
+      "parameters": {
+        "ex_date": "20261111"
+      },
+      "original_rows": 8,
+      "selected_rows": 0
+    },
+    "daily_20261112": {
+      "original_snapshot_id": "sha256:72e0c35cc9037c875f1f0de87233eee6c2ac7170c240b8b5fcb29dad01a100ab",
+      "original_raw_version_id": "sha256:7c9cec59bf551c6568659ccc7d01fa0a4f96b5f36c4489e8f1b310aa75f03a50",
+      "scoped_raw_version_id": "sha256:af8431f662f1ae30aa45dce8f751ec5e0c3ae0608b2e73bc9c3ce239d634d8ae",
+      "retrieved_at": "2026-11-12T10:13:57.586254+00:00",
+      "parameters": {
+        "trade_date": "20261112",
+        "limit": 3000,
+        "offset": 0
+      },
+      "original_rows": 3000,
+      "selected_rows": 1
+    },
+    "stk_limit_20261112": {
+      "original_snapshot_id": "sha256:a5c23f029897b7694bc037313dc88146d4e3fccb0ffa7fb32fd17ee290d92bc8",
+      "original_raw_version_id": "sha256:a06f62d95bd1bf50a18c405464600374aa5723339568ef1343587d945af30d9d",
+      "scoped_raw_version_id": "sha256:818b0f490ac5f4befb7577f759176a0a0f7ea0e1327eec7d5b46ec7cd92381af",
+      "retrieved_at": "2026-11-12T10:14:04.419076+00:00",
+      "parameters": {
+        "trade_date": "20261112",
+        "limit": 3000,
+        "offset": 0
+      },
+      "original_rows": 3000,
+      "selected_rows": 1
+    },
+    "suspend_d_20261112": {
+      "original_snapshot_id": "sha256:ed2c84eae56534c1291b5b634b5f01e521fbc93121334f1ba8faaa78cd567b98",
+      "original_raw_version_id": "sha256:1f9d6301f9ced98dafbff00fc66c1586e7f2f0c86a8eff5e64a29ffd8a93d758",
+      "scoped_raw_version_id": "sha256:65ad03da8105b0d260b6c2a48cbfbf997a8a33e5c1ae1039bee2278b8abed30b",
+      "retrieved_at": "2026-11-12T10:14:07.001836+00:00",
+      "parameters": {
+        "trade_date": "20261112"
+      },
+      "original_rows": 7,
+      "selected_rows": 0
+    },
+    "dividend_20261112": {
+      "original_snapshot_id": "sha256:bcded82b2fb27c212b5bd04ba5e4d7e48b872e199f36fc205b8c74a138202fba",
+      "original_raw_version_id": "sha256:3054c1ab068260027875710202a1a76bab661e89dd8623c6ab3ec925157bf28d",
+      "scoped_raw_version_id": "sha256:6f8dc7fa289f652770aa863a1fff32ad3256de9e1052d1e367effc1bb35ce332",
+      "retrieved_at": "2026-11-12T10:14:07.526612+00:00",
+      "parameters": {
+        "ex_date": "20261112"
+      },
+      "original_rows": 6,
+      "selected_rows": 0
+    },
+    "trade_cal": {
+      "original_snapshot_id": "sha256:348a82ba70dda7017ef44f3e51e017a845eedc4d031b074d1dacd1918bdf388e",
+      "original_raw_version_id": "sha256:3a91887b3d115f7801b4ac8767850e38cb7b0d2c0bcaa60547175a1632f0d060",
+      "scoped_raw_version_id": "sha256:0312d571376749dc1e4d3156704cb8c1c23752105e65ca156f767b24bf10ae31",
+      "retrieved_at": "2026-11-03T04:30:12.457278+00:00",
+      "parameters": {
+        "exchange": "SSE",
+        "start_date": "20260601",
+        "end_date": "20261130"
+      },
+      "original_rows": 183,
+      "selected_rows": 2
+    },
+    "stock_basic": {
+      "original_snapshot_id": "sha256:8e046c48d5ea8e788dfae3ddb89d4f3116db96f93715223725135a2a45f80223",
+      "original_raw_version_id": "sha256:32fc4234b6bf0dc6099147878f15cdf1776c27f897ee743b13df371ce04fb991",
+      "scoped_raw_version_id": "sha256:c81e946136e3eeee2d6c696a88c756f2b717dbe82d00bf41bf9be332f93bb5f2",
+      "retrieved_at": "2026-11-03T04:32:16.985904+00:00",
+      "parameters": {
+        "exchange": "",
+        "list_status": "L",
+        "limit": 3000,
+        "offset": 0
+      },
+      "original_rows": 3000,
+      "selected_rows": 1
+    }
+  },
+  "versions": {
+    "asset_id": "600000.SH",
+    "start": "2026-11-11",
+    "end": "2026-11-13",
+    "prices": "sha256:2c7e42286795db22e427e96b3e757aed7d0f5bea5a317e26db6bae55070acd6f",
+    "execution": "sha256:5620fd6fb4902d6373827a809b0fd99559a252cdf4a7ead8ca6f545bdce60275",
+    "trading": "sha256:7d15f0d32e5df37fc24b4a8caad019ce6b8ebba4f3f5a2a5fd074c43d8435e4a",
+    "calendar": "sha256:cc2c0162a479be981197e2c470987463b4605d09b17b7f6e9e62484a38685e25",
+    "dataset_id": "sha256:be27766eb3f5e6fa4b6eac28b2a01b541ab8bf6ab241a68dc67ce432e40f7fb5"
+  },
+  "execution_dataset_snapshot": "sha256:0f3478d5afa8c0935f9664cb1576a7651bb2262fa44fe8ccb0129a7a97733156"
+}

@@ -1,0 +1,16 @@
+{
+  "dataset": {
+    "name": "s02_fixed_eval",
+    "dataset_id": "sha256:79f78bbcec20f6697b932406656297376cd7b8f58077caa4cd045fa300454d3b",
+    "snapshot_id": "sha256:40a016510ce089dc6562e03105c7eb0bf7ac42e45be9c883918a39eff45d219d",
+    "as_of": "2026-11-24T02:40:01.924200+00:00",
+    "verified_sources": 33
+  },
+  "portfolio_view_hash": "sha256:71fa549d46de73114f689cbb55428c389c44df91206203a3b281ec761b55931d",
+  "policy": {
+    "profile": "research",
+    "random_seed": 23,
+    "maximum_observed_steps": 10000,
+    "cooperative_timeout_seconds": null
+  }
+}

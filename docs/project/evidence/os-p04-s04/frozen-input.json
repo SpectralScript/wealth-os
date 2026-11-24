@@ -1,0 +1,42 @@
+{
+  "market_policy": "synthetic_sse_main_v1",
+  "request_hash": "sha256:b7ae2872a8e1055e141bcf7e9df347ee736311f43dc018c3edb4afc488cf1ff9",
+  "setup": {
+    "additional_delay_sessions": 1,
+    "asset_id": "600000.SH",
+    "bars": [
+      {
+        "close": "11",
+        "lower_limit": "9",
+        "open": "10",
+        "trade_date": "2026-11-26",
+        "upper_limit": "12",
+        "volume": 10000
+      },
+      {
+        "close": "11",
+        "lower_limit": "9",
+        "open": "10.5",
+        "trade_date": "2026-11-27",
+        "upper_limit": "12",
+        "volume": 10000
+      }
+    ],
+    "expected_record_hash": "sha256:bd8c28054c7916738ce716d2623602a3ae405ad0664f6a1ac224dc804da3461d",
+    "initial_cash": "10000",
+    "signal_id": "sha256:eaa150f553e90d4f0664568fdab090adf0fd1c9b6650b232f09943a88bb646a1"
+  },
+  "source_identity": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+  "source_reference": {
+    "artifact_hash": "sha256:67fb869db8c5635d8a547cdb774ac744cfedf371e57167602826b0c3aa24451d",
+    "byte_count": 2128,
+    "kind": "strategy_run_result",
+    "locator": "file:artifacts/sha256/67/67fb869db8c5635d8a547cdb774ac744cfedf371e57167602826b0c3aa24451d.json",
+    "manifest_hash": "sha256:d94ed0ab9aa12189b70fb8b3708a566a91b7af5942f29cb22484731e8267ab05",
+    "media_type": "application/json"
+  },
+  "source_run_id": "74a2ffb5-b8f2-420d-87fe-0c0c4b6e0919",
+  "strategy_name": "fixed_backtest_sample",
+  "strategy_version": "1.0.0",
+  "technical_run_id": "sha256:0d94117e7794fbfdd30eeec431926c0d2916be891d2801763041dfe0683ab0e3"
+}

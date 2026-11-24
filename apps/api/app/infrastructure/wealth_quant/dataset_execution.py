@@ -138,10 +138,26 @@ def create(root: Path, values: dict[str, Any], identity: str) -> dict[str, Any]:
     }
 
 
-def read(root: Path, dataset_id: str, workspace_key: str, identity: str) -> dict[str, Any]:
+def read(
+    root: Path, dataset_id: str, workspace_key: str, identity: str, *, include_rows: bool = True
+) -> dict[str, Any]:
     from wealth_quant import WorkspaceConfig, open_workspace
 
     selected = dataset_root(root, workspace_key)
     preflight(selected)
     with open_workspace(WorkspaceConfig(root=selected)) as opened:
-        return project(opened.datasets.load(dataset_id), identity, include_rows=True)
+        dataset = opened.datasets.load(dataset_id)
+        result = project(dataset, identity, include_rows=include_rows)
+        if not include_rows:
+            if dataset.manifest is None:
+                raise QuantGatewayArtifactError("策略输入必须来自固定 Dataset。")
+            result.update(
+                name=dataset.name,
+                as_of=dataset.manifest.as_of.isoformat(),
+                replayable=dataset.replayable,
+                input_hash=str(dataset.input_hash),
+                manifest_environment_id=dataset.manifest.environment.get(
+                    "execution_environment_id"
+                ),
+            )
+        return result

@@ -68,7 +68,9 @@ function Console({ token, owner }: { token: string; owner: string }) {
   const request = useRef<{ payload: string; key: string } | null>(null);
   const rawStatus = params.get("status") ?? params.get("runStatus") ?? "all";
   const status = Object.hasOwn(statusLabels, rawStatus) ? rawStatus : "all";
-  const operation = params.get("operation") === "factor.evaluate" ? "factor.evaluate" : undefined;
+  const rawOperation = params.get("operation");
+  const operation = rawOperation === "factor.evaluate" || rawOperation === "strategy.run" || rawOperation === "backtest.fixed"
+    ? rawOperation : undefined;
   const before = params.get("before") ?? undefined;
   const selected = params.get("runId");
   const baseKey = ["program-runs", owner];
@@ -87,16 +89,25 @@ function Console({ token, owner }: { token: string; owner: string }) {
     gcTime: 0,
     refetchInterval: 5000,
   });
-  function navigate(updates: Record<string, string | null>, hash = "") {
+  function workspaceHref(updates: Record<string, string | null>, hash = "") {
     const query = new URLSearchParams(params.toString());
+    if (Object.hasOwn(updates, "runId") && updates.runId !== selected) {
+      query.delete("backtestSection");
+      query.delete("backtestPage");
+      query.delete("backtestRow");
+      query.delete("compareVariant");
+    }
     Object.entries(updates).forEach(([key, value]) => {
       if (value === null) query.delete(key);
       else query.set(key, value);
     });
-    router.push(`/tasks/runs${query.size ? `?${query}` : ""}${hash}`);
+    return `/tasks/runs${query.size ? `?${query}` : ""}${hash}`;
   }
-  function select(id: string) {
-    navigate({ runId: id }, "#run-detail");
+  function navigate(updates: Record<string, string | null>, hash = "") {
+    router.push(workspaceHref(updates, hash));
+  }
+  function select(id: string, target?: "backtest.fixed") {
+    navigate(target ? { runId: id, operation: target, status: "all", before: null } : { runId: id }, "#run-detail");
   }
   const submission = useMutation({
     mutationFn: (body: RunSubmission) => {
@@ -206,6 +217,8 @@ function Console({ token, owner }: { token: string; owner: string }) {
                 <SelectContent><SelectGroup>
                   <SelectItem value="all">全部类型</SelectItem>
                   <SelectItem value="factor.evaluate">固定因子评估</SelectItem>
+                  <SelectItem value="strategy.run">策略执行</SelectItem>
+                  <SelectItem value="backtest.fixed">固定回测</SelectItem>
                 </SelectGroup></SelectContent>
               </Select>
             </Field>
@@ -289,7 +302,7 @@ function Console({ token, owner }: { token: string; owner: string }) {
                     }
                   >
                     <TableCell>
-                      <p className="font-medium">{run.operation === "factor.evaluate" ? "固定因子评估" : run.operation === "dataset.check" ? "输入就绪验证" : run.operation === "dataset.create" ? "Dataset 构建" : run.operation === "data.prepare" ? "数据准备" : "风险计算"}</p>
+                      <p className="font-medium">{run.operation === "backtest.fixed" ? "固定回测" : run.operation === "strategy.run" ? "策略执行" : run.operation === "factor.evaluate" ? "固定因子评估" : run.operation === "dataset.check" ? "输入就绪验证" : run.operation === "dataset.create" ? "Dataset 构建" : run.operation === "data.prepare" ? "数据准备" : "风险计算"}</p>
                       {run.factor_evaluation ? (
                         <p className="break-all text-xs text-muted-foreground">
                           {run.factor_evaluation.factor} · {run.factor_evaluation.horizon} 个交易日 · {run.factor_evaluation.direction === 1 ? "正向" : "反向"}
@@ -315,7 +328,7 @@ function Console({ token, owner }: { token: string; owner: string }) {
                       <Button asChild size="sm" variant="outline">
                         <Link
                           aria-label={`查看运行 ${run.run_id}`}
-                          href={`/tasks/runs?${new URLSearchParams({ ...Object.fromEntries(params.entries()), runId: run.run_id })}#run-detail`}
+                          href={workspaceHref({ runId: run.run_id }, "#run-detail")}
                         >
                           详情
                         </Link>

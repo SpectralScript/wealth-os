@@ -3,7 +3,17 @@
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
 
+from sqlalchemy import select
+
+from app.db.session import SessionLocal
+from app.domain.fixed_backtest import REAL_MARKET_ITEM, RealMarketSource
+from app.domain.risk_execution import canonical
+from app.infrastructure.wealth_quant.dependencies import get_quant_gateway
+from app.models import User
+from app.models.fixed_data import FixedDataAccessReference
+from app.services.auth import write_audit
 from app.workers.data.composition import source_health_service
 
 
@@ -12,11 +22,75 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="command", required=True)
     child = subparsers.add_parser("check-source-health", help="检查到期外部数据源")
     child.add_argument("--limit", type=int, default=100)
+    market = subparsers.add_parser("grant-backtest-market", help="登记已核验的私有归档行情")
+    market.add_argument("--owner-email", required=True)
+    market.add_argument("--label", required=True)
+    market.add_argument("--manifest", required=True, type=Path)
     return parser
+
+
+def grant_backtest_market(owner_email: str, label: str, source: RealMarketSource) -> str:
+    label = label.strip()
+    if not 1 <= len(label) <= 200:
+        raise ValueError("行情标签须为 1 至 200 个字符。")
+    get_quant_gateway().freeze_backtest_market(source)
+    with SessionLocal.begin() as db:
+        owner = db.scalar(select(User).where(User.email == owner_email, User.is_active.is_(True)))
+        if owner is None:
+            raise ValueError("归档行情须登记给一个启用的平台账号。")
+        subject = f"user:{owner.id}"
+        manifest = canonical(source.model_dump(mode="json"))
+        existing = db.scalar(
+            select(FixedDataAccessReference).filter_by(
+                item_code=REAL_MARKET_ITEM,
+                version_id=source.execution,
+                owner_subject=subject,
+                workspace_key="",
+            )
+        )
+        if existing:
+            if (existing.input_versions_json, existing.label, existing.shared) != (
+                manifest,
+                label,
+                False,
+            ):
+                raise ValueError("已有行情授权与本次登记不同，请保留原固定证据。")
+            return existing.id
+        reference = FixedDataAccessReference(
+            item_code=REAL_MARKET_ITEM,
+            version_id=source.execution,
+            owner_subject=subject,
+            workspace_key="",
+            label=label,
+            input_versions_json=manifest,
+            shared=False,
+        )
+        db.add(reference)
+        db.flush()
+        write_audit(
+            db,
+            "fixed_backtest.market_granted",
+            "FixedDataAccessReference",
+            "为账号登记已验真的固定归档行情。",
+            entity_id=reference.id,
+            details={"owner_user_id": owner.id, "source": source.model_dump(mode="json")},
+        )
+        return reference.id
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.command == "grant-backtest-market":
+        with args.manifest.open("rb") as stream:
+            body = stream.read(4097)
+        if len(body) > 4096:
+            raise SystemExit("行情登记清单超过 4 KiB。")
+        print(
+            grant_backtest_market(
+                args.owner_email, args.label, RealMarketSource.model_validate_json(body)
+            )
+        )
+        return 0
     limit = int(args.limit)
     if not 1 <= limit <= 1000:
         raise SystemExit("--limit 必须在 1 到 1000 之间。")

@@ -1,0 +1,60 @@
+{
+  "reference": {
+    "artifact_hash": "sha256:2b865c15bdfa660e6c9b11ed4504aea85c651bf91aa5523cce7f9c83f9c63a7c",
+    "manifest_hash": "sha256:329b15c5eb8476712c0891181b80ec80f6ea0d2e44a075b78d7dca8a714eae20",
+    "kind": "strategy_run_result",
+    "media_type": "application/json",
+    "byte_count": 2974
+  },
+  "contract": "wealth-os.strategy-result/v1",
+  "result": {
+    "contract": "wealth-os.strategy-result/v1",
+    "technical_status": "succeeded",
+    "technical_run_id": "sha256:b1d3dd409368c653388897d5edf6254814fb0e2442ca13087ca9f6de8031d11e",
+    "record_hash": "sha256:9e12bba4056081077e730e52c1a8fd7e21b8e5c2f0112ea48d74825217233763",
+    "decision_hash": "sha256:bc6aa06fef09ae356a6c7644dbb6b836e35d1e7cb59956677674c2e1ab38aef5",
+    "strategy_hash": "sha256:83cea48f320a322983fd0ebcc2222ac63a19319f7103b837cd84dcb8d0614bf7",
+    "logical_time": "2026-11-25T12:00:00.000000Z",
+    "fingerprint": {
+      "configuration_hash": "sha256:1dae9dcd56df6391c9c3bb5bc98c142eecc3416834d4aa0781c58a40d597abae",
+      "environment_hash": "sha256:c8f8a2566e2749d14bfe3f6f9fb879f96ec4463aa1ecca16ebb0686b5ae9dbae",
+      "implementation_hash": "sha256:83cea48f320a322983fd0ebcc2222ac63a19319f7103b837cd84dcb8d0614bf7",
+      "input_bindings_hash": "sha256:58e5fa51135bae4ae87b0ad23037512664dbb123434811d486e5902bcdee6e2b",
+      "policy_hash": "sha256:d4ba2959a41f3eebba1872e97391b0fb32daaef3ea58213aaec9e8afd1a2b812",
+      "portfolio_view_hash": "sha256:c406d3e10f2b4d73c687dad0858d5f0a66793085067718808e1f27011c80d1c6",
+      "schema_version": "wealth-quant.strategy-run-fingerprint/v2",
+      "state_hash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    "elapsed_seconds": 0.00018829198961611837,
+    "steps": 0,
+    "signals": [
+      {
+        "signal_id": "sha256:667408f6384befda58d099a36d84e9f4c7c1b25ce5664fbf794a678c538af192",
+        "decision_index": 0,
+        "kind": "target_weights",
+        "reason": "固定权重样本",
+        "effective_at": "2026-11-25T12:00:00.000000Z",
+        "targets": {
+          "600000.SH": "0.35"
+        },
+        "dataset_inputs": {
+          "s02_fixed_eval": "sha256:79f78bbcec20f6697b932406656297376cd7b8f58077caa4cd045fa300454d3b"
+        }
+      },
+      {
+        "signal_id": "sha256:0d655822c19a16e59d4c38b254f2e65ee07f833d557f7f8feddb1e3fcc5a2a91",
+        "decision_index": 1,
+        "kind": "target_quantities",
+        "reason": "固定数量样本",
+        "effective_at": "2026-11-25T12:00:00.000000Z",
+        "targets": {
+          "600000.SH": "125.5"
+        },
+        "dataset_inputs": {
+          "s02_fixed_eval": "sha256:79f78bbcec20f6697b932406656297376cd7b8f58077caa4cd045fa300454d3b"
+        }
+      }
+    ],
+    "failure": null
+  }
+}

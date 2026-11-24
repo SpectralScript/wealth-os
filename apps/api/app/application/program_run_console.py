@@ -52,6 +52,7 @@ def summary(record: ExecutionRecord, now: datetime) -> dict[str, Any]:
     )
     code = failure_code(run.failures[-1].code if run.failures else None)
     factor_evaluation = None
+    fixed_strategy = None
     if run.runner.name == "factor.evaluate":
         inputs = json.loads(record.input_json)
         factor_evaluation = {
@@ -59,7 +60,11 @@ def summary(record: ExecutionRecord, now: datetime) -> dict[str, Any]:
             "horizon": inputs["parameters"]["horizon"],
             "direction": inputs["parameters"]["direction"],
         }
+    if run.runner.name == "backtest.fixed":
+        inputs = json.loads(record.input_json)
+        fixed_strategy = {"name": inputs["strategy_name"], "version": inputs["strategy_version"]}
     return {
+        "fixed_strategy": fixed_strategy,
         "factor_evaluation": factor_evaluation,
         "run_id": run.run_id,
         "operation": run.runner.name,

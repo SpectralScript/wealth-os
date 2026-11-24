@@ -57,6 +57,28 @@ FACTOR_CODE = (
 )
 
 
+STRATEGY_CODE = (
+    "app/domain/strategy_applications.py",
+    "app/domain/strategy_runs.py",
+    "app/domain/strategy_versions.py",
+    "app/application/strategy_applications.py",
+    "app/application/strategy_versions.py",
+    "app/infrastructure/strategy_packages.py",
+    "app/infrastructure/wealth_quant/dataset_execution.py",
+    "app/infrastructure/wealth_quant/strategy_execution.py",
+    "app/infrastructure/program_runs/strategy.py",
+    "app/infrastructure/program_runs/results.py",
+)
+
+
+BACKTEST_CODE = (
+    "app/domain/fixed_backtest.py",
+    "app/infrastructure/program_runs/fixed_backtest.py",
+    "app/infrastructure/wealth_quant/backtest_market.py",
+    "app/infrastructure/wealth_quant/fixed_backtest.py",
+)
+
+
 class FixedEnvironmentCatalog:
     def entries(self) -> list[dict[str, Any]]:
         try:
@@ -78,6 +100,8 @@ class FixedEnvironmentCatalog:
                                 "dataset.create",
                                 "dataset.check",
                                 "factor.evaluate",
+                                "strategy.run",
+                                "backtest.fixed",
                             }
                             else ()
                         ),
@@ -88,6 +112,12 @@ class FixedEnvironmentCatalog:
                             else ()
                         ),
                         *(FACTOR_CODE if item["operation"] == "factor.evaluate" else ()),
+                        *(
+                            STRATEGY_CODE
+                            if item["operation"] in {"strategy.run", "backtest.fixed"}
+                            else ()
+                        ),
+                        *(BACKTEST_CODE if item["operation"] == "backtest.fixed" else ()),
                     )
                 }
                 profile = {

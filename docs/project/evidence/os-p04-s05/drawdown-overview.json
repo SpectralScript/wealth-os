@@ -1,0 +1,41 @@
+{
+  "artifact_hash": "sha256:5ef2c440cd93e8d03ca1c666f1e12b337563ba0acd8502d29a3ab515141dff73",
+  "overview": {
+    "request_hash": "sha256:7361d16c70ece31a8f1d92b79992d1c7e5588249e9a8f61f9a1689a1f1cc99a8",
+    "result_hash": "sha256:77f70d87752b23f36d3bc7f5deb7d0cc8f18e91bd4129a79de90ec2daaca0483",
+    "performance_hash": "sha256:c33e841f3b314be1419b7daa86f5b074fdfdbfeed9f830b935e358d05f515e6e",
+    "currency": "CNY",
+    "benchmark_status": "not_bound",
+    "total_return": "-0.0145",
+    "maximum_drawdown": "0.018914883026",
+    "risk": {
+      "annualized_volatility": "0.197240312752",
+      "periods_per_year": 252,
+      "observation_count": 3,
+      "report_hash": "sha256:a9f299a5387e20a0634c5a7bff43673632cdaa57d986cbd92a482e7670d8aab1",
+      "policy_hash": "sha256:b65d4bcc507dd718c60def4e7d1399ff07dc86687897571baab702702c94341e",
+      "drawdown_episode": {
+        "peak_date": "2026-11-27",
+        "trough_date": "2026-11-30",
+        "recovery_date": null
+      }
+    },
+    "points": [
+      {
+        "trade_date": "2026-11-26",
+        "total_equity": "10000",
+        "return_rate": "0"
+      },
+      {
+        "trade_date": "2026-11-27",
+        "total_equity": "10045",
+        "return_rate": "0.0045"
+      },
+      {
+        "trade_date": "2026-11-30",
+        "total_equity": "9855",
+        "return_rate": "-0.018914883026"
+      }
+    ]
+  }
+}

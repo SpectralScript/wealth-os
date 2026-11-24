@@ -101,6 +101,8 @@ cd apps/api
 核对实际镜像 ID、Python/平台和 editable 来源，再固定允许目录/隔离政策并重跑资源探针；不得用可变 tag 自动接受旧请求。
 非开发发布继续独立验证不可变包、wheel/hash、镜像和发布回滚，缺少发布包不阻断源码开发。
 
+量化策略目录使用同一源码环境。需要验收时，将 `STRATEGY_PACKAGE_ROOT` 设为可读取的受管绝对目录，由管理员先安装制品。在 Compose 环境中，可通过本地覆盖给 API 设置同名容器内路径，并以只读方式挂载该目录。安装命令与样本见[策略目录与版本](../project/wealth-os-strategy-directory.md)。
+
 ## 热更新
 
 - `apps/api` 挂载到 API 容器，Uvicorn 使用 reload。

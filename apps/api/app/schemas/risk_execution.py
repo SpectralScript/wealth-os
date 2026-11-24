@@ -33,7 +33,13 @@ class RiskExecutionCreate(BaseModel):
 
 class RiskExecutionRead(BaseModel):
     operation: Literal[
-        "risk.calculate", "data.prepare", "dataset.create", "dataset.check", "factor.evaluate"
+        "risk.calculate",
+        "data.prepare",
+        "dataset.create",
+        "dataset.check",
+        "factor.evaluate",
+        "strategy.run",
+        "backtest.fixed",
     ] = "risk.calculate"
     dispatch_status: Literal["not_dispatched", "pending", "published"] = "not_dispatched"
     persist_result: bool = False

@@ -1,5 +1,9 @@
 import type {
+  BacktestDetailsRead,
+  BacktestDetailSection,
+  BacktestOverviewRead,
   ExecutionRead,
+  FixedBacktestSubmission,
   RunDetail,
   RunEnvironment,
   RunEvents,
@@ -9,6 +13,7 @@ import type {
   DataPreparationOptions,
   DataPreparationSubmission,
 } from "@/types/program-run";
+import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 import { getJson, postJson } from "./core";
 
@@ -24,7 +29,7 @@ export function fetchRuns(
   status: string,
   before?: string,
   signal?: AbortSignal,
-  operation?: "factor.evaluate",
+  operation?: "factor.evaluate" | "strategy.run" | "backtest.fixed",
 ) {
   const query = new URLSearchParams({ limit: "20" });
   if (status !== "all") query.set("status", status);
@@ -102,3 +107,38 @@ export const readRunResult = (token: string, id: string, signal?: AbortSignal) =
     token,
     signal,
   );
+
+export const fetchFixedBacktestMarketOptions = (token: string, sourceRunId: string, signal?: AbortSignal) =>
+  getJson<OpenApiSchemas["RealMarketOption"][]>(
+    `/api/v1/program-runs/${encodeURIComponent(sourceRunId)}/fixed-backtest-markets`, token, signal,
+  );
+
+export const submitFixedBacktest = (
+  token: string,
+  sourceRunId: string,
+  body: FixedBacktestSubmission,
+  key: string,
+) =>
+  postJson<ExecutionRead, FixedBacktestSubmission>(
+    `/api/v1/program-runs/${encodeURIComponent(sourceRunId)}/fixed-backtests`,
+    body,
+    token,
+    { "Idempotency-Key": key },
+  );
+
+export const fetchBacktestOverview = (token: string, runId: string, signal?: AbortSignal) =>
+  getJson<BacktestOverviewRead>(
+    `/api/v1/program-runs/${encodeURIComponent(runId)}/backtest-overview`,
+    token,
+    signal,
+  );
+
+export function fetchBacktestDetails(
+  token: string, runId: string, section: BacktestDetailSection, page: number, signal?: AbortSignal,
+) {
+  const search = new URLSearchParams({ section, page: String(page) });
+  return getJson<BacktestDetailsRead>(
+    `/api/v1/program-runs/${encodeURIComponent(runId)}/backtest-details?${search}`,
+    token, signal,
+  );
+}

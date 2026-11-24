@@ -211,6 +211,7 @@ def _validate_lock(errors: list[str]) -> None:
 # Arrow 是公共数据契约的传输类型；仅允许固定版本投影与黄金样本装配/对照测试。
 ARROW_BOUNDARY_IMPORTS = {
     "apps/api/app/infrastructure/wealth_quant/fixed_data.py": {"pyarrow"},
+    "apps/api/app/infrastructure/wealth_quant/backtest_market.py": {"pyarrow"},
     "apps/api/app/infrastructure/wealth_quant/fixed_data_fixture.py": {"pyarrow"},
     "apps/api/app/infrastructure/wealth_quant/data_preparation_fixture.py": {"pyarrow"},
     "apps/api/tests/test_fixed_data_browser.py": {"pyarrow"},
