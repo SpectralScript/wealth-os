@@ -1,0 +1,11 @@
+{
+  "removed_services": [
+    "api",
+    "worker",
+    "beat",
+    "web"
+  ],
+  "removed_postgresql": "wealth-os-p08-s03-postgres",
+  "removed_redis": "wealth-os-p08-s03-redis",
+  "credentials_removed": true
+}

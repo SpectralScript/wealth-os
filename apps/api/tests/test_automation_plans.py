@@ -168,6 +168,10 @@ def test_启停修订幂等并隔离本人记录(database, fixture_app):
     url = f"{PATH}/{record['id']}/availability"
     enabled = client.put(url, json={"enabled": True, "revision": 1}).json()
     assert enabled["enabled"] is True and enabled["revision"] == 2
+    assert client.get(f"{PATH}/{record['id']}").json() == enabled
+    assert client.get(PATH, params={"enabled": True, "limit": 1}).json()["items"] == [enabled]
+    assert client.get(PATH, params={"enabled": False}).json()["items"] == []
+    assert client.get(PATH, params={"limit": 21}).status_code == 422
     assert client.put(url, json={"enabled": False, "revision": 1}).status_code == 409
     knobs.drift = True
     disabled = client.put(url, json={"enabled": False, "revision": 2}).json()
@@ -175,6 +179,7 @@ def test_启停修订幂等并隔离本人记录(database, fixture_app):
     assert client.put(url, json={"enabled": True, "revision": 3}).status_code == 409
     knobs.owner = "bob"
     assert client.get(PATH).json()["items"] == []
+    assert client.get(f"{PATH}/{record['id']}").status_code == 404
     assert client.get(f"{PATH}/{record['id']}/notices").status_code == 404
     assert client.put(url, json={"enabled": False, "revision": 3}).status_code == 404
     assert client.post(PATH, json=body).status_code == 404

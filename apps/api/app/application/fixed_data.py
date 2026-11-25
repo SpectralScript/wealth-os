@@ -145,12 +145,14 @@ class FixedDataBrowser:
         self,
         principal: CatalogPrincipal,
         reference_id: str,
-        request: QuantFixedDataQuery,
+        request: QuantFixedDataQuery | Callable[[str], QuantFixedDataQuery],
         limit: int = 20,
         cursor: str | None = None,
     ) -> dict[str, Any]:
         ref = self._authorized(principal, reference_id)
         self._limit(limit)
+        if callable(request):
+            request = request(ref.version_id)
         if request.version_id != ref.version_id:
             raise CatalogValidationError("查询必须绑定已授权引用的精确版本。")
         scope = self._scope(

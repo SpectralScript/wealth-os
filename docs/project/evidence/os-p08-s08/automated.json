@@ -1,0 +1,32 @@
+{
+  "api_full": {
+    "tests": 970,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "status": "passed",
+    "environment": "Linux arm64 / 独立 PostgreSQL 与 Redis / 只读 editable 源码",
+    "method": "分组复验",
+    "junit_sha256": "c688f475bde709ece64f07f7f8bd09ce944da6ded32e9015ee21c8753d507b35",
+    "source_tree_sha256": "73cbd4b0eb4e555c104a55242fc56956a24d2c2e2894863997b4f0c61f103c4d"
+  },
+  "api_ruff_mypy_openapi": "passed",
+  "policy": "passed",
+  "core_delivery_verifier_tests": 5,
+  "source_development_tests": 12,
+  "web": {
+    "lint": "passed",
+    "typecheck": "passed",
+    "tests": 302,
+    "next_build": "passed"
+  },
+  "npm_audit_version": "11.12.1",
+  "npm_audit_counts": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0,
+    "total": 0
+  }
+}

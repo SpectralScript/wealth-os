@@ -205,3 +205,25 @@ def test_bare_candidate_wheel_is_not_a_release_bundle(tmp_path):
     (tmp_path / "wealth-quant-release.json").unlink()
     with pytest.raises(ValueError, match="JSON 缺失"):
         VERIFIER["verify_bundle"](tmp_path, "0" * 64, "0.2.0")
+
+
+def test_完整内部验证包仍不能作为部署输入(tmp_path):
+    manifest, pinned = fixture_bundle(tmp_path)
+    manifest["package"]["distribution_scope"] = "internal_validation_only"
+    path = tmp_path / "wealth-quant-release.json"
+    write_json(path, manifest)
+    assert VERIFIER["verify_bundle"](tmp_path, pinned, "0.2.0")["runtime_admission"] is False
+    with pytest.raises(ValueError, match="内部验证"):
+        VERIFIER["verify_bundle"](
+            tmp_path, pinned, "0.2.0", expected_manifest=sha(path), deployment=True
+        )
+
+
+def test_相同_wheel_不能替换已固定的发布清单(tmp_path):
+    manifest, pinned = fixture_bundle(tmp_path)
+    path = tmp_path / "wealth-quant-release.json"
+    expected = sha(path)
+    manifest["package"]["distribution_scope"] = "internal_validation_only"
+    write_json(path, manifest)
+    with pytest.raises(ValueError, match="发布清单 SHA-256"):
+        VERIFIER["verify_bundle"](tmp_path, pinned, "0.2.0", expected_manifest=expected)

@@ -107,10 +107,10 @@ export const foundationModuleDefinitions: Record<FoundationModuleKey, Foundation
     key: "tasks",
     title: "任务管理",
     workspaces: [
-      { value: "attention", label: "需要我处理", href: "/tasks/attention", description: "聚合阻断、等待人工和即将到期事项。" },
+      { value: "attention", label: "运行待办", href: "/tasks/attention", description: "处理本人失败运行和周期异常。" },
       { value: "runs", label: "程序运行", href: "/tasks/runs", description: "查看进度、attempt、finding、artifact 和恢复。" },
-      { value: "notifications", label: "通知", href: "/tasks/notifications", description: "投影已有业务事件，不建立第二套状态。" },
-      { value: "search", label: "全局搜索", href: "/tasks/search", description: "按源对象权限查找并返回 canonical URL。" },
+      { value: "notifications", label: "周期通知", href: "/tasks/notifications", description: "查看启用计划的异常和原触发记录。" },
+      { value: "search", label: "运行检索", href: "/tasks/search", description: "检索本人运行与有权查看的保存结果。" },
     ],
   },
   settings: {

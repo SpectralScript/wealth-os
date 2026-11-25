@@ -122,11 +122,15 @@ case "${MODE}" in
     bash "${ROOT_DIR}/scripts/tests/test_wealth_os_cli.sh"
     bash "${ROOT_DIR}/scripts/tests/test_compose_config.sh"
     bash "${ROOT_DIR}/scripts/tests/test_postgres_backup_restore.sh"
+    python3 -m unittest discover -s "${ROOT_DIR}/scripts/tests" -p test_runtime_backup.py
+    python3 -m unittest discover -s "${ROOT_DIR}/scripts/tests" -p test_release_preflight.py
+    python3 -m unittest discover -s "${ROOT_DIR}/scripts/tests" -p test_core_delivery.py
     git -C "${ROOT_DIR}" diff --check
     ;;
   api) run_api ;;
   web) run_web ;;
   full) "${ROOT_DIR}/scripts/wealth-os" test verify ;;
   backup) run_backup_rehearsal ;;
-  *) fail "用法：./scripts/wealth-os-ci <development|policy|api|web|full|backup>" ;;
+  core-delivery) python3 "${ROOT_DIR}/scripts/verify_wealth_os_core_delivery.py" "${@:2}" ;;
+  *) fail "用法：./scripts/wealth-os-ci <development|policy|api|web|full|backup|core-delivery>" ;;
 esac

@@ -1,0 +1,85 @@
+{
+  "restored_alembic": "20261125_0156",
+  "restored_run_count": 6,
+  "snapshot_ref": "sha256:7c4fd6e32a61d197c9d0c7d20798ed9672c5356e0b08d971b146beee21197158",
+  "restored_data_version": "sha256:aedf373e7227868160f3f4f0d333a974b1b71fb949bfa8954e73a81c26fde6aa",
+  "restored_preview_rows": 8,
+  "restored_application_snapshot": "sha256:ed3f15d363628daea18c16bea0fecba381f00341bb665b7db859d21fad35bc96",
+  "restored_readbacks": {
+    "factor": {
+      "run_id": "c54da527-46d2-4c12-a538-ee6a29cda596",
+      "reference": {
+        "artifact_hash": "sha256:1392c5d830b214eed714a4364b25e204829c9f6acd2c3d9a1ffd1fde34177f4a",
+        "manifest_hash": "sha256:d18c6a4ab443c5fbe44ba9349afb08d5878854de77bf619eadb848a4559d3ba1",
+        "kind": "diagnostics",
+        "media_type": "application/json",
+        "byte_count": 3023
+      }
+    },
+    "strategy": {
+      "run_id": "1ab23474-50a3-41df-a946-66a159deaff2",
+      "reference": {
+        "artifact_hash": "sha256:299ae15823e85509883c5a67bbf90ce27bc96058c78dede2a8b4d2e16ad59059",
+        "manifest_hash": "sha256:fcce98c63468a0d6a4d595a53bf831bae5970beb857c835464e9c873a06e93a6",
+        "kind": "strategy_run_result",
+        "media_type": "application/json",
+        "byte_count": 2112
+      }
+    },
+    "backtest": {
+      "run_id": "12b49103-2a7a-4275-9ac7-b3c594a1e098",
+      "reference": {
+        "artifact_hash": "sha256:9f50d4a004cdfc89c22ff0720cb4cdc1c2b5fbe3f431d2e21ad9ba02fcd07cb3",
+        "manifest_hash": "sha256:ab2267a4704096ce7f03e012ec302faef7704a4ae872520b0e7b4bc778971794",
+        "kind": "backtest_report",
+        "media_type": "application/json",
+        "byte_count": 13917
+      }
+    }
+  },
+  "local_artifact": {
+    "object_key": "rehearsal/fixture.txt",
+    "sha256": "0cf7fab07828986ca3735531b1b037dd0fce3c543bb691303b4fdaa976349db8",
+    "bytes": 39
+  },
+  "secret_reference_retained": true,
+  "external_resolver_fixture_passed": true,
+  "original_session_rejected": true,
+  "original_store_paths_unavailable": true,
+  "cross_account_result_hidden": true,
+  "factor_projection_ref": {
+    "artifact_hash": "sha256:1392c5d830b214eed714a4364b25e204829c9f6acd2c3d9a1ffd1fde34177f4a",
+    "manifest_hash": "sha256:d18c6a4ab443c5fbe44ba9349afb08d5878854de77bf619eadb848a4559d3ba1",
+    "kind": "diagnostics",
+    "media_type": "application/json",
+    "byte_count": 3023
+  },
+  "factor_projection_version": 2,
+  "projection_restore_idempotent": true,
+  "restored_worker": {
+    "run_id": "90941d63-8253-42dc-b60d-bd28bf70f3d3",
+    "status": "SUCCEEDED",
+    "reclaimed": true,
+    "source_environment": "sha256:08d37a577f69d7c5de5940dbc75d22bee3dd93caa5a98c40b733352c4dccee02"
+  },
+  "negative_controls": {
+    "busy_source_refused": true,
+    "corrupt_bundle_refused_before_target_creation": true,
+    "existing_database_preserved": true
+  },
+  "baseline": {
+    "data_preview_reference": {
+      "id": "f20b4912-fca1-5cf0-9261-e156937d1fc1",
+      "item_code": "cn_a_daily_bars",
+      "version_id": "sha256:aedf373e7227868160f3f4f0d333a974b1b71fb949bfa8954e73a81c26fde6aa",
+      "label": "日行情与依赖 · 2026-09-14 至 2026-09-18",
+      "shared": false,
+      "registered_at": "2026-10-20T00:00:00Z"
+    },
+    "data_preview_query_hash": "sha256:a60d30754eb9bb60349ca283b91d5ff4817bc75ee7231874abb4c8d40f9027d8",
+    "strategy_version": "1ab23474-50a3-41df-a946-66a159deaff2",
+    "strategy_application": "81330336-0231-45d1-8695-180ac1734ddc",
+    "backtest_market_dataset": "sha256:be27766eb3f5e6fa4b6eac28b2a01b541ab8bf6ab241a68dc67ce432e40f7fb5",
+    "backtest_fill_count": 1
+  }
+}

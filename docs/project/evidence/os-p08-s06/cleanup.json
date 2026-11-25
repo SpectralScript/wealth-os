@@ -1,0 +1,22 @@
+{
+  "removed_containers": [
+    "wealth-os-p08-s06-postgres",
+    "wealth-os-p08-s06-redis",
+    "wealth-os-p08-s06-target-postgres",
+    "wealth-os-p08-s06-target-redis"
+  ],
+  "stopped_target_services": [
+    "api",
+    "beat",
+    "worker"
+  ],
+  "released_ports": [
+    8169,
+    8170,
+    55552,
+    55553,
+    56392,
+    56393
+  ],
+  "removed_rehearsal_credentials_and_data": true
+}

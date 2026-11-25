@@ -274,9 +274,22 @@ def list_owned(
     before: Annotated[str | None, Query(max_length=256)] = None,
     status: ProgramRunStatus | None = None,
     operation: Literal[
-        "factor.evaluate", "strategy.run", "backtest.fixed", "model.baseline", "model.validate"
+        "risk.calculate",
+        "data.prepare",
+        "dataset.create",
+        "dataset.check",
+        "factor.evaluate",
+        "strategy.run",
+        "backtest.fixed",
+        "model.baseline",
+        "model.validate",
     ]
     | None = None,
+    readable_results: bool = False,
+    scope: Literal["attention", "search"] | None = None,
+    q: Annotated[
+        str | None, Query(min_length=1, max_length=96, pattern=r"^[^\x00-\x1f\x7f]+$")
+    ] = None,
 ) -> RunConsolePage:
     try:
         return RunConsolePage.model_validate(
@@ -289,6 +302,9 @@ def list_owned(
                 before=before,
                 status=status.value if status else None,
                 operation=operation,
+                readable_results=readable_results,
+                scope=scope,
+                query=q,
             )
         )
     except ExecutionForbiddenError as error:
@@ -396,11 +412,13 @@ def cancel(
 @router.get("/{run_id}/result", summary="有界读取本人的长期运行结果")
 def result(
     run_id: str,
+    response: Response,
     user: CurrentUser,
     db: DbSession,
     max_bytes: Annotated[int, Query(ge=1, le=32768)] = 32768,
 ) -> dict[str, Any]:
     record, value = read_saved_result(run_id, user, db, max_bytes=max_bytes)
+    response.headers["Cache-Control"] = "private, no-store"
     return {
         "reference": summary(record.result_reference),
         "contract": result_contract(record),

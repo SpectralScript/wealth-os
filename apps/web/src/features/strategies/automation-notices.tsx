@@ -14,7 +14,7 @@ import { fetchAutomationNotices, type AutomationNotice } from "@/lib/api/automat
 
 import { runHref } from "./strategy-application-runs";
 
-const titles: Record<AutomationNotice["kind"], string> = {
+export const automationNoticeTitles: Record<AutomationNotice["kind"], string> = {
   data_stale: "固定输入过期",
   input_not_ready: "固定输入未就绪",
   missed: "错过计划触发",
@@ -60,7 +60,7 @@ export function AutomationNotices({ token, owner, planId, onOccurrence }: {
     ) : null}
     {!query.isError ? query.data?.items.map((notice) => (
       <Alert key={notice.id} variant={notice.kind === "result_unavailable" ? "destructive" : "default"}>
-        <AlertTitle>{titles[notice.kind]} · {notice.scheduled_date}</AlertTitle>
+        <AlertTitle>{automationNoticeTitles[notice.kind]} · {notice.scheduled_date}</AlertTitle>
         <AlertDescription className="flex min-w-0 flex-col gap-2">
           <p>{notice.message}</p>
           {notice.kind === "consecutive_failures" ? <p>{failureMessage(notice.reason_code)}</p> : null}

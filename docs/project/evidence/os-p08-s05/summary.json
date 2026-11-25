@@ -1,0 +1,37 @@
+{
+  "p95_ms": [
+    {
+      "name": "real_preview",
+      "serial_before": 787.83,
+      "serial_after": 439.64,
+      "parallel_before": 5487.41,
+      "parallel_after": 2435.49
+    },
+    {
+      "name": "preview_2000",
+      "serial_before": 817.55,
+      "serial_after": 470.15,
+      "parallel_before": 5108.1,
+      "parallel_after": 2181.97
+    },
+    {
+      "name": "factor_result",
+      "serial_before": 438.45,
+      "serial_after": 455.72,
+      "parallel_before": 1622.5,
+      "parallel_after": 1656.0
+    },
+    {
+      "name": "backtest_page",
+      "serial_before": 2748.35,
+      "serial_after": 2817.82,
+      "parallel_before": 11064.0,
+      "parallel_after": 11259.93
+    }
+  ],
+  "api_peak_rss_mib": 433.9,
+  "worker_tree_peak_rss_mib": 773.2,
+  "max_child_rss_mib": 156.9,
+  "batch_seconds": 54.9,
+  "observed_slots": 2
+}

@@ -30,13 +30,33 @@ export function fetchRuns(
   before?: string,
   signal?: AbortSignal,
   operation?: "factor.evaluate" | "strategy.run" | "backtest.fixed" | "model.baseline" | "model.validate",
+  readableResults = false,
 ) {
   const query = new URLSearchParams({ limit: "20" });
   if (status !== "all") query.set("status", status);
   if (operation) query.set("operation", operation);
   if (before) query.set("before", before);
+  if (readableResults) query.set("readable_results", "true");
   return getJson<RunPage>(`/api/v1/program-runs?${query}`, token, signal);
 }
+
+export function fetchTaskRuns(token: string, filters: {
+  scope: "attention" | "search";
+  before?: string;
+  operation?: string;
+  status?: string;
+  term?: string;
+  savedOnly?: boolean;
+}, signal: AbortSignal) {
+  const query = new URLSearchParams({ scope: filters.scope, limit: "20" });
+  if (filters.before) query.set("before", filters.before);
+  if (filters.operation) query.set("operation", filters.operation);
+  if (filters.status) query.set("status", filters.status);
+  if (filters.term) query.set("q", filters.term);
+  if (filters.savedOnly) query.set("readable_results", "true");
+  return getJson<RunPage>(`/api/v1/program-runs?${query}`, token, signal);
+}
+
 export const fetchRunDetail = (
   token: string,
   id: string,

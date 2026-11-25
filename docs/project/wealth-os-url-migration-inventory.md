@@ -38,7 +38,7 @@
 | URL-PAGE-001 | `/` | `apps/web/src/app/page.tsx` | 公开平台概览 | `/` | EXISTING | PUBLIC | PLATFORM | KEEP | OBS-0 | TEST-KEEP | 保持公开边界 |
 | URL-PAGE-002 | `/login` | `apps/web/src/app/(auth)/login/page.tsx` | 登录 | `/login` | EXISTING | AUTH | PLATFORM | KEEP | OBS-0 | TEST-AUTH | 安全加固 |
 | URL-PAGE-003 | `/register` | `apps/web/src/app/(auth)/register/page.tsx` | 注册 | `/register` | EXISTING | AUTH | PLATFORM | KEEP | OBS-0 | TEST-AUTH | 安全加固 |
-| URL-PAGE-004 | `/home` | `apps/web/src/app/(main)/home/page.tsx` | 完整模块目录与投资管理闭环 | `/home` | EXISTING | OVERVIEW | HOME | KEEP | OBS-0 | TEST-KEEP | 接入真实 projection |
+| URL-PAGE-004 | `/home` | `apps/web/src/app/(main)/home/page.tsx` | 运行健康、授权结果、近期失败和周期异常 | `/home` | EXISTING | OVERVIEW | HOME | KEEP | OBS-0 | TEST-KEEP | 摘要回链原运行、计划和诊断 |
 | URL-PAGE-007 | `/data/assets` | `apps/web/src/app/(main)/data/assets/page.tsx` | 标准数据列表 | `/data/assets` | EXISTING | LIST | DATA | KEEP | OBS-0 | TEST-KEEP | 见[开发计划](wealth-os-development-plan.md) |
 | URL-PAGE-018 | `/data/sources` | `apps/web/src/app/(main)/data/sources/page.tsx` | 数据来源列表 | `/data/sources` | EXISTING | LIST | DATA | KEEP | OBS-0 | TEST-KEEP | 见[开发计划](wealth-os-development-plan.md) |
 | URL-PAGE-021 | `/research/[workspace]` | `apps/web/src/app/(main)/research/[workspace]/page.tsx` | 研究项目、材料引用及其余研究工作区框架 | `/research/[workspace]` | EXISTING | WORKSPACE | RESEARCH | KEEP | OBS-0 | TEST-SPLIT | 见[开发计划](wealth-os-development-plan.md) |
@@ -55,7 +55,7 @@
 | URL-PAGE-030 | `/risk/[workspace]` | `apps/web/src/app/(main)/risk/[workspace]/page.tsx` | 风险工作区框架 | `/risk/[workspace]` | EXISTING | WORKSPACE | RISK | KEEP | OBS-0 | TEST-SPLIT | 见[开发计划](wealth-os-development-plan.md) |
 | URL-PAGE-032 | `/decisions/[workspace]` | `apps/web/src/app/(main)/decisions/[workspace]/page.tsx` | 调整建议、正式决定以及外部事实与对账 | `/decisions/[workspace]` | EXISTING | WORKSPACE | DECISION | KEEP | OBS-0 | TEST-SPLIT | 见[开发计划](wealth-os-development-plan.md) |
 | URL-PAGE-034 | `/reviews/[workspace]` | `apps/web/src/app/(main)/reviews/[workspace]/page.tsx` | 决定结果核验、归因证据与其余复盘工作区框架 | `/reviews/[workspace]` | EXISTING | WORKSPACE | REVIEW | KEEP | OBS-0 | TEST-SPLIT | 见[开发计划](wealth-os-development-plan.md) |
-| URL-PAGE-036 | `/tasks/[workspace]` | `apps/web/src/app/(main)/tasks/[workspace]/page.tsx` | 风险运行控制台与其余任务工作区框架 | `/tasks/[workspace]` | EXISTING | WORKSPACE | TASK | KEEP | OBS-0 | TEST-SPLIT | S09 已接 `/tasks/runs`；其余见[开发计划](wealth-os-development-plan.md) |
+| URL-PAGE-036 | `/tasks/[workspace]` | `apps/web/src/app/(main)/tasks/[workspace]/page.tsx` | 运行控制台、待办、周期通知与检索 | `/tasks/[workspace]` | EXISTING | WORKSPACE | TASK | KEEP | OBS-0 | TEST-SPLIT | P01-S09 接入 `/tasks/runs`，P08-S02 接入 `/tasks/attention`、`/tasks/notifications` 和 `/tasks/search` |
 | URL-PAGE-038 | `/settings/[workspace]` | `apps/web/src/app/(main)/settings/[workspace]/page.tsx` | 设置工作区框架 | `/settings/[workspace]` | EXISTING | WORKSPACE | SETTINGS | KEEP | OBS-0 | TEST-SPLIT | 见[开发计划](wealth-os-development-plan.md) |
 
 ## canonical workspace
@@ -134,6 +134,8 @@
 | URL-SRC-018 | `apps/web/src/features/model-experiments/**` | 模型实验 | 使用 `/quant/experiments?experimentId=...` 本人规格深链与标准数据输入入口 |
 | URL-SRC-019 | `apps/web/src/features/portfolio/**` | 组合基线 | 账户与持仓使用本人组合、账户及期初版本深链 |
 | URL-SRC-020 | `apps/web/src/features/risk/**` | 组合风险 | 固定风险记录、估值与运行引用、本人例外回读 |
+| URL-SRC-021 | `apps/web/src/features/run-workbench/**` | 运行工作台 | 使用原运行控制台、系统诊断、因子与策略目录、本人计划深链 |
+| URL-SRC-022 | `apps/web/src/features/run-tasks/**` | 运行待办与检索 | 使用任务工作区原路由、本人运行 `runId` 与计划 `plan` 深链 |
 
 `/tasks/runs` 使用 `runId` 选中本人运行，`status` 筛选五态，`before` 为服务端分页游标；直接刷新保持选择。
 已有 `runStatus` 深链参数继续读取并在重新筛选时规范成 `status`。其他 `object` 领域尚未接入时显示明确说明，

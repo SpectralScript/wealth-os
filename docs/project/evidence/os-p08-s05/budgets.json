@@ -1,0 +1,13 @@
+{
+  "reader_samples_per_concurrency_level": 20,
+  "reader_concurrency": [1, 4],
+  "serial_p95_ms": {"real_preview": 2500, "preview_2000": 3000, "factor_result": 2500, "backtest_page": 5000},
+  "parallel_p95_ms": {"real_preview": 10000, "preview_2000": 11000, "factor_result": 10000, "backtest_page": 15000},
+  "api_sampled_rss_limit_mib": 1024,
+  "mixed_batch_size": 4,
+  "worker_pool_concurrency": 3,
+  "docker_slot_ceiling": 2,
+  "mixed_batch_deadline_seconds": 180,
+  "worker_process_tree_sampled_rss_limit_mib": 2048,
+  "child_memory_limit_mib": 256
+}

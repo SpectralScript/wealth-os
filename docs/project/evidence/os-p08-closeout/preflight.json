@@ -1,0 +1,26 @@
+{
+  "configured_roles": [
+    "api",
+    "research-worker",
+    "research-scheduler",
+    "data-worker",
+    "data-scheduler"
+  ],
+  "validated_environments": [
+    "staging",
+    "production"
+  ],
+  "internal_bundle_denied_before_docker": true,
+  "unified_mutation_required": true,
+  "fixture_environment_only": true,
+  "api_release_health": {
+    "expected": "OK",
+    "degraded_http_200": "rejected",
+    "environment_version_checked": true
+  },
+  "promotion_binds_manifest_and_wheel": true,
+  "remote_release_discovery": {
+    "authenticated_cli": "no_configured_authentication",
+    "anonymous_http_status": 404
+  }
+}

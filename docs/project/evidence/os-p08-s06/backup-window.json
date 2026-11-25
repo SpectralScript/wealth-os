@@ -1,0 +1,51 @@
+{
+  "schema_version": "wealth-os.runtime-backup/v1",
+  "execution_environment_id": "sha256:08d37a577f69d7c5de5940dbc75d22bee3dd93caa5a98c40b733352c4dccee02",
+  "quiesced_from": "2026-11-25T01:01:51Z",
+  "backup_finished_at": "2026-11-25T01:01:52Z",
+  "in_flight_program_runs": 0,
+  "store_counts": {
+    "quant": {
+      "files": 395,
+      "directories": 358,
+      "bytes": 8754253
+    },
+    "results": {
+      "files": 13,
+      "directories": 37,
+      "bytes": 26091
+    },
+    "artifacts": {
+      "files": 1,
+      "directories": 2,
+      "bytes": 39
+    },
+    "packages": {
+      "files": 2,
+      "directories": 2,
+      "bytes": 1089
+    }
+  },
+  "postgres_restore_receipt": {
+    "backup_sha256": "4415182c8c8706fd6922db4318c46563d2ac0bb1bfa0a4b2149b45e4247e7058",
+    "completed_at": "2026-11-25T01:01:53Z",
+    "kind": "wealth-os-postgres-restore-receipt",
+    "manifest_file": "runtime.dump.manifest.json",
+    "manifest_sha256": "4adcd54e70d53f3055b62c8cb6fb049c1dd3a321622c3b5dae6841563e419979",
+    "schema_version": 1,
+    "source_database": "wealth_os_p08_s06",
+    "status": "verified",
+    "target_database": "wealth_os_p08_s06_restored",
+    "target_server_version_num": 160015,
+    "verified_alembic_revision": "20261125_0156",
+    "verified_table_count": 112
+  },
+  "runtime_restore_receipt": {
+    "schema_version": "wealth-os.runtime-backup/v1",
+    "bundle_manifest_sha256": "62a0996a4feb477fd91ff5639bc5b9b5a3496bce5014771717c534ec5772b1f5",
+    "execution_environment_id": "sha256:08d37a577f69d7c5de5940dbc75d22bee3dd93caa5a98c40b733352c4dccee02",
+    "database": "wealth_os_p08_s06_restored",
+    "finished_at": "2026-11-25T01:01:55Z",
+    "status": "restored_awaiting_application_checks"
+  }
+}

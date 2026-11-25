@@ -10,15 +10,12 @@ import { Button } from "@/components/ui/button";
 import { LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { FixedRunReport } from "@/features/program-runs/fixed-run-report";
 import { Fact, failureMessage, RunPhase } from "@/features/program-runs/run-presenters";
+import { validateReportResult } from "@/features/program-runs/run-report-export";
 import { ApiClientError } from "@/lib/api/core";
 import { DataPlatformClient } from "@/lib/api/data-platform";
 import { fetchRunDetail, readRunResult } from "@/lib/api/program-runs";
-import { factorResultContract } from "@/types/program-run";
-
-import { FactorDiagnostics } from "./factor-diagnostics";
-import { FactorEvaluationExport } from "./factor-export-button";
-import { FactorEvaluationFacts } from "./factor-evaluation-facts";
 import { factorComparisonHref } from "@/lib/api/factor-comparisons";
 
 import { FactorReadError } from "./factor-read-error";
@@ -131,8 +128,7 @@ function EvaluationRun({ token, owner, runId, reused }: { token: string; owner: 
     queryKey: ["factor-evaluation-result", owner, runId],
     queryFn: async ({ signal }) => {
       const result = await readRunResult(token, runId, signal);
-      if (result.contract !== factorResultContract) throw new Error("长期结果契约不匹配。");
-      return result;
+      return validateReportResult("factor.evaluate", run.data?.result_reference, result);
     },
     enabled: run.data?.summary.status === "SUCCEEDED",
     retry: false,
@@ -151,13 +147,8 @@ function EvaluationRun({ token, owner, runId, reused }: { token: string; owner: 
       {saved.isError ? <FactorReadError error={saved.error} retry={() => void saved.refetch()} /> : null}
       {saved.data && !saved.isError ? (
         <>
-          <h3 className="font-medium">已回读固定结果</h3>
-          <div className="flex flex-wrap items-start gap-2">
-            <Button asChild variant="outline" size="sm"><Link href={factorComparisonHref(runId)}>用于比较</Link></Button>
-            <FactorEvaluationExport token={token} runId={runId} saved={saved.data} />
-          </div>
-          <FactorEvaluationFacts result={saved.data.result} />
-          <FactorDiagnostics saved={saved.data} />
+          <Button asChild variant="outline" size="sm" className="w-fit"><Link href={factorComparisonHref(runId)}>用于比较</Link></Button>
+          <FixedRunReport operation="factor.evaluate" token={token} runId={runId} saved={saved.data} />
         </>
       ) : null}
     </section>

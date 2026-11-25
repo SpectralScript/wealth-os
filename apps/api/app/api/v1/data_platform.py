@@ -566,10 +566,9 @@ def preview_fixed_data_version(
     principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
     browser: Annotated[FixedDataBrowser, Depends(get_fixed_data_browser)],
 ) -> FixedDataPreviewRead:
-    def execute() -> dict[str, Any]:
-        detail = browser.describe(principal, reference_id)
-        request = QuantFixedDataQuery(
-            version_id=detail["version_id"],
+    def query(version_id: str) -> QuantFixedDataQuery:
+        return QuantFixedDataQuery(
+            version_id=version_id,
             range_field=payload.range_field,
             range_start=payload.range_start,
             range_end=payload.range_end,
@@ -579,6 +578,9 @@ def preview_fixed_data_version(
             symbols=tuple(payload.symbols),
             as_of=payload.as_of,
         )
-        return browser.preview(principal, reference_id, request, payload.limit, payload.cursor)
 
-    return FixedDataPreviewRead.model_validate(_execute(execute))
+    return FixedDataPreviewRead.model_validate(
+        _execute(
+            lambda: browser.preview(principal, reference_id, query, payload.limit, payload.cursor)
+        )
+    )

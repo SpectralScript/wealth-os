@@ -73,7 +73,7 @@ function DiagnosticView({ result }: { result: FactorDiagnosticResult }) {
           </ul>
         ) : null}
         <p className="text-xs text-muted-foreground">
-          IC 与 Rank IC 分别是截面 Pearson 与 Spearman 相关系数的等权均值。ICIR 与 Rank ICIR 采用对应截面序列的均值和总体标准差，按库的原始非年化口径显示。
+          IC 与 Rank IC 分别是截面 Pearson 与 Spearman 相关系数的等权均值，均为无量纲。ICIR 与 Rank ICIR 采用对应截面序列的均值和总体标准差，按库的原始非年化口径显示。
         </p>
       </div>
 

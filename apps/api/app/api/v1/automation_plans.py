@@ -4,7 +4,7 @@ from datetime import date
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from app.api.dependencies.data_platform import get_fixed_data_browser
 from app.api.v1.strategy_applications import Applications, application_errors
@@ -42,9 +42,20 @@ Plans = Annotated[AutomationPlans, Depends(automation_plans)]
 
 
 @router.get("", summary="查看本人运行计划")
-def list_plans(service: Plans, cursor: UUID | None = None) -> AutomationPlanPage:
+def list_plans(
+    service: Plans,
+    cursor: UUID | None = None,
+    limit: Annotated[int, Query(ge=1, le=20)] = 20,
+    enabled: bool | None = None,
+) -> AutomationPlanPage:
     with application_errors():
-        return service.list(cursor)
+        return service.list(cursor, limit=limit, enabled=enabled)
+
+
+@router.get("/{plan_id}", summary="回读本人固定运行计划")
+def get_plan(plan_id: UUID, service: Plans) -> AutomationPlanRead:
+    with application_errors():
+        return service.get(plan_id)
 
 
 @router.post("", summary="登记默认停用的研究计算计划")

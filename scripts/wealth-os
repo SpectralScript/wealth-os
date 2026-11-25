@@ -24,7 +24,7 @@ usage() {
 用法：./scripts/wealth-os <environment> <command> [options]
 
 环境：development|dev、test、staging、production|prod
-命令：config、build、pull、up、down、restart、ps、logs、exec、migrate、reset-database、health、inventory、run、verify、deploy
+命令：config、build、pull、up、down、restart、ps、logs、exec、migrate、reset-database、health、inventory、run、verify、release-check、deploy
 
 选项：
   --env-file <path>          使用指定环境文件
@@ -32,7 +32,7 @@ usage() {
   --confirm-production       确认 production 高影响操作
   --confirm-development-database-reset
                             确认不可恢复地归零 development 数据库
-  --local-build              部署前在本机构建镜像
+  --local-build              旧部署选项，发布须在部署前构建并固定 digest
 EOF
 }
 
@@ -187,7 +187,7 @@ validate_environment_file() {
 
 command_requires_environment_file() {
   case "${COMMAND}" in
-    config | build | pull | up | migrate | reset-database | health | inventory | run | verify | deploy) return 0 ;;
+    config | build | pull | up | migrate | reset-database | health | inventory | run | verify | release-check | deploy) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -314,29 +314,92 @@ verify_test_environment() {
 }
 
 preflight_deploy() {
+  [[ "${ENVIRONMENT}" == "staging" || "${ENVIRONMENT}" == "production" ]] ||
+    fail "发布预检仅支持 staging 或 production 环境"
+  local bundle version wheel manifest image database user
+  bundle="$(read_env_value WEALTH_QUANT_RELEASE_BUNDLE)"
+  version="$(read_env_value WEALTH_QUANT_RELEASE_VERSION)"
+  wheel="$(read_env_value WEALTH_QUANT_RELEASE_WHEEL_SHA256)"
+  manifest="$(read_env_value WEALTH_QUANT_RELEASE_MANIFEST_SHA256)"
+  image="$(read_env_value API_IMAGE)"
+  database="$(read_env_value POSTGRES_DB)"
+  user="$(read_env_value POSTGRES_USER)"
+  [[ "${bundle}" == /* && -n "${version}" && -n "${wheel}" && -n "${manifest}" ]] ||
+    fail "G01：部署需要绝对路径的 WealthQuant 发布包、版本、wheel SHA-256 和发布清单 SHA-256。"
+  validate_postgres_identifier POSTGRES_DB "${database}"
+  validate_postgres_identifier POSTGRES_USER "${user}"
+  python3 "${ROOT_DIR}/scripts/verify_wealth_quant_release_bundle.py" \
+    --bundle "${bundle}" --version "${version}" --wheel-sha256 "${wheel}" \
+    --manifest-sha256 "${manifest}" --deployment
   docker info >/dev/null
   docker compose version >/dev/null
-  "${COMPOSE_COMMAND[@]}" config --quiet
+  "${COMPOSE_COMMAND[@]}" --profile research-execution config --format json |
+    python3 "${ROOT_DIR}/scripts/ops/release_preflight.py" \
+      "${ENVIRONMENT}" "$(read_env_value APP_VERSION)" "${image}" "${database}" "${user}"
 }
 
 prepare_images() {
-  if [[ "${LOCAL_BUILD}" -eq 1 ]]; then
-    echo "正在本地构建 ${ENVIRONMENT} 镜像……"
-    "${COMPOSE_COMMAND[@]}" build api web
-  else
-    echo "正在拉取 ${ENVIRONMENT} 镜像……"
-    "${COMPOSE_COMMAND[@]}" pull
-  fi
+  echo "正在拉取 ${ENVIRONMENT} 镜像……"
+  "${COMPOSE_COMMAND[@]}" pull api web
+}
+
+verify_release_runtime() {
+  docker run --rm --network none --read-only --tmpfs /tmp \
+    --entrypoint /app/apps/api/.venv/bin/python "$(read_env_value API_IMAGE)" -c '
+import json
+import sys
+from importlib.metadata import distribution
+
+package = distribution("wealth-quant")
+origin = json.loads(package.read_text("direct_url.json") or "{}")
+archive = origin.get("archive_info", {})
+wheel_hash = archive.get("hashes", {}).get("sha256") or archive.get("hash", "").removeprefix("sha256=")
+if package.version != sys.argv[1] or wheel_hash != sys.argv[2]:
+    sys.exit("镜像内 WealthQuant 版本或安装归档摘要与发布包不一致。")
+
+from app.infrastructure.wealth_quant.gateway import WealthQuantGateway
+from app.infrastructure.program_runs.catalog import FixedEnvironmentCatalog
+from app.application.quant_gateway import QuantGatewayError
+
+try:
+    WealthQuantGateway().require_compatible()
+    if not FixedEnvironmentCatalog().entries():
+        raise ValueError("没有可用执行规格")
+except (ValueError, QuantGatewayError):
+    sys.exit("镜像内 Gateway 或 ProgramRun 执行环境未通过兼容核验。")
+print("镜像内 WealthQuant 与平台运行时预检通过。")
+' "$(read_env_value WEALTH_QUANT_RELEASE_VERSION)" "$(read_env_value WEALTH_QUANT_RELEASE_WHEEL_SHA256)"
+}
+
+require_stopped_writers() {
+  local state services
+  for state in running restarting paused; do
+    services="$("${COMPOSE_COMMAND[@]}" --profile '*' ps --status "${state}" --services)"
+    if [[ "${services}" =~ (^|[[:space:]])(api|[^[:space:]]+-worker|[^[:space:]]+-scheduler)($|[[:space:]]) ]]; then
+      fail "部署前须暂停入口、排空任务并停止旧 API、Worker 与 Scheduler。"
+    fi
+  done
 }
 
 backup_existing_database() {
-  local postgres_container
+  local postgres_container stopped_container existing_volume
   postgres_container="$("${COMPOSE_COMMAND[@]}" ps -q postgres)"
   if [[ -z "${postgres_container}" ]]; then
-    echo "未发现正在运行的 PostgreSQL 容器，按首次部署处理并跳过备份。"
+    stopped_container="$("${COMPOSE_COMMAND[@]}" ps -a -q postgres)"
+    existing_volume="$(docker volume ls -q \
+      --filter "label=com.docker.compose.project=${PROJECT_NAME}" \
+      --filter label=com.docker.compose.volume=postgres_data)"
+    [[ -z "${stopped_container}" && -z "${existing_volume}" ]] ||
+      fail "发现未运行的 PostgreSQL 容器或卷，请先在保持应用停写时启动原库，完成备份。"
+    echo "未发现 PostgreSQL 容器；首次部署须已核实数据库卷归属。"
     return
   fi
 
+  local database user
+  database="$(read_env_value POSTGRES_DB)"
+  user="$(read_env_value POSTGRES_USER)"
+  python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); from runtime_backup import assert_quiesced; assert_quiesced(*sys.argv[2:])' \
+    "${ROOT_DIR}/scripts/ops" "${postgres_container}" "${database}" "${user}"
   echo "正在备份现有 PostgreSQL 数据库……"
   env \
     BACKUP_ROOT="${BACKUP_ROOT:-$(read_env_value BACKUP_ROOT)}" \
@@ -429,6 +492,7 @@ start_application() {
 }
 
 start_environment() {
+  require_local_change up
   if [[ "${ENVIRONMENT}" != "development" ]]; then
     "${COMPOSE_COMMAND[@]}" up -d "${COMMAND_ARGS[@]}"
     return
@@ -440,8 +504,21 @@ start_environment() {
 }
 
 run_healthcheck() {
-  "${COMPOSE_COMMAND[@]}" exec -T api python -c \
-    "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=10).read()"
+  if [[ "${ENVIRONMENT}" == "staging" || "${ENVIRONMENT}" == "production" ]]; then
+    "${COMPOSE_COMMAND[@]}" exec -T api /app/apps/api/.venv/bin/python -c '
+import json
+import sys
+from urllib.request import urlopen
+
+with urlopen("http://127.0.0.1:8000/health", timeout=10) as response:
+    actual = json.load(response)
+if (actual.get("status"), actual.get("environment"), actual.get("version")) != ("OK", *sys.argv[1:]):
+    sys.exit("发布后的 API 健康状态、环境或版本不符合准入条件。")
+' "${ENVIRONMENT}" "$(read_env_value APP_VERSION)"
+  else
+    "${COMPOSE_COMMAND[@]}" exec -T api python -c \
+      "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=10).read()"
+  fi
   if [[ "${ENVIRONMENT}" == "development" ]]; then
     "${COMPOSE_COMMAND[@]}" exec -T api uv run celery \
       -A app.workers.celery_app:celery_app inspect ping --timeout=10
@@ -475,14 +552,23 @@ print_deploy_summary() {
   "${COMPOSE_COMMAND[@]}" ps
 }
 
+require_local_change() {
+  if [[ "${ENVIRONMENT}" == "staging" || "${ENVIRONMENT}" == "production" ]]; then
+    fail "${ENVIRONMENT} 的 $1 请通过 deploy 执行，确保发布准入、停写备份和 Schema 校验。"
+  fi
+}
+
 deploy_environment() {
-  [[ "${ENVIRONMENT}" == "staging" || "${ENVIRONMENT}" == "production" ]] ||
-    fail "deploy 仅支持 staging 或 production 环境"
+  [[ "${LOCAL_BUILD}" -eq 0 ]] || fail "部署须使用已审定的镜像 digest，请先独立构建并验收。"
+  [[ "${DRY_RUN:-0}" == "0" ]] || fail "deploy 需要正式备份；静态预检请使用 release-check。"
   preflight_deploy
   prepare_images
+  verify_release_runtime
+  require_stopped_writers
   backup_existing_database
   start_dependencies
-  run_migrations
+  "${COMPOSE_COMMAND[@]}" run --rm --no-deps api /app/apps/api/.venv/bin/alembic upgrade head
+  "${COMPOSE_COMMAND[@]}" run --rm --no-deps api /app/apps/api/.venv/bin/alembic current --check-heads
   start_application
   run_healthcheck
   print_deploy_summary
@@ -508,7 +594,10 @@ dispatch_command() {
       ((${#COMMAND_ARGS[@]} >= 2)) || fail "exec 需要服务名和要执行的命令"
       "${COMPOSE_COMMAND[@]}" exec "${COMMAND_ARGS[@]}"
       ;;
-    migrate) "${COMPOSE_COMMAND[@]}" run --rm api uv run alembic upgrade head ;;
+    migrate)
+      require_local_change migrate
+      run_migrations
+      ;;
     reset-database) reset_development_database ;;
     health)
       "${COMPOSE_COMMAND[@]}" ps
@@ -523,6 +612,7 @@ dispatch_command() {
       [[ "${ENVIRONMENT}" == "test" ]] || fail "verify 命令仅支持 test 环境"
       verify_test_environment
       ;;
+    release-check) preflight_deploy ;;
     deploy) deploy_environment ;;
     *) fail "不支持的命令：${COMMAND}" ;;
   esac

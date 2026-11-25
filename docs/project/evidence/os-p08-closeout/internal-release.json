@@ -1,0 +1,55 @@
+{
+  "source_commit": "076989e3343e639e9254438b731ea90c616749f4",
+  "source": {
+    "lockfile": "uv.lock",
+    "lockfile_sha256": "0fb1a0370b840ffbda6802fea751c14942bf5c4948a4c7444506717c7532060e",
+    "pyproject_sha256": "4ad29eec4e43582ba154ebf9b17168a976f7f5f049152a3c236d9a67a6625cd2",
+    "snapshot_sha256": "501d7f9d203711fcd39a32b82116d35a40851c505314e9bd225c86c3f70939a3"
+  },
+  "package": {
+    "distribution_scope": "internal_validation_only",
+    "external_publication_authorized": false,
+    "name": "wealth-quant",
+    "requires_python": ">=3.12",
+    "version": "0.2.0"
+  },
+  "host_integrity_verification": {
+    "schema_version": "wealth-os.release-bundle-check/v1",
+    "status": "bundle_integrity_verified",
+    "package_version": "0.2.0",
+    "wheel_sha256": "884e04cf13064a40dc2eea6ecff6372eef699e34a2f141300183e1d790696c50",
+    "manifest_sha256": "1308c3b53df2b4854a3deca7101fb2303f2b1e0a68ba249b72bdb67a7d06702b",
+    "artifact_count": 8,
+    "embedded_contracts": {
+      "fact_ownership": "wealth-quant.fact-ownership/v2",
+      "strategy_host": "wealth-quant.strategy-host-contract/v3"
+    },
+    "runtime_admission": false,
+    "dependency_switched": false,
+    "remaining": [
+      "库侧正式交付确认",
+      "宿主 conformance 与运行时验收",
+      "CI 和旧入口迁移"
+    ]
+  },
+  "artifact_sha256": {
+    "wealth_quant-0.2.0-py3-none-any.whl": "884e04cf13064a40dc2eea6ecff6372eef699e34a2f141300183e1d790696c50",
+    "wealth_quant-0.2.0.tar.gz": "4f8652deb20b96c562d5b3e633126a12c7a52f5d4465f9cc466a5492538d07ff",
+    "wealth-quant-reproducibility.json": "6b40d33e86949e662c013a8cb3a60d28da2e8c99913dc6dce76245c32992a4eb",
+    "wealth-quant-sbom.cdx.json": "24c0313e391301e2c690ddf6f8e9bb8d656ea67d375cfbde7829fb28228ea893",
+    "wealth-quant-licenses.json": "5498317684226132f76596543e8dcdc02384e50656910c9449917d1e648bd38c",
+    "wealth-quant-core-requirements.txt": "2e5df89387380b612fa8adabd408c4a98e913063bd3e50843d37b1b83772a6f6",
+    "wealth-quant-consumer-conformance-v1.zip": "e78e6c5f137e66070482922c053e63fddfc562572b1326e054f92f03926787cf",
+    "wealth-quant-SHA256SUMS": "070aa4b77deab538f9aa54a5932a73b1c2d33e30af2390572ef6c1341fdc4683"
+  },
+  "byte_identical_rebuild": true,
+  "official_consumer_kit": {
+    "core_only": {
+      "status": "failed",
+      "exception": "ModuleNotFoundError",
+      "missing_dependency": "numpy",
+      "import_path": "wealth_quant.strategy -> wealth_quant.datasets -> wealth_quant.data.processing.account_trading_rules"
+    },
+    "declared_optimization_extra": "self_test_passed"
+  }
+}

@@ -30,7 +30,9 @@ def failure_code(code: str | None) -> str | None:
     return code if code in FAILURE_CODES else "execution_failed" if code else None
 
 
-def summary(record: ExecutionRecord, now: datetime) -> dict[str, Any]:
+def summary(
+    record: ExecutionRecord, now: datetime, *, include_strategy_name: bool = False
+) -> dict[str, Any]:
     run = record.run
     attempt = run.current_attempt
     if run.terminal:
@@ -63,6 +65,9 @@ def summary(record: ExecutionRecord, now: datetime) -> dict[str, Any]:
     if run.runner.name == "backtest.fixed":
         inputs = json.loads(record.input_json)
         fixed_strategy = {"name": inputs["strategy_name"], "version": inputs["strategy_version"]}
+    if include_strategy_name and run.runner.name == "strategy.run":
+        package = json.loads(record.input_json)["snapshot"]["receipt"]["package"]
+        fixed_strategy = {"name": package["name"], "version": package["version"]}
     return {
         "fixed_strategy": fixed_strategy,
         "factor_evaluation": factor_evaluation,
@@ -94,7 +99,7 @@ def detail(record: ExecutionRecord, now: datetime) -> dict[str, Any]:
     environment = json.loads(record.environment_json)
     reference = record.result_reference
     return {
-        "summary": summary(record, now),
+        "summary": summary(record, now, include_strategy_name=True),
         "sampled_at": now,
         "input_snapshot": json.loads(record.input_json),
         "environment": {

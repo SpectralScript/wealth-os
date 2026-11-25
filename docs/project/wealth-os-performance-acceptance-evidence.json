@@ -1,0 +1,162 @@
+{
+  "schema_version": "wealth-os.performance-acceptance/v1",
+  "round": "OS-P08-S05",
+  "date": "2026-11-25",
+  "status": "accepted_source_development",
+  "wealth_os": {
+    "head": "3e1c39f5a4f586bc82d54ac8b6f88e762ebc3367",
+    "branch": "feat/wealth-quant-integration",
+    "initial_worktree_entries": 77,
+    "initial_worktree_contains": "未提交的 OS-P08-S01 至 S04"
+  },
+  "wealth_quant": {
+    "actual_source": {
+      "root": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+      "version": "0.2.0",
+      "source_tree_sha256": "73cbd4b0eb4e555c104a55242fc56956a24d2c2e2894863997b4f0c61f103c4d",
+      "source_file_count": 2360,
+      "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+      "git_commit": "076989e3343e639e9254438b731ea90c616749f4",
+      "source_dirty": false,
+      "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+      "execution_environment_id": "sha256:08d37a577f69d7c5de5940dbc75d22bee3dd93caa5a98c40b733352c4dccee02"
+    },
+    "editable": true,
+    "release_admitted": false
+  },
+  "prerequisites": [
+    {
+      "manifest": "wealth-os-source-runtime-evidence.json",
+      "sha256": "1c2e452ac10af8e5abb37190064ab26dceaae2f1d8cd6282b39417b3347475c4",
+      "verified_files": 39
+    },
+    {
+      "manifest": "wealth-os-fixed-data-browser-evidence.json",
+      "sha256": "18e7376159948642e393f6decccf35d81ec65ab30dabb65589f057a13ce63f85",
+      "verified_files": 44
+    },
+    {
+      "manifest": "wealth-os-factor-workbench-acceptance-evidence.json",
+      "sha256": "5133ac7085e4b4b2eb9d8066dc3fd92d0125b8b791f0e8fe1fda7ce9df2020c1",
+      "verified_files": 7
+    },
+    {
+      "manifest": "wealth-os-strategy-mvp-acceptance-evidence.json",
+      "sha256": "4eb2605757484113d69273b53d26589a4f41a16de1e4038abd7fda071f538d76",
+      "verified_files": 35
+    },
+    {
+      "manifest": "wealth-os-run-tasks-evidence.json",
+      "sha256": "e96c875906883398ec9b0f51889db07483d25fc247e9835a5d96e6febcb7b3e5",
+      "verified_files": 8
+    },
+    {
+      "manifest": "wealth-os-run-reports-evidence.json",
+      "sha256": "3c82a22e11635d90d330f6931bfc9146f6be0f5159f56afac42584ad3e3f4463",
+      "verified_files": 7
+    },
+    {
+      "manifest": "wealth-os-ai-candidate-admission-evidence.json",
+      "sha256": "07838346c655e6f5c24dcf7dc9bbf524894d7d097f85e87a803d53c888a9255e",
+      "verified_files": 7
+    }
+  ],
+  "environment": {
+    "host_model": "Mac14,6",
+    "host_cpu_count": 12,
+    "host_memory_bytes": 34359738368,
+    "host_os": {
+      "ProductName": "\tmacOS",
+      "ProductVersion": "\t27.2.1",
+      "BuildVersion": "\t26B131"
+    },
+    "docker": {
+      "os": "linux",
+      "architecture": "aarch64",
+      "cpus": 12,
+      "memory_bytes": 8319172608,
+      "server_version": "29.9.3"
+    },
+    "postgres": "postgres (PostgreSQL) 16.15 (Debian 16.15-1.pgdg13+2)",
+    "redis": "Redis server v=7.4.11 sha=00000000:0 malloc=jemalloc-5.3.0 bits=64 build=dc395baf3ab4da8b"
+  },
+  "probes": {
+    "api": "scripts/probe_wealth_os_performance.py",
+    "budgets": "evidence/os-p08-s05/budgets.json",
+    "baseline": "evidence/os-p08-s05/baseline.json",
+    "measured": "evidence/os-p08-s05/final.json",
+    "mixed_program_runs": "evidence/os-p08-s05/burst.json",
+    "limits": "evidence/os-p08-s05/limits.json"
+  },
+  "verification": {
+    "api_focused": {
+      "tests": 106,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "web_tests": 301,
+    "source_development_tests": 12,
+    "ruff_mypy_openapi_policy": "passed",
+    "web_lint_type_build": "passed",
+    "npm_audit": "npm audit 仅包含已登记风险，未发现新增或升级项。",
+    "chrome": "evidence/os-p08-s05/chrome.json"
+  },
+  "summary": {
+    "p95_ms": [
+      {
+        "name": "real_preview",
+        "serial_before": 787.83,
+        "serial_after": 439.64,
+        "parallel_before": 5487.41,
+        "parallel_after": 2435.49
+      },
+      {
+        "name": "preview_2000",
+        "serial_before": 817.55,
+        "serial_after": 470.15,
+        "parallel_before": 5108.1,
+        "parallel_after": 2181.97
+      },
+      {
+        "name": "factor_result",
+        "serial_before": 438.45,
+        "serial_after": 455.72,
+        "parallel_before": 1622.5,
+        "parallel_after": 1656.0
+      },
+      {
+        "name": "backtest_page",
+        "serial_before": 2748.35,
+        "serial_after": 2817.82,
+        "parallel_before": 11064.0,
+        "parallel_after": 11259.93
+      }
+    ],
+    "api_peak_rss_mib": 433.9,
+    "worker_tree_peak_rss_mib": 773.2,
+    "max_child_rss_mib": 156.9,
+    "batch_seconds": 54.9,
+    "observed_slots": 2
+  },
+  "boundary": [
+    "实际容量结论限于当前本机单 daemon 的固定样本与四路读取。未验全市场、生产多机容量及非开发 wheel/hash。",
+    "Chrome 初次窄屏回测等待超时，定位并复查后通过。单次浏览器交互耗时不纳入 API P95 预算。"
+  ],
+  "next_core_round": "OS-P08-S06",
+  "evidence_files": {
+    "evidence/os-p08-s05/baseline.json": "c552dc5a639f16f8f021207031619f2f7f000f10e78e8ff4b48cd36abe913e04",
+    "evidence/os-p08-s05/budgets.json": "5e7420f42e9c9f448637bd17bab51d3f58c05b27928835b275768da3d14211ce",
+    "evidence/os-p08-s05/burst.json": "1c514e1f0f477d94c5d55263519838ec8ffff30184a8ea8cb7ebd89af19d722c",
+    "evidence/os-p08-s05/chrome.json": "0d86ec85b4612cfe7411932d17831a61466a895177bbdc58d403f437fcdd5bae",
+    "evidence/os-p08-s05/cleanup.json": "21da0c2cd2bd737173f3659d6762de69fc1f1ffdb785317f2dd9f37fce7cd809",
+    "evidence/os-p08-s05/desktop-preview.png": "977dd943355c79c7600f7b3246fb80395e966e34f97009207c28ee3fa72b5705",
+    "evidence/os-p08-s05/final.json": "07c0be94be7b5fcf8dfafb62599d3cb8c5abc7081c0828ccac4b5f2e74a477e3",
+    "evidence/os-p08-s05/limits.json": "b2e7466709a6d481b9088258ac65c73c1f60b4d3b9b10e5bf9c36b1a399ef9da",
+    "evidence/os-p08-s05/mobile-backtest.png": "262fa6eb831aded6c53cd3bae3614ce067a7c91b4a56fc271cc8572c6c88939e",
+    "evidence/os-p08-s05/runtime.json": "3cf98c758f9a457883bb79baa1636d39033a6b14047f64cf8957e4563f872f79",
+    "evidence/os-p08-s05/summary.json": "72e86ce87724d3a7c4238f7eaa5e309936f5a57e124253d21f7908e7db5b86cc",
+    "evidence/os-p08-s05/workload.json": "3ac5edec2ee7d6b1aa806ae811fd72d1f0ed9069aaa7a8bf35de2e6143f3ba78",
+    "wealth-os-performance-acceptance.md": "6ee866b558d68cdc6e656f90a318dc7579900ac608eba4e648b57ecd77182957"
+  }
+}

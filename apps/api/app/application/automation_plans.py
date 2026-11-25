@@ -96,16 +96,19 @@ class AutomationPlans:
             created_at=ensure_china_timezone(row.created_at),
         )
 
-    def list(self, cursor: UUID | None) -> AutomationPlanPage:
-        rows = self.db.scalars(
-            self._owner_rows()
-            .where(AutomationPlan.id > str(cursor or ""))
-            .order_by(AutomationPlan.id)
-            .limit(PAGE_SIZE + 1)
-        ).all()
-        page = [self._read(row) for row in rows[:PAGE_SIZE]]
+    def get(self, identifier: UUID) -> AutomationPlanRead:
+        return self._read(self._row(identifier))
+
+    def list(
+        self, cursor: UUID | None, *, limit: int = PAGE_SIZE, enabled: bool | None = None
+    ) -> AutomationPlanPage:
+        statement = self._owner_rows().where(AutomationPlan.id > str(cursor or ""))
+        if enabled is not None:
+            statement = statement.where(AutomationPlan.enabled == enabled)
+        rows = self.db.scalars(statement.order_by(AutomationPlan.id).limit(limit + 1)).all()
+        page = [self._read(row) for row in rows[:limit]]
         return AutomationPlanPage(
-            items=page, next_cursor=page[-1].id if len(rows) > PAGE_SIZE else None
+            items=page, next_cursor=page[-1].id if len(rows) > limit else None
         )
 
     def _template(self, spec: AutomationPlanSpec) -> StrategyPreflight:

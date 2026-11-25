@@ -299,8 +299,8 @@ def test_row_response_and_scan_budgets_are_failure_gates(sample, monkeypatch):
                 gateway.query_data_version(request(ids["complete"]))
 
 
-def test_http_contract_preview_and_negative_paths(sample):
-    _, _, _, browser, ref, _ = sample
+def test_http_contract_preview_and_negative_paths(sample, monkeypatch):
+    _, _, gateway, browser, ref, _ = sample
     app = create_app()
     app.dependency_overrides[get_data_platform_principal] = lambda: VIEWER
     app.dependency_overrides[get_fixed_data_browser] = lambda: browser
@@ -315,6 +315,11 @@ def test_http_contract_preview_and_negative_paths(sample):
         listing = client.get(f"/api/v1/data/versions?item_code={ITEM}")
         assert listing.status_code == 200 and listing.json()["items"][0]["id"] == ref
         assert client.get(f"/api/v1/data/versions/{ref}").status_code == 200
+
+        def duplicate_describe(*args, **kwargs):
+            pytest.fail("预览应直接从本人授权绑定查询，由公共查询校验版本。")
+
+        monkeypatch.setattr(gateway, "describe_data_version", duplicate_describe)
         response = client.post(f"/api/v1/data/versions/{ref}/preview", json=body)
         assert response.status_code == 200
         assert response.json()["rows"][0] == {"symbol": "000001.SZ", "close": None, "volume": 0}
@@ -336,6 +341,8 @@ def test_http_contract_preview_and_negative_paths(sample):
             ).status_code
             == 422
         )
+        response = client.post("/api/v1/data/versions/not-visible/preview", json=body)
+        assert response.status_code == 404
         assert client.get("/api/v1/data/versions/not-visible").status_code == 404
 
 

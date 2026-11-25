@@ -6,11 +6,23 @@ export type AutomationPlan = OpenApiSchemas["AutomationPlanRead"];
 export type AutomationSpec = OpenApiSchemas["AutomationPlanSpec"];
 export type AutomationPreview = OpenApiSchemas["AutomationPreview"];
 
-export function fetchAutomationPlans(token: string, cursor: string, signal: AbortSignal) {
+export function fetchAutomationPlans(
+  token: string, cursor: string, signal: AbortSignal, filters?: { limit: number; enabled: boolean },
+) {
+  const query = new URLSearchParams();
+  if (cursor) query.set("cursor", cursor);
+  if (filters) {
+    query.set("limit", String(filters.limit));
+    query.set("enabled", String(filters.enabled));
+  }
   return getJson<OpenApiSchemas["AutomationPlanPage"]>(
-    `/api/v1/automation-plans${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`,
+    `/api/v1/automation-plans${query.size ? `?${query}` : ""}`,
     token, signal,
   );
+}
+
+export function fetchAutomationPlan(token: string, id: string, signal: AbortSignal) {
+  return getJson<AutomationPlan>(`/api/v1/automation-plans/${encodeURIComponent(id)}`, token, signal);
 }
 
 export function createAutomationPlan(token: string, spec: AutomationSpec) {

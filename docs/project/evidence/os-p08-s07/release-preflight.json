@@ -1,0 +1,33 @@
+{
+  "status": "non_development_blocked",
+  "release_admitted": false,
+  "candidate": {
+    "wheel": "wealth_quant-0.2.0-py3-none-any.whl",
+    "sha256": "b9b1f422bcb3be2b56a7d216e7b840932f4cc812aa57a3b67486bf01ebf941e1",
+    "matching_release_manifest": false
+  },
+  "historical_authorization": {
+    "wheel_sha256": "97fe5b4e63d9f587fcba20b36c719a15de5f0307d6d45e7b56c1af81767f7847",
+    "external_publication_authorized": false
+  },
+  "production_build_input": {
+    "wheel": "wealth_quant-0.1.0a6-py3-none-any.whl",
+    "sha256": "45c7ded1abb035e68e2690e39cd2f7339ae0217d7bd356e17dd84d30bd95f9eb",
+    "gateway_and_program_run_editable_only": true
+  },
+  "checks": {
+    "actual_staging_deploy": "blocked_before_docker_missing_bundle",
+    "rendered_compose_roles": "matched_fixture",
+    "mixed_worker_image": "rejected",
+    "npm_version": "11.12.1",
+    "npm_vulnerability_counts": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "npm_policy": "passed"
+  }
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type RefObject } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
@@ -39,6 +39,7 @@ export function RunSubmissionDialog({
   onSubmit,
   pending,
   error,
+  triggerRef,
 }: {
   environments: RunEnvironment[];
   open: boolean;
@@ -46,6 +47,7 @@ export function RunSubmissionDialog({
   onSubmit: (body: RunSubmission) => void;
   pending: boolean;
   error: unknown;
+  triggerRef: RefObject<HTMLButtonElement | null>;
 }) {
   const [profileId, setProfileId] = useState(environments[0]?.profile_id ?? "");
   const [weights, setWeights] = useState('{"A": 0.6, "B": 0.4}');
@@ -96,7 +98,15 @@ export function RunSubmissionDialog({
         if (!pending) onOpenChange(value);
       }}
     >
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent
+        className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl"
+        onCloseAutoFocus={(event) => {
+          if (triggerRef.current) {
+            event.preventDefault();
+            triggerRef.current.focus();
+          }
+        }}
+      >
         <DialogHeader>
           <DialogTitle>发起风险计算</DialogTitle>
           <DialogDescription>

@@ -1,8 +1,13 @@
+import { useState } from "react";
+
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { Pager } from "@/components/ui/cursor-pager";
+import { EmptyState } from "@/components/ui/feedback-state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 import { Fact } from "./run-presenters";
+import { strategyResultContract, strategyTargetUnits } from "./run-report-export";
 
 const decisionNames: Record<string, string> = {
   hold: "保持",
@@ -14,15 +19,19 @@ const decisionNames: Record<string, string> = {
 
 type Signal = {
   signal_id: string;
-  decision_index: number;
   effective_at: string;
   kind: string;
   reason: string | null;
   targets: Record<string, string>;
 };
 
+const targetUnitLabels = {
+  weight_fraction: "权重比值",
+  asset_quantity: "资产数量单位",
+};
+
 export function StrategyResultFacts({ value }: { value: Record<string, unknown> }) {
-  if (value.contract !== "wealth-os.strategy-result/v1" || !Array.isArray(value.signals)) {
+  if (value.contract !== strategyResultContract || !Array.isArray(value.signals)) {
     return <Alert><AlertTitle>策略结果格式不可用</AlertTitle></Alert>;
   }
   const signals = value.signals as Signal[];
@@ -46,15 +55,29 @@ export function StrategyResultFacts({ value }: { value: Record<string, unknown> 
       <AlertTitle>Runner 返回失败</AlertTitle>
       <AlertDescription>{failure.code} · {failure.stage}</AlertDescription>
     </Alert> : null}
-    {signals.length ? (
-      <>
-        <h3 className="text-base font-semibold">研究信号</h3>
-        <Table aria-label="研究信号">
-          <TableHeader><TableRow>
-            <TableHead>决策</TableHead><TableHead>研究目标值</TableHead><TableHead>信号证据</TableHead>
-          </TableRow></TableHeader>
-          <TableBody>
-            {signals.map((signal) => <TableRow key={signal.signal_id}>
+    {signals.length ? <StrategySignalTable key={String(value.record_hash)} signals={signals} />
+      : <EmptyState title="暂无研究信号">本次运行未产出研究信号。</EmptyState>}
+  </section>;
+}
+
+function StrategySignalTable({ signals }: { signals: Signal[] }) {
+  const [offset, setOffset] = useState(0);
+  const pageSize = 10;
+  const end = Math.min(offset + pageSize, signals.length);
+  return (
+    <section className="flex min-w-0 flex-col gap-3" aria-label="研究信号">
+      <h4 className="text-base font-semibold">研究信号</h4>
+      <p className="text-sm text-muted-foreground">
+        目标值保留策略给定的精度，仅供研究。显示第 {offset + 1} 至 {end} 条，共 {signals.length} 条。
+      </p>
+      <Table aria-label="研究信号">
+        <TableHeader><TableRow>
+          <TableHead>决策</TableHead><TableHead>研究目标值与单位</TableHead><TableHead>信号证据</TableHead>
+        </TableRow></TableHeader>
+        <TableBody>
+          {signals.slice(offset, end).map((signal) => {
+            const unit = strategyTargetUnits[signal.kind];
+            return <TableRow key={signal.signal_id}>
               <TableCell className="min-w-24 whitespace-normal">
                 <p>{decisionNames[signal.kind] ?? signal.kind}</p>
                 {signal.reason ? <p className="text-xs text-muted-foreground">{signal.reason}</p> : null}
@@ -65,15 +88,20 @@ export function StrategyResultFacts({ value }: { value: Record<string, unknown> 
                     <li key={asset} className="break-all">{asset} <span className="font-mono">{target}</span></li>
                   ))}
                 </ul> : "—"}
+                {unit ? <p className="text-xs text-muted-foreground">{targetUnitLabels[unit]}</p> : null}
               </TableCell>
               <TableCell className="min-w-28 whitespace-normal">
                 <p className="break-all font-mono text-xs">{signal.signal_id}</p>
                 <p className="break-all text-xs text-muted-foreground">{signal.effective_at}</p>
               </TableCell>
-            </TableRow>)}
-          </TableBody>
-        </Table>
-      </>
-    ) : null}
-  </section>;
+            </TableRow>;
+          })}
+        </TableBody>
+      </Table>
+      {signals.length > pageSize ? (
+        <Pager cursor={offset ? String(offset) : ""} next={end < signals.length ? String(end) : null}
+          onChange={(value) => setOffset(Number(value))} />
+      ) : null}
+    </section>
+  );
 }

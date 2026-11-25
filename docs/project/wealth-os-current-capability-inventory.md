@@ -150,8 +150,8 @@ P02-S04 补全：输入配置选择、冻结与本人授权回读已接通，并
 | --- | --- | --- | --- | --- | --- | --- |
 | CAP-OPS-001 | 运维 | `compose*.yml` | 多环境 Compose 与 Worker/Scheduler 装配 | CONN-04，TASK-09，SYS-03，SYS-08，SYS-10 | 改造 | 保留多环境基线，移除 broker 默认装配并补目标环境验收 |
 | CAP-OPS-002 | 运维 | `scripts/wealth-os`，`Makefile` | 统一开发、测试、验证、部署和 M6.1 生产只读盘点入口 | SYS-03，SYS-07，SYS-08，SYS-10 | 复用 | 继续作为唯一管理入口；inventory 强制使用只读采集器、显式确认和脱敏报告 |
-| CAP-OPS-003 | 运维 | `.github/workflows/*.yml` | CI 与生产部署工作流 | TASK-09，SYS-03，SYS-08，SYS-10 | 改造 | 保留门禁，发布前补最终安全、迁移和人工批准证据 |
-| CAP-OPS-004 | 运维 | `scripts/ops/backup_postgres.sh`，`scripts/ops/restore_postgres.sh`，`scripts/ops/postgres_backup_manifest.py`，`scripts/ops/sync_minio.sh`，`infra/backup/README.md` | PostgreSQL 与对象存储备份恢复 | SYS-07，SYS-08 | 改造 | PostgreSQL 已有不可变 manifest/checksum、保护性隔离恢复和重复演练；后续统一命名并补对象存储/配置恢复与用户入口 |
+| CAP-OPS-003 | 运维 | `.github/workflows/*.yml`，`scripts/ops/release_preflight.py` | CI 与部署准入 | TASK-09，SYS-03，SYS-08，SYS-10 | 改造 | 校验发布包、解析后角色配置与镜像身份；目标环境仍须补迁移、回滚和发布批准证据 |
+| CAP-OPS-004 | 运维 | `scripts/ops/backup_postgres.sh`，`scripts/ops/restore_postgres.sh`，`scripts/ops/postgres_backup_manifest.py`，`scripts/ops/runtime_backup.py`，`scripts/ops/sync_minio.sh`，`infra/backup/README.md` | PostgreSQL 与本地运行时备份恢复 | SYS-07，SYS-08 | 改造 | 联合备份按停写窗口封存，隔离恢复后通过 API 回读、重建投影并由平台 Worker 重跑；远程对象存储和配置恢复按目标环境取证 |
 | CAP-OPS-005 | 运维 | `scripts/ops/backup_clickhouse.sh` | 旧 ClickHouse 备份脚本 | SYS-08 | 退役 | 当前运行栈无 ClickHouse，确认无保留数据后再删除 |
 | CAP-OPS-006 | 运维 | `scripts/ops/deploy_local.sh`，`scripts/ops/healthcheck.sh` | 旧运维兼容包装 | SYS-03，SYS-10 | 退役 | 观察期后移除，调用方迁到 `scripts/wealth-os` |
 | CAP-OPS-007 | 运维 | `infra/caddy/Caddyfile`，`infra/docker/*.Dockerfile` | 反向代理和 API/Web 镜像 | SYS-03，SYS-06，SYS-10 | 复用 | 保留构建与代理基线，目标环境另做 TLS/网络验收 |

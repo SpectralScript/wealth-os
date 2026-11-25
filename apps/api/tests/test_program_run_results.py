@@ -105,6 +105,7 @@ def test_result_owner_budget_and_projection_contract(database, monkeypatch):
         assert client.get(url + "?max_bytes=1").status_code == 413
         response = client.get(url)
         assert response.status_code == 200
+        assert response.headers["Cache-Control"] == "private, no-store"
         assert "locator" not in response.json()["reference"]
         assert response.json()["result"] == Executor().response["result"]
 

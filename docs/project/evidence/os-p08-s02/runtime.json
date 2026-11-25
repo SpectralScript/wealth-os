@@ -1,0 +1,54 @@
+{
+  "alembic_head": "20261125_0156",
+  "worker_runs": {
+    "data.prepare": "0352fb3d-121d-4003-aad6-643253d8412a",
+    "dataset.create": "9b1c41f1-59ca-4c08-8144-e0e26e08fe1d",
+    "factor.evaluate": "e0c14b46-d7f4-4b74-ba80-1cec2e424dae",
+    "strategy.run": "67089b64-8030-42d2-abf5-4187b1ae4373",
+    "risk.calculate": "f24c546b-faa1-4ce6-bdb8-5919d71686c6"
+  },
+  "worker_containers_reclaimed": true,
+  "execution_environment_id": "sha256:08d37a577f69d7c5de5940dbc75d22bee3dd93caa5a98c40b733352c4dccee02",
+  "original_failure": {
+    "run_id": "de4cfc66-dc38-4b05-87c2-a8fb980658d3",
+    "operation": "risk.calculate",
+    "code": "execution_timeout",
+    "attempt_count": 2,
+    "fault": "受控执行超时，沿用生产 Worker 状态转换"
+  },
+  "successful_retry": {
+    "run_id": "f24c546b-faa1-4ce6-bdb8-5919d71686c6",
+    "retry_of_run_id": "de4cfc66-dc38-4b05-87c2-a8fb980658d3"
+  },
+  "portfolio_count": 0,
+  "cross_account_results_empty": true,
+  "cross_account_plan_http": 404,
+  "source_disable_search_filtered": [
+    "data.prepare",
+    "dataset.create",
+    "factor.evaluate",
+    "strategy.run"
+  ],
+  "source_enable_search_restored": true,
+  "factor_artifact_hash": "sha256:86bd16995e01c2012b8d7b96fa88bc561aaaf7e7ca8ba8495ea64bea15220b2b",
+  "strategy_artifact_hash": "sha256:88ff8d85f45693e3a41ca413ad5b7b678ac0e693e5f87b296a1c7468288bee0f",
+  "automation": {
+    "plan": "2795245a-f294-453f-aeb7-85ede82f5acd",
+    "name": "工作台周期异常样本",
+    "paused_plan": "b500e233-aa27-4013-ab06-48082430bf2f",
+    "run_context": "受控时钟调用原调度器",
+    "notice": {
+      "id": "missed:01a05f19-8c04-4211-b62a-4611dad53527",
+      "kind": "missed",
+      "reason_code": "deadline_passed",
+      "message": "未能在时窗内登记。到达截止时间。",
+      "occurred_at": "2026-11-25T14:31:00Z",
+      "occurrence_id": "01a05f19-8c04-4211-b62a-4611dad53527",
+      "scheduled_date": "2026-11-25",
+      "run_id": null
+    },
+    "clock": "2026-11-25T22:31:00+08:00"
+  },
+  "health": "OK",
+  "source_archive_observation_sha256": "474574caf8ee3e155deb800e2a89386c85a5bb0ef1ce1f9220ef06adb3c1cf4f"
+}

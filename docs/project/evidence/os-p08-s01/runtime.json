@@ -1,0 +1,37 @@
+{
+  "alembic_head": "20261125_0156",
+  "worker_runs": {
+    "data.prepare": "d9223cdd-b85c-4e70-85d1-845f18ae645f",
+    "dataset.create": "73c1a8f7-9ee9-4b5a-a756-8aa49558bea6",
+    "factor.evaluate": "e33249f5-cfa6-472e-9a23-a54d22e755fa",
+    "strategy.run": "215fc6cc-54c2-4101-b978-bf590c2fceed"
+  },
+  "worker_containers_reclaimed": true,
+  "wealth_quant_environment": "sha256:08d37a577f69d7c5de5940dbc75d22bee3dd93caa5a98c40b733352c4dccee02",
+  "portfolio_count": 0,
+  "cross_account_results_empty": true,
+  "cross_account_plan_http": 404,
+  "factor_artifact_hash": "sha256:02470eb05b1c0dfccc61b9dcce0d0648fffd6e4729f47c62752ed370dfa09b15",
+  "strategy_artifact_hash": "sha256:562eda9406c621dddae1a6d87a174fa155f8d97ee7f33d6e0201bccdad545083",
+  "strategy_hash_matches_p04": true,
+  "automation": {
+    "plan": "54a04407-0616-4f88-9226-36dd0b108c94",
+    "name": "工作台周期异常样本",
+    "paused_plan": "cdbf1f33-45be-4a9f-b2a8-e03fab4c02ab",
+    "run_context": "受控时钟调用原调度器",
+    "notice": {
+      "id": "missed:fec4b133-78ab-4c77-9c0a-ef824557b7cb",
+      "kind": "missed",
+      "reason_code": "deadline_passed",
+      "message": "未能在时窗内登记。到达截止时间。",
+      "occurred_at": "2026-11-25T14:31:00Z",
+      "occurrence_id": "fec4b133-78ab-4c77-9c0a-ef824557b7cb",
+      "scheduled_date": "2026-11-25",
+      "run_id": null
+    },
+    "clock": "2026-11-25T22:31:00+08:00"
+  },
+  "health": "OK",
+  "source_archive_observation_sha256": "474574caf8ee3e155deb800e2a89386c85a5bb0ef1ce1f9220ef06adb3c1cf4f",
+  "worker_environment_matches_current_source": true
+}

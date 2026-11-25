@@ -1,0 +1,98 @@
+{
+  "schema_version": "wealth-os.run-workbench-acceptance/v1",
+  "round": "OS-P08-S01",
+  "date": "2026-11-25",
+  "status": "accepted_source_development",
+  "wealth_os": {
+    "head": "3e1c39f5a4f586bc82d54ac8b6f88e762ebc3367",
+    "branch": "feat/wealth-quant-integration",
+    "initial_worktree_clean": true
+  },
+  "wealth_quant": {
+    "actual_source": {
+      "root": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+      "version": "0.2.0",
+      "source_tree_sha256": "73cbd4b0eb4e555c104a55242fc56956a24d2c2e2894863997b4f0c61f103c4d",
+      "source_file_count": 2360,
+      "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+      "git_commit": "076989e3343e639e9254438b731ea90c616749f4",
+      "source_dirty": false,
+      "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+      "execution_environment_id": "sha256:08d37a577f69d7c5de5940dbc75d22bee3dd93caa5a98c40b733352c4dccee02"
+    },
+    "editable": true,
+    "release_admitted": false
+  },
+  "prerequisites": [
+    {
+      "round": "OS-P01-S09",
+      "manifest": "wealth-os-run-console-evidence.json",
+      "sha256": "e368f5ce3135c3bc927f59e751401cf996caada15e64f54ea4a25777a7a22301",
+      "verified_files": 6
+    },
+    {
+      "round": "OS-P01-S10",
+      "manifest": "wealth-os-source-runtime-evidence.json",
+      "sha256": "1c2e452ac10af8e5abb37190064ab26dceaae2f1d8cd6282b39417b3347475c4",
+      "verified_files": 39
+    },
+    {
+      "round": "OS-P03-S07",
+      "manifest": "wealth-os-factor-workbench-acceptance-evidence.json",
+      "sha256": "5133ac7085e4b4b2eb9d8066dc3fd92d0125b8b791f0e8fe1fda7ce9df2020c1",
+      "verified_files": 7
+    },
+    {
+      "round": "OS-P04-S08",
+      "manifest": "wealth-os-strategy-mvp-acceptance-evidence.json",
+      "sha256": "4eb2605757484113d69273b53d26589a4f41a16de1e4038abd7fda071f538d76",
+      "verified_files": 35
+    },
+    {
+      "round": "OS-P06",
+      "manifest": "wealth-os-p06-closeout-evidence.json",
+      "sha256": "0808e56397b85b11e23d27d4ca3e7d7fc7e52fd419e9c1784985b1fff7e32e27",
+      "verified_files": 14
+    },
+    {
+      "round": "OS-P07",
+      "manifest": "wealth-os-p07-closeout-evidence.json",
+      "sha256": "0bfd54669765e5128a3682d6eb69a22245070aecd070167f38294d2d001157eb",
+      "verified_files": 6
+    }
+  ],
+  "verification": {
+    "api_focused": {
+      "tests": 68,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "postgresql_focused": {
+      "tests": 25,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "web_tests": 296,
+    "source_development_tests": 12,
+    "ruff_mypy_openapi_policy": "passed",
+    "web_lint_type_build": "passed",
+    "npm_audit": "npm audit 仅包含已登记风险，未发现新增或升级项。",
+    "chrome": "evidence/os-p08-s01/chrome.json"
+  },
+  "boundaries": [
+    "真实平台 Worker 固定因子与策略样本；固定回测验证空态入口。",
+    "受控时钟调用原周期调度器；单项页面失败通过 Chrome 注入 503 验证恢复。",
+    "全量 API、容量和非开发发布属于独立验收范围。"
+  ],
+  "next_core_round": "OS-P08-S02",
+  "evidence_files": {
+    "evidence/os-p08-s01/chrome.json": "d354edafef258e8a1a3dc40f3246fbdbbda679e4166a1386a9a443c8fbd41793",
+    "evidence/os-p08-s01/cleanup.json": "35aee8b8e69e628f0414be2877d2616eafae643d4330dc06177843597c3ff520",
+    "evidence/os-p08-s01/desktop-workbench.png": "622799ed69225798a2c7a90d369adaeb6d3e085adee85fe091f94997ee12c525",
+    "evidence/os-p08-s01/mobile-recovered.png": "d9a2dad571aa6a91d1d961580de366c12672a25b151aaad12a1249db928e6c2b",
+    "evidence/os-p08-s01/runtime.json": "08506fdc02ff361439b0a9dcd1389dc6ff58000de83089e63a76accbee8189b6",
+    "wealth-os-run-workbench.md": "48b5412b1233ddf47529102772d38e71ad26fc89d5db6567e69003fec72234ac"
+  }
+}

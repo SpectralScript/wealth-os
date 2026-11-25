@@ -23,19 +23,28 @@ import { ModelDecisionPanel } from "./model-decision-panel";
 import { StrategyApplicationHistory } from "./strategy-application-history";
 import { StrategyExecutionPanel } from "./strategy-execution-panel";
 
-export function StrategyDirectoryWorkspace() {
+export function StrategyDirectoryWorkspace({ focusPlan, showAutomation = false }: {
+  focusPlan?: string; showAutomation?: boolean;
+}) {
   const { accessToken, user } = useSession();
+  const openPlans = showAutomation || Boolean(focusPlan);
   return (
     <PageStack>
       <PageIntroCard title="策略目录与版本" description="登记管理员已安装的策略制品，核对代码、参数和环境，管理本人版本的可用状态。" />
-      {accessToken && user ? <Directory key={user.id} token={accessToken} owner={user.id} /> : (
+      {accessToken && user ? <>
+        {openPlans && <AutomationPlansPanel key={`${user.id}:${focusPlan ?? ""}`}
+          token={accessToken} owner={user.id}
+          canManage={user.roles.some((role) => ["admin", "operator", "researcher"].includes(role))}
+          initiallyExpanded focusPlan={focusPlan} />}
+        <Directory key={user.id} token={accessToken} owner={user.id} showPlans={!openPlans} />
+      </> : (
         <LoginRequiredState>登录后查看本人策略版本。</LoginRequiredState>
       )}
     </PageStack>
   );
 }
 
-function Directory({ token, owner }: { token: string; owner: string }) {
+function Directory({ token, owner, showPlans }: { token: string; owner: string; showPlans: boolean }) {
   const client = useQueryClient();
   const [offset, setOffset] = useState(0);
   const [editing, setEditing] = useState("");
@@ -190,7 +199,7 @@ function Directory({ token, owner }: { token: string; owner: string }) {
           }} />
       ) : null}
       <StrategyApplicationHistory token={token} owner={owner} canDispatch={directory.can_manage} />
-      <AutomationPlansPanel token={token} owner={owner} canManage={directory.can_manage} />
+      {showPlans && <AutomationPlansPanel token={token} owner={owner} canManage={directory.can_manage} />}
     </>
   );
 }

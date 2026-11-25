@@ -61,10 +61,15 @@ def filename(value: object) -> str:
     return value
 
 
-def load_json(path: Path) -> dict[str, Any]:
+def load_json(path: Path, *, expected_sha256: str | None = None) -> dict[str, Any]:
     if path.is_symlink() or not path.is_file() or path.stat().st_size > 1024 * 1024:
         raise ValueError("发布 JSON 缺失、过大或使用符号链接。")
-    value = json.loads(path.read_text(encoding="utf-8"))
+    payload = path.read_bytes()
+    if expected_sha256 is not None and hashlib.sha256(payload).hexdigest() != sha256(
+        expected_sha256
+    ):
+        raise ValueError("发布清单 SHA-256 与宿主固定输入不一致。")
+    value = json.loads(payload.decode("utf-8"))
     if not isinstance(value, dict):
         raise ValueError("发布 JSON 顶层必须是对象。")
     return value
@@ -85,17 +90,25 @@ def archive_contract(archive: zipfile.ZipFile, member: str, expected: str) -> di
     payload = archive.read(member)
     if hashlib.sha256(payload).hexdigest() != expected:
         raise ValueError("内置公共契约与发布清单 hash 不一致。")
-    value = json.loads(payload)
+    value = json.loads(payload.decode("utf-8"))
     if not isinstance(value, dict):
         raise ValueError("内置公共契约必须是对象。")
     return value
 
 
-def verify_bundle(bundle: Path, expected_wheel: str, expected_version: str) -> dict[str, Any]:
+def verify_bundle(
+    bundle: Path,
+    expected_wheel: str,
+    expected_version: str,
+    *,
+    expected_manifest: str | None = None,
+    deployment: bool = False,
+) -> dict[str, Any]:
     sha256(expected_wheel)
     root = bundle.resolve(strict=True)
     manifest_path = root / "wealth-quant-release.json"
-    manifest = load_json(manifest_path)
+    manifest = load_json(manifest_path, expected_sha256=expected_manifest)
+    manifest_sha = expected_manifest or digest(manifest_path)
     package = manifest["package"]
     if (
         manifest.get("schema_version") != "wealth-quant.release/v2"
@@ -103,6 +116,16 @@ def verify_bundle(bundle: Path, expected_wheel: str, expected_version: str) -> d
         or package.get("version") != expected_version
     ):
         raise ValueError("发布 Schema、包名或版本与消费方固定输入不一致。")
+    if deployment:
+        if expected_manifest is None:
+            raise ValueError("部署必须固定发布清单 SHA-256。")
+        scope = package.get("distribution_scope")
+        if (
+            not isinstance(scope, str)
+            or not scope.strip()
+            or scope == "internal_validation_only"
+        ):
+            raise ValueError("发布包分发范围仅限内部验证或尚未声明，不能用于部署。")
     artifacts = records(manifest["artifacts"], "kind", ARTIFACT_KINDS)
     contracts = records(manifest["contracts"], "name", CONTRACT_NAMES)
     names = [filename(item["filename"]) for item in artifacts.values()]
@@ -202,7 +225,7 @@ def verify_bundle(bundle: Path, expected_wheel: str, expected_version: str) -> d
         "status": "bundle_integrity_verified",
         "package_version": expected_version,
         "wheel_sha256": expected_wheel,
-        "manifest_sha256": digest(manifest_path),
+        "manifest_sha256": manifest_sha,
         "artifact_count": len(artifacts),
         "embedded_contracts": schemas,
         "runtime_admission": False,
@@ -216,9 +239,19 @@ def main() -> int:
     parser.add_argument("--bundle", type=Path, required=True)
     parser.add_argument("--wheel-sha256", required=True)
     parser.add_argument("--version", required=True)
+    parser.add_argument("--manifest-sha256")
+    parser.add_argument(
+        "--deployment", action="store_true", help="校验非开发部署的发布包前置条件"
+    )
     args = parser.parse_args()
     try:
-        report = verify_bundle(args.bundle, args.wheel_sha256, args.version)
+        report = verify_bundle(
+            args.bundle,
+            args.wheel_sha256,
+            args.version,
+            expected_manifest=args.manifest_sha256,
+            deployment=args.deployment,
+        )
     except (OSError, ValueError, KeyError, TypeError, AttributeError, zipfile.BadZipFile) as error:
         print(f"发布包核验阻断：{error}", file=sys.stderr)
         return 1

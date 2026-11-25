@@ -189,6 +189,18 @@ describe("基本运行控制台", () => {
       vi.mocked(api.submitRun).mock.calls[1][2],
     );
   });
+  it("按 Escape 关闭风险计算表单后焦点回到发起按钮", async () => {
+    mount();
+    const trigger = screen.getByRole<HTMLButtonElement>("button", { name: "发起风险计算" });
+    await waitFor(() => expect(trigger.disabled).toBe(false));
+    trigger.focus();
+    fireEvent.click(trigger);
+    const weights = await screen.findByLabelText("资产权重");
+    weights.focus();
+    fireEvent.keyDown(weights, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+  });
   it("深链展示原引用、真实时间与尝试，不伪造进度", async () => {
     routing.search = "?runId=" + id;
     mount();

@@ -67,6 +67,7 @@ function Console({ token, owner, canValidate }: { token: string; owner: string; 
   const params = useSearchParams();
   const queryClient = useQueryClient();
   const [creating, setCreating] = useState(false);
+  const submissionTrigger = useRef<HTMLButtonElement>(null);
   const request = useRef<{ payload: string; key: string } | null>(null);
   const rawStatus = params.get("status") ?? params.get("runStatus") ?? "all";
   const status = Object.hasOwn(statusLabels, rawStatus) ? rawStatus : "all";
@@ -145,6 +146,7 @@ function Console({ token, owner, canValidate }: { token: string; owner: string; 
         actions={
           <>
             <Button
+              ref={submissionTrigger}
               onClick={() => {
                 submission.reset();
                 setCreating(true);
@@ -393,6 +395,7 @@ function Console({ token, owner, canValidate }: { token: string; owner: string; 
       {creating && environments.data ? (
         <RunSubmissionDialog
           open
+          triggerRef={submissionTrigger}
           environments={environments.data.filter((e) => !e.operation || e.operation === "risk.calculate")}
           pending={submission.isPending}
           error={submission.error}

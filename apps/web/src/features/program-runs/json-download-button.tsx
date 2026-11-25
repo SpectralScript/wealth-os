@@ -5,15 +5,8 @@ import { Download } from "lucide-react";
 
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
-import type { SavedResult } from "@/types/program-run";
 
-import { loadEvaluationExport } from "./factor-export";
-
-export function FactorEvaluationExport({ token, runId, saved }: { token: string; runId: string; saved: SavedResult }) {
-  return <FactorExportButton label="下载完整评估 JSON" load={() => loadEvaluationExport(token, runId, saved)} />;
-}
-
-export function FactorExportButton({ label, load, disabled }: {
+export function JsonDownloadButton({ label, load, disabled }: {
   label: string;
   load: () => Promise<{ filename: string; payload: object }>;
   disabled?: boolean;

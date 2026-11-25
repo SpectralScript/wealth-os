@@ -5,15 +5,20 @@ from __future__ import annotations
 import base64
 import json
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
-from sqlalchemy import and_, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy import JSON, and_, cast, func, or_, select, type_coerce
+from sqlalchemy.orm import Session, aliased
 
+from app.application.data_preparation import validate_preparation_source
+from app.application.dataset_execution import validate_dataset_sources
 from app.application.program_run_console import summary
 from app.application.program_runs import ExecutionForbiddenError, ExecutionRecord, query_execution
+from app.application.source_control_contracts import CatalogAccessError
+from app.domain.program_run import ProgramRunStatus
 from app.infrastructure.program_runs.repository import SqlExecutionRepository, decode
+from app.infrastructure.program_runs.strategy import require_run_result_access
 from app.models import AuditLog
 from app.models.program_run import ProgramRunRecord
 
@@ -31,6 +36,18 @@ EVENTS = {
     "program_run.recovery_received": "已完成保存结果的恢复处置。",
     "program_run.projection_restored": "已通过公共 reader 修复展示投影。",
 }
+
+type RunIndexScope = Literal["attention", "search"]
+
+CORE_OPERATIONS = (
+    "risk.calculate",
+    "data.prepare",
+    "dataset.create",
+    "dataset.check",
+    "factor.evaluate",
+    "strategy.run",
+    "backtest.fixed",
+)
 
 
 def utc(value: datetime) -> datetime:
@@ -71,16 +88,57 @@ def list_runs(
     status: str | None,
     operation: str | None = None,
     domain_ref: str | None = None,
+    readable_results: bool = False,
+    scope: RunIndexScope | None = None,
+    query: str | None = None,
 ) -> dict[str, Any]:
     if not active:
         raise ExecutionForbiddenError("当前用户不可查询执行请求。")
     statement = select(ProgramRunRecord).where(ProgramRunRecord.owner_user_id == owner)
     position = parse_cursor(before)
+    runner = ProgramRunRecord.snapshot["runner"]["name"].as_string()
+    if scope is not None:
+        statement = statement.where(runner.in_(CORE_OPERATIONS))
+    if scope == "attention":
+        successor = aliased(ProgramRunRecord)
+        handed_off = (
+            select(successor.id)
+            .where(
+                successor.owner_user_id == owner,
+                successor.snapshot["retry_of_run_id"].as_string() == ProgramRunRecord.id,
+            )
+            .exists()
+        )
+        statement = statement.where(
+            ProgramRunRecord.status == ProgramRunStatus.FAILED.value, ~handed_off
+        )
     if status:
         statement = statement.where(ProgramRunRecord.status == status)
+    if readable_results:
+        statement = statement.where(ProgramRunRecord.status == ProgramRunStatus.SUCCEEDED.value)
     if operation:
+        statement = statement.where(runner == operation)
+    if query is not None:
+        term = query.strip().lower()
+        if scope != "search" or not term:
+            raise ValueError("请输入有效的运行检索词。")
+        frozen = (
+            type_coerce(ProgramRunRecord.input_json, JSON)
+            if db.get_bind().dialect.name == "sqlite"
+            else cast(ProgramRunRecord.input_json, JSON)
+        )
+        names = (
+            runner,
+            frozen["factor"].as_string(),
+            frozen["strategy_name"].as_string(),
+            frozen[("snapshot", "receipt", "package", "name")].as_string(),
+            frozen[("snapshot", "receipt", "package", "title")].as_string(),
+        )
         statement = statement.where(
-            ProgramRunRecord.snapshot["runner"]["name"].as_string() == operation
+            or_(
+                ProgramRunRecord.id.startswith(term, autoescape=True),
+                *(func.lower(name).contains(term, autoescape=True) for name in names),
+            )
         )
     if domain_ref:
         statement = statement.where(
@@ -103,8 +161,26 @@ def list_runs(
         )
     )
     visible = rows[:limit]
+    items = []
+    for row in visible:
+        record = decode(row)
+        if readable_results and record.result_reference is None:
+            continue
+        if readable_results or scope is not None:
+            try:
+                require_run_result_access(db, record)
+                if scope is not None:
+                    if record.run.runner.name == "data.prepare":
+                        validate_preparation_source(db, record)
+                    elif record.run.runner.name in {"dataset.create", "dataset.check"}:
+                        validate_dataset_sources(db, record)
+            except (ExecutionForbiddenError, CatalogAccessError, ValueError):
+                continue
+        items.append(
+            summary(record, now, include_strategy_name=readable_results or scope is not None)
+        )
     return {
-        "items": [summary(decode(row), now) for row in visible],
+        "items": items,
         "sampled_at": now,
         "next_cursor": cursor(visible[-1].created_at, visible[-1].id)
         if len(rows) > limit

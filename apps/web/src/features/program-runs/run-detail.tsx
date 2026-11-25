@@ -38,14 +38,14 @@ import {
 import { formatChinaDateTime } from "@/lib/time";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
-import { FactorDiagnostics } from "@/features/factors/factor-diagnostics";
-import { FactorEvaluationExport } from "@/features/factors/factor-export-button";
 import { FactorEvaluationFacts } from "@/features/factors/factor-evaluation-facts";
 
 import { duration, Fact, failureMessage, RunPhase } from "./run-presenters";
 import { BacktestDetails } from "./backtest-details";
 import { BacktestOverview } from "./backtest-overview";
+import { FixedRunReport } from "./fixed-run-report";
 import { FixedBacktestFacts, FixedBacktestLauncher } from "./fixed-backtest";
+import { reportOperation, validateReportResult } from "./run-report-export";
 import { COMPARISONS_PATH } from "@/lib/api/model-comparisons";
 
 import { ModelValidationFacts, ModelValidationRuns } from "./model-validation";
@@ -127,7 +127,13 @@ export function RunDetailPanel({
         await queryClient.invalidateQueries({ queryKey: baseKey });
     },
   });
-  const result = useMutation({ mutationFn: () => readRunResult(token, runId) });
+  const result = useMutation({
+    mutationFn: async () => {
+      const current = await readRunResult(token, runId);
+      const operation = reportOperation(detail.data?.summary.operation ?? "");
+      return operation ? validateReportResult(operation, detail.data?.result_reference, current) : current;
+    },
+  });
   if (detail.isPending) return <LoadingState>正在读取运行详情…</LoadingState>;
   if (detail.isError)
     return (
@@ -269,7 +275,7 @@ export function RunDetailPanel({
             </p>
           ) : null}
           {command.isError ? <ApiErrorAlert error={command.error} /> : null}
-          {result.isError ? <ApiErrorAlert error={result.error} /> : null}
+          {result.isError ? <ApiErrorAlert error={result.error} onRetry={() => result.mutate()} /> : null}
         </CardContent>
       </Card>
       {run.operation === "model.baseline" && run.status === "SUCCEEDED" && typeof data.result_reference?.artifact_hash === "string" ? (
@@ -336,16 +342,15 @@ export function RunDetailPanel({
               <div className="sm:col-span-2"><dt>来源快照</dt><dd className="break-all font-mono text-xs">{String(value.snapshot_id)}</dd></div>
             </dl> : run.operation === "factor.evaluate" ? (
               <>
-                <FactorEvaluationFacts result={value} />
                 {run.status === "SUCCEEDED" && run.has_result ? <Button asChild variant="outline" size="sm" className="w-fit"><Link href={factorComparisonHref(runId)}>用于比较</Link></Button> : null}
                 {result.isSuccess ? (
+                  <FixedRunReport operation="factor.evaluate" token={token} runId={runId} saved={result.data} />
+                ) : (
                   <>
-                    <FactorEvaluationExport token={token} runId={runId} saved={result.data} />
-                    <FactorDiagnostics saved={result.data} />
+                    <FactorEvaluationFacts result={value} />
+                    {run.has_result ? <p className="text-sm text-muted-foreground">读取原始结果后可查看预测有效性和下载。</p> : null}
                   </>
-                ) : run.has_result ? (
-                  <p className="text-sm text-muted-foreground">读取原始结果后可查看预测有效性。</p>
-                ) : null}
+                )}
               </>
             ) : run.operation === "model.baseline" ? (
               <dl className="grid min-w-0 gap-3 text-sm sm:grid-cols-2">
@@ -361,7 +366,9 @@ export function RunDetailPanel({
             ) : run.operation === "model.validate" ? <ModelValidationFacts value={value} />
             : run.operation === "strategy.run" ? (
               <>
-                <StrategyResultFacts value={value} />
+                {result.isSuccess ? (
+                  <FixedRunReport operation="strategy.run" token={token} runId={runId} saved={result.data} />
+                ) : <StrategyResultFacts value={value} />}
                 {run.has_result ? <FixedBacktestLauncher token={token} sourceRunId={runId} value={value} portfolioBound={Boolean(strategySnapshot?.portfolio)} onSelect={(id) => onSelect(id, "backtest.fixed")} /> : null}
               </>
             ) : run.operation === "backtest.fixed" ? <FixedBacktestFacts value={value} />
@@ -388,7 +395,7 @@ export function RunDetailPanel({
                   : "可继续观察运行状态，或按失败原因处理后重新提交。"}
             </EmptyState>
           )}
-          {data.result_reference ? (
+          {data.result_reference ? (result.isSuccess && reportOperation(run.operation) ? null : (
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
               <Fact label="内容标识">
                 {String(data.result_reference.artifact_hash)}
@@ -397,7 +404,7 @@ export function RunDetailPanel({
                 {String(data.result_reference.manifest_hash)}
               </Fact>
             </dl>
-          ) : (
+          )) : (
             <p className="text-xs text-muted-foreground">
               {run.operation === "dataset.check" ? "本次只验证固定输入，不证明标签成熟、完整市场覆盖或历史 PIT 可用性。" : run.operation === "dataset.create" ? "Dataset 由 WealthQuant 保存；宿主登记不可变配置与固定输入编号，研究质量仍需单独核验。" : run.operation === "data.prepare" ? "标准数据由 WealthQuant 持久保存；中断后从已冻结的原始计划恢复发布。" : run.persist_result
                 ? "尚未登记长期结果引用。"

@@ -113,10 +113,9 @@ TARGET_MAJOR="$((TARGET_VERSION_NUM / 10000))"
 if [[ "${TARGET_MAJOR}" != "${SOURCE_MAJOR}" && "${ALLOW_POSTGRES_MAJOR_UPGRADE:-0}" != "1" ]]; then
   fail "PostgreSQL major 不兼容：备份=${SOURCE_MAJOR} 目标=${TARGET_MAJOR}；必须先完成独立升级演练"
 fi
-VERIFY_TOC="${BACKUP_MANIFEST}.toc.verify-$$"
-[[ ! -e "${VERIFY_TOC}" && ! -L "${VERIFY_TOC}" ]] || fail "TOC 校验临时文件已存在：${VERIFY_TOC}"
+VERIFY_TOC="$(mktemp "${TMPDIR:-/tmp}/wealth-os-restore-toc.XXXXXXXX")"
 set -o noclobber
-docker exec -i "${POSTGRES_CONTAINER}" pg_restore --list <"${BACKUP_FILE}" >"${VERIFY_TOC}"
+docker exec -i "${POSTGRES_CONTAINER}" pg_restore --list <"${BACKUP_FILE}" >|"${VERIFY_TOC}"
 ACTUAL_TOC_COUNT="$(awk '!/^;/ && NF {count++} END {print count+0}' "${VERIFY_TOC}")"
 ACTUAL_TOC_SHA256="$(python3 "${MANIFEST_TOOL}" checksum "${VERIFY_TOC}")"
 [[ "${ACTUAL_TOC_COUNT}" == "${SOURCE_TOC_COUNT}" ]] ||

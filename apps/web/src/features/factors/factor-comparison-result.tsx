@@ -17,7 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { saveComparisonView, type ComparisonSave, type FactorComparison } from "@/lib/api/factor-comparisons";
 
 import { comparisonRows, loadComparisonExport } from "./factor-export";
-import { FactorExportButton } from "./factor-export-button";
+import { JsonDownloadButton } from "@/features/program-runs/json-download-button";
 import { formatGroupReturn } from "./factor-group-format";
 
 type Filters = Omit<ComparisonSave, "left_manifest_hash" | "right_manifest_hash">;
@@ -156,7 +156,7 @@ function ComparisonForm({ token, owner, result, refreshing }: {
         {save.isSuccess || saved ? <p role="status" className="text-sm text-muted-foreground">{save.isSuccess ? "筛选视图和判断已保存。" : "已载入上次保存的筛选视图。"}</p> : null}
       </div>
       {save.isError ? <ApiErrorAlert error={save.error} /> : null}
-      <FactorExportButton
+      <JsonDownloadButton
         key={`${filters.metric_group}:${filters.available_only}`}
         disabled={!rows.length || refreshing}
         label="下载筛选结果 JSON"

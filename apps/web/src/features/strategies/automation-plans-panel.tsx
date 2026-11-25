@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useId, useState } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -13,7 +14,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { changeAutomationAvailability, fetchAutomationPlans, previewAutomationPlan, type AutomationPlan, type AutomationPreview } from "@/lib/api/automation-plans";
+import { changeAutomationAvailability, fetchAutomationPlan, fetchAutomationPlans, previewAutomationPlan, type AutomationPlan, type AutomationPreview } from "@/lib/api/automation-plans";
 import { ApiClientError } from "@/lib/api/core";
 
 import { AutomationNotices } from "./automation-notices";
@@ -33,19 +34,22 @@ const outcomes: Record<AutomationPreview["outcome"], string> = {
   ready: "已生成计算请求",
 };
 
-export function AutomationPlansPanel({ token, owner, canManage }: {
-  token: string; owner: string; canManage: boolean;
+export function AutomationPlansPanel({ token, owner, canManage, initiallyExpanded = false, focusPlan }: {
+  token: string; owner: string; canManage: boolean; initiallyExpanded?: boolean; focusPlan?: string;
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(initiallyExpanded || Boolean(focusPlan));
   const [creating, setCreating] = useState(false);
   const [cursor, setCursor] = useState("");
   const [notice, setNotice] = useState("");
   const client = useQueryClient();
   const key = ["automation-plans", owner];
   const query = useQuery({
-    queryKey: [...key, cursor],
-    queryFn: ({ signal }) => fetchAutomationPlans(token, cursor, signal),
+    queryKey: [...key, cursor, focusPlan],
+    queryFn: async ({ signal }) => focusPlan
+      ? { items: [await fetchAutomationPlan(token, focusPlan, signal)], next_cursor: null }
+      : fetchAutomationPlans(token, cursor, signal),
     enabled: expanded,
+    retry: false,
   });
   const availability = useMutation({
     mutationFn: (plan: AutomationPlan) => changeAutomationAvailability(token, plan),
@@ -59,10 +63,11 @@ export function AutomationPlansPanel({ token, owner, canManage }: {
       }
     },
   });
-  return <Card>
+  return <Card id="automation-plans" className="scroll-mt-28">
     <CardHeader>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <CardTitle>运行计划</CardTitle>
+        {focusPlan ? <Button asChild variant="outline"><Link href="/quant/strategies?automation=1#automation-plans">查看全部计划</Link></Button> : null}
         <Button variant="outline" aria-expanded={expanded} aria-controls="automation-plan-list" onClick={() => setExpanded(!expanded)}>
           {expanded ? "收起运行计划" : "查看运行计划"}
         </Button>
@@ -72,7 +77,7 @@ export function AutomationPlansPanel({ token, owner, canManage }: {
     <CardContent id="automation-plan-list" hidden={!expanded} className={expanded ? "flex min-w-0 flex-col gap-4" : undefined}>
       {query.isPending ? <LoadingState>正在读取运行计划</LoadingState> : null}
       {query.isError ? <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} /> : null}
-      {canManage && query.data ? <Button className="w-fit" variant="outline" onClick={() => setCreating(!creating)} aria-expanded={creating}>
+      {canManage && query.data && !focusPlan ? <Button className="w-fit" variant="outline" onClick={() => setCreating(!creating)} aria-expanded={creating}>
         {creating ? "关闭新建表单" : "新建运行计划"}
       </Button> : null}
       {creating && expanded ? <AutomationPlanForm token={token} owner={owner} onSaved={(plan) => {
@@ -84,9 +89,9 @@ export function AutomationPlansPanel({ token, owner, canManage }: {
       {notice ? <p role="status" className="text-sm">{notice}</p> : null}
       {availability.isError ? <ApiErrorAlert error={availability.error} /> : null}
       {query.data && !query.data.items.length && !cursor && !creating ? <EmptyState title="暂无本人运行计划">可从已保存的固定策略申请新建。</EmptyState> : null}
-      {query.data?.items.map((plan) => (
+      {expanded && query.data?.items.map((plan) => (
         <PlanCard key={`${plan.id}:${plan.revision}`} plan={plan} token={token} owner={owner} canManage={canManage}
-          busy={availability.isPending} toggle={() => {
+          initiallyOpenNotices={plan.id === focusPlan} busy={availability.isPending} toggle={() => {
             setNotice("");
             availability.mutate(plan);
           }} />
@@ -96,13 +101,14 @@ export function AutomationPlansPanel({ token, owner, canManage }: {
   </Card>;
 }
 
-function PlanCard({ plan, token, owner, canManage, busy, toggle }: {
-  plan: AutomationPlan; token: string; owner: string; canManage: boolean; busy: boolean; toggle: () => void;
+function PlanCard({ plan, token, owner, canManage, busy, toggle, initiallyOpenNotices }: {
+  plan: AutomationPlan; token: string; owner: string; canManage: boolean; busy: boolean;
+  toggle: () => void; initiallyOpenNotices: boolean;
 }) {
   const id = useId();
   const [opened, setOpened] = useState(false);
   const [history, setHistory] = useState(false);
-  const [noticeOpen, setNoticeOpen] = useState(false);
+  const [noticeOpen, setNoticeOpen] = useState(initiallyOpenNotices);
   const [focused, setFocused] = useState<{ id: string; request: number }>();
   const [date, setDate] = useState("");
   const [clock, setClock] = useState(plan.spec.scheduled_time);
