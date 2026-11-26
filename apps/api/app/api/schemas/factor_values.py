@@ -17,6 +17,30 @@ class FactorValueRowRead(BaseModel):
     exclusion_reasons: list[str]
 
 
+class FactorPriceOverlayRead(BaseModel):
+    name: str
+    definition_hash: str
+    unit: str
+    feature_versions: list[str] = Field(max_length=64)
+    rows: list[FactorValueRowRead] = Field(max_length=62)
+
+
+class FactorCompanionRead(BaseModel):
+    name: str
+    definition_hash: str
+    unit: str | None
+    values: list[FiniteFloat | None] = Field(max_length=62)
+
+
+class FactorPageRead(BaseModel):
+    start: date
+    end: date
+    symbols: list[str] = Field(max_length=20)
+    next_cursor: str | None
+    observed_through: datetime
+    source_retrieved_at: datetime | None
+
+
 class FactorValuesRead(BaseModel):
     configuration_id: str
     configuration_hash: str
@@ -37,3 +61,6 @@ class FactorValuesRead(BaseModel):
     readiness_blockers: list[str]
     readiness_warnings: list[str]
     rows: list[FactorValueRowRead] = Field(max_length=62)
+    overlay: FactorPriceOverlayRead | None = None
+    companions: list[FactorCompanionRead] = Field(default_factory=list, max_length=2)
+    page: FactorPageRead | None = None

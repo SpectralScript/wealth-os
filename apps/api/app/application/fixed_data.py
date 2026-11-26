@@ -133,12 +133,20 @@ class FixedDataBrowser:
 
     def describe(self, principal: CatalogPrincipal, reference_id: str) -> dict[str, Any]:
         ref = self._authorized(principal, reference_id)
-        detail = self._call(
-            lambda: self._gateway.describe_data_version(
-                ref.version_id,
-                **({"workspace_key": ref.workspace_key} if ref.workspace_key else {}),
+        if ref.input_versions_json is not None:
+            detail = self._call(
+                lambda: self._gateway.describe_data_version(
+                    ref.version_id, workspace_key=ref.workspace_key, expanded=True
+                )
             )
-        )
+        elif ref.workspace_key:
+            detail = self._call(
+                lambda: self._gateway.describe_data_version(
+                    ref.version_id, workspace_key=ref.workspace_key
+                )
+            )
+        else:
+            detail = self._call(lambda: self._gateway.describe_data_version(ref.version_id))
         return {"reference": self._reference(ref), **asdict(detail)}
 
     def preview(
@@ -170,7 +178,11 @@ class FixedDataBrowser:
         offset = int(position)
         result = self._call(
             lambda: self._gateway.query_data_version(
-                replace(request, workspace_key=ref.workspace_key)
+                replace(
+                    request,
+                    workspace_key=ref.workspace_key,
+                    expanded=ref.input_versions_json is not None,
+                )
             )
         )
         if offset and offset >= len(result.rows):
@@ -203,15 +215,15 @@ class FixedDataBrowser:
     @staticmethod
     def _reference(ref: FixedDataAccessReference) -> dict[str, Any]:
         return {
-            key: getattr(ref, key)
-            for key in (
-                "id",
-                "item_code",
-                "version_id",
-                "label",
-                "shared",
-                "registered_at",
-            )
+            "id": ref.id,
+            "item_code": ref.item_code,
+            "version_id": ref.version_id,
+            "label": ref.label,
+            "shared": ref.shared,
+            "registered_at": ref.registered_at,
+            "prepared_assets": sorted(json.loads(ref.input_versions_json))
+            if ref.input_versions_json is not None
+            else None,
         }
 
     @staticmethod

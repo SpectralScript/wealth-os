@@ -803,6 +803,9 @@ export type OpenApiSchemas = {
   "DataPreparationCreate": {
     end: string;
     environment_profile_id: string;
+    fixed_dataset_id?: string | null;
+    fixed_versions?: Record<string, string> | null;
+    observation_profile?: "history" | "cross_section" | null;
     plan_ids?: Record<string, string> | null;
     shared?: boolean;
     source_id: string;
@@ -1108,6 +1111,12 @@ export type OpenApiSchemas = {
     items: Array<OpenApiSchemas["FactorSummaryRead"]>;
     source_identity: string;
   };
+  "FactorCompanionRead": {
+    definition_hash: string;
+    name: string;
+    unit: string | null;
+    values: Array<number | null>;
+  };
   "FactorComparisonMetrics": {
     group_section_count: number;
     ic: number | null;
@@ -1209,6 +1218,21 @@ export type OpenApiSchemas = {
     maximum?: string | null;
     minimum?: string | null;
   };
+  "FactorPageRead": {
+    end: string;
+    next_cursor: string | null;
+    observed_through: string;
+    source_retrieved_at: string | null;
+    start: string;
+    symbols: Array<string>;
+  };
+  "FactorPriceOverlayRead": {
+    definition_hash: string;
+    feature_versions: Array<string>;
+    name: string;
+    rows: Array<OpenApiSchemas["FactorValueRowRead"]>;
+    unit: string;
+  };
   "FactorRunSummary": {
     direction: -1 | 1;
     factor: string;
@@ -1230,6 +1254,7 @@ export type OpenApiSchemas = {
     value: number | null;
   };
   "FactorValuesRead": {
+    companions?: Array<OpenApiSchemas["FactorCompanionRead"]>;
     configuration_hash: string;
     configuration_id: string;
     coverage: Array<OpenApiSchemas["InputCoverageCheckRead"]>;
@@ -1240,6 +1265,8 @@ export type OpenApiSchemas = {
     factor: string;
     feature_versions: Array<string>;
     history_mode: string;
+    overlay?: OpenApiSchemas["FactorPriceOverlayRead"] | null;
+    page?: OpenApiSchemas["FactorPageRead"] | null;
     policy_hash: string;
     readiness_blockers: Array<string>;
     readiness_warnings: Array<string>;
@@ -1320,6 +1347,7 @@ export type OpenApiSchemas = {
     id: string;
     item_code: string;
     label: string;
+    prepared_assets?: Array<string> | null;
     registered_at: string;
     shared: boolean;
     version_id: string;
@@ -1380,6 +1408,7 @@ export type OpenApiSchemas = {
     dataset_as_of?: string | null;
     definitions: Array<OpenApiSchemas["InputDefinitionRead"]>;
     fields: Array<OpenApiSchemas["SourceApiFieldRead"]>;
+    fixed_dataset_id?: string | null;
     history_mode: string;
     input_bindings?: Array<Record<string, unknown>>;
     item_code: "cn_a_daily_bars";
@@ -1598,6 +1627,7 @@ export type OpenApiSchemas = {
     features?: Array<string>;
     labels?: Array<string>;
     name: string;
+    observation_profile?: "history" | "cross_section" | null;
     readiness_profile?: "standard" | "complete_history";
     reference_id: string;
     required_history_mode?: "complete" | "current_restated";
@@ -1611,6 +1641,7 @@ export type OpenApiSchemas = {
     can_freeze: boolean;
     dataset_status: "conditional";
     items: Array<OpenApiSchemas["InputDefinitionRead"]>;
+    observation_profile?: "history" | "cross_section" | null;
     readiness_policies?: Record<string, Record<string, number | boolean>>;
     source_identity: string;
   };
@@ -1660,6 +1691,7 @@ export type OpenApiSchemas = {
     declaration_reason: string | null;
     definition_hash: string;
     description: string;
+    evaluation_reason?: string | null;
     fields: Array<OpenApiSchemas["SourceApiFieldRead"]>;
     input_assets: Array<string>;
     kind: "universes" | "features" | "labels";

@@ -15,6 +15,7 @@ class FixedDataReferenceRead(DataPlatformReadModel):
     label: str
     shared: bool
     registered_at: datetime
+    prepared_assets: list[str] | None = None
 
 
 class FixedDataPageRead(BaseModel):

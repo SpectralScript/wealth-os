@@ -1322,7 +1322,25 @@
       "get": {
         "deprecated": false,
         "operation_id": "input_configuration_options_api_v1_data_input_configurations_options_get",
-        "parameters": [],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "reference_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 36,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
         "responses": {
           "200": {
             "application/json": {
@@ -1505,6 +1523,74 @@
             "schema": {
               "pattern": "^[a-z][a-z0-9_]{0,99}$",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "symbols",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 20,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 1024,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           }
         ],
@@ -16427,6 +16513,45 @@
           "pattern": "^sha256:[0-9a-f]{64}$",
           "type": "string"
         },
+        "fixed_dataset_id": {
+          "anyOf": [
+            {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fixed_versions": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "maxProperties": 6,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observation_profile": {
+          "anyOf": [
+            {
+              "enum": [
+                "history",
+                "cross_section"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "plan_ids": {
           "anyOf": [
             {
@@ -16458,7 +16583,7 @@
           "items": {
             "type": "string"
           },
-          "maxItems": 2,
+          "maxItems": 20,
           "minItems": 1,
           "type": "array"
         }
@@ -18186,6 +18311,47 @@
       ],
       "type": "object"
     },
+    "FactorCompanionRead": {
+      "properties": {
+        "definition_hash": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "values": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maxItems": 62,
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "definition_hash",
+        "unit",
+        "values"
+      ],
+      "type": "object"
+    },
     "FactorComparisonMetrics": {
       "properties": {
         "group_section_count": {
@@ -18803,6 +18969,94 @@
       ],
       "type": "object"
     },
+    "FactorPageRead": {
+      "properties": {
+        "end": {
+          "format": "date",
+          "type": "string"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observed_through": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "source_retrieved_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "start": {
+          "format": "date",
+          "type": "string"
+        },
+        "symbols": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 20,
+          "type": "array"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "symbols",
+        "next_cursor",
+        "observed_through",
+        "source_retrieved_at"
+      ],
+      "type": "object"
+    },
+    "FactorPriceOverlayRead": {
+      "properties": {
+        "definition_hash": {
+          "type": "string"
+        },
+        "feature_versions": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 64,
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        },
+        "rows": {
+          "items": {
+            "$ref": "#/components/schemas/FactorValueRowRead"
+          },
+          "maxItems": 62,
+          "type": "array"
+        },
+        "unit": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "definition_hash",
+        "unit",
+        "feature_versions",
+        "rows"
+      ],
+      "type": "object"
+    },
     "FactorRunSummary": {
       "properties": {
         "direction": {
@@ -18920,6 +19174,13 @@
     },
     "FactorValuesRead": {
       "properties": {
+        "companions": {
+          "items": {
+            "$ref": "#/components/schemas/FactorCompanionRead"
+          },
+          "maxItems": 2,
+          "type": "array"
+        },
         "configuration_hash": {
           "type": "string"
         },
@@ -18957,6 +19218,26 @@
         },
         "history_mode": {
           "type": "string"
+        },
+        "overlay": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/FactorPriceOverlayRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/FactorPageRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "policy_hash": {
           "type": "string"
@@ -19460,6 +19741,19 @@
         "label": {
           "type": "string"
         },
+        "prepared_assets": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "registered_at": {
           "format": "date-time",
           "type": "string"
@@ -19785,6 +20079,16 @@
             "$ref": "#/components/schemas/SourceApiFieldRead"
           },
           "type": "array"
+        },
+        "fixed_dataset_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "history_mode": {
           "type": "string"
@@ -20986,6 +21290,20 @@
           "pattern": "^[a-z][a-z0-9_-]*$",
           "type": "string"
         },
+        "observation_profile": {
+          "anyOf": [
+            {
+              "enum": [
+                "history",
+                "cross_section"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "readiness_profile": {
           "default": "standard",
           "enum": [
@@ -21023,7 +21341,7 @@
           "items": {
             "type": "string"
           },
-          "maxItems": 2,
+          "maxItems": 20,
           "minItems": 1,
           "type": "array"
         },
@@ -21066,6 +21384,20 @@
             "$ref": "#/components/schemas/InputDefinitionRead"
           },
           "type": "array"
+        },
+        "observation_profile": {
+          "anyOf": [
+            {
+              "enum": [
+                "history",
+                "cross_section"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "readiness_policies": {
           "additionalProperties": {
@@ -21334,6 +21666,16 @@
         },
         "definition_hash": {
           "type": "string"
+        },
+        "evaluation_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "fields": {
           "items": {

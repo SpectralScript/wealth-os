@@ -44,7 +44,9 @@ def test固定值按样本日保留空值和可知时间且覆盖原样转发(fi
             features=(name,),
             as_of=KNOWN,
         ).select(end=FIRST + timedelta(days=3))
-        raw = dataset.read(f"features.{name}").to_pylist()
+        feature = dataset.read(f"features.{name}")
+        assert feature.schema.field(name).metadata[b"unit"] == b"ratio"
+        raw = feature.to_pylist()
         aligned = dataset.table(include_excluded=True).to_pylist()
         expected_quality = dataset.readiness(ReadinessPolicy(**policy))
     forbidden = Mock(side_effect=AssertionError("只读展示不触发数据准备或发布"))
@@ -60,7 +62,7 @@ def test固定值按样本日保留空值和可知时间且覆盖原样转发(fi
     assert result["snapshot_id"] == str(dataset.manifest.snapshot_id)
     assert result["policy"] == snapshot_policy
     assert result["source_identity"] == definitions.source_identity
-    assert result["unit"] is None
+    assert result["unit"] == "ratio"
     assert result["coverage"] == [
         {**asdict(check), "coverage": check.coverage} for check in expected_quality.checks
     ]
@@ -86,6 +88,23 @@ def test固定值按样本日保留空值和可知时间且覆盖原样转发(fi
         }
     with pytest.raises(QuantGatewayArtifactError, match="因子定义"):
         gateway.read_factor_values(replace(request, definition_hash="sha256:" + "b" * 64))
+    from wealth_quant.workspace.features import WorkspaceFeatures
+
+    current = WorkspaceFeatures.definition
+
+    def revised(self, feature_name):
+        definition = current(self, feature_name)
+        return (
+            replace(
+                definition, version=definition.version + 1, supersedes=definition.definition_hash
+            )
+            if feature_name == name
+            else definition
+        )
+
+    monkeypatch.setattr(WorkspaceFeatures, "definition", revised)
+    assert gateway.describe_factor(name).factor.definition_hash != result["definition_hash"]
+    assert gateway.read_factor_values(request) == result
     forbidden.assert_not_called()
 
 
@@ -140,7 +159,7 @@ def test回读复用本人配置授权并拒绝替换来源(monkeypatch):
     get = Mock(return_value=frozen)
     monkeypatch.setattr(service, "get", get)
     output = service.factor_values(principal, "own", "book_to_price")
-    get.assert_called_once_with(principal, "own", include_dataset=False)
+    get.assert_called_once_with(principal, "own", include_dataset=False, historical_values=True)
     assert (
         output["configuration_hash"] == "fixed" and output["policy_hash"] == policy["policy_hash"]
     )

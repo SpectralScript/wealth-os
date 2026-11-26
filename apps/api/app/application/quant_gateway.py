@@ -148,6 +148,7 @@ class QuantInputDefinition:
     fields: tuple[QuantSourceField, ...]
     declaration_reason: str | None
     input_assets: tuple[str, ...]
+    evaluation_reason: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -242,6 +243,7 @@ class QuantFixedDataQuery:
     symbols: tuple[str, ...] = ()
     as_of: datetime | None = None
     workspace_key: str = ""
+    expanded: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -267,10 +269,21 @@ class QuantDatasetInspectionRequest:
 
 
 @dataclass(frozen=True, slots=True)
+class QuantFactorPage:
+    """已认证请求的显示范围与同一固定读取的续页位置。"""
+
+    start: date | None = None
+    end: date | None = None
+    symbols: tuple[str, ...] = ()
+    cursor: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class QuantFactorValuesRequest:
     dataset: QuantDatasetInspectionRequest
     factor: str
     definition_hash: str
+    page: QuantFactorPage | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -947,8 +960,17 @@ class QuantGateway(Protocol):
     def create_dataset(self, request: QuantDatasetRequest) -> Mapping[str, object]: ...
 
     def read_dataset(
-        self, dataset_id: str, *, workspace_key: str, include_rows: bool = True
+        self,
+        dataset_id: str,
+        *,
+        workspace_key: str,
+        include_rows: bool = True,
+        expanded: bool = False,
     ) -> Mapping[str, object]: ...
+
+    def describe_prepared_dataset(
+        self, dataset_id: str, *, workspace_key: str
+    ) -> tuple[QuantInputDefinition, ...]: ...
 
     def inspect_dataset(self, request: QuantDatasetInspectionRequest) -> Mapping[str, object]: ...
 
@@ -962,7 +984,7 @@ class QuantGateway(Protocol):
     def catalog_data_versions(self, data_name: str) -> tuple[str, ...]: ...
 
     def describe_data_version(
-        self, version_id: str, *, workspace_key: str = ""
+        self, version_id: str, *, workspace_key: str = "", expanded: bool = False
     ) -> QuantFixedDataVersion: ...
 
     def inspect_data_version(

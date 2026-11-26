@@ -90,9 +90,13 @@ def test公共定义与直接Python及固定黄金身份相同且不解析凭证
         (Path(__file__).parent / "fixtures/wealth_os/input_configuration/expected.json").read_text()
     )
     assert catalog.source_identity == verify_source_runtime()["execution_environment_id"]
-    assert {f"{item.kind}.{item.name}": item.definition_hash for item in catalog.items} == expected[
-        "definitions"
-    ]
+    hashes = {f"{item.kind}.{item.name}": item.definition_hash for item in catalog.items}
+    assert {name: hashes[name] for name in expected["definitions"]} == expected["definitions"]
+    features = {item.name: item for item in catalog.items if item.kind == "features"}
+    for name in ("sma_20d", "rsi_20d", "adjusted_close_price", "return_on_equity"):
+        assert features[name].declaration_reason is None
+    assert features["return_on_equity"].evaluation_reason
+    assert features["announced_holder_contraction"].declaration_reason
     with open_workspace(WorkspaceConfig(root=tmp_path / "direct-metadata")) as opened:
         for item in catalog.items:
             namespace = getattr(opened, item.kind)
@@ -343,7 +347,11 @@ def testHTTP冻结回读及构建桥接错误不派发任务(configured):
     payload = json.loads(json.dumps(asdict(command(ref)), default=str))
     with client(service) as http:
         options = http.get("/api/v1/data/input-configurations/options")
-        assert options.status_code == 200 and len(options.json()["items"]) == 9
+        assert options.status_code == 200
+        available = {
+            item["name"] for item in options.json()["items"] if item["declaration_reason"] is None
+        }
+        assert {"book_to_price", "sma_20d", "rsi_20d", "return_on_equity"} <= available
         response = http.post("/api/v1/data/input-configurations", json=payload)
         assert response.status_code == 200, response.text
         saved = response.json()

@@ -18,6 +18,7 @@ from app.application.data_preparation import preparation_source
 from app.application.fixed_data import FixedDataCorruptionError
 from app.application.program_runs import ExecutionEnvironmentError, ExecutionForbiddenError
 from app.application.quant_gateway import (
+    QuantFactorPage,
     QuantFactorValuesRequest,
     QuantFixedDataQuery,
     QuantFixedDataVersion,
@@ -33,8 +34,11 @@ from app.application.source_control_contracts import (
     CatalogServiceUnavailableError,
     CatalogValidationError,
 )
-from app.domain.data_preparation import freeze_preparation_input
+from app.domain.data_preparation import (
+    freeze_preparation_input,
+)
 from app.domain.dataset_readiness import freeze_policy
+from app.domain.factor_observation_scope import observation_limits
 from app.domain.input_configuration import InputConfigurationRequest, dataset_blockers
 from app.domain.program_run import IdempotencyConflictError
 from app.domain.risk_execution import canonical, content_hash
@@ -64,11 +68,32 @@ class InputConfigurations:
         self.materializer = materializer
         self.checker = checker
 
-    def options(self, principal: CatalogPrincipal) -> dict[str, Any]:
+    def options(
+        self, principal: CatalogPrincipal, reference_id: str | None = None
+    ) -> dict[str, Any]:
         self._require(principal)
         definitions = self._call(self.gateway.describe_input_definitions)
+        selected = asdict(definitions)
+        if reference_id is not None:
+            with self.sessions() as db, db.begin():
+                ref = self._reference(db, principal, reference_id)
+                self._source_binding(db, ref)
+                run = (
+                    db.get(ProgramRunRecord, ref.preparation_run_id)
+                    if ref.preparation_run_id
+                    else None
+                )
+                scope = json.loads(run.input_json) if run is not None else {}
+                selected["observation_profile"] = scope.get("observation_profile")
+                if identifier := scope.get("fixed_dataset_id"):
+                    items = self._call(
+                        lambda: self.gateway.describe_prepared_dataset(
+                            identifier, workspace_key=ref.workspace_key
+                        )
+                    )
+                    selected["items"] = [asdict(item) for item in items]
         return {
-            **asdict(definitions),
+            **selected,
             "can_freeze": bool(principal.roles & _WRITE_ROLES),
             "dataset_status": "conditional",
             "blockers": dataset_blockers(),
@@ -93,20 +118,29 @@ class InputConfigurations:
                 raise CatalogPermissionDeniedError("当前主体不可冻结输入配置。")
             reference = self._reference(db, principal, request.reference_id)
             source_binding = self._source_binding(db, reference)
+            expanded = request.observation_profile is not None
             detail = self._call(
                 lambda: self.gateway.describe_data_version(
-                    reference.version_id, workspace_key=reference.workspace_key
+                    reference.version_id,
+                    workspace_key=reference.workspace_key,
+                    **({"expanded": True} if expanded else {}),
                 )
             )
             if source_binding is None and set(detail.source_names) != {"synthetic_local_fixture"}:
                 raise InputConfigurationConflictError("来源缺少可核对使用限制的宿主运行绑定。")
+            bundled = reference.input_versions_json is not None
+            limits = observation_limits(request.observation_profile)
+            maximum_price_rows = limits.price_rows if bundled else 62
+            maximum_partitions = limits.partitions if bundled else 2
+            if request.observation_profile is not None and not bundled:
+                raise CatalogValidationError("扩展观测范围要求完整固定准备组。")
             if (
                 detail.kind != "standard"
                 or "trade_date" not in detail.business_time_fields
                 or not {"symbol", "trade_date", "known_at"} <= {f.name for f in detail.fields}
-                or detail.physical_rows > 62
+                or detail.physical_rows > maximum_price_rows
                 or detail.encoded_bytes > 8 * 1024 * 1024
-                or detail.partition_count > 2
+                or detail.partition_count > maximum_partitions
             ):
                 raise CatalogValidationError("该固定版本不满足本轮有限日行情输入契约。")
             if request.required_history_mode == "complete" and detail.history_mode != "complete":
@@ -131,12 +165,27 @@ class InputConfigurations:
                         symbols=tuple(sorted(request.symbols)),
                         as_of=request.as_of,
                         workspace_key=reference.workspace_key,
+                        expanded=expanded,
                     )
                 )
             )
             if set(request.symbols) != {r["symbol"] for r in preview.rows}:
                 raise CatalogValidationError("所选范围内没有全部证券的可见记录，请检查日期或时点。")
+            prepared_run = (
+                db.get(ProgramRunRecord, reference.preparation_run_id) if bundled else None
+            )
+            scope = json.loads(prepared_run.input_json) if prepared_run is not None else {}
+            fixed_dataset_id = scope.get("fixed_dataset_id")
             definitions = self._call(self.gateway.describe_input_definitions)
+            options = (
+                self._call(
+                    lambda: self.gateway.describe_prepared_dataset(
+                        fixed_dataset_id, workspace_key=reference.workspace_key
+                    )
+                )
+                if fixed_dataset_id
+                else definitions.items
+            )
             if (
                 detail.source_identity != definitions.source_identity
                 or preview.source_identity != detail.source_identity
@@ -149,11 +198,11 @@ class InputConfigurations:
                 ("labels", request.labels),
             ):
                 for name in sorted(names):
-                    item = next(
-                        (d for d in definitions.items if d.kind == kind and d.name == name), None
-                    )
+                    item = next((d for d in options if d.kind == kind and d.name == name), None)
                     if item is None:
                         raise CatalogValidationError("所选定义不在本轮已核验目录中。")
+                    if kind == "features" and item.declaration_reason is not None:
+                        raise CatalogValidationError(f"{name}：{item.declaration_reason}")
                     selected.append(asdict(item))
             values: dict[str, Any] = {
                 "contract": "wealth-os.input-configuration/v1",
@@ -181,13 +230,27 @@ class InputConfigurations:
                 "query_hash": preview.query_hash,
                 "source_identity": detail.source_identity,
             }
-            if reference.input_versions_json is not None:
+            if request.observation_profile is None:
+                values["selection"].pop("observation_profile")
+            if bundled:
                 bindings, missing = self._input_bindings(
-                    db, principal, reference, selected, request.dependency_references
+                    db,
+                    principal,
+                    reference,
+                    selected,
+                    request.dependency_references,
+                    expanded=expanded,
                 )
-                source_run = db.get(ProgramRunRecord, reference.preparation_run_id)
-                assert source_run is not None
-                scope = json.loads(source_run.input_json)
+                assert prepared_run is not None
+                if request.observation_profile != scope.get("observation_profile"):
+                    raise CatalogValidationError("配置与授权准备组的观测范围不同。")
+                if (
+                    request.start.isoformat() < scope["start"]
+                    or request.end.isoformat() > scope["end"]
+                ):
+                    raise CatalogValidationError(
+                        "输出区间超出受管准备范围，预热原料仅用于计算窗口。"
+                    )
                 cutoff = reference.registered_at
                 if cutoff.tzinfo is None:
                     cutoff = cutoff.replace(tzinfo=UTC)
@@ -205,6 +268,8 @@ class InputConfigurations:
                         dict(definitions.readiness_policies[request.readiness_profile]),
                     ),
                 )
+            if fixed_dataset_id:
+                values["fixed_dataset_id"] = fixed_dataset_id
             frozen = canonical(values)
             if len(frozen.encode()) > 32768:
                 raise CatalogValidationError("冻结配置超过 32 KiB 预算。")
@@ -288,7 +353,12 @@ class InputConfigurations:
             }
 
     def get(
-        self, principal: CatalogPrincipal, identifier: str, *, include_dataset: bool = True
+        self,
+        principal: CatalogPrincipal,
+        identifier: str,
+        *,
+        include_dataset: bool = True,
+        historical_values: bool = False,
     ) -> dict[str, Any]:
         self._require(principal)
         with self.sessions() as db, db.begin():
@@ -303,6 +373,8 @@ class InputConfigurations:
             binding = db.get(InputDatasetBinding, row.id)
             result = self._result(row, reused=False, binding=binding)
             values = result["snapshot"]
+            selection = values["selection"]
+            expanded = selection.get("observation_profile") is not None
             reference = self._reference(db, principal, values["reference_id"])
             if (
                 reference.version_id != values["version_id"]
@@ -313,37 +385,42 @@ class InputConfigurations:
                 )
             detail = self._call(
                 lambda: self.gateway.describe_data_version(
-                    values["version_id"], workspace_key=reference.workspace_key
+                    values["version_id"],
+                    workspace_key=reference.workspace_key,
+                    **({"expanded": True} if expanded else {}),
                 )
             )
-            if detail.source_identity != values["source_identity"]:
+            if detail.source_identity != values["source_identity"] and not (
+                historical_values and binding is not None
+            ):
                 raise InputConfigurationConflictError("源码环境已漂移，旧配置不能用于当前执行。")
             if (
                 detail.schema_hash != values["schema_hash"]
                 or detail.recipe_hash != values["recipe_hash"]
             ):
                 raise FixedDataCorruptionError("冻结版本规格或配方身份不一致。")
-            selection = values["selection"]
-            preview = self._call(
-                lambda: self.gateway.query_data_version(
-                    QuantFixedDataQuery(
-                        version_id=values["version_id"],
-                        range_field="trade_date",
-                        range_start=date.fromisoformat(selection["start"]),
-                        range_end=date.fromisoformat(selection["end"]),
-                        columns=("symbol", "trade_date", "known_at"),
-                        revision_view=selection["revision_view"],
-                        symbol_field="symbol",
-                        symbols=tuple(selection["symbols"]),
-                        as_of=datetime.fromisoformat(selection["as_of"])
-                        if selection["as_of"]
-                        else None,
-                        workspace_key=reference.workspace_key,
+            if not (expanded and historical_values and binding is not None):
+                preview = self._call(
+                    lambda: self.gateway.query_data_version(
+                        QuantFixedDataQuery(
+                            version_id=values["version_id"],
+                            range_field="trade_date",
+                            range_start=date.fromisoformat(selection["start"]),
+                            range_end=date.fromisoformat(selection["end"]),
+                            columns=("symbol", "trade_date", "known_at"),
+                            revision_view=selection["revision_view"],
+                            symbol_field="symbol",
+                            symbols=tuple(selection["symbols"]),
+                            as_of=datetime.fromisoformat(selection["as_of"])
+                            if selection["as_of"]
+                            else None,
+                            workspace_key=reference.workspace_key,
+                            expanded=expanded,
+                        )
                     )
                 )
-            )
-            if preview.query_hash != values["query_hash"]:
-                raise FixedDataCorruptionError("固定输入回读的查询身份不一致。")
+                if preview.query_hash != values["query_hash"]:
+                    raise FixedDataCorruptionError("固定输入回读的查询身份不一致。")
             if values["contract"] in {
                 "wealth-os.input-configuration/v2",
                 "wealth-os.input-configuration/v3",
@@ -354,6 +431,7 @@ class InputConfigurations:
                     reference,
                     values["definitions"],
                     selection.get("dependency_references", {}),
+                    expanded=expanded,
                 )
                 if bindings != values["input_bindings"] or missing != values["missing_inputs"]:
                     raise InputConfigurationConflictError(
@@ -362,7 +440,9 @@ class InputConfigurations:
                 if binding is not None and include_dataset:
                     result["dataset"] = self._call(
                         lambda: self.gateway.read_dataset(
-                            binding.dataset_id, workspace_key=binding.workspace_key
+                            binding.dataset_id,
+                            workspace_key=binding.workspace_key,
+                            **({"expanded": True} if expanded else {}),
                         )
                     )
                 elif binding is None:
@@ -412,6 +492,8 @@ class InputConfigurations:
         primary: FixedDataAccessReference,
         definitions: Sequence[dict[str, Any]],
         overrides: dict[str, str],
+        *,
+        expanded: bool = False,
     ) -> tuple[Sequence[dict[str, Any]], Sequence[str]]:
         required = {"daily_prices", *(asset for d in definitions for asset in d["input_assets"])}
         if set(overrides) - required or "daily_prices" in overrides:
@@ -431,7 +513,9 @@ class InputConfigurations:
             def describe_dependency(
                 identifier: str = item["version_id"], key: str = reference.workspace_key
             ) -> QuantFixedDataVersion:
-                return self.gateway.describe_data_version(identifier, workspace_key=key)
+                return self.gateway.describe_data_version(
+                    identifier, workspace_key=key, **({"expanded": True} if expanded else {})
+                )
 
             detail = self._call(describe_dependency)
             if (
@@ -454,11 +538,16 @@ class InputConfigurations:
         return bindings, missing
 
     def factor_values(
-        self, principal: CatalogPrincipal, identifier: str, factor: str
+        self,
+        principal: CatalogPrincipal,
+        identifier: str,
+        factor: str,
+        *,
+        page: QuantFactorPage | None = None,
     ) -> dict[str, Any]:
         from app.application.dataset_readiness import inspection_request
 
-        frozen = self.get(principal, identifier, include_dataset=False)
+        frozen = self.get(principal, identifier, include_dataset=False, historical_values=True)
         snapshot = frozen["snapshot"]
         try:
             dataset = inspection_request(frozen)
@@ -474,12 +563,43 @@ class InputConfigurations:
         )
         if definition is None or factor not in snapshot["selection"]["features"]:
             raise CatalogValidationError("固定 Dataset 未包含当前因子，请选择对应的冻结配置。")
-        request = QuantFactorValuesRequest(dataset, factor, definition["definition_hash"])
+        expanded = snapshot["selection"].get("observation_profile") is not None
+        if page is not None and not expanded:
+            raise CatalogValidationError("旧配置只能读取原固定范围，请另冻扩展配置后再筛选。")
+        request = QuantFactorValuesRequest(
+            dataset,
+            factor,
+            definition["definition_hash"],
+            (page or QuantFactorPage()) if expanded else None,
+        )
         report: dict[str, Any] = dict(self._call(lambda: self.gateway.read_factor_values(request)))
         choice = snapshot["selection"]
         expected_versions = sorted(
             (item["data_name"], item["version_id"]) for item in snapshot["input_bindings"]
         )
+        overlay = report.get("overlay")
+        if overlay is not None and (
+            factor != "sma_20d"
+            or overlay["name"] != "adjusted_close_price"
+            or not any(
+                item["name"] == overlay["name"]
+                and item["definition_hash"] == overlay["definition_hash"]
+                for item in snapshot["definitions"]
+                if item["kind"] == "features"
+            )
+        ):
+            raise FixedDataCorruptionError("叠加价格与该固定配置的定义不同。")
+        expected_features = {
+            item["name"]: item["definition_hash"]
+            for item in snapshot["definitions"]
+            if item["kind"] == "features"
+        }
+        if any(
+            expected_features.get(item["name"]) != item["definition_hash"]
+            or len(item["values"]) != len(report["rows"])
+            for item in report.get("companions", ())
+        ):
+            raise FixedDataCorruptionError("叠加因子的定义或样本键与冻结输入不同。")
         if (
             report["dataset_id"] != dataset.dataset_id
             or report["source_identity"] != snapshot["source_identity"]
@@ -651,6 +771,9 @@ class InputConfigurations:
                     shared=values["shared"],
                     execution_environment_id=values["execution_environment_id"],
                     plan_ids=values.get("plan_ids"),
+                    fixed_versions=values.get("fixed_versions"),
+                    observation_profile=values.get("observation_profile"),
+                    fixed_dataset_id=values.get("fixed_dataset_id"),
                 )
                 != run.input_json
             ):

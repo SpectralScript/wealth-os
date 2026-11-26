@@ -323,7 +323,9 @@ def validate_response(
                 for k in ("dataset_id", "snapshot_id")
             )
             or not isinstance(result["source_versions"], list)
-            or not 1 <= len(result["source_versions"]) <= 64
+            or not 1
+            <= len(result["source_versions"])
+            <= (512 if choice.get("observation_profile") else 64)
             or not isinstance(result["standard_inputs"], list)
             or len(result["standard_inputs"]) > 64
             or result["history_mode"] not in {"complete", "current_restated"}
@@ -349,6 +351,13 @@ def validate_response(
     if preparation is not None:
         import re
 
+        from app.domain.factor_observation_scope import observation_limits
+
+        maximum_price_rows = (
+            observation_limits(preparation.get("observation_profile")).price_rows
+            if "plan_ids" in preparation
+            else 62
+        )
         expected_data = {
             "contract",
             "workspace_key",
@@ -383,18 +392,21 @@ def validate_response(
                 for k in ("plan_id", "version_id")
             )
             or type(result["physical_rows"]) is not int
-            or not 0 <= result["physical_rows"] <= 62
+            or not 0 <= result["physical_rows"] <= maximum_price_rows
         ):
             raise ValueError("公共数据准备结果与冻结请求不一致。")
         if "plan_ids" in preparation:
             group = result["prepared_inputs"]
-            if not isinstance(group, dict) or set(group) != set(preparation["plan_ids"]):
+            plan_ids = preparation["plan_ids"]
+            fixed_versions = preparation.get("fixed_versions", {})
+            if not isinstance(group, dict) or set(group) != set(plan_ids) | set(fixed_versions):
                 raise ValueError("准备输入组与固定计划不一致。")
             for name, item in group.items():
                 if (
                     not isinstance(item, dict)
                     or set(item) != {"plan_id", "version_id"}
-                    or item["plan_id"] != preparation["plan_ids"][name]
+                    or item["plan_id"] != plan_ids.get(name)
+                    or (name in fixed_versions and item["version_id"] != fixed_versions[name])
                     or not isinstance(item["version_id"], str)
                     or not re.fullmatch(r"sha256:[0-9a-f]{64}", item["version_id"])
                 ):

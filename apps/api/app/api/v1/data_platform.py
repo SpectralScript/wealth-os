@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from datetime import date
 from typing import Annotated, Any, Never
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, status
 from sqlalchemy.orm import Session
+from starlette.responses import Response
 
 from app.api.dependencies.data_platform import (
     get_data_platform_principal,
@@ -32,7 +34,7 @@ from app.application.input_configuration import (
     InputConfigurations,
 )
 from app.application.program_runs import ExecutionEnvironmentError
-from app.application.quant_gateway import QuantFixedDataQuery
+from app.application.quant_gateway import QuantFactorPage, QuantFixedDataQuery
 from app.application.source_control import SourceControlConflictError, SourceControlService
 from app.application.source_control_contracts import (
     CatalogCursorError,
@@ -156,8 +158,14 @@ InputPrincipal = Annotated[CatalogPrincipal, Depends(get_data_platform_principal
     responses=_ERROR_RESPONSES,
     summary="查看输入定义与当前构建阻断",
 )
-def input_configuration_options(service: InputService, principal: InputPrincipal) -> object:
-    return _execute(lambda: service.options(principal))
+def input_configuration_options(
+    service: InputService,
+    principal: InputPrincipal,
+    reference_id: Annotated[str | None, Query(min_length=1, max_length=36)] = None,
+) -> object:
+    if reference_id is None:
+        return _execute(lambda: service.options(principal))
+    return _execute(lambda: service.options(principal, reference_id))
 
 
 @router.get(
@@ -242,8 +250,28 @@ def get_factor_values(
     factor: Annotated[str, Path(pattern=r"^[a-z][a-z0-9_]{0,99}$")],
     service: InputService,
     principal: InputPrincipal,
+    start: Annotated[date | None, Query()] = None,
+    end: Annotated[date | None, Query()] = None,
+    symbols: Annotated[list[str] | None, Query(max_length=20)] = None,
+    cursor: Annotated[str | None, Query(min_length=1, max_length=1024)] = None,
 ) -> object:
-    return _execute(lambda: service.factor_values(principal, configuration_id, factor))
+    def respond() -> Response:
+        page = (
+            QuantFactorPage(start, end, tuple(symbols or ()), cursor)
+            if start is not None or end is not None or symbols or cursor is not None
+            else None
+        )
+        values = (
+            service.factor_values(principal, configuration_id, factor)
+            if page is None
+            else service.factor_values(principal, configuration_id, factor, page=page)
+        )
+        payload = FactorValuesRead.model_validate(values).model_dump_json().encode()
+        if len(payload) > 64 * 1024:
+            raise FixedDataCorruptionError("固定因子响应超过 64 KiB。")
+        return Response(content=payload, media_type="application/json")
+
+    return _execute(respond)
 
 
 @router.get(

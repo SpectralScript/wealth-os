@@ -7,6 +7,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.domain.factor_observation_scope import ObservationProfile
 from app.domain.input_configuration import InputConfigurationRequest
 from app.schemas.data_platform import SourceApiFieldRead
 
@@ -16,7 +17,7 @@ class InputConfigurationCreate(BaseModel):
 
     name: str = Field(min_length=1, max_length=64, pattern=r"^[a-z][a-z0-9_-]*$")
     reference_id: str = Field(min_length=1, max_length=36)
-    symbols: list[str] = Field(min_length=1, max_length=2)
+    symbols: list[str] = Field(min_length=1, max_length=20)
     start: date
     end: date
     universe: Literal["explicit", "research", "deployable"] = "explicit"
@@ -27,6 +28,8 @@ class InputConfigurationCreate(BaseModel):
     as_of: datetime | None = None
     dependency_references: dict[str, str] = Field(default_factory=dict, max_length=3)
     readiness_profile: Literal["standard", "complete_history"] = "standard"
+
+    observation_profile: ObservationProfile | None = None
 
     def to_domain(self) -> InputConfigurationRequest:
         return InputConfigurationRequest(
@@ -47,6 +50,7 @@ class InputDefinitionRead(BaseModel):
     fields: list[SourceApiFieldRead]
     declaration_reason: str | None
     input_assets: list[str]
+    evaluation_reason: str | None = None
 
 
 class InputBlockerRead(BaseModel):
@@ -59,6 +63,7 @@ class InputConfigurationOptionsRead(BaseModel):
     source_identity: str
     items: list[InputDefinitionRead]
     can_freeze: bool
+    observation_profile: ObservationProfile | None = None
     dataset_status: Literal["conditional"]
     blockers: list[InputBlockerRead]
     readiness_policies: dict[str, dict[str, float | int | bool]] = Field(default_factory=dict)
@@ -96,6 +101,7 @@ class FrozenInputRead(BaseModel):
     assembly_start: str | None = None
     assembly_end: str | None = None
     dataset_as_of: str | None = None
+    fixed_dataset_id: str | None = None
     readiness_policy: dict[str, Any] | None = None
 
 

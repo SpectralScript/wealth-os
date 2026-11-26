@@ -53,6 +53,7 @@ from app.application.quant_gateway import (
     QuantGatewayError,
     QuantGatewayIncompatibleError,
     QuantGatewayInputError,
+    QuantInputDefinition,
     QuantInputDefinitions,
     QuantModelRegistrationResult,
     QuantModelTrainingRequest,
@@ -469,11 +470,13 @@ class WealthQuantGateway(QuantGateway):
         *,
         workspace_key: str = "",
         bounded_namespace: bool = False,
+        expanded: bool = False,
     ) -> Any:
         return self._call_fixed_workspace(
             lambda opened, identity: operation(opened.data, identity),
             workspace_key=workspace_key,
             bounded_namespace=bounded_namespace,
+            expanded=expanded,
         )
 
     def _call_fixed_workspace(
@@ -482,6 +485,7 @@ class WealthQuantGateway(QuantGateway):
         *,
         workspace_key: str,
         bounded_namespace: bool = False,
+        expanded: bool = False,
     ) -> Any:
         from app.infrastructure.wealth_quant.data_preparation import workspace_root
         from app.infrastructure.wealth_quant.fixed_data import workspace
@@ -493,7 +497,7 @@ class WealthQuantGateway(QuantGateway):
             if workspace_key or bounded_namespace:
                 from app.infrastructure.wealth_quant.data_preparation import preflight
 
-                preflight(selected)
+                preflight(selected, expanded=expanded)
             with workspace(selected) as opened:
                 result = operation(opened, str(self._loaded_environment_id))
             self._require_risk_operation()
@@ -550,12 +554,14 @@ class WealthQuantGateway(QuantGateway):
             raise QuantGatewayIncompatibleError("研究输入定义未满足当前公共契约。") from error
 
     def describe_data_version(
-        self, version_id: str, *, workspace_key: str = ""
+        self, version_id: str, *, workspace_key: str = "", expanded: bool = False
     ) -> QuantFixedDataVersion:
         from app.infrastructure.wealth_quant.fixed_data import describe
 
         return self._call_fixed_data(  # type: ignore[no-any-return]
-            lambda data, identity: describe(data, version_id, identity), workspace_key=workspace_key
+            lambda data, identity: describe(data, version_id, identity),
+            workspace_key=workspace_key,
+            expanded=expanded,
         )
 
     def query_data_version(self, request: QuantFixedDataQuery) -> QuantFixedDataResult:
@@ -563,7 +569,8 @@ class WealthQuantGateway(QuantGateway):
 
         return self._call_fixed_data(  # type: ignore[no-any-return]
             lambda data, identity: query(data, request, identity),
-            workspace_key=getattr(request, "workspace_key", ""),
+            workspace_key=request.workspace_key,
+            expanded=request.expanded,
         )
 
     def inspect_data_version(
@@ -629,7 +636,12 @@ class WealthQuantGateway(QuantGateway):
             ) from error
 
     def read_dataset(
-        self, dataset_id: str, *, workspace_key: str, include_rows: bool = True
+        self,
+        dataset_id: str,
+        *,
+        workspace_key: str,
+        include_rows: bool = True,
+        expanded: bool = False,
     ) -> Mapping[str, object]:
         from app.infrastructure.wealth_quant.dataset_execution import read
 
@@ -642,6 +654,7 @@ class WealthQuantGateway(QuantGateway):
                 workspace_key,
                 str(self._loaded_environment_id),
                 include_rows=include_rows,
+                expanded=expanded,
             )
             self._require_risk_operation()
             return result
@@ -756,6 +769,17 @@ class WealthQuantGateway(QuantGateway):
             ) from error
         self._require_risk_operation()
         return receipt
+
+    def describe_prepared_dataset(
+        self, dataset_id: str, *, workspace_key: str
+    ) -> tuple[QuantInputDefinition, ...]:
+        from app.infrastructure.wealth_quant.dataset_execution import describe_prepared
+
+        return self._call_fixed_workspace(  # type: ignore[no-any-return]
+            lambda opened, _identity: describe_prepared(opened.datasets.load(dataset_id)),
+            workspace_key=workspace_key,
+            expanded=True,
+        )
 
     def read_factor_values(self, request: QuantFactorValuesRequest) -> Mapping[str, object]:
         from app.infrastructure.wealth_quant.factor_values import read

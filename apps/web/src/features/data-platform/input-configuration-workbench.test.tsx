@@ -69,6 +69,31 @@ describe("输入配置与冻结", () => {
     fireEvent.click(revised);
     await waitFor(() => expect(mocks.detail).toHaveBeenCalledWith("22222222-corrected", expect.any(AbortSignal)));
   });
+  it("按所选授权版本展示均线和可读取但不可自动评价的财报项", async () => {
+    const added: InputDefinitionRead[] = [
+      { kind: "features", name: "sma_20d", description: "二十日均线", definition_hash: "sha256:sma", fields: [], declaration_reason: null, input_assets: ["adjustment_factors", "daily_prices"] },
+      { kind: "features", name: "return_on_equity", description: "报告期归母净资产收益率", definition_hash: "sha256:roe", fields: [], declaration_reason: null, evaluation_reason: "自动日频评价暂不支持报告期", input_assets: ["fundamental_metrics"] },
+      { kind: "features", name: "net_money_flow_ratio", description: "资金流", definition_hash: "sha256:flow", fields: [], declaration_reason: "宿主尚未接入固定来源：money_flows", input_assets: ["money_flows"] },
+    ];
+    mocks.options.mockResolvedValue({ source_identity: "sha256:source", items: [...definitions, ...added], can_freeze: true });
+    mocks.detail.mockResolvedValue({
+      reference: { id: "ref-1", item_code: "cn_a_daily_bars", prepared_assets: ["adjustment_factors", "daily_prices", "fundamental_metrics", "trading_calendar"] },
+      data_name: "daily_prices", source_identity: "sha256:source", source_names: ["tushare"],
+      business_time_start: "2026-08-03", business_time_end: "2026-08-28", history_mode: "current_restated",
+    });
+    view();
+    fireEvent.change(await screen.findByLabelText("输入证券代码"), { target: { value: "000002.SZ,000423.SZ" } });
+    fireEvent.click(screen.getByLabelText("二十日均线（SMA20）"));
+    fireEvent.click(screen.getByLabelText("净资产收益率"));
+    expect(screen.getByText("可读取。自动评价受限：自动日频评价暂不支持报告期")).toBeTruthy();
+    expect(screen.queryByRole("checkbox", { name: "net_money_flow_ratio" })).toBeNull();
+    expect(screen.getByText("宿主尚未接入固定来源：money_flows")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "保存并冻结配置" }));
+    await waitFor(() => expect(mocks.freeze).toHaveBeenCalledWith(expect.objectContaining({
+      reference_id: "ref-1", features: ["sma_20d", "return_on_equity"],
+      start: "2026-08-03", end: "2026-08-28",
+    })));
+  });
   it("重复证券和跨月输入在提交前被拒绝", async () => {
     view(); const symbols = await screen.findByLabelText("输入证券代码");
     fireEvent.change(symbols, { target: { value: "000001.SZ,000001.SZ" } });

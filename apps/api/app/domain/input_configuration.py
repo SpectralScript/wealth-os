@@ -2,7 +2,9 @@
 
 import re
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
+
+from app.domain.factor_observation_scope import ObservationProfile, validate_observation_scope
 
 
 @dataclass(frozen=True)
@@ -20,6 +22,7 @@ class InputConfigurationRequest:
     as_of: datetime | None = None
     dependency_references: dict[str, str] = field(default_factory=dict)
     readiness_profile: str = "standard"
+    observation_profile: ObservationProfile | None = None
 
     def __post_init__(self) -> None:
         if self.readiness_profile not in {"standard", "complete_history"}:
@@ -28,21 +31,7 @@ class InputConfigurationRequest:
             raise ValueError("配置名称须以小写字母开头，使用小写字母、数字、下划线或短横线。")
         if not re.fullmatch(r"[a-zA-Z0-9-]{1,36}", self.reference_id):
             raise ValueError("固定版本授权引用无效。")
-        if (
-            not 1 <= len(self.symbols) <= 2
-            or len(set(self.symbols)) != len(self.symbols)
-            or any(not re.fullmatch(r"\d{6}\.(SH|SZ)", s) for s in self.symbols)
-        ):
-            raise ValueError("请选择 1 至 2 个不同的沪深证券代码。")
-        if (
-            type(self.start) is not date
-            or type(self.end) is not date
-            or not 0 < (self.end - self.start).days <= 31
-            or (self.start.year, self.start.month)
-            != ((self.end - timedelta(days=1)).year, (self.end - timedelta(days=1)).month)
-            or self.end > date.today()
-        ):
-            raise ValueError("输入范围须为已结束、左闭右开的单月区间，至多 31 天。")
+        validate_observation_scope(self.symbols, self.start, self.end, self.observation_profile)
         if self.universe not in {"explicit", "research", "deployable"}:
             raise ValueError("股票池不在本轮公开定义目录。")
         for names, maximum in ((self.features, 3), (self.labels, 1)):

@@ -22,7 +22,7 @@ def list_definitions(workspace: Any, identity: str) -> QuantFactorCatalog:
     if len(availability) > MAX_FACTORS:
         raise QuantGatewayIncompatibleError("公共因子目录超过当前轻量浏览范围。")
     items = tuple(
-        _summary(getattr(workspace.factors, name).definition, reason)
+        _summary(workspace.features.definition(name), reason)
         for name, reason in sorted(availability.items())
     )
     return QuantFactorCatalog(identity, items)
@@ -32,7 +32,7 @@ def describe_definition(workspace: Any, identity: str, name: str) -> QuantFactor
     availability = workspace.factors.availability()
     if name not in availability:
         return None
-    definition = getattr(workspace.factors, name).definition
+    definition = workspace.features.definition(name)
     schema = workspace.features.schema(name)
     fields = tuple(
         QuantSourceField(

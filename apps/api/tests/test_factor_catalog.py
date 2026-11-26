@@ -22,6 +22,7 @@ def test_因子目录与定义一致且不计算或读取市场数据(tmp_path, 
         monkeypatch.setattr(TushareProvider, operation, forbidden)
     monkeypatch.setattr(FactorAccessor, "evaluate", forbidden)
     monkeypatch.setattr(FactorAccessor, "values", forbidden)
+    monkeypatch.setattr(FactorAccessor, "definition", property(forbidden))
 
     root = tmp_path / "customer-data"
     gateway = WealthQuantGateway(runtime_root=root)
@@ -35,7 +36,7 @@ def test_因子目录与定义一致且不计算或读取市场数据(tmp_path, 
         for name in ("book_to_price", "close_to_moving_average_5d"):
             detail = gateway.describe_factor(name)
             assert detail is not None
-            definition = getattr(workspace.factors, name).definition
+            definition = workspace.features.definition(name)
             assert detail.source_identity == catalog.source_identity
             assert detail.factor.definition_hash == str(definition.definition_hash)
             assert detail.evaluation_frequency == "daily"

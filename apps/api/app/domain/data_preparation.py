@@ -6,12 +6,32 @@ import json
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date
 
+from app.domain.factor_observation_scope import ObservationProfile, validate_observation_scope
 from app.domain.risk_execution import canonical, content_hash
 
 OPERATION = "data.prepare"
 ITEM_CODE = "cn_a_daily_bars"
+PREPARATION_PLAN_ASSETS = frozenset(
+    {"daily_prices", "trading_calendar", "adjustment_factors", "daily_indicators"}
+)
+PREPARATION_FIXED_ASSETS = frozenset(
+    {
+        "fundamental_metrics",
+        "securities",
+        "industry_memberships",
+        "financial_income_amounts",
+        "financial_balance_amounts",
+        "financial_cashflow_amounts",
+    }
+)
+PREPARATION_ASSETS = PREPARATION_PLAN_ASSETS | PREPARATION_FIXED_ASSETS
+MAX_PREPARATION_DAYS = 124
+# 124 天最多跨六个自然月，每月最多两只证券。
+MAX_PREPARATION_SLICES = 12
+MAX_PREPARED_PRICE_ROWS = 2 * MAX_PREPARATION_DAYS
+MAX_PREPARED_PARTITIONS = 4
 
 
 def freeze_preparation_input(
@@ -24,26 +44,17 @@ def freeze_preparation_input(
     shared: bool,
     execution_environment_id: str,
     plan_ids: Mapping[str, str] | None = None,
+    fixed_versions: Mapping[str, str] | None = None,
+    observation_profile: ObservationProfile | None = None,
+    fixed_dataset_id: str | None = None,
 ) -> str:
     if not re.fullmatch(r"[a-zA-Z0-9-]{1,36}", source_id):
         raise ValueError("来源身份无效。")
     if type(source_revision) is not int or source_revision < 1:
         raise ValueError("来源配置版本无效。")
-    if (
-        not 1 <= len(symbols) <= 2
-        or len(set(symbols)) != len(symbols)
-        or any(not re.fullmatch(r"\d{6}\.(SZ|SH|BJ)", s) for s in symbols)
-    ):
-        raise ValueError("请选择 1 至 2 个不同的 A 股证券代码，例如 000001.SZ。")
-    if (
-        type(start) is not date
-        or type(end) is not date
-        or not 0 < (end - start).days <= 31
-        or (start.year, start.month)
-        != ((end - timedelta(days=1)).year, (end - timedelta(days=1)).month)
-        or end > date.today()
-    ):
-        raise ValueError("日期须为已结束、左闭右开的单月区间，且不超过 31 天。")
+    validate_observation_scope(symbols, start, end, observation_profile, allow_beijing=True)
+    if observation_profile is not None and plan_ids is None:
+        raise ValueError("扩展观测范围须绑定日线、日历和所选指标的固定准备组。")
     if type(shared) is not bool:
         raise ValueError("共享选项必须为布尔值。")
     if not re.fullmatch(r"sha256:[0-9a-f]{64}", execution_environment_id):
@@ -61,15 +72,32 @@ def freeze_preparation_input(
         "history_mode": "current_restated",
         "execution_environment_id": execution_environment_id,
     }
+    if observation_profile is not None:
+        scope["observation_profile"] = observation_profile
+    if fixed_dataset_id is not None:
+        if observation_profile is None or not re.fullmatch(
+            r"sha256:[0-9a-f]{64}", fixed_dataset_id
+        ):
+            raise ValueError("固定 Dataset 导入须指定扩展观测范围及精确编号。")
+        scope["fixed_dataset_id"] = fixed_dataset_id
     if plan_ids is not None:
         if (
             not {"daily_prices", "trading_calendar"} <= set(plan_ids)
-            or set(plan_ids)
-            - {"daily_prices", "trading_calendar", "adjustment_factors", "daily_indicators"}
+            or set(plan_ids) - PREPARATION_PLAN_ASSETS
             or any(not re.fullmatch(r"sha256:[0-9a-f]{64}", v) for v in plan_ids.values())
         ):
             raise ValueError("输入准备须明确日行情、交易日历及所选依赖的公共原始计划。")
         scope["plan_ids"] = dict(sorted(plan_ids.items()))
+    if fixed_versions:
+        if (
+            plan_ids is None
+            or set(fixed_versions) - PREPARATION_FIXED_ASSETS
+            or observation_profile is None
+            and set(fixed_versions) - {"fundamental_metrics"}
+            or any(not re.fullmatch(r"sha256:[0-9a-f]{64}", v) for v in fixed_versions.values())
+        ):
+            raise ValueError("报告期依赖须随准备组指定经过核验的标准版本编号。")
+        scope["fixed_versions"] = dict(sorted(fixed_versions.items()))
     return canonical({**scope, "workspace_key": content_hash(scope), "shared": shared})
 
 
@@ -91,6 +119,9 @@ class DataPreparationSubmission:
             shared=values["shared"],
             execution_environment_id=values["execution_environment_id"],
             plan_ids=values.get("plan_ids"),
+            fixed_versions=values.get("fixed_versions"),
+            observation_profile=values.get("observation_profile"),
+            fixed_dataset_id=values.get("fixed_dataset_id"),
         )
         if expected != self.input_json or self.persist_result:
             raise ValueError("数据准备输入未按公共准备契约冻结。")

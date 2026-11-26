@@ -31,7 +31,7 @@ import type {
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 type QueryValue = boolean | number | string | null | undefined;
-type QueryParams = Record<string, QueryValue>;
+type QueryParams = Record<string, QueryValue | readonly string[]>;
 
 type RequestOptions = {
   body?: unknown;
@@ -141,8 +141,8 @@ export class DataPlatformClient {
     });
   }
 
-  getInputConfigurationOptions(signal?: AbortSignal) {
-    return this.request<InputConfigurationOptionsRead>("/api/v1/data/input-configurations/options", { signal });
+  getInputConfigurationOptions(signal?: AbortSignal, referenceId?: string) {
+    return this.request<InputConfigurationOptionsRead>("/api/v1/data/input-configurations/options", { signal, query: { reference_id: referenceId } });
   }
 
   listInputConfigurations(cursor?: string | null, signal?: AbortSignal) {
@@ -163,10 +163,13 @@ export class DataPlatformClient {
     return this.request<DatasetMaterializationRead>(`/api/v1/data/input-configurations/${encodeURIComponent(id)}/materialize`, { method: "POST", headers: { "Idempotency-Key": key } });
   }
 
-  getFactorValues(configuration: string, factor: string, signal?: AbortSignal) {
+  getFactorValues(
+    configuration: string, factor: string, signal?: AbortSignal,
+    query?: { start?: string; end?: string; symbols?: readonly string[]; cursor?: string | null },
+  ) {
     return this.request<OpenApiSchemas["FactorValuesRead"]>(
       `/api/v1/data/input-configurations/${encodeURIComponent(configuration)}/factor-values/${encodeURIComponent(factor)}`,
-      { signal },
+      { signal, query },
     );
   }
 
@@ -364,7 +367,9 @@ function buildQueryString(query: QueryParams | undefined) {
   }
   const params = new URLSearchParams();
   Object.entries(query).forEach(([key, value]) => {
-    if (value !== null && value !== undefined && value !== "") {
+    if (Array.isArray(value)) {
+      value.forEach((item) => params.append(key, item));
+    } else if (value !== null && value !== undefined && value !== "") {
       params.set(key, String(value));
     }
   });
