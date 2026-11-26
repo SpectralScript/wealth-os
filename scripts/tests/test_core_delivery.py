@@ -4,13 +4,17 @@ import json
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from verify_wealth_os_core_delivery import (  # noqa: E402
     RELEASE_CHECKS,
     digest,
+    main,
     pending_release_checks,
     verify,
 )
@@ -85,5 +89,60 @@ class CoreDeliveryTests(unittest.TestCase):
         self.record["release_admitted"] = True
         self.assertEqual(verify(self.root, self.record), (2, 1, True))
         self.record["verification"] = {key: "passed" for key in RELEASE_CHECKS}
-        self.record["verification"]["chrome"] = "pending"
-        self.assertEqual(pending_release_checks(self.record), ["Chrome 复验"])
+        self.assertEqual(
+            pending_release_checks(self.root, self.record),
+            list(RELEASE_CHECKS.values()),
+        )
+
+        manifest = self.project / "wealth-os-core-delivery-evidence.json"
+        manifest.write_text(json.dumps(self.record))
+        with (
+            patch("verify_wealth_os_core_delivery.ROOT", self.root),
+            patch.object(sys, "argv", ["core-delivery", "--require-release"]),
+            redirect_stdout(StringIO()),
+        ):
+            self.assertEqual(main(), 1)
+            self.add_release_checks()
+            manifest.write_text(json.dumps(self.record))
+            self.assertEqual(main(), 0)
+
+    def add_release_checks(self):
+        result = self.project / "staging-results.json"
+        result.write_text('{"environment": "staging"}\n')
+        checks = {
+            key: {"status": "passed", "path": result.name, "sha256": digest(result)}
+            for key in RELEASE_CHECKS
+        }
+        self.record["release_verification"] = {
+            "s07_manifest_sha256": digest(self.release),
+            "checks": checks,
+        }
+        return result, checks
+
+    def test_要求同一候选的全部非开发复验(self):
+        _, checks = self.add_release_checks()
+        self.assertEqual(pending_release_checks(self.root, self.record), [])
+        del checks["chrome"]
+        self.assertEqual(
+            pending_release_checks(self.root, self.record), ["Chrome 复验"]
+        )
+        self.record["core_rounds"][1]["sha256"] = "a" * 64
+        self.assertEqual(
+            pending_release_checks(self.root, self.record),
+            list(RELEASE_CHECKS.values()),
+        )
+
+    def test_拒绝复用源码证据和被替换的非开发证据(self):
+        _, checks = self.add_release_checks()
+        checks["api"] = {
+            "status": "passed",
+            "path": self.sample.name,
+            "sha256": digest(self.sample),
+        }
+        with self.assertRaisesRegex(ValueError, "引用了 S08 源码验收证据"):
+            pending_release_checks(self.root, self.record)
+
+        result, _ = self.add_release_checks()
+        result.write_text('{"environment": "development"}\n')
+        with self.assertRaisesRegex(ValueError, "摘要不一致"):
+            pending_release_checks(self.root, self.record)

@@ -2,7 +2,7 @@
 
 类型：动态文档导航
 状态：维护中
-最后核验：2026-11-24（OS-P04-S08 策略 MVP 验收）
+最后核验：2026-11-25（OS-P01 至 OS-P08 开发结项）
 
 本目录以当前开发计划、代码状态、实现映射和架构契约为主。仍被自动门禁读取的 M0—M6 文档作为已关闭
 迁移与交付证据保留；其旧版本、当时状态和回滚步骤不得解释为当前运行指引。开发路线只使用
@@ -11,7 +11,7 @@
 ## 当前开发入口
 
 - [当前代码状态](status.md)：当前实现、可用页面、技术结构、主要缺口和接手入口。
-- [开发计划](wealth-os-development-plan.md)：本仓库唯一当前计划，定义 `OS-P01—OS-P08` 大阶段、每轮 Codex 范围与验收，以及基础库/宿主运行时边界；按核心主线和扩展依赖推进，不以阶段编号强制串行。
+- [开发计划与结项](wealth-os-development-plan.md)汇总 `OS-P01—OS-P08` 的开发验收、延期范围和正式发布条件。
 - [WealthQuant 兼容矩阵](wealth-quant-compatibility-matrix.md)：开发源码、既有发布基线、公共 API 与能力要求。
 - [源码开发装配](../development/local-development.md)：开发 editable 依赖、只读挂载、依赖锁和源码验真；[当前机器证据](wealth-os-source-development-evidence.json)。
 - [WealthQuant 消费契约与接入处置](wealth-quant-consumption-inventory.md)：S01 的完整调用清单、候选样本、旧入口处置、外部缺口和 S02 精确输入；附机器清单与校验入口。

@@ -9,6 +9,7 @@ COMMAND=""
 CONFIRM_PRODUCTION=0
 CONFIRM_DEVELOPMENT_DATABASE_RESET=0
 LOCAL_BUILD=0
+VERIFY_RELEASE_IMAGE=0
 PROFILES=()
 COMMAND_ARGS=()
 COMPOSE_FILES=()
@@ -33,6 +34,7 @@ usage() {
   --confirm-development-database-reset
                             确认不可恢复地归零 development 数据库
   --local-build              旧部署选项，发布须在部署前构建并固定 digest
+  --verify-image             release-check 同时核验本机已存在的候选镜像
 EOF
 }
 
@@ -217,6 +219,11 @@ parse_options() {
         LOCAL_BUILD=1
         shift
         ;;
+      --verify-image)
+        [[ "${COMMAND}" == "release-check" ]] || fail "--verify-image 仅适用于 release-check"
+        VERIFY_RELEASE_IMAGE=1
+        shift
+        ;;
       *)
         COMMAND_ARGS+=("$1")
         shift
@@ -344,7 +351,7 @@ prepare_images() {
 }
 
 verify_release_runtime() {
-  docker run --rm --network none --read-only --tmpfs /tmp \
+  docker run --rm --pull never --network none --read-only --tmpfs /tmp \
     --entrypoint /app/apps/api/.venv/bin/python "$(read_env_value API_IMAGE)" -c '
 import json
 import sys
@@ -369,6 +376,14 @@ except (ValueError, QuantGatewayError):
     sys.exit("镜像内 Gateway 或 ProgramRun 执行环境未通过兼容核验。")
 print("镜像内 WealthQuant 与平台运行时预检通过。")
 ' "$(read_env_value WEALTH_QUANT_RELEASE_VERSION)" "$(read_env_value WEALTH_QUANT_RELEASE_WHEEL_SHA256)"
+}
+
+check_release() {
+  ((${#COMMAND_ARGS[@]} == 0)) || fail "release-check 不接受位置参数。"
+  preflight_deploy
+  if [[ "${VERIFY_RELEASE_IMAGE}" -eq 1 ]]; then
+    verify_release_runtime
+  fi
 }
 
 require_stopped_writers() {
@@ -612,7 +627,7 @@ dispatch_command() {
       [[ "${ENVIRONMENT}" == "test" ]] || fail "verify 命令仅支持 test 环境"
       verify_test_environment
       ;;
-    release-check) preflight_deploy ;;
+    release-check) check_release ;;
     deploy) deploy_environment ;;
     *) fail "不支持的命令：${COMMAND}" ;;
   esac

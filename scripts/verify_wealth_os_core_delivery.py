@@ -109,6 +109,7 @@ def main() -> int:
     try:
         manifest = json.loads((ROOT / "docs/project" / MANIFEST).read_text())
         rounds, files, admitted = verify(ROOT, manifest)
+        pending = pending_release_checks(ROOT, manifest) if admitted else []
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
         print(f"核心交付证据校验失败：{error}", file=sys.stderr)
         return 1
@@ -117,20 +118,38 @@ def main() -> int:
         print("正式交付仍等待 S07 非开发发布复验。")
         return int(args.require_release)
     print("S07 非开发发布证据已准入。")
-    pending = pending_release_checks(manifest)
     if pending:
         print(f"正式交付仍缺少{'、'.join(pending)}。")
         return int(args.require_release)
     return 0
 
 
-def pending_release_checks(record: dict[str, Any]) -> list[str]:
-    verification = record.get("verification", {})
-    return [
-        label
-        for key, label in RELEASE_CHECKS.items()
-        if verification.get(key) != "passed"
-    ]
+def pending_release_checks(root: Path, record: dict[str, Any]) -> list[str]:
+    project = root / "docs/project"
+    release = next(
+        entry for entry in record["core_rounds"] if entry["round"] == RELEASE_ROUND
+    )
+    verification = record.get("release_verification", {})
+    if verification.get("s07_manifest_sha256") != release["sha256"]:
+        return list(RELEASE_CHECKS.values())
+
+    source_digests = {
+        expected
+        for field in ARTIFACT_FIELDS
+        for expected in record.get(field, {}).values()
+    }
+    checks = verification.get("checks", {})
+    pending = []
+    for key, label in RELEASE_CHECKS.items():
+        check = checks.get(key, {})
+        if check.get("status") != "passed":
+            pending.append(label)
+            continue
+        if check["sha256"] in source_digests:
+            raise ValueError(f"{label}引用了 S08 源码验收证据。")
+        name = check["path"]
+        verify_file(root, check["sha256"], project / name, root / name)
+    return pending
 
 
 if __name__ == "__main__":

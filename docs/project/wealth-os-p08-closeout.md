@@ -1,6 +1,6 @@
 # OS-P08 阶段收尾
 
-**WealthOS 的本地收尾已完成，核心正式交付仍等待 S07 非开发复验。** S08 的源码验收继续成立。核心工作台、运行待办、授权报告、性能预算和联合恢复均有对应验收。S04 保持可选，当前关闭态的核心流程已单独验收。[S08 核心验收](wealth-os-core-delivery.md) · [收尾证据](wealth-os-p08-closeout-evidence.json)
+**WealthOS 本期开发已结束，核心正式发布未验收。** S08 的源码验收继续成立。核心工作台、运行待办、授权报告、性能预算和联合恢复均有对应验收。S04 延期，AI 关闭态的核心流程已单独验收。[S08 核心验收](wealth-os-core-delivery.md) · [收尾证据](wealth-os-p08-closeout-evidence.json)
 
 ## 本轮处理
 
@@ -21,4 +21,4 @@
 
 `./scripts/wealth-os-ci core-delivery` 校验 42 个核心前置轮次与 708 项证据引用。`--require-release` 继续拒绝正式交付。本轮运维和发布包验证变更通过 CLI/Compose、发布预检、发布包、源码装配和架构检查。UI 继续使用 S08 的 Chrome 证据。
 
-下一步是 **OS-P08-S07 非开发复验**。先处理 WealthQuant 的核心依赖契约及 G01，再验证同版 API/Worker 镜像、隔离执行和实际目标环境，最后复核 S08 正式交付门禁。
+S07 后续预检复现了 NumPy 和 pandas 依赖缺口。正式发布的恢复条件由开发结项记录统一维护。[S07 候选复验](wealth-os-release-rollback-acceptance.md#非开发候选复验) · [发布交接](wealth-os-development-plan.md#14-收尾交接与复验顺序)

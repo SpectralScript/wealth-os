@@ -32,7 +32,9 @@
 
 S07 的源码演练覆盖本地 PostgreSQL、Redis、API、平台 Worker 和本地制品。目标环境的发布验收需要实际镜像、独立发布包、实际制品后端及 secret provider 的证据。[S07 验收记录](../project/wealth-os-release-rollback-acceptance.md)
 
-P08 核心正式交付前运行 `./scripts/wealth-os-ci core-delivery --require-release`，核对核心前置轮次、验收证据与 S07 准入状态。仓库证据校验应与上述目标环境检查一并完成。[S08 核心交付](../project/wealth-os-core-delivery.md)
+当前开发周期已结项，生产环境无法测试，S07/S08 的正式验收尚未完成。恢复发布时按下列步骤核对目标环境，正式准入以同一候选的现场证据为准。[开发结项与发布交接](../project/wealth-os-development-plan.md#14-收尾交接与复验顺序)
+
+P08 核心正式交付前运行 `./scripts/wealth-os-ci core-delivery --require-release`。门禁核对核心前置轮次、S07 准入以及绑定该候选的 S08 非开发 API、Web、CI、Chrome 与恢复证据。[S08 核心交付](../project/wealth-os-core-delivery.md)
 
 ## 数据库迁移
 
@@ -55,6 +57,8 @@ DATABASE_URL=sqlite:////private/tmp/wealth_os_alembic.sqlite uv run alembic upgr
 
 ```bash
 ./scripts/wealth-os staging release-check --env-file /secure/path/.env.staging
+# 候选 API 镜像已按 digest 载入目标 Docker 主机时，追加离线镜像探针。
+./scripts/wealth-os staging release-check --verify-image --env-file /secure/path/.env.staging
 ./scripts/wealth-os staging deploy --env-file /secure/path/.env.staging
 ```
 

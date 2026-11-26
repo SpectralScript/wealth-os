@@ -14,7 +14,7 @@ WealthOS 单向依赖独立 `wealth-quant` 工程提供量化 L1—L4、研究�
 | 理解功能和事实归属 | [系统功能架构](docs/overview/system-function-architecture.md) |
 | 理解运行时和技术边界 | [系统架构](docs/overview/system-architecture.md) |
 | 查看当前代码状态 | [当前状态](docs/project/status.md) |
-| 选择下一实施切片 | [WealthOS 开发计划](docs/project/wealth-os-development-plan.md) |
+| 查看开发结项与发布条件 | [WealthOS 开发计划与结项](docs/project/wealth-os-development-plan.md) |
 | 启动开发环境 | [本地开发](docs/development/local-development.md) |
 | 运行测试 | [测试指南](docs/development/testing.md) |
 | 查找全部文档 | [文档中心](docs/README.md) |

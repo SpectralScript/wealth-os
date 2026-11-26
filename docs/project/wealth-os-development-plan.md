@@ -1,15 +1,15 @@
 # 基于 WealthQuant 的 WealthOS 开发计划
 
-类型：唯一当前开发计划
-状态：OS-P08 已完成本地收尾。核心正式交付等待 OS-P08-S07 非开发发布复验，S04 保持可选。
-计划版本：2026-10-24（开发直接依赖源码，发布制品独立验收）
+类型：开发计划与收尾记录
+状态：本期开发已结束。核心源码开发验收通过，非开发发布未验收。
+计划版本：2026-11-25（P01 至 P08 开发范围结项）
 权威范围：WealthOS 的目标分工、开发顺序、大阶段、Codex 开发轮次及验收出口
 
-本计划替代此前以数据迁移为主线的开发安排。**WealthQuant 提供底层量化 Python 能力；WealthOS 提供使用这些能力的宿主运行时、执行调用和可视化产品。** 运行时是 WealthOS 的核心建设内容，包括环境装配、作业规格、队列与 Worker、调用编排、资源治理、运行观测、存储运营和用户交互。本轮调整不表示新版已接入，也不要求重写已有且符合边界的能力。
+本计划替代此前以数据迁移为主线的开发安排。**WealthQuant 提供底层量化 Python 能力；WealthOS 提供宿主运行时、执行调用和可视化产品。** 当前开发闭环通过唯一 Gateway 和平台 Worker 消费相邻 WealthQuant editable 源码。WealthOS 管理作业、权限、调度、资源和用户交互，WealthQuant 管理量化语义、运算及技术制品的公共读写。
 
 计划只采用两级编号：`OS-Pxx` 表示大阶段，`OS-Pxx-Sxx` 表示一次 Codex 开发轮次。每个轮次是一项可以独立评审和验收的交付，不再设置第三级阶段。本文中的编号按本版本解释；历史 Git、PR 与 M0—M6 记录中的同名编号保留当时含义，不作为本计划的完成证据。
 
-当前实现事实见[状态](status.md)，稳定调用边界见[WealthQuant 集成架构](../overview/wealth-quant-integration.md)，当前安装依赖见[兼容矩阵](wealth-quant-compatibility-matrix.md)。轮次结果记录在当轮任务、PR 和 CI 中；这些记录不构成另一份开发计划。
+各阶段验收见[收尾总表](#44-全阶段收尾)，后续发布条件见[复验与交接](#14-收尾交接与复验顺序)。当前入口、已验证范围、调用边界和安装依赖见[状态](status.md)、[WealthQuant 集成架构](../overview/wealth-quant-integration.md)和[兼容矩阵](wealth-quant-compatibility-matrix.md)。
 
 ## 1. 产品目标与第一条完整链路
 
@@ -101,8 +101,8 @@ WealthOS 决定谁在什么环境和时间、以哪个版本和预算发起哪�
 
 ### 3.1 已知基线
 
-- 既有发布基线固定 `wealth-quant==0.1.0a6`；development 使用相邻工作树的源码装配。已有 QuantGateway、Worker、任务权限及量化页面骨架是复用候选，不是新版验收通过证明。
-- 相邻 WealthQuant 工程存在 `0.2.0` wheel，当前源码已经改用 `WorkspaceConfig/open_workspace` 与领域 API；旧 `QuantConfig/open_quant`、`adapters/experiment/models/integration` 不能直接照搬。
+- development 通过 `infra/quant-development` 直接装配相邻 WealthQuant 源码。已验收的 Gateway、平台 Worker、执行目录和固定输入入口继续复用。[源码运行时验收](wealth-os-source-runtime.md)
+- 现有非开发镜像配方仍固定 `wealth-quant==0.1.0a6`。当前 `0.2.0` 内部 wheel 通过制品完整性检查，生产依赖切换等待正式 G01 交付与 S07 运行时验收。[发布包与宿主复核](wealth-os-p08-closeout.md)
 - 2026-09-12 的 wheel 静态预检只定位当时迁移范围，不构成当前源码兼容结论；开发开工必须针对实际源码重新验证公开导入、签名、值与错误。
 - WealthQuant 工作树允许未提交修改；开发证据必须绑定实际源码内容摘要。源码存在不表示能力已验收，研究报告或 Portal 也不能代替公共 Python 契约和宿主调用测试。
 - 本计划不依赖旧 WealthQuant 阶段编号推断能力已交付，也不以历史 L1—L4 迁移关闭记录代替新版数据契约。
@@ -167,6 +167,21 @@ WealthOS 决定谁在什么环境和时间、以哪个版本和预算发起哪�
 | OS-P08 | 运行工作台与核心发布 | 8 | OS-P06 核心轮次；启用模块单独验收 | 7 轮核心完成运行平台交付，1 轮可选 AI 扩展 |
 
 合计 **63 轮，其中核心主线 43 轮、按需扩展 20 轮**。扩展为 P05 的 6 轮、P07 的 12 轮、P06-S03 和 P08-S04。P04 出口形成策略平台 MVP（累计 31 轮），P08 核心出口形成可运维发布版本。计数是范围划分，不是工期估算；不要求用户先完成模型、真实组合或 AI 才能运行策略。
+
+### 4.4 全阶段收尾
+
+| 阶段 | 验收结论 | 证据与验证范围 |
+| --- | --- | --- |
+| OS-P01 | 10 个核心轮达到开发验收出口 | 已验证 editable 装配、唯一 Gateway、平台 Worker、隔离、结果读取、中断恢复和控制台。[源码运行时](wealth-os-source-runtime.md) |
+| OS-P02 | 6 个核心轮通过开发验收 | TuShare 真实复权因子修订、固定版本、Dataset、质量与血缘，以及原 Worker 同样本复验。[数据阶段验收](wealth-os-p02-acceptance.md) |
+| OS-P03 | 7 个核心轮通过开发验收 | 真实 1 日双因子与合成 5 日样本覆盖评估、诊断、比较和授权导出。[因子工作台验收](wealth-os-factor-workbench-acceptance.md) |
+| OS-P04 | 8 个核心轮通过开发验收 | 已授权的代表性固定行情覆盖策略执行、模拟回测、比较与人工复核。[策略平台验收](wealth-os-strategy-mvp-acceptance.md) |
+| OS-P05 | 6 个扩展轮通过开发验收 | Ridge、固定训练预测、开发验证与比较、人工采用和回滚，阶段收尾补齐真实归档回放。正式锁定测试和完整可靠度仍需单独研究证据。[模型收尾](wealth-os-model-closeout.md) |
+| OS-P06 | 5 个核心轮通过开发验收。S03 连续模拟延期 | 固定计划、调度与补跑、通知及恢复，包含采集时点日历与错过告警复验。[周期运行收尾](wealth-os-p06-closeout.md) |
+| OS-P07 | 12 个扩展轮通过开发验收 | 单个合成 CNY 账户覆盖研究、离线账单、估值、风险、人工决定和复盘。[投资流程收尾](wealth-os-p07-closeout.md) |
+| OS-P08 | 7 个核心轮覆盖源码及本机验收。S07/S08 保留非开发发布条件，S04 延期 | 工作台、待办、报告、性能、联合恢复、Schema 演练与核心用户流程已有证据。正式发布未验收。[核心交付证据](wealth-os-core-delivery.md) · [阶段收尾](wealth-os-p08-closeout.md) |
+
+43 个核心轮均有开发证据。20 个扩展轮中，18 个通过开发验收，连续模拟和 AI 候选两项延期。收尾复核覆盖 42 个核心前置轮的 708 项证据引用、S08 本轮的 6 项证据及 20 个扩展轮的 245 项成员引用。计数按各轮清单汇总，共用文件可在不同轮次出现。[核心机器证据](wealth-os-core-delivery-evidence.json)
 
 ## 5. OS-P01：宿主运行时与新版库接入
 
@@ -399,24 +414,18 @@ OS-P08 收尾已重建可复现的 WealthQuant 内部包，修正角色准入、
 
 已有能力处置遵循：符合边界且可验证的直接复用；公开接口变化的迁移；不可用的明确停用；数据和历史事实保留至经过核验的迁移或清理决定。全新计划不授权删除用户数据、清空数据库或覆盖相邻工程的开发内容。
 
-## 14. 下一轮开工卡与复用提示词
+## 14. 收尾交接与复验顺序
 
-**下一核心验收为 OS-P08-S07 的非开发发布复验。**
+**本期开发结项，无下一开发轮。** 生产环境无法测试，本期交付范围以源码开发及本机隔离验收为止。S07 非开发复验和 S08 正式签收保留为发布前置条件。真实 staging、目标存储和凭证、不可变镜像、目标环境升级与回滚均未验收。内部验证包继续受发布门禁限制。[S07 非开发候选复验](wealth-os-release-rollback-acceptance.md#非开发候选复验)
 
-- G01 交付正式 release/v2、wheel/hash、源码对应、依赖锁及消费准入后，使用同一不可变 API/Worker 镜像验证 Gateway 与执行目录。补齐目标制品后端、配置、升级、回滚及现场样本证据。[部署升级与回滚验收](wealth-os-release-rollback-acceptance.md)
-- S07 通过后更新 S08 证据并运行 `./scripts/wealth-os-ci core-delivery --require-release`，完成正式核心交付验收。[核心交付验收](wealth-os-core-delivery.md)
-- 可选 S04 等待 WealthAgent 独立发布。服务准入证据、结构化能力缺口和复验样本见[AI 准入复核](wealth-os-ai-candidate-admission.md)。
-- P06-S03 连续模拟等待 WealthQuant 补齐 SIM-G01，按下一批固定信号与会话可继承父状态的样本复验。[复验输入](wealth-os-continuous-simulation.md)
+| 保留事项 | 重启条件与责任 | 验收要求 |
+| --- | --- | --- |
+| G01，阻断 S07/S08 | WealthQuant 确认公开入口使用的 NumPy 和 pandas 依赖，提供明确受支持的依赖组合，在洁净环境运行官方 consumer conformance。交付准入范围、精确 release/v2、wheel 与清单 SHA-256、源码映射和依赖锁。 | WealthOS 依据正式制品复验完整性与消费契约，记录对应候选。内部包的依赖诊断见本次[非开发候选复验](wealth-os-release-rollback-acceptance.md#非开发候选复验)。 |
+| OS-P08-S07 非开发复验 | WealthOS 装配同一不可变 API/Worker 镜像，复用 Gateway、ProgramRun、隔离子进程及平台 Worker。平台运维提供隔离 staging、实际 S3/MinIO 与 secret provider、固定 CI 样本及升级前恢复点。 | 用 `release-check` 核验候选身份。验证同镜像执行、资源隔离、权限、旧制品回读、备份恢复、Schema 升级和隔离回滚，保留目标环境与制品证据。[部署升级与回滚验收](wealth-os-release-rollback-acceptance.md) |
+| OS-P08-S08 正式交付 | WealthOS 在 S07 准入后，针对该候选记录 API、Web、CI 门禁、Chrome 和恢复复验。 | S08 的非开发验证绑定 S07 证据摘要及各项文件 SHA-256，`./scripts/wealth-os-ci core-delivery --require-release` 通过。[核心交付验收](wealth-os-core-delivery.md) |
+| OS-P06-S03 连续模拟，可选 | WealthQuant 提供 SIM-G01 公共父状态读写和下一批固定信号及会话入口。WealthOS 用同一已批准计划的相邻触发作为黄金样本。 | 通过原 Gateway 和 Worker 验证父子引用、持仓现金承接、重复派发与跨进程恢复，并拒绝不兼容父状态或输入。[连续模拟准入](wealth-os-continuous-simulation.md) |
+| OS-P08-S04 AI 候选，可选 | WealthAgent 交付 WA-P05 独立服务和 WA-P02 结构化策略解释、用量及隐私契约。WealthOS 固定一条授权策略结果、摘要、字段范围、预算与截止时间。 | 经版本化服务协议验证调用、失败降级、越权和撤权。校验结果后登记为候选并复验人工处置。关闭态继续支持原策略执行与报告。[AI 准入复核](wealth-os-ai-candidate-admission.md) |
 
-后续可直接向 Codex 发出：
+以后恢复发布时，先取得正式 G01 和可用目标环境，再按 S07、S08 顺序验收。连续模拟和 AI 保留为按需扩展，在外部契约齐备且重新立项后启动。
 
-```text
-执行 docs/project/wealth-os-development-plan.md 中的 OS-Pxx-Sxx。
-先核对前置轮次证据、实际 WealthQuant 源码 commit/工作树摘要、开发依赖锁和现有工作树；非开发发布另核对 wheel/hash。
-在本轮范围内完成实现、必要文档和测试；复用唯一 Gateway 与平台 Worker。
-涉及 UI 时遵循 frontend-ui.md 并按 testing.md 使用 Chrome 验证。
-量化能力缺口交给 WealthQuant 公共契约，不复制算法，不扩大为整阶段重写。
-结束时说明交付物、验证结果、未验证边界，以及下一可开始轮次。
-```
-
-计划维护只调整目标、范围、前置和验收。实际完成度写入当前状态和当轮交付证据，避免再次形成计划、状态、实现映射各自描述“下一步”的多套路线。
+维护人员可以用 `./scripts/wealth-os-ci core-delivery` 核对源码验收证据。当前记录下，`./scripts/wealth-os-ci core-delivery --require-release` 会拒绝正式交付。可用入口和样本边界见[状态](status.md)。

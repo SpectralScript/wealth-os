@@ -37,10 +37,12 @@ WealthOS 使用 `feat/wealth-quant-integration` 分支，在 `3e1c39f5a4f586bc82
 ./scripts/wealth-os-ci core-delivery --require-release
 ```
 
-`core-delivery` 校验开发计划覆盖、前置及本轮证据摘要，并输出 S07 准入状态。`--require-release` 要求 S07 已准入且 API、Web、CI 门禁、Chrome 与恢复检查通过。若证据摘要不符，查看报错轮次和成员，按原样本重新验收后登记新证据。保留历史证据和结论。
+`core-delivery` 校验开发计划覆盖、前置及本轮证据摘要，并输出 S07 准入状态。`--require-release` 在 S07 准入后还会核对 S08 的非开发复验。保留当前清单的 `verification` 与证据成员供源码验收回查。
+
+正式复验时，在 S08 清单记录 `release_verification.s07_manifest_sha256`，值为实际准入的 S07 清单 SHA-256。将同一候选的 API、Web、CI 门禁、Chrome 和恢复结果放入 `release_verification.checks` 的 `api`、`web`、`policy`、`chrome`、`recovery` 条目。每项包含 `status`、项目内证据 `path` 和 `sha256`。门禁要求五项都为 `passed` 且文件摘要匹配；更换 S07 候选后需按新身份复验。
 
 ## 正式发布的剩余工作
 
-本机 `0.2.0` wheel 的 SHA-256 为 `b9b1f422bcb3be2b56a7d216e7b840932f4cc812aa57a3b67486bf01ebf941e1`，实际发布校验仍因缺少匹配的 `release/v2` 清单退出。生产镜像配方仍固定历史 `0.1.0a6`，唯一 Gateway 和 ProgramRun 仍使用 editable 源码准入。本轮记录未覆盖正式镜像、目标环境的 S3/MinIO 及 Vault、staging 晋升和生产切换。
+S08 源码验收当时的 `0.2.0` 候选缺少对应发布清单。随后重建的内部包通过完整性检查，洁净环境复验定位了公开入口的 NumPy 和 pandas 依赖。正式镜像、目标 S3/MinIO 与 Vault、staging 晋升和生产切换未验收。[S07 候选复验](wealth-os-release-rollback-acceptance.md#非开发候选复验)
 
-下一核心动作是 **OS-P08-S07 非开发复验**。WealthQuant 提供精确发布包、源码与依赖锁对应、消费准入。WealthOS 复用唯一 Gateway、执行目录和平台 Worker 接入发布身份，在 staging 验证同版本运行、升级与回滚，再完成 S08 正式交付验收。
+本期开发在源码验收完成后结项。未来发布须先取得 WealthQuant 正式制品，通过 S07 非开发复验，再用同一候选完成 S08 正式交付验收。[开发结项与发布交接](wealth-os-development-plan.md#14-收尾交接与复验顺序)

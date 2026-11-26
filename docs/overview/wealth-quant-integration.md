@@ -1,13 +1,11 @@
 # WealthQuant 集成架构
 
-当前开发已通过[源码运行时验收](../project/wealth-os-source-runtime.md)：API/平台 Worker 直接消费相邻 editable 源码，
-首个风险操作经受限容器完成执行、保存、读取与恢复。未迁移端口明确拒绝，后续数据/因子/策略按各自轮次接入。
-下文历史依赖基线不构成当前全能力可用声明。
+API 与平台 Worker 通过唯一 Gateway 消费相邻 editable 源码。当前开发验收覆盖固定数据与 Dataset、因子、策略、回测、Ridge 和周期运行。精确样本范围与各阶段结论见[开发计划](../project/wealth-os-development-plan.md#44-全阶段收尾)。
 
 
 类型：目标技术架构
-状态：开发直接依赖源码，首个风险运行时已验收；其余领域按对应轮次接入
-最后核验：2026-10-24
+状态：开发直接依赖源码，核心开发链路已验收，非开发发布待准入
+最后核验：2026-11-25
 权威范围：WealthOS 与 WealthQuant 的分工、公共调用、事实所有权、策略执行和可视化边界
 
 ## 当前基线与目标
@@ -21,20 +19,19 @@ wealth-os -> wealth-quant
 wealth-quant -X-> wealth-os
 ```
 
-本文中的新版 API 是开发目标，不能据此声明当前部署已支持。开发和验收区分三种证据：
+开发与发布分别绑定以下证据。
 
 | 基线 | 当前状态 | 使用规则 |
 | --- | --- | --- |
 | 既有发布/测试基线 | `0.1.0a6` wheel、发布清单与锁文件 | 保留历史验收，不能作为 development 默认；精确身份见[兼容矩阵](../project/wealth-quant-compatibility-matrix.md) |
-| 历史候选制品 | S02—S09 验证的 `0.2.0` wheel | 保留原始 hash 和样本，不直接改写成当前源码验收证明 |
-| 相邻 WealthQuant 源码 | development 默认依赖，可包含未提交修改 | 通过 editable 装配并只调用公开 API；核对实际模块位置、commit、工作树摘要和开发依赖锁；逐操作验收 |
+| 内部候选制品 | P08 重建的 `0.2.0` wheel 和 release/v2 清单，通过完整性检查 | 留存精确 hash、依赖诊断与内部用途。正式制品待发布方交付。[P08 阶段收尾](../project/wealth-os-p08-closeout.md) |
+| 相邻 WealthQuant 源码 | development 默认依赖，可包含未提交修改 | 通过 editable 装配及公开 API 调用。逐项核对模块位置、commit、工作树摘要、开发依赖锁和实际调用。 |
 
 新版目标使用 `open_workspace`、`WorkspaceConfig` 和各领域公开 Python API。历史
 `wealth-quant.public/v1`、runtime、Snapshot 等接口仅描述当前旧制品，不作为新版必须保留的设计。
 新公共 API、持久化 Schema 和能力是否可用，必须在确定的源码摘要与执行环境中逐项验证；非开发发布再绑定实际制品。
 
-分阶段开发和每轮验收见[WealthOS 开发计划](../project/wealth-os-development-plan.md)。本次规划不代表
-已经完成新版接入、外部发布或非开发环境准入。
+正式交付等待 G01 和宿主目标环境复验。接续条件见[开发计划](../project/wealth-os-development-plan.md#14-收尾交接与复验顺序)。
 
 ## 分工与事实所有权
 

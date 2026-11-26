@@ -141,6 +141,14 @@ WEALTH_QUANT_RELEASE_MANIFEST_SHA256=<release-manifest-sha256>
 
 `release-check` 核对发布清单、wheel 与实际解析的 Compose 角色。它在拉取镜像和数据库操作前结束，拒绝仅供内部验证的包。非开发应用启动和迁移统一使用 `deploy`。在独立构建环境生成并验收镜像，再使用仓库 digest 部署。
 
+候选 API 镜像已按 digest 存在于当前 Docker 主机时，可在停写前追加镜像探针。
+
+```bash
+./scripts/wealth-os staging release-check --verify-image --env-file /secure/path/.env.staging
+```
+
+探针复用 `deploy` 的镜像检查，在禁网、只读的临时容器核对实际安装的 WealthQuant 归档、Gateway 兼容性和 ProgramRun 执行目录。探针禁止自动拉取镜像，缺少候选镜像时会失败。目标存储、凭证、真实 Worker 执行、升级及恢复按[发布验收](release-validation.md)单独验证。
+
 API 镜像可跨环境复用。`NEXT_PUBLIC_API_BASE_URL` 在 Next.js build 时固化；公开 API 地址不同时，staging 和 production 必须分别构建 Web 镜像。
 
 ## 可选 profiles

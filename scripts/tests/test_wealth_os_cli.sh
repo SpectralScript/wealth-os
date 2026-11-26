@@ -280,6 +280,14 @@ run_cli production release-check --env-file "${TMP_DIR}/production.env"
 assert_failure_contains "发布清单 SHA-256"
 assert_log_empty
 
+run_cli production release-check --verify-image --env-file "${TMP_DIR}/production.env"
+assert_failure_contains "发布清单 SHA-256"
+assert_log_empty
+
+run_cli development ps --verify-image
+assert_failure_contains "--verify-image 仅适用于 release-check"
+assert_log_empty
+
 for command in up migrate; do
   run_cli production "${command}" --env-file "${TMP_DIR}/production.env"
   assert_failure_contains "通过 deploy 执行"
@@ -311,6 +319,41 @@ assert_failure_contains "deploy 需要正式备份"
 assert_log_empty
 
 sed '$d' "${CLI}" >"${TMP_DIR}/deploy-functions.sh"
+run_release_check_flow() {
+  bash -s "${TMP_DIR}/deploy-functions.sh" "$1" <<'EOF'
+source "$1"
+ENVIRONMENT=staging
+COMMAND=release-check
+preflight_deploy() { echo preflight; }
+read_env_value() {
+  case "$1" in
+    API_IMAGE) echo ghcr.io/spectral-script/wealth-os-api@sha256:abcdef ;;
+    WEALTH_QUANT_RELEASE_VERSION) echo 0.2.0 ;;
+    WEALTH_QUANT_RELEASE_WHEEL_SHA256) printf '%064d\n' 0 ;;
+  esac
+}
+docker() {
+  [[ "$*" == 'run --rm --pull never --network none --read-only --tmpfs /tmp --entrypoint '* ]] ||
+    return 1
+  echo runtime
+  [[ "${scenario}" != mismatch ]]
+}
+scenario="$2"
+if [[ "${scenario}" != static ]]; then
+  parse_options --verify-image
+fi
+dispatch_command
+EOF
+}
+
+[[ "$(run_release_check_flow static)" == preflight ]] ||
+  fail "静态发布预检启动了镜像"
+[[ "$(run_release_check_flow approved)" == $'preflight\nruntime' ]] ||
+  fail "镜像核验必须在发布预检后，以禁网、只读、禁止拉取的方式运行"
+if run_release_check_flow mismatch >/dev/null; then
+  fail "镜像运行时不兼容时应返回失败"
+fi
+
 run_deploy_flow() {
   bash -s "${TMP_DIR}/deploy-functions.sh" "$1" <<'EOF'
 # 仅桩替换外部制品、Docker 和数据库，保留实际编排顺序与停写门禁。
