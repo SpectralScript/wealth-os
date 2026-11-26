@@ -39,6 +39,7 @@ ALLOWED_WEALTH_QUANT_IMPORTERS = {
     "apps/api/app/infrastructure/wealth_quant/dataset_execution.py",
     "apps/api/app/infrastructure/wealth_quant/dataset_inspection.py",
     "apps/api/app/infrastructure/wealth_quant/factor_execution.py",
+    "apps/api/app/infrastructure/wealth_quant/factor_page_state.py",
     "apps/api/app/infrastructure/wealth_quant/factor_values.py",
     "apps/api/app/infrastructure/wealth_quant/strategy_execution.py",
     "apps/api/app/infrastructure/wealth_quant/fixed_backtest.py",
