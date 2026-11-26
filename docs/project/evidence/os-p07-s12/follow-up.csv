@@ -1,0 +1,8 @@
+record_type,record_date,currency,external_id,traded_at,cash_flow_type,market,symbol,side,quantity,available_quantity,price,average_cost,last_price,market_value,commission,tax,other_fee,amount,cash_balance,available_cash,corporate_action_type,entitlement_id,gross_cash_amount,cash_in_lieu,share_quantity_delta
+balance,2026-01-05,CNY,,,,,,,,,,,,,,,,,117455,117455,,,,,
+position,2026-01-05,CNY,,,,CN,SAMPLE-CN-STOCK,,12,12,,1460.4167,1520,18240,,,,,,,,,,,
+position,2026-01-05,CNY,,,,CN,SAMPLE-CN-ETF,,900,900,,3.8,4.05,3645,,,,,,,,,,,
+balance,2026-11-25,CNY,,,,,,,,,,,,,,,,,118970,118970,,,,,
+position,2026-11-25,CNY,,,,CN,SAMPLE-CN-STOCK,,11,11,,1461.3636,1520,16720,,,,,,,,,,,
+position,2026-11-25,CNY,,,,CN,SAMPLE-CN-ETF,,900,900,,3.8,4.05,3645,,,,,,,,,,,
+trade,2026-11-25,CNY,s12-confirmed-sell,2026-11-25T10:15:00+08:00,,CN,SAMPLE-CN-STOCK,sell,1,,1520,,,,5,0,0,,,,,,,,

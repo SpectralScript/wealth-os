@@ -1,0 +1,68 @@
+{
+  "version_id": "sha256:8d3ed708a80c130d6e6e691507612783974ae86ae78868408e5e93ccc34cbd77",
+  "query_hash": "sha256:39a40370d873f205a29a9034b318970d46adfceb13a9991d3b46a29766306650",
+  "columns": [
+    "symbol",
+    "trade_date",
+    "open",
+    "high",
+    "low",
+    "close",
+    "previous_close",
+    "volume",
+    "turnover",
+    "exchange",
+    "currency",
+    "known_at"
+  ],
+  "rows": [
+    {
+      "symbol": "000001.SZ",
+      "trade_date": "2026-09-01",
+      "open": 11.68,
+      "high": 11.96,
+      "low": 11.65,
+      "close": 11.92,
+      "previous_close": 11.72,
+      "volume": 152316453.0,
+      "turnover": 1807254404.86,
+      "exchange": "SZSE",
+      "currency": "CNY",
+      "known_at": "2026-09-01T15:59:59.999999+00:00"
+    },
+    {
+      "symbol": "000001.SZ",
+      "trade_date": "2026-09-02",
+      "open": 11.92,
+      "high": 11.99,
+      "low": 11.85,
+      "close": 11.91,
+      "previous_close": 11.92,
+      "volume": 89224752.0,
+      "turnover": 1063261810.46,
+      "exchange": "SZSE",
+      "currency": "CNY",
+      "known_at": "2026-09-02T15:59:59.999999+00:00"
+    },
+    {
+      "symbol": "000001.SZ",
+      "trade_date": "2026-09-03",
+      "open": 11.88,
+      "high": 12.08,
+      "low": 11.83,
+      "close": 11.88,
+      "previous_close": 11.91,
+      "volume": 110513438.99999999,
+      "turnover": 1324230286.24,
+      "exchange": "SZSE",
+      "currency": "CNY",
+      "known_at": "2026-09-03T15:59:59.999999+00:00"
+    }
+  ],
+  "total_rows": 3,
+  "offset": 0,
+  "next_cursor": null,
+  "scanned_rows": 3,
+  "scanned_partitions": 1,
+  "source_identity": "sha256:3c50993b35415bc42eb03d4fd0a675dffde13f6a5798da8eb568796474d6aeb4"
+}

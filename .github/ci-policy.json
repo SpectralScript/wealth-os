@@ -52,31 +52,21 @@
   ],
   "pytest_skips": [],
   "npm_audit": {
-    "observed_at": "2026-08-12",
-    "review_by": "2026-09-15",
+    "observed_at": "2026-11-24",
+    "review_by": "2026-12-24",
     "owner": "Web 工程 / 依赖升级切片",
-    "policy": "仅接受本清单中的剩余 advisory；新增 package、advisory、严重度上升或超过复审日期立即失败",
+    "policy": "当前审计基线为零。发现未登记的 package、advisory、严重度上升或超过复审日期时阻断 CI。",
     "non_breaking_fix": "npm audit fix",
     "breaking_upgrade_deferred": "Next.js 15→16 必须在独立升级切片回归，不得使用 npm audit fix --force；Vitest 4 已完成升级和全量回归",
-    "allowed_packages": {
-      "next": "high",
-      "postcss": "high",
-      "sharp": "high"
-    },
-    "allowed_advisories": [
-      {"source": 1117015, "url": "https://github.com/advisories/GHSA-qx2v-qp2m-jg93", "severity": "moderate"},
-      {"source": 1124066, "url": "https://github.com/advisories/GHSA-f88m-g3jw-g9cj", "severity": "high"},
-      {"source": 1124252, "url": "https://github.com/advisories/GHSA-6g55-p6wh-862q", "severity": "high"},
-      {"source": 1139510, "url": "https://github.com/advisories/GHSA-r28c-9q8g-f849", "severity": "high"},
-      {"source": 1130709, "url": "https://github.com/advisories/GHSA-fxqj-rqcc-2cmp", "severity": "moderate"}
-    ],
+    "allowed_packages": {},
+    "allowed_advisories": [],
     "maximum_counts": {
       "info": 0,
       "low": 0,
       "moderate": 0,
-      "high": 3,
+      "high": 0,
       "critical": 0,
-      "total": 3
+      "total": 0
     }
   }
 }

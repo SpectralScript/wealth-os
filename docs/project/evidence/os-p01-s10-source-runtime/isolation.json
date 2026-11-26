@@ -1,0 +1,101 @@
+{
+  "read_only_and_private_directory": {
+    "error": "input_invalid",
+    "isolation": {
+      "container_id": "019b6a99fcb922167d63c82608d3082ca43c6b8dfba4b74222899338122653cc",
+      "exit_confirmed": true,
+      "reclaimed": true
+    }
+  },
+  "invalid_output": {
+    "error": "execution_failed",
+    "isolation": {
+      "container_id": "cc856cf805395dd196724dd3323df99acec4b61c95798e76e32b770912fffa6f",
+      "exit_confirmed": true,
+      "reclaimed": true
+    }
+  },
+  "memory": {
+    "error": "memory_limit",
+    "isolation": {
+      "container_id": "c9cb9269e41961b549d8c0bf26722d6db150bee5be5d0b2ac5f3c85f752ec77b",
+      "exit_confirmed": true,
+      "reclaimed": true
+    }
+  },
+  "cpu": {
+    "error": "resource_limit",
+    "isolation": {
+      "container_id": "09ffd505d9b121f48eb200e0e36f9b82e925f8de8ce7430164b95a7320390e68",
+      "exit_confirmed": true,
+      "reclaimed": true
+    }
+  },
+  "output": {
+    "error": "output_limit",
+    "isolation": {
+      "container_id": "0354e7bee6ede40a55edd714eab0173c54ea8333c27006f1e08e55b28883fe56",
+      "exit_confirmed": true,
+      "reclaimed": true
+    }
+  },
+  "wall_and_descendants": {
+    "error": "execution_timeout",
+    "isolation": {
+      "container_id": "47443d93c133a0b112e319b4f380b6e6a89299847e75ccd5f3d5326cc764450b",
+      "exit_confirmed": true,
+      "reclaimed": true
+    }
+  },
+  "pids": {
+    "error": "input_invalid",
+    "isolation": {
+      "container_id": "5efa59b63d39e74ba28d43d24bda7c2af7050dd92e03885857c5088ba88b611e",
+      "exit_confirmed": true,
+      "reclaimed": true
+    }
+  },
+  "concurrency": {
+    "slots": 2,
+    "third_create": "rejected"
+  },
+  "cancel": {
+    "error": "execution_cancelled",
+    "isolation": {
+      "exit_confirmed": true,
+      "reclaimed": true
+    }
+  },
+  "worker_sigkill": {
+    "container_self_terminated": true,
+    "reclaimed": true
+  },
+  "golden": {
+    "result": {
+      "daily_variance": 0.00033600000000000004,
+      "annualized_volatility": 0.2909845356715714,
+      "daily_var_95": 0.03015066501051111,
+      "daily_expected_shortfall_95": 0.03781015030943061,
+      "concentration_hhi": 0.52,
+      "variance_contributions": {
+        "A": 0.5,
+        "B": 0.5
+      }
+    },
+    "runtime": {
+      "elapsed_seconds": 3.4274249589998362,
+      "cpu_seconds": 1.0185019999999998,
+      "peak_rss_bytes": 35495936
+    },
+    "isolation": {
+      "container_id": "4a5b05649e99be030b1ee4b3ef12fc859ac9241e76aef09dcfd753efd41d3736",
+      "exit_confirmed": true,
+      "reclaimed": true
+    }
+  },
+  "max_unicode_input": {
+    "assets": 64,
+    "bytes": 1031142,
+    "passed": true
+  }
+}

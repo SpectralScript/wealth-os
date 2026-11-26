@@ -1,0 +1,73 @@
+{
+  "fixture": "wealth-quant/tests/unit/test_compatible_account.py::data",
+  "same_frozen_input": {
+    "through": "2020-01-03",
+    "schema": "account-checkpoint/a08-v1",
+    "identical_tables": [
+      "daily",
+      "trades",
+      "rights",
+      "positions",
+      "share_allocations"
+    ]
+  },
+  "append_rejected": {
+    "next_signal": "账户快照内容或固定输入已变化，请使用同一输入或重新完整回放。",
+    "next_session_and_market": "账户快照内容或固定输入已变化，请使用同一输入或重新完整回放。",
+    "next_signal_session_and_market": "账户快照内容或固定输入已变化，请使用同一输入或重新完整回放。"
+  },
+  "rebuild_from_genesis_has_both_signals": true,
+  "public_backtest_exports": [
+    "BacktestDataReference",
+    "BacktestExecutionAssumptions",
+    "BacktestResult",
+    "BacktestRuleScopeBinding",
+    "BacktestRunRequest",
+    "BacktestSpec",
+    "BlockReason",
+    "CostModel",
+    "DeterministicSignalOrderMapper",
+    "EquityPoint",
+    "EventBacktester",
+    "ExternalBorrowingPolicy",
+    "Fill",
+    "FillStatus",
+    "LedgerEntry",
+    "MarketBar",
+    "MarketBarProvenance",
+    "MarketRules",
+    "OrderIntent",
+    "RebalancePlan",
+    "RebalancePlanningInput",
+    "RuleDrivenEventBacktestPolicy",
+    "Side",
+    "StrategySignalOrderMapper",
+    "TargetPortfolioRebalanceMapper"
+  ],
+  "event_backtester_run_parameters": [
+    "self",
+    "request"
+  ],
+  "documented_legacy_account_paths_importable": {
+    "account_checkpoint": false,
+    "compatible_account": false,
+    "verified_account": false
+  },
+  "shadow_portfolio_public_codecs": [],
+  "paper_observation_fields": [
+    "candidate_hash",
+    "candidate_id",
+    "decision_at",
+    "expected_orders",
+    "market_snapshot",
+    "observation_hash",
+    "observation_id",
+    "observed_values",
+    "plan_hash",
+    "plan_id",
+    "rationale",
+    "schema_version",
+    "stage_id",
+    "strategy_output_reference"
+  ]
+}

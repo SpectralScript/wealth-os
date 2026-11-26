@@ -1,0 +1,14 @@
+{
+  "versions": {
+    "complete": "sha256:241f856fc298d4c870f5a2a91ea85b573395a91307ac6b57b1a3e834102b7f75",
+    "current_restated": "sha256:450cc7761ab4fd2df516a0a92f9ffb91e66fa35cd44e3861fcdb9d9baa37bc33",
+    "raw_version": "sha256:480c64ac0a51ced887bc48af01e01ae859fdbbbee4ad6dc28d4f3f8c8435ae2e",
+    "snapshot_id": "sha256:530e9976a6eb832dc662041a192588ce8d08ecf14a39822f195f73d8f0b290a0"
+  },
+  "references": {
+    "complete": "834fa76b-f088-46ed-b23a-c2f04db84a9c",
+    "current_restated": "e9c941d2-3cb0-48cb-8bd1-512df52ee7dd"
+  },
+  "synthetic": true,
+  "implementation_entry": "app.infrastructure.wealth_quant.fixed_data_fixture:create_fixed_data_fixture"
+}

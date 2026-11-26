@@ -1,0 +1,12 @@
+{
+  "reviewed_change": {
+    "file": "apps/api/tests/test_input_configuration.py",
+    "new_sha256": "175be5ef5c358c3956452cba46def0df76c796cc46fe5e09cb5dfe2fe7bc47de",
+    "scope": "仅增加 S06 合成 A/B 公共契约缺口探针；既有断言保留"
+  },
+  "gateway_methods": 36,
+  "named_calls": 58,
+  "worker_dispatch_unchanged": true,
+  "admitted": 12,
+  "blocked_legacy": 24
+}

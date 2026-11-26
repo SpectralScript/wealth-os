@@ -1,0 +1,19 @@
+{
+  "stopped_processes": [
+    "api",
+    "worker",
+    "beat"
+  ],
+  "removed_containers": [
+    "wealth-os-p02-s04-postgres",
+    "wealth-os-p02-s04-redis"
+  ],
+  "open_qa_ports": [],
+  "remaining_qa_containers": [],
+  "private_qa_directory_removed": true,
+  "browser_authentication_performed": true,
+  "browser_viewport_modified": true,
+  "browser_cleanup_verified": true,
+  "browser_note": "已通过 Chrome 退出验收账号、恢复视口并关闭本轮标签页；真实采集归档另存 WealthOS var/data/wealth-quant/acceptance/os-p02-s04-20261024。",
+  "persistent_user_database_modified": false
+}

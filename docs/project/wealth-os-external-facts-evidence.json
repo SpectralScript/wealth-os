@@ -1,0 +1,168 @@
+{
+  "schema_version": "wealth-os.external-facts-acceptance/v1",
+  "round": "OS-P07-S05",
+  "date": "2026-11-25",
+  "status": "accepted_source_development",
+  "wealth_os": {
+    "head": "8c90c111690f2f107e2063979ba8a68a584d92da",
+    "branch": "feat/wealth-quant-integration",
+    "existing_s01_s02_s03_s04_worktree_preserved": true,
+    "initial_changed_paths": 72
+  },
+  "wealth_quant": {
+    "root": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+    "version": "0.2.0",
+    "source_tree_sha256": "3c7b03caa3e65ddc634e4696b3418380f5ff14be3bf168cce939bd719303ff11",
+    "source_file_count": 2358,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "9004e7f0d8d9dcb91f9d24fcd20a2d20b57309bd",
+    "source_dirty": true,
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "editable": true,
+    "adjacent_worktree_unchanged": true,
+    "initial_changed_paths": 47,
+    "frozen_packages_audited": 107,
+    "source_development_tests": 12
+  },
+  "prerequisites": [
+    {
+      "round": "OS-P07-S01",
+      "manifest": "wealth-os-research-projects-evidence.json",
+      "manifest_sha256": "35bae7776ac559a52c26922bb3a8224c376f2e94bd87422579657339e33236af",
+      "files_verified": 8
+    },
+    {
+      "round": "OS-P07-S02",
+      "manifest": "wealth-os-research-judgments-evidence.json",
+      "manifest_sha256": "cf4cbe8ee6013d7681276589cc5b161f4095a26445b88e60bc508b11a81db86c",
+      "files_verified": 6
+    },
+    {
+      "round": "OS-P07-S03",
+      "manifest": "wealth-os-research-synthesis-evidence.json",
+      "manifest_sha256": "78a88bbf0a6bd9d5794601b1150b8ac7a26f1d72a17fc9c4ac6f79cb77e0d2f5",
+      "files_verified": 6
+    },
+    {
+      "round": "OS-P07-S04",
+      "manifest": "wealth-os-portfolio-opening-evidence.json",
+      "manifest_sha256": "e0aa7d8d4893552e41e0b2456fdfff8dd45779650b066c6515ced9c9e884177f",
+      "files_verified": 6
+    }
+  ],
+  "fixture": {
+    "path": "apps/api/tests/fixtures/wealth_os/representative_portfolio/statements/account-cny.csv",
+    "sha256": "3228e1d5e85fc443128f8d76c5673b0bb2d5c3341c30cea4ef32fb86dd76e845",
+    "currency": "CNY",
+    "synthetic": true
+  },
+  "verification": {
+    "api": {
+      "tests": 136,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "postgresql": {
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "web_tests": 289,
+    "ruff_mypy_lint_typecheck_build_policy": "passed",
+    "chrome": {
+      "browser": "158.0.8127.37",
+      "channel": "chrome",
+      "headless": true,
+      "viewports": [
+        [
+          1440,
+          900
+        ],
+        [
+          390,
+          844
+        ]
+      ],
+      "checks": [
+        "桌面从空态上传离线文件，未知证券形成保留批次，不能确认。",
+        "修订账单匹配真实期初，人工核对预期与实际税额后确认。同一文件再次上传沿用原批次和回执。",
+        "确认后现有真实账户展示期末现金和持仓，买入批次能回链原账单。",
+        "窄屏键盘取消冲销后焦点返回。确认冲销后仍能读原回执，现金与两项持仓恢复。",
+        "其他账号无法读取原账单、复核差异和冲销回执。"
+      ],
+      "errors": [],
+      "blocked_batch": "5a741bb2-a15f-4ad3-92ab-3875c881bf0b",
+      "account_id": "da80a7cf-6705-492d-8021-20bedbab6464",
+      "opening_id": "7ec0afe7-c56c-4eaa-8d91-574ff5ccf5d0",
+      "batch": "ede42814-a511-4dfb-9944-0e6cc1a0d550",
+      "postings": [
+        "e9165a55-b03e-41d4-b35a-b16839a880fd",
+        "d95e1cd7-15b7-4d18-a4f8-e5dea691d2d6"
+      ],
+      "confirmed_quantities": {
+        "SAMPLE-CN-ETF": "900.0000",
+        "SAMPLE-CN-STOCK": "12.0000"
+      }
+    },
+    "isolated_runtime": {
+      "alembic_head": "20261125_0151",
+      "account_id": "da80a7cf-6705-492d-8021-20bedbab6464",
+      "opening_id": "7ec0afe7-c56c-4eaa-8d91-574ff5ccf5d0",
+      "original_csv_checksum": "3228e1d5e85fc443128f8d76c5673b0bb2d5c3341c30cea4ef32fb86dd76e845",
+      "reviewed_batch": "ede42814-a511-4dfb-9944-0e6cc1a0d550",
+      "blocked_batch": "5a741bb2-a15f-4ad3-92ab-3875c881bf0b",
+      "postings": [
+        {
+          "id": "e9165a55-b03e-41d4-b35a-b16839a880fd",
+          "action": "confirm",
+          "cash_delta": "17455.0000",
+          "reverses_id": null
+        },
+        {
+          "id": "d95e1cd7-15b7-4d18-a4f8-e5dea691d2d6",
+          "action": "reverse",
+          "cash_delta": "-17455.0000",
+          "reverses_id": "e9165a55-b03e-41d4-b35a-b16839a880fd"
+        }
+      ],
+      "restored_cash": "100000.0000",
+      "open_cost_basis": [
+        "14500.0000",
+        "3800.0000"
+      ],
+      "cash_movement_types": [
+        "opening_balance",
+        "external_statement",
+        "external_statement_reversal"
+      ],
+      "before_after_images_restored": true,
+      "audits": {
+        "external_fact.confirmed": 1,
+        "external_fact.imported": 2,
+        "external_fact.reversed": 1
+      },
+      "no_order_or_execution_side_effects": {
+        "orders": 0,
+        "trades": 0,
+        "program_runs": 0,
+        "corporate_action_broker_settlements": 0
+      }
+    }
+  },
+  "boundaries": [
+    "Chrome 使用固定合成 CNY 账单。真实券商账户、跨币种账单和非现金公司行动另验。",
+    "该业务事务复用平台解析和成本批次规则，不派发量化任务；非开发 wheel/hash 和部署另验。"
+  ],
+  "next_round": "OS-P07-S06",
+  "evidence_files": {
+    "wealth-os-external-facts.md": "194f2ff584968d9a04e714e2ba0b750f86ffe1a6bb336ab3259a51eecc644b83",
+    "evidence/os-p07-s05/browser-report.json": "ad9226c6e3edf42e69dd3cbf34f4f69ffc6839816b913e3439ea863992a90fd6",
+    "evidence/os-p07-s05/cleanup.json": "ca827176bbeb460e719c578a98a13b9c318693488c97aa5350cddf0e98f785ca",
+    "evidence/os-p07-s05/desktop-blocked.png": "a3071198d9d7c6ef83f9779c971e1cff962626e1eab4dde639c4a95f8d512e87",
+    "evidence/os-p07-s05/desktop-confirmed.png": "a8af6852f5fabf9878d57b1bbf678b268433d7d4f7017f1e819467f85b24004a",
+    "evidence/os-p07-s05/mobile-reversal.png": "628a7ea9b838bb647ae83f538f7d1496b9a483c85511e6583b96b9ee2fda153a",
+    "evidence/os-p07-s05/qa-summary.json": "8d8dcf44818fee0b6c31de04b986dc8b6f56269d41524b3353cc2ceac7977809"
+  }
+}

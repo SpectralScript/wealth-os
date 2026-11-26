@@ -1,0 +1,3 @@
+A 已通过平台 Worker 准备 sha256:b35278cb0b527ac234d116607aa8a849ded997afd1ac2614971ce3f1035b0a41
+B 已通过平台 Worker 准备 sha256:b35278cb0b527ac234d116607aa8a849ded997afd1ac2614971ce3f1035b0a41
+A 在 B 平台发布前已冻结、构建、通过验证，B 已独立准备。

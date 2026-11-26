@@ -1,0 +1,197 @@
+{
+  "schema_version": "wealth-os.factor-comparison-acceptance/v1",
+  "round": "OS-P03-S06",
+  "date": "2026-11-24",
+  "scope": "source_development",
+  "wealth_os": {
+    "branch": "feat/wealth-quant-integration",
+    "head": "79efe801a41ed778827ab2c166af87fbd868676e",
+    "existing_changed_paths": 554
+  },
+  "wealth_quant_source": {
+    "version": "0.2.0",
+    "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+    "source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+    "source_file_count": 2358,
+    "source_dirty": true,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "execution_environment_id": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440"
+  },
+  "wealth_quant_worktree_changed_paths": 62,
+  "prerequisites": {
+    "OS-P03-S02": {
+      "evidence_sha256": "14dd85eeb93ee82bbb40ee261efa811694ff8abec1f0de0e59ea8b55515d8246",
+      "verified_evidence_files": 7,
+      "verified_archive_files": 212
+    },
+    "OS-P03-S03": {
+      "evidence_sha256": "513c7fb013bc04a580e1fcd40685ac3c0b09cdc3d2d39b9cf2775ad0fa9b4048",
+      "verified_evidence_files": 6,
+      "verified_archive_files": 63
+    },
+    "OS-P03-S04": {
+      "evidence_sha256": "7658606622aa18541b04531339df6cf7b232acbb133105df9d582a8671346f03",
+      "verified_evidence_files": 6,
+      "verified_archive_files": 63
+    },
+    "OS-P03-S05": {
+      "evidence_sha256": "b75e7d286e34dd3bdce61a2920f61c2185677be948241cdf34d5b8c63dca3b97",
+      "verified_evidence_files": 6,
+      "verified_archive_files": 12
+    }
+  },
+  "archive": "var/data/wealth-quant/acceptance/os-p03-s06-factor-comparison-20261124",
+  "archive_file_count": 111,
+  "real_pair": {
+    "dataset_id": "sha256:d57cb00e4c787c150612cb6be82575354a4c8f8032be0bbf23caad7bb7f8717e",
+    "factors": {
+      "left": "book_to_price",
+      "right": "total_return_1d"
+    },
+    "independent_public_readbacks_equal": 2,
+    "verified_saved_view_and_unchanged_artifacts": true
+  },
+  "s05_replays": {
+    "positive": {
+      "previous_run_id": "bf584605-392b-44bd-a9aa-799fe4aafea0",
+      "replayed_run_id": "0793319f-bca1-4d8f-88ab-87b84e881c83",
+      "synthetic": false,
+      "dataset_id": "sha256:79f78bbcec20f6697b932406656297376cd7b8f58077caa4cd045fa300454d3b",
+      "reference": {
+        "artifact_hash": "sha256:9ff7517b5cce1aad23fd8d4ab44e3f7a2a5ff98885dfaef88e00c65c7d6e5ff1",
+        "manifest_hash": "sha256:b12f0ae27c509a4a122f947aa1430c1a9efdd84395eb965b94b7f305e4ae39c7",
+        "kind": "diagnostics",
+        "media_type": "application/json",
+        "byte_count": 3023
+      }
+    },
+    "negative": {
+      "previous_run_id": "af48ccc0-3dd3-48b8-b134-bb7a65ffd02f",
+      "replayed_run_id": "ea12e36e-7139-4a27-b990-671683e5f42b",
+      "synthetic": false,
+      "dataset_id": "sha256:79f78bbcec20f6697b932406656297376cd7b8f58077caa4cd045fa300454d3b",
+      "reference": {
+        "artifact_hash": "sha256:b0006706bfcef3016beddd7cba1f0ffec1aa3e1c24568a108acedd0ccf88ee15",
+        "manifest_hash": "sha256:9d67ae803ef799cda784e2431650267b025c62110f59ea67afea9e1396b34715",
+        "kind": "diagnostics",
+        "media_type": "application/json",
+        "byte_count": 3014
+      }
+    },
+    "synthetic_five": {
+      "previous_run_id": "db65328a-13b1-46bf-9d47-113af2c9a736",
+      "replayed_run_id": "e0187d36-cd64-4228-a17d-5a7b5be4d65b",
+      "synthetic": true,
+      "dataset_id": "sha256:653c986bba5fc4b13ec8dd85f6722b331888b8f28e7f4f48fc67550d3f184e90",
+      "reference": {
+        "artifact_hash": "sha256:02a591be7c3797d7dbed163c4339b90fc8efc0d76b96a89fc68521b70714cb77",
+        "manifest_hash": "sha256:b2e62a57b252d1339c99b96aa079e39f9b02f4121ffec76c5114a752f35fc7ea",
+        "kind": "diagnostics",
+        "media_type": "application/json",
+        "byte_count": 3070
+      }
+    }
+  },
+  "incompatibility_reasons": {
+    "direction": [
+      "因子方向"
+    ],
+    "period": [
+      "固定 Dataset",
+      "固定快照",
+      "证券范围",
+      "样本起日",
+      "样本止日",
+      "收益周期",
+      "收益标签",
+      "收益标签定义",
+      "固定标准数据版本或读取计划",
+      "IC 的有效截面或观测数",
+      "分组收益的有效截面",
+      "有效配对数",
+      "库报告的排除截面"
+    ]
+  },
+  "chrome": {
+    "status": "passed",
+    "chrome": "158.0.8127.37",
+    "headless": true,
+    "viewports": [
+      [
+        1440,
+        900
+      ],
+      [
+        390,
+        844
+      ]
+    ],
+    "checks": [
+      "桌面从因子目录使用键盘选择两条评估，验证未选择时禁用、读取加载、503 后重试，以及可比表分别保留 ICIR 空值和数值零。",
+      "保存研究判断、依据与指标筛选后刷新回读；两份原结果和制品引用逐项一致。",
+      "历史 1 日方向反例和独立 5 日反例逐项提示，阻止并排指标与视图保存。",
+      "390 px 移动端从最近视图进入，核对回读、表格与无整页横向溢出；另一个账号只见空态，直接访问返回 404，匿名为 401。"
+    ],
+    "unexpected_console_errors": [],
+    "run_ids": {
+      "left": "aaed3285-f9e5-4e82-84bf-9fd3214aa89a",
+      "right": "73d392b8-8cd6-4df8-9c73-97feb4228424",
+      "real_forward": "0793319f-bca1-4d8f-88ab-87b84e881c83",
+      "real_reverse": "ea12e36e-7139-4a27-b990-671683e5f42b",
+      "synthetic_five": "e0187d36-cd64-4228-a17d-5a7b5be4d65b"
+    }
+  },
+  "verification": {
+    "development_source_lock_and_golden": {
+      "status": "passed",
+      "offline": true,
+      "tests": 12
+    },
+    "api_regression": {
+      "tests": 120,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "postgresql_regression": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "postgresql_migration": "20261124_0138",
+    "web_vitest": {
+      "status": "passed",
+      "tests": 266,
+      "files": 57
+    },
+    "ruff": "passed",
+    "mypy": "passed",
+    "eslint": "passed",
+    "typescript": "passed",
+    "next_build": "passed",
+    "ci_policy": "passed",
+    "consumption_inventory": "passed",
+    "openapi_manifest_and_types": "passed"
+  },
+  "remaining": {
+    "FACTOR-G02": {
+      "owner": "WealthQuant",
+      "needed": "公开固定 Dataset 上双因子对齐、缺失与样本量和相关统计的可保存契约。",
+      "blocks": "新增跨因子相关统计及相应导出",
+      "next_round_blocked": false
+    },
+    "scope": "真实 5 日可比样本、完整历史 PIT、全量 API 及非开发生产发布留待后续验收。"
+  },
+  "evidence_directory": "evidence/os-p03-s06",
+  "evidence_sha256": {
+    "browser-report.json": "2876156f9dfad98fb5f52b380e96ee3ffb4411bf205153568cb8a444c75c1bdc",
+    "cleanup.json": "a2800a70f957e43f3c74869d08de8bdccf52a252d5e99d0233adf36f76eeed10",
+    "desktop-comparable.png": "7c420c8ce6048e053971de179d7abc620edc608a1ebab2282415f61156a0c4d9",
+    "desktop-incompatible.png": "79363758581591d2c817fc70fa80daedffa6e559f6934202e90ef1e93d372258",
+    "mobile-view.png": "4fb2df99d41c5c6a6e7c37ce7d40abb4cb2042b9b9a93d3fc60b0e2b109d3da3",
+    "public-check.json": "b6b017b3b07c07a91ecf42ee5da639c7fabe14320e8ba271340add9de220bc90"
+  },
+  "next_round": "OS-P03-S07"
+}

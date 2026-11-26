@@ -1,0 +1,179 @@
+{
+  "round": "OS-P02-S06",
+  "date": "2026-11-23",
+  "status": "REAL_OBSERVATION_CHAIN_VERIFIED_CORRECTION_PENDING",
+  "whole_round_complete": false,
+  "phase_complete": false,
+  "baseline": {
+    "branch": "feat/wealth-quant-integration",
+    "head": "79efe801a41ed778827ab2c166af87fbd868676e",
+    "preexisting_changes": 382,
+    "source": {
+      "version": "0.2.0",
+      "source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+      "source_file_count": 2358,
+      "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+      "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+      "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+      "execution_environment_id": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440"
+    },
+    "predecessor": {
+      "path": "docs/project/wealth-os-input-readiness-completion-evidence.json",
+      "sha256": "8b2b16914f3b9f7fee1d871ee11eebaebfe1ee2995d1b674f888eada77f02ed3",
+      "verification": {
+        "reviewed_inputs_sha256": {
+          "count": 131,
+          "all_match": true
+        },
+        "artifacts_sha256": {
+          "count": 134,
+          "all_match": true
+        }
+      }
+    },
+    "historical_wheels": {
+      "a6_sha256": "45c7ded1abb035e68e2690e39cd2f7339ae0217d7bd356e17dd84d30bd95f9eb",
+      "0_2_0_sha256": "b9b1f422bcb3be2b56a7d216e7b840932f4cc812aa57a3b67486bf01ebf941e1"
+    }
+  },
+  "dependency": {
+    "mode": "source",
+    "relative_path": "../wealth-quant",
+    "editable": true,
+    "wheel_used": false
+  },
+  "real_sample": {
+    "provider": "tushare",
+    "synthetic": false,
+    "observations": [
+      {
+        "observation": "a",
+        "plan_id": "sha256:456704a1133a76ec1d44f0fea1262427c5fa715722ee8ba03f80595f34a490d5",
+        "version_id": "sha256:d8dff7fc3f74a3302acb27e06d52b0e37fd04f037e274291d6bc534ae4bfe6d4",
+        "reference_id": "8f08577c-58e3-596a-81e3-65ce5333918c",
+        "dataset_id": "sha256:635b1248de9a05390dcf3c05f3bd2d045793821649ae7de894a1798d56bbb5ef",
+        "configuration_hash": "sha256:e217d062501a112140069fc47a30e15f7e067539735b32069920e6c4123879a7",
+        "build_run_id": "ddd28cc9-d886-4c32-ac80-970f0ecfda90",
+        "readiness_run_id": "cd2c7092-9d93-4577-ae82-a60afc5ac4f4",
+        "query_hash": "sha256:17572fac584ac608184e0984777b80a0e39fb57c6df193ed149026ff2da8499e",
+        "rows": 3,
+        "direct_gateway_http_equal": true,
+        "direct_dataset_readiness_equal": true
+      },
+      {
+        "observation": "b",
+        "plan_id": "sha256:451dda907befee4907cb4b81064e5e473a209220ff677213371541f734b77d99",
+        "version_id": "sha256:dc741d44a61ddfcf935d6f747a2178d4e431c74de9aea5b5716b077335d11fa2",
+        "reference_id": "c645df8d-bbb5-58ff-8010-bdf58e498f66",
+        "dataset_id": "sha256:481ae2e23924fe4268ee04e3b16d78ac80fbaf7d6bd726cec268f30177325c49",
+        "configuration_hash": "sha256:51c1a9ff6c6e08463af856bdcc53d7d5df11339996270918f6ceb3fb94b3d312",
+        "build_run_id": "5d20cb8c-09d7-43f9-b20e-ae0660fa2429",
+        "readiness_run_id": "4eeacf9b-b1b6-45a7-9a93-b3d07bded254",
+        "query_hash": "sha256:e82d75ad908207db0adb079c89bb383777794b232f5b9046eefa30c9e16310e4",
+        "rows": 3,
+        "direct_gateway_http_equal": true,
+        "direct_dataset_readiness_equal": true
+      }
+    ],
+    "acquired_window": [
+      "2026-09-01",
+      "2026-10-01"
+    ],
+    "dataset_window": [
+      "2026-09-21",
+      "2026-09-24"
+    ],
+    "window_semantics": "left_closed_right_open",
+    "full_rows_compared_per_observation": 21,
+    "real_market_value_differences": 0,
+    "assets": [
+      "000001.SZ"
+    ],
+    "universe": "explicit",
+    "dependency_datasets": [
+      "daily_prices",
+      "adjustment_factors",
+      "daily_indicators",
+      "trading_calendar"
+    ],
+    "features": [
+      "book_to_price",
+      "close_to_moving_average_5d",
+      "total_return_1d"
+    ],
+    "readiness_profile": "standard"
+  },
+  "verified": {
+    "public_query_gateway_http_chrome_equal": true,
+    "public_dataset_and_http_quality_equal": true,
+    "explicit_a_inside_b_kept_a": true,
+    "separate_browser_freeze_build_and_check_b": true,
+    "archive_failure_http_status": 409,
+    "worker_failure_code": "data_archive_missing",
+    "worker_failure_run_id": "072fb65f-cb69-4d1f-96ba-5f600f0b411a",
+    "restored_original_configuration_archive_dataset_and_terminal_runs": true,
+    "private_inspection_other_account_status": 404,
+    "chrome_version": "157.0.8103.79",
+    "headless": true,
+    "viewports": [
+      [
+        1440,
+        900
+      ],
+      [
+        390,
+        844
+      ]
+    ],
+    "unexpected_browser_errors": 0,
+    "focused_tests": {
+      "tests": 28,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "local_data_archive": {
+    "path": "var/data/wealth-quant/acceptance/os-p02-s06-20261123",
+    "files": 229,
+    "ignored": true
+  },
+  "blocking_evidence": {
+    "owner": "WealthQuant 公共来源归档",
+    "blocks": [
+      "OS-P02-S06",
+      "OS-P02 阶段出口"
+    ],
+    "required": "已授权、能通过公共 RawReadPlan/DataVersion 重放并在同一范围至少有一项行情字段真实差异的版本",
+    "next_round_after_pass": "OS-P03-S01"
+  },
+  "artifacts_sha256": {
+    "docs/project/evidence/os-p02-s06-headless-closure/a-before-b.json": "9a45de6817f261bccd24e4c1a78fba52edca7a0b9ebaab6dd8ad4c79a0fd9473",
+    "docs/project/evidence/os-p02-s06-headless-closure/b-browser-result.json": "b7fd18941745eb44a7cf499b1e7e76c924e822dc07f4183caf56cd4674c0b9c2",
+    "docs/project/evidence/os-p02-s06-headless-closure/baseline.json": "c017e9495a2b00c21a9449933092893b02648606b83a90b45cfb1d351a178c7d",
+    "docs/project/evidence/os-p02-s06-headless-closure/browser-final.log.txt": "d9424e0b5f9c9dac80081f112ba6075853647e91e9c7b16ed7bd5e850919d5a5",
+    "docs/project/evidence/os-p02-s06-headless-closure/browser-preview.json": "e39f70f5b5de667f86d56ae1710c03d6c5beef233094b868bace9a8745d6b60e",
+    "docs/project/evidence/os-p02-s06-headless-closure/browser-report.json": "8ca7191edab5ab1db6b0874869f66d8958a3a48ace6c7190f93c785e5ea74128",
+    "docs/project/evidence/os-p02-s06-headless-closure/browser.cjs.txt": "b2d7547dca0c9270b1a5609392f3f6f5f9bb74f3a3429e407a0103d668aabcc6",
+    "docs/project/evidence/os-p02-s06-headless-closure/cleanup.py.txt": "9acb7e11160d354c4ecaf8efacda9f655633c27ef47b22086e0bb08fbe646256",
+    "docs/project/evidence/os-p02-s06-headless-closure/desktop-a-restored.png": "71a30627ffa3d8e2f79adf40721411a9d2dd21a26694f3e9f4899ea474f0820c",
+    "docs/project/evidence/os-p02-s06-headless-closure/desktop-a-unavailable.png": "28e47d866f37b3967380ec7e959299444cf2d431fd34b6d1728f4d9244d78754",
+    "docs/project/evidence/os-p02-s06-headless-closure/desktop-b-preview.png": "2015e62e495d7fa9565f7f80b21915bf6fea77c595d936ee581897fe3be64932",
+    "docs/project/evidence/os-p02-s06-headless-closure/headless-cleanup.json": "0f634e4314bb64171f0857873e712080c804495a67be26eba72962de7263f3c8",
+    "docs/project/evidence/os-p02-s06-headless-closure/mobile-b.png": "006f6417eca4a122a3b2c87f55313b8d66193ac812732a3c2c67ec3e9aeaa850",
+    "docs/project/evidence/os-p02-s06-headless-closure/observe.py.txt": "737e8c739ed2f451f4c542f97a930966b01784dbe428281e56cb3802c78e146f",
+    "docs/project/evidence/os-p02-s06-headless-closure/page-inputs.json": "7b34315f9cfa50a27e889bd46dc717abef60f25b14f346e649f61b7234f71fcd",
+    "docs/project/evidence/os-p02-s06-headless-closure/prepare-a.json": "d6f6dfaf61151416819b74bc3462786a74b2fd23532779c16d4bf0b934d5bf13",
+    "docs/project/evidence/os-p02-s06-headless-closure/prepare-b.json": "7d9bafa340831b136c0fc345071d6c76bddd9da267b414d7f5b30ae8f74fec9b",
+    "docs/project/evidence/os-p02-s06-headless-closure/preview-final.log.txt": "2f14ca750ca659b11624d56c33ccc258f528d5b536f5c90c9d3b2822686d37a8",
+    "docs/project/evidence/os-p02-s06-headless-closure/preview.cjs.txt": "58cd10d2f00b01ba0b5ededf6a1745c5683a29d42e4900c31c7057d56fa81dc3",
+    "docs/project/evidence/os-p02-s06-headless-closure/qa-start.py.txt": "20afb05956c90e96ce51ad38624fb52cb0e685eb2e779d128cdca724c5824d60",
+    "docs/project/evidence/os-p02-s06-headless-closure/real-observation.json": "6a43a3955ab5bcf8c5e025e618642fb9de5073c1bb66d267e6d5bf640880b391",
+    "docs/project/evidence/os-p02-s06-headless-closure/recovery.json": "373fc016509687194f8b7f697203b3fd20018b5d97005821a2856ff14ae669a1",
+    "docs/project/evidence/os-p02-s06-headless-closure/seed.py.txt": "59ce6aa57c344057d3744c415f0eed140b173c11cd75f9f854f3f8eecd11dac6",
+    "docs/project/evidence/os-p02-s06-headless-closure/targeted.log.txt": "14fbd3faeb734731a3a1a54f48ba0ce5de59014687f14bea72c5767004bf3732",
+    "docs/project/evidence/os-p02-s06-headless-closure/targeted.xml": "0aa8f40ca60de134f38e26da9f03c6479afebcd78a9edbb21f18f451058ea063",
+    "docs/project/evidence/os-p02-s06-headless-closure/verified-chain.json": "693f9b9ea5e39eb3e28dd6e0b199daecdeeb68fad092f8312414896155306310",
+    "docs/project/evidence/os-p02-s06-headless-closure/verify.py.txt": "796f600b2dffe99915457eb919778feb6c0af39b47496dde0c2976063d873fff"
+  }
+}

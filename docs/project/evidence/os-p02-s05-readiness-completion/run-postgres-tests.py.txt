@@ -1,0 +1,7 @@
+import json,os,subprocess
+from pathlib import Path
+repo=Path('/Users/dengcy/Code/wealth-atlas/wealth-os');scratch=Path('/private/tmp/wealth-os-p02-s05-completion-20261103')
+qa=Path('/private/tmp/wealth-os-p02-s05-qa-20261103');env={**os.environ,'WEALTH_OS_EXECUTION_TEST_DATABASE_URL':json.loads((qa/'runtime.json').read_text())['DATABASE_URL']}
+with (scratch/'postgres-tests.txt').open('w') as output:
+ result=subprocess.run([str(repo/'infra/quant-development/.venv/bin/python'),'-m','pytest','tests/test_dataset_readiness.py','tests/test_fixed_dataset_execution.py',f'--junitxml={scratch}/postgres-tests.xml','--tb=short'],cwd=repo/'apps/api',env=env,stdout=output,stderr=subprocess.STDOUT)
+print('本轮 PostgreSQL 定向测试退出码：',result.returncode);raise SystemExit(result.returncode)

@@ -1,0 +1,91 @@
+{
+  "round": "OS-P02-S01",
+  "browser": "Google Chrome",
+  "control": "Use Computer 原生 Chrome UI + Chrome 插件（cua_repl）；锁屏后使用插件语义键盘完成，未绕过系统锁定",
+  "base_url": "http://127.0.0.1:3111/data/sources",
+  "backend": "独立 PostgreSQL/Redis/API 与真实 editable WealthQuant 源码；未模拟浏览器响应",
+  "cases": [
+    {
+      "id": "metadata",
+      "status": "passed",
+      "observed": "TuShare 35 类标准定义、116 个原始接口；AKShare SDK 未安装仍展示 3 个接口。未配置、缺依赖与执行未接通分别提示。"
+    },
+    {
+      "id": "fields_units",
+      "status": "passed",
+      "observed": "fund_prices 声明 CNY/unit、schema hash 与 current_restated；daily_prices.volume 等未声明单位保留未知；原始 daily 接口未宣称已知参数或字段。",
+      "screenshot": "chrome-desktop-fields.png"
+    },
+    {
+      "id": "search_empty",
+      "status": "passed",
+      "observed": "搜索不存在的能力返回 0 项和调整搜索提示；未显示虚假的标准数据已引用标记。"
+    },
+    {
+      "id": "configure",
+      "status": "passed",
+      "observed": "管理员通过真实表单保存测试环境的一次性来源配置；保存后已禁用、凭证已安全配置，无在线测试动作。未发起来源网络请求。"
+    },
+    {
+      "id": "enable_disable",
+      "status": "passed",
+      "observed": "启用/禁用在真实 API 更新；修复两份投影缓存后，授权已启用与宿主调用尚未接通同时正确显示。",
+      "screenshot": "chrome-desktop-catalog.png"
+    },
+    {
+      "id": "service_error",
+      "status": "passed",
+      "observed": "仅 QA API 的源码路径失效后，真实目录请求 503；页面显示服务暂时不可用、错误代码与重试，不显示假空目录。重启过渡期间两条代理 500 单独视为故障注入记录。",
+      "screenshot": "chrome-source-unavailable.png"
+    },
+    {
+      "id": "recovery",
+      "status": "passed",
+      "observed": "服务恢复后在实际错误页通过键盘激活重试；返回真实 35/116/3 目录与原配置，未模拟响应。",
+      "screenshot": "chrome-recovery.jpg"
+    },
+    {
+      "id": "viewer",
+      "status": "passed",
+      "observed": "真实 viewer 登录后查看 TuShare 与字段目录；配置、测试连接、启用、禁用按钮均为 0，页面显示当前账号只能查看；直接写入 API 403。",
+      "screenshot": "chrome-viewer.jpg"
+    },
+    {
+      "id": "mobile",
+      "status": "passed",
+      "observed": "390×844 页面文档宽 375，无页面横向溢出；目录详情可通过键盘滚动，clientHeight=231、scrollHeight=1046、scrollTop=211，字段/单位表和关闭入口可访问。",
+      "screenshot": "chrome-mobile-fields.jpg"
+    },
+    {
+      "id": "keyboard_focus",
+      "status": "passed",
+      "observed": "最终源码重新加载后，桌面与移动均可键盘打开、搜索和滚动；Escape 关闭后 activeElement 为查看能力与字段按钮。",
+      "screenshot": "chrome-desktop-fields-final.jpg"
+    }
+  ],
+  "normal_console": {
+    "desktop_before_fault": {
+      "errors": 0,
+      "warnings": 0
+    },
+    "final": {
+      "since": "2026-10-24T09:03:05.163Z",
+      "errors": 0,
+      "warnings": 0,
+      "logs": [],
+      "focus_after_close": {
+        "focus": "查看能力与字段",
+        "tag": "BUTTON"
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      }
+    }
+  },
+  "limits": [
+    "未测试真实来源账号授权、在线采集或已准备 DataVersion。"
+  ],
+  "viewport_restored": true,
+  "disposable_browser_session_logged_out": true
+}

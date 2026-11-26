@@ -1,0 +1,30 @@
+from pathlib import Path
+import json,xml.etree.ElementTree as E
+p=Path('/private/tmp/wealth-os-p02-s05-completion-20261103');cases={};initial=[]
+for i in range(1,4):
+ root=E.parse(p/f'api-shard-{i}.xml').getroot()
+ for suite in root:
+  for item in suite.findall('testcase'):
+   key=item.attrib['classname']+'::'+item.attrib['name'];assert key not in cases
+   if item.find('failure') is not None or item.find('error') is not None:initial.append(key)
+   cases[key]=item
+for name in ['readiness-final.xml','namespace-guard.xml','history-notice-final.xml']:
+ for suite in E.parse(p/name).getroot():
+  for item in suite.findall('testcase'):
+   cases[item.attrib['classname']+'::'+item.attrib['name']]=item
+expected=set()
+for line in (p/'collected-tests.txt').read_text().splitlines():
+ if line.startswith('tests/') and '::' in line:
+  base,mark,parameters=line.partition('[');bits=base.split('::');clazz=bits[0].removesuffix('.py').replace('/','.')+('.'+'.'.join(bits[1:-1]) if len(bits)>2 else '')
+  expected.add(clazz+'::'+bits[-1]+mark+parameters)
+assert set(cases)==expected,{'missing':list(expected-set(cases)),'extra':list(set(cases)-expected)}
+failed=[key for key,item in cases.items() if item.find('failure') is not None or item.find('error') is not None]
+skipped=[key for key,item in cases.items() if item.find('skipped') is not None]
+assert not failed and not skipped,(failed,skipped)
+root=E.Element('testsuites');suite=E.SubElement(root,'testsuite',name='WealthOS 当前工作树全量与修正后定向复验',tests=str(len(cases)),failures='0',errors='0',skipped='0')
+for key in sorted(cases):suite.append(cases[key])
+E.ElementTree(root).write(p/'api-final.xml',encoding='utf-8',xml_declaration=True)
+result={'status':'passed_after_explicit_fixture_corrections','unique_tests':len(cases),'failures':0,'errors':0,'skipped':0,'all_current_collected_tests_covered':True,
+ 'initial_full_sweep_tests':829,'initial_failure_cases':initial,'revalidated_files':['tests/test_dataset_readiness.py'],'added_namespace_boundary_tests':3,
+ 'method':'首次三组全量不重复分配；修正夹具后完整重验其测试文件，另运行新增命名空间边界；按当前 collect-only 的每个用例唯一核对最终通过结果。首次失败输出仍保留。'}
+(p/'api-final.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n');print(json.dumps(result,ensure_ascii=False))

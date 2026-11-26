@@ -1,0 +1,211 @@
+{
+  "schema_version": "wealth-os.quant-environment-evidence/v1",
+  "observed_at": "2026-09-21",
+  "scope": "OS-P01-S02",
+  "status": "isolated_environment_verified_not_release_admitted",
+  "input_sha256": {
+    "infra/quant-candidate/environment.json": "abd4cb5a7fcc4b491f32c88915452ec0d04129debedfe719eadca1a426d6c069",
+    "infra/quant-candidate/requirements.lock": "4e39d8342d35ab05758f35f362899145cb81a602f39768fe1dfdf5b0d7cf7297",
+    "infra/quant-candidate/Dockerfile": "b9b6b1127fb8d12e6c05dac69ece75e439c7ddc7f44b9337787af969a82568f8",
+    "apps/api/app/infrastructure/wealth_quant/environment.py": "8cfac45c24f3ad874995c3ac9493b22b684c4699d75a883b841562c7567fc842",
+    "scripts/prepare_quant_candidate_environment.py": "1fda32b7cf26698636f7052c8bfef5676209201d7e9010c676e2325d092117cd",
+    "scripts/probe_wealth_quant_runtime_sample.py": "03101648d8f871a3eba3c41074e68bdc7ebfd8a5923734f2906282cac51d5cb7",
+    "apps/api/tests/fixtures/wealth_os/quant_candidate/risk.json": "761dd9b1162a1585b81e4d30e8c78a6941e5684b33b7d837397ab4ca19a52aa5"
+  },
+  "macos": {
+    "schema_version": "wealth-os.quant-environment-readiness/v1",
+    "environment_id": "sha256:8056ea0576869010d8035ad126885a53c9a5e4a9897d00d37f05b96c5db72006",
+    "target": "darwin-arm64",
+    "python": "3.12.11",
+    "operation": "risk.calculate",
+    "status": "ready_for_candidate_validation",
+    "errors": [],
+    "release_admitted": false,
+    "runtime_fingerprint": {
+      "python_binary_sha256": "e7102453d3b0d0b8a372ab7e5698f250dabb6ac87b75b82a31cbbd9e5c3aba83",
+      "soabi": "cpython-312-darwin",
+      "implementation": "CPython"
+    },
+    "execution_environment_id": "sha256:4eaae193149391702194c51835b12dd5c84ecd5bc7caa1f765c14ba1129bc285",
+    "sample": {
+      "package_version": "0.2.0",
+      "python": "3.12.11",
+      "dependencies": {
+        "pyarrow": "25.0.1",
+        "filelock": "3.32.3"
+      },
+      "risk": {
+        "daily_variance": 0.00033600000000000004,
+        "annualized_volatility": 0.2909845356715714,
+        "daily_var_95": 0.03015066501051111,
+        "daily_expected_shortfall_95": 0.03781015030943061,
+        "concentration_hhi": 0.52,
+        "contributions": [
+          {
+            "asset_id": "A",
+            "marginal_variance": 0.00028000000000000003,
+            "variance_contribution": 0.5
+          },
+          {
+            "asset_id": "B",
+            "marginal_variance": 0.00042,
+            "variance_contribution": 0.5
+          }
+        ]
+      },
+      "invalid_input": {
+        "type": "RiskCalculationError",
+        "message": "协方差行未完整覆盖组合资产。"
+      },
+      "artifact": {
+        "artifact_hash": "sha256:484fed24433c791fe650184f5aa6b55945d92c85a931c7b1015342022443d16e",
+        "manifest_hash": "sha256:87ccc8a09ea30139d44d795292aff16e2bef071dc35511c0f32a411477802218",
+        "kind": "risk_report",
+        "media_type": "application/json",
+        "byte_count": 373
+      },
+      "repeat_equal": true,
+      "artifact_reopen_equal": true,
+      "loaded_quant_modules": 21,
+      "quant_modules_from_candidate_only": true
+    }
+  },
+  "linux_arm64": {
+    "schema_version": "wealth-os.quant-environment-readiness/v1",
+    "environment_id": "sha256:425ff7eab4b0a1fc364508311dd48de8edf06f916a2a1482403599ac929c41bd",
+    "target": "linux-aarch64",
+    "python": "3.12.11",
+    "operation": "risk.calculate",
+    "status": "ready_for_candidate_validation",
+    "errors": [],
+    "release_admitted": false,
+    "runtime_fingerprint": {
+      "python_binary_sha256": "7863a4d5e03fde7791c7f8c2c304cf3522f435e19745364ad18a6b7a0458af57",
+      "soabi": "cpython-312-aarch64-linux-gnu",
+      "implementation": "CPython"
+    },
+    "execution_environment_id": "sha256:f0c9367137c7640db15d7729a51d093987e3b263384dd5bfb79a13307acf381f",
+    "sample": {
+      "package_version": "0.2.0",
+      "python": "3.12.11",
+      "dependencies": {
+        "pyarrow": "25.0.1",
+        "filelock": "3.32.3"
+      },
+      "risk": {
+        "daily_variance": 0.00033600000000000004,
+        "annualized_volatility": 0.2909845356715714,
+        "daily_var_95": 0.03015066501051111,
+        "daily_expected_shortfall_95": 0.03781015030943061,
+        "concentration_hhi": 0.52,
+        "contributions": [
+          {
+            "asset_id": "A",
+            "marginal_variance": 0.00028000000000000003,
+            "variance_contribution": 0.5
+          },
+          {
+            "asset_id": "B",
+            "marginal_variance": 0.00042,
+            "variance_contribution": 0.5
+          }
+        ]
+      },
+      "invalid_input": {
+        "type": "RiskCalculationError",
+        "message": "协方差行未完整覆盖组合资产。"
+      },
+      "artifact": {
+        "artifact_hash": "sha256:484fed24433c791fe650184f5aa6b55945d92c85a931c7b1015342022443d16e",
+        "manifest_hash": "sha256:87ccc8a09ea30139d44d795292aff16e2bef071dc35511c0f32a411477802218",
+        "kind": "risk_report",
+        "media_type": "application/json",
+        "byte_count": 373
+      },
+      "repeat_equal": true,
+      "artifact_reopen_equal": true,
+      "loaded_quant_modules": 21,
+      "quant_modules_from_candidate_only": true
+    }
+  },
+  "negative_probes": {
+    "unsupported_operation": {
+      "status": "blocked",
+      "errors": [
+        "operation_unsupported"
+      ],
+      "exit_code": 1
+    },
+    "wrong_python": {
+      "status": "blocked",
+      "errors": [
+        "environment_identity_mismatch",
+        "python_mismatch"
+      ],
+      "exit_code": 1
+    },
+    "wrong_dependency_version": {
+      "status": "blocked",
+      "errors": [
+        "dependency_version_mismatch:filelock",
+        "package_integrity_mismatch:filelock"
+      ],
+      "exit_code": 1
+    },
+    "missing_dependency": {
+      "status": "blocked",
+      "errors": [
+        "package_set_mismatch",
+        "dependency_missing:filelock"
+      ],
+      "exit_code": 1
+    },
+    "changed_installed_file": {
+      "status": "blocked",
+      "errors": [
+        "package_integrity_mismatch:filelock"
+      ],
+      "exit_code": 1
+    },
+    "missing_storage": {
+      "status": "blocked",
+      "errors": [
+        "storage_unavailable"
+      ],
+      "exit_code": 1
+    },
+    "restored_environment_ready": true
+  },
+  "linux_image": {
+    "id": "sha256:081cdd7966cfb22cb1bfc9820617f8180ef734783f5d651a6e75beb64de6385e",
+    "os": "linux",
+    "architecture": "arm64",
+    "published": false,
+    "runtime": "network=none; read-only root; tmpfs storage; uid=10001"
+  },
+  "linux_amd64": {
+    "status": "inputs_locked_not_executed",
+    "blocking_round": "S10 的 amd64 发布画像验收"
+  },
+  "policy": {
+    "status": "blocked",
+    "reason": "M6.15 相邻工程旧证据漂移；保留历史基线"
+  },
+  "runtime_dependency_switched": false,
+  "offline_rebuild": {
+    "target": "darwin-arm64",
+    "fresh_directory": true,
+    "network_used": false,
+    "environment_id_equal": true,
+    "execution_environment_id_equal": true,
+    "sample_equal": true
+  },
+  "validation": {
+    "targeted_tests_passed": 39,
+    "ruff": "passed",
+    "mypy_environment": "passed",
+    "s01_inventory": "passed",
+    "pinned_release": "passed",
+    "old_candidate_imports": "blocked_expected"
+  }
+}

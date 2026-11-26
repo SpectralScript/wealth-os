@@ -1,0 +1,30 @@
+{
+  "OS-P05-S01": {
+    "verified_files": 10,
+    "manifest_sha256": "ed7eb2b9875f497cfe772009aef21564d2305cce81000f2c1a8fab7865991710"
+  },
+  "OS-P05-S02": {
+    "verified_files": 17,
+    "manifest_sha256": "54e8361bfa1821ec01e159da1ce90c4dd1943b66dc5b5c9a6e2bfa5e34eb6810"
+  },
+  "OS-P05-S03": {
+    "verified_files": 14,
+    "manifest_sha256": "e78ff9595a5d937e64e36604728d19fc7bfe5a213ac4a280703b81968b779bea"
+  },
+  "OS-P05-S04": {
+    "verified_files": 20,
+    "manifest_sha256": "c143920905662dc69c1ac55d56218b2a6ae196f9ffcfc5f366332113e3374846"
+  },
+  "OS-P05-S05": {
+    "verified_files": 40,
+    "manifest_sha256": "4941fd95b26e103b03b883f80e067f449d0aa0b50c5ca10ec0bd9907e17bebff"
+  },
+  "public_reader": {
+    "baseline_replay": true,
+    "validation_receipt": true,
+    "matched_golden": true,
+    "comparison_verified": true,
+    "both_adoption_sources_verified": true,
+    "rollback_result_verified": true
+  }
+}

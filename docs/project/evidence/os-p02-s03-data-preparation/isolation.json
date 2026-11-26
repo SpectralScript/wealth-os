@@ -1,0 +1,41 @@
+{
+  "image": "sha256:fd1450e55576d38425190953ebbb21a2ee69c4f7ce35e550dda9bd08f0e0fc3b",
+  "network": "none",
+  "memory_bytes": 268435456,
+  "nano_cpus": 1000000000,
+  "pids": 32,
+  "root_readonly": true,
+  "cap_drop": [
+    "ALL"
+  ],
+  "security_options": [
+    "no-new-privileges"
+  ],
+  "tmpfs": {
+    "/candidate/storage": "rw,noexec,nosuid,size=32m,uid=10001,gid=10001,mode=700"
+  },
+  "mounts": [
+    {
+      "target": "/app/apps/api/app",
+      "readonly": true,
+      "type": "bind"
+    },
+    {
+      "target": "/wealth-quant",
+      "readonly": true,
+      "type": "bind"
+    },
+    {
+      "target": "/app/infra/quant-development/uv.lock",
+      "readonly": true,
+      "type": "bind"
+    },
+    {
+      "target": "/data-root/preparations/190ba9bcdfa41017ca5dbf95dbd09ad84586ed63da40518f20ed20091f13b859",
+      "readonly": false,
+      "type": "bind"
+    }
+  ],
+  "exit_confirmed": true,
+  "reclaimed": true
+}

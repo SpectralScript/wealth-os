@@ -1,0 +1,1 @@
+{"status": "passed", "negative_cases": 10, "preparation_rows": 6, "parent_cancelled": true, "retry_succeeded": true, "risk_regression": "SUCCEEDED", "alembic_head": "20261024_0134"}

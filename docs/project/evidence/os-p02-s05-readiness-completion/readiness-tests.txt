@@ -1,0 +1,10 @@
+.......F.                                                                [100%]
+=================================== FAILURES ===================================
+_____________________________ testHTTP门禁只读与不可绕过参数 ______________________________
+tests/test_dataset_readiness.py:415: in testHTTP门禁只读与不可绕过参数
+    assert readonly.get(path + "/inspection").json()["recovery"]["can_check"] is False
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'recovery'
+=========================== short test summary info ============================
+FAILED tests/test_dataset_readiness.py::testHTTP门禁只读与不可绕过参数 - KeyE...
+1 failed, 8 passed in 286.01s (0:04:46)

@@ -1,0 +1,7 @@
+错误：npm audit 风险登记已于 2026-09-15 到期，必须复审。
+错误：npm audit info=None 超过登记上限 0。
+错误：npm audit low=None 超过登记上限 0。
+错误：npm audit moderate=None 超过登记上限 0。
+错误：npm audit high=None 超过登记上限 3。
+错误：npm audit critical=None 超过登记上限 0。
+错误：npm audit total=None 超过登记上限 3。

@@ -30,9 +30,9 @@ export const foundationModuleDefinitions: Record<FoundationModuleKey, Foundation
     key: "research",
     title: "投资研究",
     workspaces: [
-      { value: "projects", label: "研究项目", href: "/research/projects", description: "管理研究问题、范围、版本与结论。" },
+      { value: "projects", label: "研究项目", href: "/research/projects", description: "围绕关注对象记录研究问题，关联材料和量化结果。" },
       { value: "materials", label: "材料", href: "/research/materials", description: "保存来源定位、可得时间和引用关系。" },
-      { value: "evidence", label: "证据", href: "/research/evidence", description: "维护支持、反对、可信度与冲突。" },
+      { value: "evidence", label: "证据", href: "/research/evidence", description: "记录支持与反对证据，区分事实、推论和观点。" },
       { value: "hypotheses", label: "假设", href: "/research/hypotheses", description: "记录期限、证伪条件和版本。" },
       { value: "events", label: "事件", href: "/research/events", description: "整理公告、财报、政策和监管事件。" },
       { value: "watchlists", label: "观察清单", href: "/research/watchlists", description: "维护研究范围与后续关注对象。" },
@@ -46,6 +46,8 @@ export const foundationModuleDefinitions: Record<FoundationModuleKey, Foundation
     title: "量化分析",
     workspaces: [
       { value: "projects", label: "量化项目", href: "/quant/projects", description: "组织研究目标、数据版本与候选方案。" },
+      { value: "factors", label: "因子目录", href: "/quant/factors", description: "查看公开因子定义、计算参数和数据依赖。" },
+      { value: "strategies", label: "策略目录", href: "/quant/strategies", description: "登记和管理受控策略版本。" },
       { value: "experiments", label: "实验与回测", href: "/quant/experiments", description: "运行、比较和恢复可复现实验。" },
       { value: "models", label: "模型评估", href: "/quant/models", description: "核对样本外、成本、容量与稳定性。" },
       { value: "artifacts", label: "制品", href: "/quant/artifacts", description: "查看代码、参数、环境和结果 fingerprint。" },
@@ -71,7 +73,7 @@ export const foundationModuleDefinitions: Record<FoundationModuleKey, Foundation
     workspaces: [
       { value: "issues", label: "风险事项", href: "/risk/issues", description: "跟踪阻断、影响范围和解除条件。" },
       { value: "alerts", label: "风险警报", href: "/risk/alerts", description: "查看集中度、流动性、回撤与异常变化。" },
-      { value: "exposures", label: "暴露与情景", href: "/risk/exposures", description: "核对因子、行业、币种与压力情景。" },
+      { value: "exposures", label: "暴露与情景", href: "/risk/exposures", description: "核对冻结估值的暴露、技术风险和业务阈值。" },
       { value: "exceptions", label: "风险例外", href: "/risk/exceptions", description: "保存理由、范围、期限和人工批准证据。" },
     ],
   },
@@ -105,10 +107,10 @@ export const foundationModuleDefinitions: Record<FoundationModuleKey, Foundation
     key: "tasks",
     title: "任务管理",
     workspaces: [
-      { value: "attention", label: "需要我处理", href: "/tasks/attention", description: "聚合阻断、等待人工和即将到期事项。" },
+      { value: "attention", label: "运行待办", href: "/tasks/attention", description: "处理本人失败运行和周期异常。" },
       { value: "runs", label: "程序运行", href: "/tasks/runs", description: "查看进度、attempt、finding、artifact 和恢复。" },
-      { value: "notifications", label: "通知", href: "/tasks/notifications", description: "投影已有业务事件，不建立第二套状态。" },
-      { value: "search", label: "全局搜索", href: "/tasks/search", description: "按源对象权限查找并返回 canonical URL。" },
+      { value: "notifications", label: "周期通知", href: "/tasks/notifications", description: "查看启用计划的异常和原触发记录。" },
+      { value: "search", label: "运行检索", href: "/tasks/search", description: "检索本人运行与有权查看的保存结果。" },
     ],
   },
   settings: {

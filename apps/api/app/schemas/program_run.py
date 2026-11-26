@@ -135,6 +135,7 @@ class CancelRequestRead(ProgramRunContractModel):
 
 
 class ProgramAttemptRead(ProgramRunContractModel):
+    retry_not_before: datetime | None = None
     number: int
     status: ProgramAttemptStatus
     queue: QueueSpecRead

@@ -1,0 +1,77 @@
+{
+  "schema_version": "wealth-os.data-preparation-golden/v1",
+  "synthetic": true,
+  "input": {
+    "connector_code": "tushare",
+    "data_name": "daily_prices",
+    "end": "2026-09-04",
+    "execution_environment_id": "sha256:55bf04c86f49d42a3aaf45c7bcfd1ac52fa88309002ecebf3bfaf5dfabb839b6",
+    "history_mode": "current_restated",
+    "item_code": "cn_a_daily_bars",
+    "mode": "cache_only",
+    "shared": false,
+    "source_id": "fixture-source",
+    "source_revision": 1,
+    "start": "2026-09-01",
+    "symbols": [
+      "000001.SZ",
+      "600000.SH"
+    ],
+    "workspace_key": "6e47e601888e7b74cedfd4baf0ddfab86ad52b90b76cc92230793c57df427802"
+  },
+  "result": {
+    "contract": "wealth-os.data-preparation/v1",
+    "workspace_key": "6e47e601888e7b74cedfd4baf0ddfab86ad52b90b76cc92230793c57df427802",
+    "plan_id": "sha256:231687c5d45415198b31427d07c7fb37144d3e783932cf99d544701fa2cf2aea",
+    "version_id": "sha256:2afbafd793a808336cbb6a0aa414a1969d6b99c3776421864ffb6081e746f7cb",
+    "data_name": "daily_prices",
+    "history_mode": "current_restated",
+    "source_identity": "sha256:55bf04c86f49d42a3aaf45c7bcfd1ac52fa88309002ecebf3bfaf5dfabb839b6",
+    "physical_rows": 6
+  },
+  "query_hash": "sha256:31e21f4d75d509b8f4086d904db82f5b13e56cc3204875202f31b100ac0b453f",
+  "rows": [
+    {
+      "symbol": "000001.SZ",
+      "trade_date": "2026-09-01",
+      "known_at": "2026-09-01T15:59:59.999999+00:00",
+      "close": 11.0,
+      "volume": 200.0
+    },
+    {
+      "symbol": "000001.SZ",
+      "trade_date": "2026-09-02",
+      "known_at": "2026-09-02T15:59:59.999999+00:00",
+      "close": 11.1,
+      "volume": 200.0
+    },
+    {
+      "symbol": "000001.SZ",
+      "trade_date": "2026-09-03",
+      "known_at": "2026-09-03T15:59:59.999999+00:00",
+      "close": 11.2,
+      "volume": 200.0
+    },
+    {
+      "symbol": "600000.SH",
+      "trade_date": "2026-09-01",
+      "known_at": "2026-09-01T15:59:59.999999+00:00",
+      "close": 11.0,
+      "volume": 200.0
+    },
+    {
+      "symbol": "600000.SH",
+      "trade_date": "2026-09-02",
+      "known_at": "2026-09-02T15:59:59.999999+00:00",
+      "close": 11.1,
+      "volume": 200.0
+    },
+    {
+      "symbol": "600000.SH",
+      "trade_date": "2026-09-03",
+      "known_at": "2026-09-03T15:59:59.999999+00:00",
+      "close": 11.2,
+      "volume": 200.0
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "removed_qa_services": [
+    "api",
+    "worker",
+    "beat",
+    "web"
+  ],
+  "removed_containers": [
+    "wealth-os-p02-exit-postgres",
+    "wealth-os-p02-exit-redis"
+  ],
+  "credentials_removed": true
+}

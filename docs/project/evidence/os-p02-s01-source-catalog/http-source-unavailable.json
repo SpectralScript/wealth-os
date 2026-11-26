@@ -1,0 +1,26 @@
+{
+  "status": 503,
+  "body": {
+    "error": {
+      "code": "service_unavailable",
+      "title": "服务暂时不可用",
+      "message": "WealthQuant 来源能力不可用。",
+      "category": "service",
+      "suggestion": "请检查服务运行状态后重试。",
+      "retryable": true,
+      "diagnostics": {},
+      "request_id": "e6132087-3add-44e4-88a6-7f5904a0e3e0"
+    },
+    "detail": {
+      "code": "service_unavailable",
+      "title": "服务暂时不可用",
+      "message": "WealthQuant 来源能力不可用。",
+      "category": "service",
+      "suggestion": "请检查服务运行状态后重试。",
+      "retryable": true,
+      "diagnostics": {},
+      "request_id": "e6132087-3add-44e4-88a6-7f5904a0e3e0"
+    }
+  },
+  "fault": "仅本轮 QA API 的源码路径失效；未改真实源码或浏览器响应"
+}

@@ -1,0 +1,66 @@
+Browser tab: 313130658, Title: "WealthOS", URL: "http://127.0.0.1:3114/data/assets?item=cn_a_daily_bars&feature=inputs".
+0 AXWebArea WealthOS, URL: 127.0.0.1:3114/data/assets?item=cn_a_daily_bars&feature=inputs
+	1 container
+		2 container Notifications alt+T
+		3 container 输入配置与冻结 · A 股日行情, ID: radix-_r_l_
+			4 text 标准数据
+			5 heading 输入配置与冻结 · A 股日行情, Value: 2, ID: radix-_r_m_
+				6 text 输入配置与冻结 · A 股日行情
+			7 text 选择公共股票池、特征、标签和精确来源，冻结配置并核对使用边界。
+			27 container
+				28 heading 冻结配置与使用准入分别核对, Value: 5
+					29 text 冻结配置与使用准入分别核对
+				30 text 保存所选来源、定义和范围后，可重新核对同一输入。Dataset 构建及模型、策略、因子执行当前受桥接限制，保存配置不会启动计算。
+				31 container 本人冻结配置
+					32 heading 本人冻结配置, Value: 3
+						33 text 本人冻结配置
+					34 container
+						35 text 回读已有配置
+						36 combo box (collapsed) 回读已有配置, Value: daily_input · sha256:aeb16a724b19, ID: input-saved, Secondary Actions: Expand
+							37 container
+								38 text daily_input  ·  sha256:aeb16a724b19
+					39 button (disabled) 上一组配置
+					40 button (disabled) 下一组配置
+				41 container 冻结输入回读
+					42 container
+						43 heading 配置已冻结 · daily_input, Value: 3
+							44 text 配置已冻结 ·  daily_input
+						45 text 仅本人可见 Dataset 构建受阻
+						46 definition list
+							47 container 证券范围
+								48 text 证券范围
+							49 text 000001.SZ、600000.SH
+							50 container 日期范围（左闭右开）
+								51 text 日期范围（左闭右开）
+							52 container
+								53 text 2026-10-01  至  2026-10-04
+							54 container 历史模式
+								55 text 历史模式
+							56 text current_restated
+							57 container 公共数据规格
+								58 text 公共数据规格
+							59 text daily_prices
+						60 text 配置身份： sha256:aeb16a724b19dc3441d9d682686b60d1a3ac8fa5784f0ab87c5582290d85216a 来源版本： sha256:e86c4916c80d85b0c08b579b5530e608ebddfd40c1bbd0b7a109ac8674f9f171
+						61 heading 当前使用边界, Value: 5
+							62 text 当前使用边界
+						63 content list
+							64 container
+								65 AXListMarker • 
+								66 text Dataset 自动装配尚未消费配置中授权的精确版本集合，需要公共固定输入桥接。 （ WealthQuant  ·  INPUT-G01 ）
+							67 container
+								68 AXListMarker • 
+								69 text 当前准入范围没有交易日历、复权及研究股票池等依赖的授权准备链路。 （ WealthOS  ·  INPUT-G02 ）
+							70 container
+								71 AXListMarker • 
+								72 text 因子自动评估尚未验收与固定 Dataset 的输入桥接，因子用途须单独验收。 （ WealthQuant  ·  INPUT-G03 ）
+						73 button (collapsed) 所选公共定义与字段单位, Secondary Actions: Expand
+							74 text 所选公共定义与字段单位
+						75 button (collapsed) 查看来源与冻结证据, Secondary Actions: Expand
+							76 text 查看来源与冻结证据
+						77 button (disabled) 构建 Dataset（尚未准入）
+						78 button 浏览固定来源数据
+					79 button 核对并回读配置
+					80 button 冻结新配置
+			26 button 关闭
+
+The focused UI element is 36 combo box (collapsed) 回读已有配置, Value: daily_input · sha256:aeb16a724b19, ID: input-saved, Secondary Actions: Expand

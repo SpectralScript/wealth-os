@@ -1,0 +1,204 @@
+{
+  "contract": "wealth-os.model-comparison/v1",
+  "baseline": {
+    "validation_run_id": "9be5e38b-820f-4da2-9df0-9546510679f9",
+    "validation_artifact_hash": "sha256:10080f27d26a986f7cb874d32ef0d5ab0708b17cbb0b1b9e2c54b6013bd3bd78",
+    "validation_manifest_hash": "sha256:764d90060073ee7ea781f8dda598809cd5a6f346b596b6f3dfaaaec734e7da5e",
+    "experiment_id": "3dd36d84-34a0-4ae8-a71d-8c1df7f54624",
+    "experiment_name": "模型实验接口预检",
+    "parameters": {
+      "alpha": 1.0,
+      "fit_intercept": true
+    },
+    "random_seed": 0,
+    "receipt": {
+      "dataset_id": "sha256:659bf6ef5bdcc5cd1b68f239293900420cd19f4e263b2f88a32de7f213961d91",
+      "dataset_snapshot_id": "sha256:d5c37c384ea8ef4a2733c7a8ed3ebd6f78868a79b711c56cb6f02d1a9e43c517",
+      "dataset_as_of": "2026-09-21T00:00:00Z",
+      "history_mode": "current_restated",
+      "source_identity": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+      "feature_fields": [
+        "book_to_price"
+      ],
+      "label_definition_hash": "sha256:4adfd5ea9e054204badf8c2da85c193f8a0e7609b85372a68d6923931156a5ac",
+      "provider": "wealth_quant.builtin_linear",
+      "implementation_reference": "sha256:ab85763cf0854719d00ad795418a57fefbbb215988b060d96643039f8743d77c",
+      "model_spec_hash": "sha256:6cc98fcd27292297e3630093b821168fdfedaf1ea459169b9ee96ab12240c011",
+      "split_spec_hash": "sha256:24ac977f095553725396a4706132e8be9242a523820f2c7ea26ff1b00e3e9237",
+      "split_plan_hash": "sha256:134122d7de9711ba1f2e3feb8fcc107f96c634738d79aecad37fd51e7f633db6",
+      "calendar_hash": "sha256:d6d85a7a2935a203bb969d5e16387b159276f605341229cc01b0a46813e2f706",
+      "protocol_hash": "sha256:d775efcbc86711e1f924e860e3247321345c1217a80094fe44e1ddc82488d896",
+      "holdout_scope_reference": "sha256:4d8d34459cb654f91296bb02aabcf50f365d9f6e8407717933a0b898d00e0943",
+      "holdout_membership_hash": "sha256:f9dc6a2d1e732df3178784598eb813bfc9c3cbbd8825f02ebb3d4fb50087d28f",
+      "training": {
+        "start": "2026-09-02",
+        "end": "2026-09-03",
+        "sample_count": 4
+      },
+      "validation": {
+        "start": "2026-09-06",
+        "end": "2026-09-06",
+        "sample_count": 2
+      },
+      "test": {
+        "start": "2026-09-08",
+        "end": "2026-09-08",
+        "sample_count": 2
+      },
+      "purged_training_samples": 0
+    },
+    "report": {
+      "contract": "wealth-os.model-development-validation/v1",
+      "baseline_run_id": "9a843450-11da-4378-80b4-217b96ea63ef",
+      "baseline_artifact_hash": "sha256:92d9eaeef8496df8b8432850ee36c745e5b38e9b27859707d085b41929d6c145",
+      "experiment_snapshot_hash": "sha256:e0300a8a413ed85da4e83605629f499b2a5bed66f69a82d85c575d1969b58447",
+      "model_hash": "sha256:5b608b1cb85f2ef820d9e4ad3c8f9053ba4ac6abc40da884e5c06d175f2ebb11",
+      "prediction_hash": "sha256:2813f8e93df64f01119957b63d72dac9ae6b47ed0ee9b79d27ac39c39fe1fa4f",
+      "prediction_dataset_id": "sha256:23ad12d40dbb5251e3952304e1c1844f53f94b41ef756d17951308621bfd1b00",
+      "labeled_validation_dataset_id": "sha256:af8decfde8fcaab38ef2b3c89595eb39707fb0369865ab0b5591eaf33d801f65",
+      "split_plan_hash": "sha256:134122d7de9711ba1f2e3feb8fcc107f96c634738d79aecad37fd51e7f633db6",
+      "label": "forward_adjusted_return_1d",
+      "feature_fields": [
+        "book_to_price"
+      ],
+      "history_mode": "current_restated",
+      "training": {
+        "start": "2026-09-02",
+        "end": "2026-09-03",
+        "sample_count": 4
+      },
+      "validation": {
+        "start": "2026-09-06",
+        "end": "2026-09-06",
+        "sample_count": 2
+      },
+      "locked_test": {
+        "start": "2026-09-08",
+        "end": "2026-09-08",
+        "sample_count": 2
+      },
+      "leakage_audit": {
+        "purged_training_samples": 0,
+        "overlapping_label_count": 0,
+        "unavailable_label_count": 0,
+        "separation_sessions": 2,
+        "maximum_training_label_end": "2026-09-04",
+        "maximum_training_label_known": "2026-09-04",
+        "maximum_validation_label_known": "2026-09-07"
+      },
+      "session_metrics": [
+        {
+          "session": "2026-09-06",
+          "paired_rows": 2,
+          "rank_ic": 1.0,
+          "unavailable_reason": null
+        }
+      ],
+      "reliability_status": "insufficient_evidence"
+    },
+    "cost_evidence": "unavailable"
+  },
+  "candidate": {
+    "validation_run_id": "b1e08922-d389-4835-89cf-58fd3b14cf12",
+    "validation_artifact_hash": "sha256:0de6bfb32d5d50ef2fcbc78ccefa9ea254313844d49d1070b53dd5dae5125238",
+    "validation_manifest_hash": "sha256:4f52fdaa644b131f3a8069228cf49ffc094ca9dbce48189d16f39934431f1008",
+    "experiment_id": "cad75021-c734-4532-bba8-906b1ffd19be",
+    "experiment_name": "同口径候选",
+    "parameters": {
+      "alpha": 10.0,
+      "fit_intercept": true
+    },
+    "random_seed": 0,
+    "receipt": {
+      "dataset_id": "sha256:659bf6ef5bdcc5cd1b68f239293900420cd19f4e263b2f88a32de7f213961d91",
+      "dataset_snapshot_id": "sha256:d5c37c384ea8ef4a2733c7a8ed3ebd6f78868a79b711c56cb6f02d1a9e43c517",
+      "dataset_as_of": "2026-09-21T00:00:00Z",
+      "history_mode": "current_restated",
+      "source_identity": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+      "feature_fields": [
+        "book_to_price"
+      ],
+      "label_definition_hash": "sha256:4adfd5ea9e054204badf8c2da85c193f8a0e7609b85372a68d6923931156a5ac",
+      "provider": "wealth_quant.builtin_linear",
+      "implementation_reference": "sha256:ab85763cf0854719d00ad795418a57fefbbb215988b060d96643039f8743d77c",
+      "model_spec_hash": "sha256:295fd9233bd2002b0bb7975af75059171e3efe7a300a3c99dcbf8e1a49331ac0",
+      "split_spec_hash": "sha256:24ac977f095553725396a4706132e8be9242a523820f2c7ea26ff1b00e3e9237",
+      "split_plan_hash": "sha256:134122d7de9711ba1f2e3feb8fcc107f96c634738d79aecad37fd51e7f633db6",
+      "calendar_hash": "sha256:d6d85a7a2935a203bb969d5e16387b159276f605341229cc01b0a46813e2f706",
+      "protocol_hash": "sha256:d775efcbc86711e1f924e860e3247321345c1217a80094fe44e1ddc82488d896",
+      "holdout_scope_reference": "sha256:4d8d34459cb654f91296bb02aabcf50f365d9f6e8407717933a0b898d00e0943",
+      "holdout_membership_hash": "sha256:f9dc6a2d1e732df3178784598eb813bfc9c3cbbd8825f02ebb3d4fb50087d28f",
+      "training": {
+        "start": "2026-09-02",
+        "end": "2026-09-03",
+        "sample_count": 4
+      },
+      "validation": {
+        "start": "2026-09-06",
+        "end": "2026-09-06",
+        "sample_count": 2
+      },
+      "test": {
+        "start": "2026-09-08",
+        "end": "2026-09-08",
+        "sample_count": 2
+      },
+      "purged_training_samples": 0
+    },
+    "report": {
+      "contract": "wealth-os.model-development-validation/v1",
+      "baseline_run_id": "8ed5757b-1392-4be1-be26-e00c68238dd8",
+      "baseline_artifact_hash": "sha256:6bfb48868a429d515f5d2481d033343b9b16c8bc04d5a3c9dd52b7b585669f78",
+      "experiment_snapshot_hash": "sha256:f495ac00e756cfa60b400e740d64fd013519a3ee718876f32083fda7a06fc0e4",
+      "model_hash": "sha256:43776273bd5cbc9e3d46ce49e63d480ac6d47b25958fbce1304e40946a07e634",
+      "prediction_hash": "sha256:5a8cbca827626ba6d0ff92065d6d43fa467b990beb9164805f2916081a36c59a",
+      "prediction_dataset_id": "sha256:23ad12d40dbb5251e3952304e1c1844f53f94b41ef756d17951308621bfd1b00",
+      "labeled_validation_dataset_id": "sha256:af8decfde8fcaab38ef2b3c89595eb39707fb0369865ab0b5591eaf33d801f65",
+      "split_plan_hash": "sha256:134122d7de9711ba1f2e3feb8fcc107f96c634738d79aecad37fd51e7f633db6",
+      "label": "forward_adjusted_return_1d",
+      "feature_fields": [
+        "book_to_price"
+      ],
+      "history_mode": "current_restated",
+      "training": {
+        "start": "2026-09-02",
+        "end": "2026-09-03",
+        "sample_count": 4
+      },
+      "validation": {
+        "start": "2026-09-06",
+        "end": "2026-09-06",
+        "sample_count": 2
+      },
+      "locked_test": {
+        "start": "2026-09-08",
+        "end": "2026-09-08",
+        "sample_count": 2
+      },
+      "leakage_audit": {
+        "purged_training_samples": 0,
+        "overlapping_label_count": 0,
+        "unavailable_label_count": 0,
+        "separation_sessions": 2,
+        "maximum_training_label_end": "2026-09-04",
+        "maximum_training_label_known": "2026-09-04",
+        "maximum_validation_label_known": "2026-09-07"
+      },
+      "session_metrics": [
+        {
+          "session": "2026-09-06",
+          "paired_rows": 2,
+          "rank_ic": 1.0,
+          "unavailable_reason": null
+        }
+      ],
+      "reliability_status": "insufficient_evidence"
+    },
+    "cost_evidence": "unavailable"
+  },
+  "differences": [],
+  "comparison_hash": "sha256:847885cd2b8a00b1b58f9be23a0c3acdab8250e9ce63dc5ba3d25cdedcba3ff4",
+  "id": "a8a7acf0-5dba-4be2-b696-a44ff776d65a",
+  "created_at": "2026-11-24T14:33:01.203671Z",
+  "reused": false
+}

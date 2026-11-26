@@ -1,0 +1,75 @@
+"""固定版本浏览的有界 HTTP 契约。"""
+
+from datetime import date, datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, StrictStr
+
+from app.schemas.data_platform import DataPlatformReadModel, SourceApiFieldRead
+
+
+class FixedDataReferenceRead(DataPlatformReadModel):
+    id: str
+    item_code: str
+    version_id: str
+    label: str
+    shared: bool
+    registered_at: datetime
+    prepared_assets: list[str] | None = None
+
+
+class FixedDataPageRead(BaseModel):
+    items: list[FixedDataReferenceRead]
+    next_cursor: str | None
+
+
+class FixedDataVersionRead(BaseModel):
+    reference: FixedDataReferenceRead
+    version_id: str
+    data_name: str
+    kind: str
+    schema_hash: str
+    history_mode: str
+    fields: list[SourceApiFieldRead]
+    primary_key: list[str]
+    business_time_fields: list[str]
+    known_at_field: str
+    business_time_start: str | None
+    business_time_end: str | None
+    physical_rows: int
+    encoded_bytes: int
+    partition_count: int
+    upstream_versions: list[str]
+    source_names: list[str]
+    recipe_hash: str
+    source_identity: str
+
+
+class FixedDataPreviewCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    range_field: str = Field(min_length=1, max_length=100)
+    range_start: date
+    range_end: date
+    columns: list[str] = Field(min_length=1, max_length=16)
+    revision_view: Literal["latest_within_version", "physical_history", "point_in_time"] = (
+        "latest_within_version"
+    )
+    symbol_field: str | None = Field(default=None, max_length=100)
+    symbols: list[str] = Field(default_factory=list, max_length=20)
+    as_of: datetime | None = None
+    limit: int = Field(default=20, ge=1, le=50)
+    cursor: str | None = Field(default=None, max_length=2048)
+
+
+class FixedDataPreviewRead(BaseModel):
+    version_id: str
+    query_hash: str
+    columns: list[str]
+    rows: list[dict[str, StrictStr | StrictInt | StrictFloat | StrictBool | None]]
+    total_rows: int
+    offset: int
+    next_cursor: str | None
+    scanned_rows: int
+    scanned_partitions: int
+    source_identity: str

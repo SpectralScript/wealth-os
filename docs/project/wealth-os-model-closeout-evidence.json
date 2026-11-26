@@ -1,0 +1,144 @@
+{
+  "schema_version": "wealth-os.model-closeout/v1",
+  "date": "2026-11-24",
+  "status": "accepted_source_development",
+  "scope": "OS-P05",
+  "wealth_os": {
+    "branch": "feat/wealth-quant-integration",
+    "base_commit": "0521a832eb1604bfecae11aada432ae4a2df15a6",
+    "initial_changed_paths": 246,
+    "initial_worktree_status_sha256": "64b2587419bbecadf30d62e92bd737b80207f83ed4cac1117fb1c65e1e427af1",
+    "initial_worktree_paths_preserved": true
+  },
+  "wealth_quant": {
+    "root": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+    "version": "0.2.0",
+    "source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+    "source_file_count": 2358,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+    "source_dirty": true,
+    "changed_paths": 62,
+    "worktree_status_sha256": "c3d1dc264b4065a768cc300720dc00813d11240974cd3b67004f1039294ad248",
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "editable_worktree_preserved": true,
+    "frozen_uv_sync_check": "no_changes",
+    "release_admitted": false,
+    "legacy_wheel_offline_probe": {
+      "status": "blocked",
+      "filename": "wealth_quant-0.1.0a6-py3-none-any.whl",
+      "version": "0.1.0a6",
+      "sha256": "45c7ded1abb035e68e2690e39cd2f7339ae0217d7bd356e17dd84d30bd95f9eb"
+    }
+  },
+  "prerequisites": {
+    "OS-P05-S01": {
+      "files": 10,
+      "manifest_sha256": "ed7eb2b9875f497cfe772009aef21564d2305cce81000f2c1a8fab7865991710"
+    },
+    "OS-P05-S02": {
+      "files": 17,
+      "manifest_sha256": "54e8361bfa1821ec01e159da1ce90c4dd1943b66dc5b5c9a6e2bfa5e34eb6810"
+    },
+    "OS-P05-S03": {
+      "files": 14,
+      "manifest_sha256": "e78ff9595a5d937e64e36604728d19fc7bfe5a213ac4a280703b81968b779bea"
+    },
+    "OS-P05-S04": {
+      "files": 20,
+      "manifest_sha256": "c143920905662dc69c1ac55d56218b2a6ae196f9ffcfc5f366332113e3374846"
+    },
+    "OS-P05-S05": {
+      "files": 40,
+      "manifest_sha256": "4941fd95b26e103b03b883f80e067f449d0aa0b50c5ca10ec0bd9907e17bebff"
+    },
+    "OS-P05-S06": {
+      "files": 47,
+      "manifest_sha256": "60ccb978ea3d606f9292e05d2bb61f448f2575ab12ff2ec8a7870c8bbac3e2c2"
+    }
+  },
+  "checks": {
+    "api": {
+      "collected": 897,
+      "passed": 897,
+      "failed": 0,
+      "skipped": 0,
+      "runs": 6,
+      "rechecked_after_inventory_update": "tests/test_quant_consumption_inventory.py",
+      "ruff": "passed",
+      "mypy": "passed",
+      "openapi": "unchanged"
+    },
+    "web": {
+      "tests_passed": 284,
+      "lint": "passed",
+      "typecheck": "passed",
+      "build": "passed",
+      "clean_install_npm": "11.12.1",
+      "audit_before": {
+        "info": 0,
+        "low": 0,
+        "moderate": 7,
+        "high": 1,
+        "critical": 0,
+        "total": 8
+      },
+      "audit": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      },
+      "package_lock_sha256": "f9174a8a305edd60701fe173dbac9809eda2f2f55413e013e977b9d8b2df7fba"
+    },
+    "wealth_quant_public_contracts": {
+      "passed": 37,
+      "areas": [
+        "trial_ledger",
+        "holdout_access",
+        "candidate_models",
+        "reliability_ood_cost"
+      ]
+    },
+    "project_policy": "passed",
+    "browser": {
+      "browser": "158.0.8127.37",
+      "channel": "chrome",
+      "headless": true,
+      "chromium_sandbox": true,
+      "viewports": [
+        [
+          1440,
+          900
+        ],
+        [
+          390,
+          844
+        ]
+      ],
+      "checks": [
+        "同口径比较、空态和键盘采用通过，基线实际进入原平台 Worker",
+        "候选运行实际读取候选预测，Runner 原生输入指纹随模型版本变化",
+        "候选预测制品缺失时 Worker 失败，人工决定仍是原记录，失败页保留冻结引用",
+        "回滚恢复原生输入指纹和技术运行身份，旧运行仍显示旧预测，窄屏证据回链与跨账号隔离通过"
+      ],
+      "errors": [],
+      "controlled_environment_retries": []
+    }
+  },
+  "files": {
+    "evidence/os-p05-closeout/api-summary.json": "670fb5779d870d8b5c17553f843a6ac23963bb1db3b2b2baac29cb3d22cb9a53",
+    "evidence/os-p05-closeout/browser-report.json": "ad648a459d96dc1b2b1d7e93f900b43fb5b5bc5a9cccd8435c73a281d6df532c",
+    "evidence/os-p05-closeout/desktop-comparison.png": "bb2abe512f5f6c87063df545e164c5ab1814177a9b77fba793f94c38b0c9df15",
+    "evidence/os-p05-closeout/desktop-failure.png": "211029e2f1ce5d57629a47dc4fb2a4299639c73bad7cc2adfc888e7ef59f938e",
+    "evidence/os-p05-closeout/desktop-rollback.png": "68f178c6ffda10616dcee331b146c23809370067b334bc0158a2f248717705cc",
+    "evidence/os-p05-closeout/headless-cleanup.json": "6a30f293679ff041c6586cfda332812f034098aeed1d92d72b9e424b41292321",
+    "evidence/os-p05-closeout/mobile-historical.png": "70a6ee4d0b17f65aff1171ddd103631e60188c4251b1f14e895be364bac4d5d1",
+    "evidence/os-p05-closeout/npm-ci-audit.json": "336e529d00f12094e0c0c7ab75b8dbfdd01570a5b64feabaca97bbdbd3c3f9d1",
+    "evidence/os-p05-closeout/real-archive.json": "8cc90afd2a36b85a0220fdf32ad2107efa9e06d2f7eddf4de1836ae45e961a56",
+    "evidence/os-p05-closeout/real-time-archive-rejection.json": "8874c1e8258e12204dd8b99d1d664cc3586516e002afac6267fc1b8f7d2bee33",
+    "evidence/os-p05-closeout/verification.json": "68bf6fdc520eb0c4aff7b28a87008bd37d2d5b5c88020f41f0c1414008d8662b"
+  }
+}

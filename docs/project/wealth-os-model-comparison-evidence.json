@@ -1,0 +1,114 @@
+{
+  "schema_version": "wealth-os.model-comparison-acceptance/v1",
+  "round": "OS-P05-S04",
+  "date": "2026-11-24",
+  "scope": "source_development",
+  "status": "accepted",
+  "wealth_os": {
+    "branch": "feat/wealth-quant-integration",
+    "base_commit": "0521a832eb1604bfecae11aada432ae4a2df15a6",
+    "initial_changed_paths": 106,
+    "initial_worktree_status_sha256": "7e0e5a0b9d240ade8b4b3cdb246aa171b28da12e8f58d46d1695d07ca3d08cb6",
+    "previous_worktree_paths_carried_forward": true
+  },
+  "wealth_quant_source": {
+    "version": "0.2.0",
+    "source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+    "source_file_count": 2358,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+    "source_dirty": true,
+    "changed_paths": 62,
+    "worktree_status_sha256": "c3d1dc264b4065a768cc300720dc00813d11240974cd3b67004f1039294ad248",
+    "source_worktree_unchanged": true,
+    "editable": true,
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "release_admitted": false
+  },
+  "prerequisites": {
+    "OS-P05-S01": {
+      "verified_files": 10,
+      "manifest_sha256": "ed7eb2b9875f497cfe772009aef21564d2305cce81000f2c1a8fab7865991710"
+    },
+    "OS-P05-S02": {
+      "verified_files": 17,
+      "manifest_sha256": "54e8361bfa1821ec01e159da1ce90c4dd1943b66dc5b5c9a6e2bfa5e34eb6810"
+    },
+    "OS-P05-S03": {
+      "verified_files": 14,
+      "manifest_sha256": "e78ff9595a5d937e64e36604728d19fc7bfe5a213ac4a280703b81968b779bea"
+    },
+    "public_reader": {
+      "baseline_replay": true,
+      "validation_receipt": true,
+      "matched_golden": true
+    }
+  },
+  "checks": {
+    "api_regression_tests_passed": 161,
+    "existing_architecture_failure": {
+      "test": "test_new_function_code_cannot_extend_legacy_http_schema_coupling",
+      "path": "apps/api/app/application/strategy_comparison.py",
+      "evidence": "当前 HEAD 已导入 app.schemas.strategy_comparison，S04 无该模块变更。"
+    },
+    "web_tests_passed": 284,
+    "web_typecheck_lint_and_build": "passed",
+    "ruff_and_mypy": "passed",
+    "policy_and_consumption_inventory": "passed",
+    "migration_head": "20261124_0143",
+    "migration_engines": [
+      "sqlite",
+      "postgresql"
+    ],
+    "chrome": "passed"
+  },
+  "native_runs": {
+    "public_reader_checks": {
+      "2f25ef22-d5b6-4ae6-a831-397baab5ca4e": "sha256:2d1d5be6ceb46a24589de5fef02bc7af549441eef0346ac557066831816a9c73",
+      "a834fa28-f2b2-4769-9484-279226ccb3c3": "sha256:e6067f489f48abc1dafcf91adb0b6c84a61bffc8fccb6de73a8014caa8dc9ac6",
+      "c01522fc-8919-4049-95f4-db3d81589af6": "sha256:76a78b2e8ae825155ca7d92e380531a104b5eed6d8c7d698a9afc5b529b92819"
+    },
+    "unchanged_program_runs_by_operation": {
+      "data.prepare": 1,
+      "dataset.create": 1,
+      "model.validate": 3,
+      "model.baseline": 3
+    },
+    "saved_comparisons": [
+      "e7bf303c-997f-4bbe-b207-a587d51e5a91",
+      "1e735feb-403b-4c2d-8f15-2919ca17c375"
+    ],
+    "audit_events": 2,
+    "stale_confirmation_status": 409,
+    "duplicate_run_status": 422,
+    "positives": [],
+    "negative_differences": [
+      "split",
+      "holdout",
+      "validation_members",
+      "paired_coverage"
+    ]
+  },
+  "evidence_files": {
+    "evidence/os-p05-s04/browser-report.json": "6bfb060e8d56437db898eb91bcdae4bdd1e587bc526366ad09b614dce4fcc26b",
+    "evidence/os-p05-s04/desktop-matched.png": "be0556c635e77ec40bd9e87587413f90c098fb7c244047fb3e3fad635d280e46",
+    "evidence/os-p05-s04/desktop-mismatch.png": "46df445d403fc68b8046954d22ec361ddf1c0ec405982425c763d4f49214fbdf",
+    "evidence/os-p05-s04/desktop-unavailable.png": "08a49f81cc31634072ea84a13fabf70f9cadda3b20d6ad9b2d6fe64c0fc8dfa2",
+    "evidence/os-p05-s04/headless-cleanup.json": "0bc5d557898c3322ba6349d5421ba47bcc4d6d5ee8c6c2d4996eb75a5210d7c9",
+    "evidence/os-p05-s04/matched.json": "28ce17ec185d5ff2dacd0980dde34218db1fa0675f08ee5dc1a45f6908a89431",
+    "evidence/os-p05-s04/mismatched.json": "e2f817ac515160f7b4fca5b76fb16a22ed7d364f3e89f3ebbbb48569cddaa77e",
+    "evidence/os-p05-s04/mobile-matched.png": "897b3256231e40c35cdf3ee1e636935c92ffe257d7638d9d5415c7e9b26a6ba0",
+    "evidence/os-p05-s04/mobile-metrics.png": "9e0a6366d90835f77ac6a299e0c0c46731631565e6c9871d4a6ca368b86ba974",
+    "evidence/os-p05-s04/native/baseline/receipt.json": "4dec2e9620e582947b13d37b786c9927260e1feafe119f345077678e9f793814",
+    "evidence/os-p05-s04/native/baseline/store/artifacts/sha256/2d/2d1d5be6ceb46a24589de5fef02bc7af549441eef0346ac557066831816a9c73.json": "2d1d5be6ceb46a24589de5fef02bc7af549441eef0346ac557066831816a9c73",
+    "evidence/os-p05-s04/native/baseline/store/manifests/artifacts/sha256/77/7798c50346f5515036e9dd836fcbc250581ee5b9ff6ebf1b2b8ef543ac10e20e.json": "dc2347baca7f9ca149ded38e8e4a6fbdd2404f42663608af4b7ecafa891e28e3",
+    "evidence/os-p05-s04/native/candidate/receipt.json": "0d6b242bc08fcf2282f7f88dda14da834668e7aaa83565e356b62aa2df5b0ec1",
+    "evidence/os-p05-s04/native/candidate/store/artifacts/sha256/e6/e6067f489f48abc1dafcf91adb0b6c84a61bffc8fccb6de73a8014caa8dc9ac6.json": "e6067f489f48abc1dafcf91adb0b6c84a61bffc8fccb6de73a8014caa8dc9ac6",
+    "evidence/os-p05-s04/native/candidate/store/manifests/artifacts/sha256/61/61d1fe5e758ca8918886766607d79895eb7b3369173d5f62ec041560a0fcd86a.json": "e747723fc2d6eb4b395b26311ef858f42a44c5fa1b6b399e1c447f3f8f15f2be",
+    "evidence/os-p05-s04/native/mismatch/receipt.json": "819ac76b1a5e71008deb649c547f0ef76f9630712374f15c03685c96b5360a60",
+    "evidence/os-p05-s04/native/mismatch/store/artifacts/sha256/76/76a78b2e8ae825155ca7d92e380531a104b5eed6d8c7d698a9afc5b529b92819.json": "76a78b2e8ae825155ca7d92e380531a104b5eed6d8c7d698a9afc5b529b92819",
+    "evidence/os-p05-s04/native/mismatch/store/manifests/artifacts/sha256/13/1309bf5a65f487c689fb7f46e50ce73c9e050254c82c52c05c30fc78521b2bc5.json": "460956f2c05444d8b49cc635ff358fd1a6f98ae1baf19ff9114df51ce235b3e4",
+    "evidence/os-p05-s04/prereqs.json": "e55b9833dd9d59653fa34f7397d42aa1afb90cfb6de3e8c6490c408137bc7b68",
+    "evidence/os-p05-s04/verification.json": "b43bd9f2ef0f4b21b6c2b112cf1577db0647c9d6d80bcfb75c29ef7627833984"
+  }
+}

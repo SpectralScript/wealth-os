@@ -1,0 +1,6 @@
+Browser tab: 313130655, Title: "WealthOS", URL: "http://127.0.0.1:3114/data/assets?item=cn_a_daily_bars&feature=inputs".
+The following is a diff from the previous accessibility tree with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.
++						69 heading 请检查输入, Value: 5
++							70 text 请检查输入
++						71 text 请填写有效配置名称和 1 至 2 个不同的沪深证券代码。
+The focused UI element is 67 button 保存并冻结配置

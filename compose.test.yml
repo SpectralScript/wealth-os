@@ -11,7 +11,15 @@ services:
       context: .
       dockerfile: infra/docker/api.Dockerfile
       target: test
+      additional_contexts:
+        wealth_quant: ${WEALTH_QUANT_SOURCE_ROOT:-../wealth-quant}
+    volumes:
+      - ${WEALTH_QUANT_SOURCE_ROOT:-../wealth-quant}:/wealth-quant:ro
     environment:
+      WEALTH_QUANT_SOURCE_ROOT: /wealth-quant
+      UV_PROJECT: /app/infra/quant-development
+      UV_PROJECT_ENVIRONMENT: /app/infra/quant-development/.venv
+      UV_NO_SYNC: "true"
       APP_ENV: test
       JWT_SECRET_KEY: ${JWT_SECRET_KEY}
       DATA_SOURCE_CREDENTIAL_SECRET: ${DATA_SOURCE_CREDENTIAL_SECRET:-wealth-os-test-source-credential-secret}

@@ -16,9 +16,14 @@ BacktestRun 等领域运行继续持有自身输入语义、质量状态和业�
 ProgramRun 成功只证明冻结的执行契约完成且必需产物完整，不表示关联 Task 完成、业务
 对象获批、研究结论有效、模型被采用或数据已发布。
 
-本 ADR 冻结纯领域对象与 Pydantic schema，不创建表、迁移、repository、API、Worker
-双写或旧运行状态兼容字段。旧 JobRun、WorkflowRun、DataRun、ResearchRun 的映射由
-一次性迁移契约单独决策。
+本 ADR 最初冻结纯领域对象与 Pydantic schema。S04 已复用这些规则增加独立的风险运行
+聚合存储、迁移、repository 和提交/查询 API，详见[宿主执行规格](wealth-os-execution-specification.md)。
+没有 Worker 双写或旧状态兼容字段；旧运行的一次性迁移仍单独决策。
+
+S08 补充：attempt 可保存宿主 `retry_not_before`；活动运行可在旧 lease 过期且宿主确认回收后，
+通过新 lease 接管同一 attempt 的持久结果接收。新 lease 不改变 attempt 编号、初始开始时间或冻结规格，
+也不是算法续算。自动重跑追加 attempt，终态重试仍创建新 run；终态展示投影以独立版本修复，
+不更新领域终态或 `lock_version`。具体政策与存储恢复见[恢复契约](wealth-os-run-recovery.md)。
 
 ## 背景与问题
 
@@ -122,7 +127,7 @@ Finding severity 不自动决定五态，ProgramRun failure 也不等于数据�
 状态或业务结果。
 
 本制品没有路由，schema 不进入 OpenAPI；`/tasks` 仍未上线。权限、资源授权、持久化
-唯一约束、Worker 事务和 API 幂等响应在 `OS-P06` 进入具体开发轮次后设计实现；当前契约只固定领域判定。
+唯一约束、Worker 事务和 API 幂等响应按[开发计划](wealth-os-development-plan.md)在执行基座及周期运行轮次设计实现；当前契约只固定领域判定。
 
 ## 验证与拒绝条件
 

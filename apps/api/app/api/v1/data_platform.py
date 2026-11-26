@@ -3,15 +3,38 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from datetime import date
 from typing import Annotated, Any, Never
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, status
+from sqlalchemy.orm import Session
+from starlette.responses import Response
 
 from app.api.dependencies.data_platform import (
     get_data_platform_principal,
+    get_fixed_data_browser,
+    get_input_configurations,
     get_source_control_service,
     get_standard_data_catalog,
 )
+from app.api.schemas.factor_values import FactorValuesRead
+from app.api.schemas.input_configuration import (
+    DatasetMaterializationRead,
+    FactorEvaluationCreate,
+    InputConfigurationCreate,
+    InputConfigurationOptionsRead,
+    InputConfigurationPageRead,
+    InputConfigurationRead,
+)
+from app.api.schemas.input_inspection import InputInspectionRead
+from app.application.factor_execution import submit_factor_evaluation
+from app.application.fixed_data import FixedDataBrowser, FixedDataCorruptionError
+from app.application.input_configuration import (
+    InputConfigurationConflictError,
+    InputConfigurations,
+)
+from app.application.program_runs import ExecutionEnvironmentError
+from app.application.quant_gateway import QuantFactorPage, QuantFixedDataQuery
 from app.application.source_control import SourceControlConflictError, SourceControlService
 from app.application.source_control_contracts import (
     CatalogCursorError,
@@ -30,6 +53,10 @@ from app.application.standard_data_catalog import (
     StandardDataCatalog,
     StandardDataItemNotFoundError,
 )
+from app.core.config import get_settings
+from app.db.session import get_db
+from app.infrastructure.program_runs.catalog import FixedEnvironmentCatalog
+from app.infrastructure.program_runs.repository import SqlExecutionRepository
 from app.schemas.data_platform import (
     DataPlatformErrorResponse,
     DataSourceCatalogRead,
@@ -44,6 +71,12 @@ from app.schemas.data_platform import (
     SourceHealthCheckCreate,
     StandardDataItemPageRead,
     StandardDataItemRead,
+)
+from app.schemas.fixed_data import (
+    FixedDataPageRead,
+    FixedDataPreviewCreate,
+    FixedDataPreviewRead,
+    FixedDataVersionRead,
 )
 
 router = APIRouter(prefix="/data", tags=["data"])
@@ -63,6 +96,10 @@ def _execute[T](operation: Callable[[], T]) -> T:
         _raise_error(status.HTTP_403_FORBIDDEN, "permission_denied", str(exc))
     except CatalogNotFoundError as exc:
         _raise_error(status.HTTP_404_NOT_FOUND, "resource_not_found", str(exc))
+    except FixedDataCorruptionError as exc:
+        _raise_error(status.HTTP_409_CONFLICT, "fixed_data_invalid", str(exc))
+    except InputConfigurationConflictError as exc:
+        _raise_error(status.HTTP_409_CONFLICT, "input_configuration_blocked", str(exc))
     except SourceControlConflictError as exc:
         _raise_error(status.HTTP_409_CONFLICT, "release_conflict", str(exc))
     except CatalogCursorError as exc:
@@ -109,6 +146,218 @@ def _source_secret_payload(
             for key, value in credentials.items()
         }
     return values
+
+
+InputService = Annotated[InputConfigurations, Depends(get_input_configurations)]
+InputPrincipal = Annotated[CatalogPrincipal, Depends(get_data_platform_principal)]
+
+
+@router.get(
+    "/input-configurations/options",
+    response_model=InputConfigurationOptionsRead,
+    responses=_ERROR_RESPONSES,
+    summary="查看输入定义与当前构建阻断",
+)
+def input_configuration_options(
+    service: InputService,
+    principal: InputPrincipal,
+    reference_id: Annotated[str | None, Query(min_length=1, max_length=36)] = None,
+) -> object:
+    if reference_id is None:
+        return _execute(lambda: service.options(principal))
+    return _execute(lambda: service.options(principal, reference_id))
+
+
+@router.get(
+    "/input-configurations",
+    response_model=InputConfigurationPageRead,
+    responses=_ERROR_RESPONSES,
+    summary="分页查看本人的冻结配置",
+)
+def input_configurations(
+    service: InputService,
+    principal: InputPrincipal,
+    cursor: Annotated[str, Query(max_length=36, pattern=r"^[a-zA-Z0-9-]*$")] = "",
+    limit: Annotated[int, Query(ge=1, le=20)] = 20,
+) -> object:
+    return _execute(lambda: service.list(principal, cursor, limit))
+
+
+@router.post(
+    "/input-configurations",
+    response_model=InputConfigurationRead,
+    response_model_exclude_unset=True,
+    responses=_ERROR_RESPONSES,
+    summary="冻结精确来源与输入选择",
+)
+def freeze_input_configuration(
+    payload: InputConfigurationCreate, service: InputService, principal: InputPrincipal
+) -> object:
+    def perform() -> object:
+        try:
+            request = payload.to_domain()
+        except ValueError as error:
+            raise CatalogValidationError(str(error)) from error
+        return service.freeze(principal, request)
+
+    return _execute(perform)
+
+
+@router.get(
+    "/input-configurations/{configuration_id}",
+    response_model=InputConfigurationRead,
+    response_model_exclude_unset=True,
+    responses=_ERROR_RESPONSES,
+    summary="核对并回读同一冻结输入",
+)
+def get_input_configuration(
+    configuration_id: str, service: InputService, principal: InputPrincipal
+) -> object:
+    return _execute(lambda: service.get(principal, configuration_id))
+
+
+@router.post(
+    "/input-configurations/{configuration_id}/materialize",
+    response_model=DatasetMaterializationRead,
+    responses=_ERROR_RESPONSES,
+    summary="检查冻结配置的 Dataset 执行准入",
+)
+def materialize_input_configuration(
+    configuration_id: str,
+    service: InputService,
+    principal: InputPrincipal,
+    key: Annotated[
+        str | None,
+        Header(
+            alias="Idempotency-Key",
+            min_length=1,
+            max_length=128,
+            pattern=r"^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+        ),
+    ] = None,
+) -> object:
+    return _execute(lambda: service.materialize(principal, configuration_id, key))
+
+
+@router.get(
+    "/input-configurations/{configuration_id}/factor-values/{factor}",
+    response_model=FactorValuesRead,
+    responses=_ERROR_RESPONSES,
+    summary="查看固定因子值及公开覆盖结果",
+)
+def get_factor_values(
+    configuration_id: str,
+    factor: Annotated[str, Path(pattern=r"^[a-z][a-z0-9_]{0,99}$")],
+    service: InputService,
+    principal: InputPrincipal,
+    start: Annotated[date | None, Query()] = None,
+    end: Annotated[date | None, Query()] = None,
+    symbols: Annotated[list[str] | None, Query(max_length=20)] = None,
+    cursor: Annotated[str | None, Query(min_length=1, max_length=1024)] = None,
+) -> object:
+    def respond() -> Response:
+        page = (
+            QuantFactorPage(start, end, tuple(symbols or ()), cursor)
+            if start is not None or end is not None or symbols or cursor is not None
+            else None
+        )
+        values = (
+            service.factor_values(principal, configuration_id, factor)
+            if page is None
+            else service.factor_values(principal, configuration_id, factor, page=page)
+        )
+        payload = FactorValuesRead.model_validate(values).model_dump_json().encode()
+        if len(payload) > 64 * 1024:
+            raise FixedDataCorruptionError("固定因子响应超过 64 KiB。")
+        return Response(content=payload, media_type="application/json")
+
+    return _execute(respond)
+
+
+@router.get(
+    "/input-configurations/{configuration_id}/inspection",
+    response_model=InputInspectionRead,
+    responses=_ERROR_RESPONSES,
+    summary="检查冻结输入的就绪边界、来源血缘与本人影响绑定",
+)
+def inspect_input_configuration(
+    configuration_id: str,
+    service: InputService,
+    principal: InputPrincipal,
+    cursor: Annotated[str, Query(max_length=36, pattern=r"^[a-zA-Z0-9-]*$")] = "",
+    limit: Annotated[int, Query(ge=1, le=20)] = 20,
+    run_cursor: Annotated[str, Query(max_length=36, pattern=r"^[a-zA-Z0-9-]*$")] = "",
+) -> object:
+    return _execute(
+        lambda: service.inspect(
+            principal, configuration_id, after=cursor, limit=limit, run_after=run_cursor
+        )
+    )
+
+
+@router.post(
+    "/input-configurations/{configuration_id}/readiness-checks",
+    response_model=DatasetMaterializationRead,
+    responses=_ERROR_RESPONSES,
+    summary="经公共就绪门禁提交固定输入验证运行",
+)
+def check_input_configuration(
+    configuration_id: str,
+    service: InputService,
+    principal: InputPrincipal,
+    key: Annotated[
+        str | None,
+        Header(
+            alias="Idempotency-Key",
+            min_length=1,
+            max_length=128,
+            pattern=r"^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+        ),
+    ] = None,
+) -> object:
+    return _execute(lambda: service.check(principal, configuration_id, key))
+
+
+@router.post(
+    "/input-configurations/{configuration_id}/factor-evaluations",
+    response_model=DatasetMaterializationRead,
+    responses=_ERROR_RESPONSES,
+    summary="提交固定 Dataset 的因子评估",
+)
+def create_factor_evaluation(
+    configuration_id: str,
+    payload: FactorEvaluationCreate,
+    service: InputService,
+    principal: InputPrincipal,
+    db: Annotated[Session, Depends(get_db)],
+    key: Annotated[
+        str, Header(alias="Idempotency-Key", pattern=r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
+    ],
+) -> object:
+    def submit() -> object:
+        settings = get_settings()
+        if not settings.program_run_dispatch_enabled:
+            raise CatalogServiceUnavailableError("平台执行派发尚未启用。")
+        catalog = FixedEnvironmentCatalog()
+        try:
+            profiles = catalog.entries()
+        except ExecutionEnvironmentError as error:
+            raise CatalogServiceUnavailableError(str(error)) from error
+        return submit_factor_evaluation(
+            service,
+            principal,
+            configuration_id,
+            **payload.model_dump(),
+            key=key,
+            profiles=profiles,
+            catalog=catalog,
+            repository=SqlExecutionRepository(db),
+            db=db,
+            queue=settings.celery_research_queue,
+            storage_available=settings.program_run_result_root is not None,
+        )
+
+    return _execute(submit)
 
 
 @router.get(
@@ -295,5 +544,71 @@ def run_source_health_check(
         lambda: service.run_source_health_check(
             source_id,
             principal,
+        )
+    )
+
+
+@router.get(
+    "/versions",
+    response_model=FixedDataPageRead,
+    responses=_ERROR_RESPONSES,
+    summary="浏览已授权的固定数据版本",
+)
+def list_fixed_data_versions(
+    principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
+    browser: Annotated[FixedDataBrowser, Depends(get_fixed_data_browser)],
+    item_code: str = Query(min_length=1, max_length=100),
+    limit: int = Query(default=20, ge=1, le=50),
+    cursor: str | None = Query(default=None, max_length=2048),
+) -> FixedDataPageRead:
+    return FixedDataPageRead.model_validate(
+        _execute(lambda: browser.list_versions(principal, item_code, limit, cursor))
+    )
+
+
+@router.get(
+    "/versions/{reference_id}",
+    response_model=FixedDataVersionRead,
+    responses=_ERROR_RESPONSES,
+    summary="读取精确数据版本的字段、修订和谱系",
+)
+def get_fixed_data_version(
+    reference_id: str,
+    principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
+    browser: Annotated[FixedDataBrowser, Depends(get_fixed_data_browser)],
+) -> FixedDataVersionRead:
+    return FixedDataVersionRead.model_validate(
+        _execute(lambda: browser.describe(principal, reference_id))
+    )
+
+
+@router.post(
+    "/versions/{reference_id}/preview",
+    response_model=FixedDataPreviewRead,
+    responses=_ERROR_RESPONSES,
+    summary="有界预览固定版本；不触发采集或准备",
+)
+def preview_fixed_data_version(
+    reference_id: str,
+    payload: FixedDataPreviewCreate,
+    principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
+    browser: Annotated[FixedDataBrowser, Depends(get_fixed_data_browser)],
+) -> FixedDataPreviewRead:
+    def query(version_id: str) -> QuantFixedDataQuery:
+        return QuantFixedDataQuery(
+            version_id=version_id,
+            range_field=payload.range_field,
+            range_start=payload.range_start,
+            range_end=payload.range_end,
+            columns=tuple(payload.columns),
+            revision_view=payload.revision_view,
+            symbol_field=payload.symbol_field,
+            symbols=tuple(payload.symbols),
+            as_of=payload.as_of,
+        )
+
+    return FixedDataPreviewRead.model_validate(
+        _execute(
+            lambda: browser.preview(principal, reference_id, query, payload.limit, payload.cursor)
         )
     )

@@ -1,0 +1,17 @@
+{
+  "synthetic_scan_rows": 2060,
+  "synthetic_scan_partitions": 7,
+  "query_full_match_rows": 2000,
+  "page_rows": 50,
+  "next_page_offset": 50,
+  "rows_2010_http": 422,
+  "page_size_51_http": 422,
+  "factor_artifact_bytes": 3023,
+  "factor_budget_1_http": 413,
+  "factor_budget_32769_http": 422,
+  "backtest_artifact_hash": "sha256:904adc1db60bf3cfde23fc3975b87ca21a5ba1f6813a85b337429b40c0df1cc9",
+  "backtest_session_count": 2,
+  "backtest_fill_count": 1,
+  "backtest_page_129_http": 422,
+  "backtest_page_size_11_http": 422
+}

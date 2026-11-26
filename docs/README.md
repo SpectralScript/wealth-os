@@ -85,8 +85,8 @@
 ## 文档维护规则
 
 - 当前代码事实只写入 `project/status.md`、稳定架构文档和受自动校验约束的实现映射。
-- 长期开发方向只写入 `project/wealth-os-development-plan.md`，并且只使用 `OS-Pxx` 一级主阶段与 `OS-Pxx-Sxx` 二级子阶段；issue 的 `Ixxx` 不属于阶段层级。
-- 每轮实现细节、命令结果和残余风险保存在当前 issue、PR、CI 或发布制品中，不回填为仓库内的开发流水。
+- 大阶段和每轮开发范围只写入 `project/wealth-os-development-plan.md`：`OS-Pxx` 表示大阶段，`OS-Pxx-Sxx` 表示一次 Codex 开发轮次；issue/PR 不属于阶段层级。
+- 每轮目标、依赖、交付物和验收由唯一计划定义；实现细节、命令结果和残余风险保存在当前任务、issue、PR、CI 或发布制品中，不另建并行计划或开发流水。
 - 测试方法写入 `development/testing.md`，运行操作写入 `operations/`。
 - M0—M6 文档只因机器门禁、迁移审计或回滚证据而保留；其中的“当前”“下一步”和旧版本号均按
   文档日期解释。已无当前约束或审计用途的过程资料直接删除，不再新增阶段流水或 archive。

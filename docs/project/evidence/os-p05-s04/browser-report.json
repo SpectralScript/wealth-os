@@ -1,0 +1,33 @@
+{
+  "browser": "158.0.8127.37",
+  "channel": "chrome",
+  "headless": true,
+  "chromium_sandbox": true,
+  "viewports": [
+    [
+      1440,
+      900
+    ],
+    [
+      390,
+      844
+    ]
+  ],
+  "checks": [
+    "从成功验证直达比较。键盘操作、核对中禁用、同口径原件、成本缺失、聚合幂等通过",
+    "不同口径双侧保留、成对统计隐藏，第二条记录保存后第一条可回读",
+    "底层制品缺失拒绝回读，归还原件后原记录恢复",
+    "Chrome 双视口无页面横向溢出，非所有者无候选列表及读取权限"
+  ],
+  "errors": [],
+  "validation_runs": {
+    "baseline": "2f25ef22-d5b6-4ae6-a831-397baab5ca4e",
+    "candidate": "a834fa28-f2b2-4769-9484-279226ccb3c3",
+    "mismatch": "c01522fc-8919-4049-95f4-db3d81589af6"
+  },
+  "comparison_ids": [
+    "e7bf303c-997f-4bbe-b207-a587d51e5a91",
+    "1e735feb-403b-4c2d-8f15-2919ca17c375"
+  ],
+  "original_runs_unchanged": true
+}

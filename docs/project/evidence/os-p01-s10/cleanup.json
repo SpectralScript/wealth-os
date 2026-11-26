@@ -1,0 +1,23 @@
+{
+  "owned_containers_removed": [
+    "wealth-os-s10-postgres",
+    "wealth-os-s10-redis"
+  ],
+  "program_run_containers_remaining": [],
+  "owned_ports_8110_3110_listening": false,
+  "temporary_token_file_removed": true,
+  "own_chrome_tab_closed": true,
+  "development_containers_retained": [
+    "wealth-os-development-api-1",
+    "wealth-os-development-artifact-init-1",
+    "wealth-os-development-data-scheduler-1",
+    "wealth-os-development-data-worker-1",
+    "wealth-os-development-postgres-1",
+    "wealth-os-development-redis-1",
+    "wealth-os-development-research-scheduler-1",
+    "wealth-os-development-research-worker-1",
+    "wealth-os-development-web-1"
+  ],
+  "development_services_mutated": false,
+  "candidate_image_retained_for_next_round": true
+}

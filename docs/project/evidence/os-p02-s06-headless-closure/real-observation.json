@@ -1,0 +1,71 @@
+{
+  "request": {
+    "data_name": "daily_prices",
+    "entities": [
+      "000001.SZ"
+    ],
+    "start": "2026-09-01",
+    "end": "2026-10-01"
+  },
+  "source": "tushare",
+  "synthetic": false,
+  "source_identity": {
+    "version": "0.2.0",
+    "source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+    "source_file_count": 2358,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "execution_environment_id": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440"
+  },
+  "started_at": "2026-11-23T01:23:41.679502+00:00",
+  "online_budget": {
+    "logical_requests": 1,
+    "maximum_attempts": 1,
+    "timeout_seconds": 10
+  },
+  "credential_values_recorded": false,
+  "a": {
+    "plan_id": "sha256:456704a1133a76ec1d44f0fea1262427c5fa715722ee8ba03f80595f34a490d5",
+    "version_id": "sha256:d8dff7fc3f74a3302acb27e06d52b0e37fd04f037e274291d6bc534ae4bfe6d4",
+    "rows": 21,
+    "observations": [
+      {
+        "snapshot_id": "sha256:5dd67a0eaeecb3abce987713349aef407def42115bf583a2a697d4d6326ec73d",
+        "retrieved_at": "2026-10-24T14:48:18.523648+00:00"
+      }
+    ]
+  },
+  "b": {
+    "plan_id": "sha256:451dda907befee4907cb4b81064e5e473a209220ff677213371541f734b77d99",
+    "version_id": "sha256:dc741d44a61ddfcf935d6f747a2178d4e431c74de9aea5b5716b077335d11fa2",
+    "rows": 21,
+    "observations": [
+      {
+        "snapshot_id": "sha256:008465c3adfc4d8a384c0b64f3fb58c00949e23134d533d7366b0f7fa07385e7",
+        "retrieved_at": "2026-11-23T01:23:42.509982+00:00"
+      }
+    ]
+  },
+  "status": "acquired",
+  "columns": [
+    "symbol",
+    "trade_date",
+    "open",
+    "high",
+    "low",
+    "close",
+    "previous_close",
+    "volume",
+    "turnover"
+  ],
+  "checked_rows_a": 21,
+  "checked_rows_b": 21,
+  "a_query_hash": "sha256:849c8988316e715bf642403a98345030349f393b0e253c0a50ac6e83b69833f7",
+  "b_query_hash": "sha256:e7705bd3a6280fa376da731ae45edb914dedd0af5373ac516aae0055b7a859c3",
+  "differences": [],
+  "selected_window_changes": [],
+  "observation_identity_changed": true,
+  "old_archive_bytes_unchanged": true,
+  "finished_at": "2026-11-23T01:23:43.267703+00:00"
+}

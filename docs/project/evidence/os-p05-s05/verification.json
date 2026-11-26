@@ -1,0 +1,32 @@
+{
+  "native_model_versions": {
+    "baseline": {
+      "validation_run_id": "9be5e38b-820f-4da2-9df0-9546510679f9",
+      "baseline_run_id": "9a843450-11da-4378-80b4-217b96ea63ef",
+      "model_hash": "sha256:5b608b1cb85f2ef820d9e4ad3c8f9053ba4ac6abc40da884e5c06d175f2ebb11",
+      "prediction_hash": "sha256:2813f8e93df64f01119957b63d72dac9ae6b47ed0ee9b79d27ac39c39fe1fa4f",
+      "training_artifact_hash": "sha256:92d9eaeef8496df8b8432850ee36c745e5b38e9b27859707d085b41929d6c145"
+    },
+    "candidate": {
+      "validation_run_id": "b1e08922-d389-4835-89cf-58fd3b14cf12",
+      "baseline_run_id": "8ed5757b-1392-4be1-be26-e00c68238dd8",
+      "model_hash": "sha256:43776273bd5cbc9e3d46ce49e63d480ac6d47b25958fbce1304e40946a07e634",
+      "prediction_hash": "sha256:5a8cbca827626ba6d0ff92065d6d43fa467b990beb9164805f2916081a36c59a",
+      "training_artifact_hash": "sha256:6bfb48868a429d515f5d2481d033343b9b16c8bc04d5a3c9dd52b7b585669f78"
+    }
+  },
+  "decision_count": 5,
+  "audit_events": 5,
+  "rollback_target_adoption_id": "1e611e85-9f64-4975-b92c-5e6f7a337420",
+  "active_decision_id": "4b1f8e63-40d8-4222-9519-400a5cc640bb",
+  "strategy_execution": {
+    "run_id": "59a53ef0-be6a-4d4d-a18e-df8cfb49a553",
+    "status": "succeeded",
+    "artifact_hash": "sha256:ae22252111ed715d75ff3f70a8deb488eb1588f3806dfb4d5fab6afbf05fc4b0",
+    "snapshot_hash": "sha256:a4292740e45f72030d32851d4dc898c313aeb7661cc59636dbd280456ab414de",
+    "input_bindings_hash": "sha256:7d494c3c63cf35aa026be294b019269bd5a29230d06ce6194ba39364d208d329",
+    "model_hash_observed_by_strategy": "sha256:5b608b1cb85f2ef820d9e4ad3c8f9053ba4ac6abc40da884e5c06d175f2ebb11"
+  },
+  "original_comparison_and_model_evidence_intact": true,
+  "legacy_application_shape_preserved": true
+}

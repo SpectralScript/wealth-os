@@ -1,0 +1,38 @@
+{
+  "browser": "Chrome",
+  "tool": "Use Computer / Chrome 插件",
+  "base_url": "http://127.0.0.1:3114",
+  "paths": [
+    "/data/assets?item=cn_a_daily_bars&feature=inputs",
+    "/tasks/runs?runId=581f72b0-c39a-41ac-9952-31bec69c66a9#run-detail"
+  ],
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "verified": [
+    "实际 UI 冻结配置，不启动计算",
+    "显式构建、等待禁用与运行入口",
+    "失败后明确新建运行",
+    "真实 Dataset 与三行特征预览",
+    "重开同一配置 hash 和 Dataset ID",
+    "运行详情固定输入、源码和环境",
+    "结果目录缺失撤下缓存成功投影，恢复原字节后同 ID 可读",
+    "只读账号空态、无构建权限、账号间缓存清理",
+    "移动文档 390 像素无页面溢出，表格容器左右滚动",
+    "键盘 Tab 进入表格、右箭头滚动至 40、再次 Tab 到运行链接"
+  ],
+  "final_page_console_errors": 0,
+  "framework_error_overlay_observed": false,
+  "cleanup": {
+    "logged_out": true,
+    "viewport_reset": true,
+    "own_tab_closed": true
+  }
+}

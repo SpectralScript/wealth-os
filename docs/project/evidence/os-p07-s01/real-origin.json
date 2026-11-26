@@ -1,0 +1,14 @@
+{
+  "scope": "已授权历史实数，使用受控逻辑时刻",
+  "symbol": "600000.SH",
+  "trigger_clock": "2026-11-12T19:15:00+08:00",
+  "calendar_version": "sha256:bb7b77b93c435f6415dc36b531776c3556651f1ea7598233cc4ec9a842824cae",
+  "fixed_dataset_id": "sha256:28d618a5c2314905b952b12093ce8d35b22c328ba4afbdef019bfb0de8396958",
+  "fixed_snapshot_hash": "sha256:7ee6ac19713c6f6214abea8700b975b4c9625de5474f0325123ca058ac3672cb",
+  "strategy_artifact_id": "sha256:1c2f8ed606d44e36e8b5b41580276376612eb8e3cda1b80065670a260f149f09",
+  "run_id": "fb2d4740-eac4-4a3d-8244-08ee37966600",
+  "result_hash": "sha256:622326195ca61fa2e345ed42bd4d4002c156e0e9b92a3d05219bb8775a768159",
+  "native_run_id": "sha256:d82185ad08ec65f221da7a479a7b3007a3ef07b30d530905fab79905b30e9d69",
+  "original_price_snapshot": "sha256:7f1aa1bfcd212228f96357d260ba1726e1cc1e52b09ae489a9e59f13c248f76b",
+  "original_price_retrieved_at": "2026-11-12T10:13:47.039663+00:00"
+}

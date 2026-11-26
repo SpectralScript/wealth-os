@@ -4,6 +4,7 @@
 状态：ACCEPTED
 作用范围：当前 Task/ProgramRun 普通详情纯读模型
 最后核验：2026-08-12
+计划引用更新：2026-09-12
 
 ## 结论
 
@@ -70,7 +71,7 @@ Task 的 `NAVIGATE` 动作可以保留领域中已经存在的站内绝对路径
 交接以及 ProgramRun 的取消/恢复都只返回 `availability=summary_only`、`target=None`。普通详情不根据
 状态猜测可执行命令，也不创建尚未存在的 `/tasks` 深链。
 
-权限、幂等、审计、compare-and-swap 和实际命令 endpoint 在 OS-P06 具体开发轮次确认。在此之前，摘要不能被
+权限、幂等、审计、compare-and-swap 和实际命令 endpoint 按[开发计划](wealth-os-development-plan.md)在对应轮次设计实现。在此之前，摘要不能被
 前端当作可执行授权。
 
 ## 验证与非目标

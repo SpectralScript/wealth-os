@@ -1,0 +1,46 @@
+{
+  "normal": {
+    "id": "4f0f9239-0644-4fcb-9c40-31d77b68d393",
+    "name": "准时触发核验",
+    "occurrence": {
+      "id": "899ef15c-a690-4f6f-a5c7-f8c1250136df",
+      "plan_revision": 2,
+      "scheduled_date": "2026-09-22",
+      "scheduled_at": "2026-09-22T08:00:00Z",
+      "deadline_at": "2026-09-22T09:00:00Z",
+      "observed_at": "2026-09-22T08:15:00Z",
+      "phase": "submitted",
+      "outcome": "ready",
+      "message": "计算请求已登记，等待平台派发。",
+      "calendar_query_hash": "sha256:f5e27114d0e4b2981ca4c36c5771abe002cf47d04f7964fac92f5f547bf710f6",
+      "missed_at": null,
+      "missed_outcome": null,
+      "submitted_at": "2026-09-22T08:15:00Z",
+      "execution_revision": 2,
+      "mode": "scheduled",
+      "run_id": "76f4a2e1-d2d6-4d57-8107-989c4f3ce4fe"
+    }
+  },
+  "missed": {
+    "id": "07052767-3cac-47d7-8b9d-b7ecacf0f5c9",
+    "name": "错过触发核验",
+    "occurrence": {
+      "id": "d47463c6-8d2a-4121-b00b-20116c228576",
+      "plan_revision": 2,
+      "scheduled_date": "2026-09-22",
+      "scheduled_at": "2026-09-22T05:00:00Z",
+      "deadline_at": "2026-09-22T06:00:00Z",
+      "observed_at": "2026-09-22T08:15:00Z",
+      "phase": "missed",
+      "outcome": "deadline_passed",
+      "message": "已达到截止时间。",
+      "calendar_query_hash": "sha256:f5e27114d0e4b2981ca4c36c5771abe002cf47d04f7964fac92f5f547bf710f6",
+      "missed_at": "2026-09-22T08:15:00Z",
+      "missed_outcome": "deadline_passed",
+      "submitted_at": null,
+      "execution_revision": null,
+      "mode": null,
+      "run_id": null
+    }
+  }
+}

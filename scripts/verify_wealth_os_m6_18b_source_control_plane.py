@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import ast
 import sys
 from pathlib import Path
 
@@ -102,14 +103,28 @@ def main() -> int:
     ):
         if marker not in port:
             errors.append(f"QuantGateway 缺少来源探测契约：{marker}。")
-    for marker in (
-        "NativeAkshareClient",
-        "NativeTushareClient",
-        "MappingSecretProvider",
-        "def probe_source",
-    ):
-        if marker not in adapter:
-            errors.append(f"WealthQuant adapter 缺少来源执行实现：{marker}。")
+    # S10 已退役 a6 实现；P02 迁移公开契约前，不允许静默恢复读取或来源执行。
+    tree = ast.parse(adapter)
+    gateway = next(
+        node
+        for node in tree.body
+        if isinstance(node, ast.ClassDef) and node.name == "WealthQuantGateway"
+    )
+    operation = next(
+        node
+        for node in gateway.body
+        if isinstance(node, ast.FunctionDef) and node.name == "probe_source"
+    )
+    body = operation.body
+    blocked = (
+        len(body) == 1
+        and isinstance(body[0], ast.Raise)
+        and isinstance(body[0].exc, ast.Call)
+        and isinstance(body[0].exc.func, ast.Name)
+        and body[0].exc.func.id == "QuantGatewayIncompatibleError"
+    )
+    if not blocked:
+        errors.append("probe_source 尚未按 P02 公开契约准入，必须在任何库调用前明确拒绝。")
 
     task = TASK.read_text(encoding="utf-8")
     if "wealth_os.source_control.check_source_health" not in task:
@@ -130,7 +145,7 @@ def main() -> int:
         return _fail(errors)
     print(
         "WealthOS M6.18B 门禁通过：来源配置、凭证引用、启停、健康投影与审计"
-        "已独立保留，来源控制面连接探测只经 QuantGateway 调用 WealthQuant。"
+        "已独立保留，来源控制面保留，未迁移的来源探测在 Gateway 失败关闭。"
     )
     return 0
 

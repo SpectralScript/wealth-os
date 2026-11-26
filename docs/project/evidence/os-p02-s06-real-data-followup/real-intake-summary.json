@@ -1,0 +1,17 @@
+{
+  "result": "passed",
+  "synthetic": false,
+  "source_revision": 2,
+  "run_id": "5c271324-3cad-445a-bd40-6e9ad56237f1",
+  "configuration_id": "46f13dd9-e5c1-5c2f-b0cd-7ae08e29b0b2",
+  "configuration_hash": "sha256:22722ad785552ae1c1a9058bcf25467358b965a1f8c7e66f6b0a12f2169726fe",
+  "plan_id": "sha256:55c2b9e298e4cfba713dd92d09d1327cd8def8d3d5a8437fa9fb566df019c0aa",
+  "version_id": "sha256:8d3ed708a80c130d6e6e691507612783974ae86ae78868408e5e93ccc34cbd77",
+  "host_and_worker_version_equal": true,
+  "verified_rows": 3,
+  "dataset_created": false,
+  "online_worker_admitted": false,
+  "worker_network": "none",
+  "credential_resolved_in_worker": false,
+  "raw_archive_installed_by": "whole_workspace_copy_after_public_writer_closed"
+}

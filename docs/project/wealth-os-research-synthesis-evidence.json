@@ -1,0 +1,154 @@
+{
+  "schema_version": "wealth-os.research-synthesis-acceptance/v1",
+  "round": "OS-P07-S03",
+  "date": "2026-11-25",
+  "status": "accepted_source_development",
+  "wealth_os": {
+    "head": "8c90c111690f2f107e2063979ba8a68a584d92da",
+    "branch": "feat/wealth-quant-integration",
+    "existing_s01_s02_worktree_preserved": true,
+    "initial_changed_paths": 45
+  },
+  "wealth_quant": {
+    "root": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+    "version": "0.2.0",
+    "source_tree_sha256": "3c7b03caa3e65ddc634e4696b3418380f5ff14be3bf168cce939bd719303ff11",
+    "source_file_count": 2358,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "9004e7f0d8d9dcb91f9d24fcd20a2d20b57309bd",
+    "source_dirty": true,
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "editable": true,
+    "adjacent_worktree_unchanged": true,
+    "initial_changed_paths": 47,
+    "frozen_packages_audited": 107,
+    "source_development_tests": 12
+  },
+  "prerequisites": [
+    {
+      "round": "OS-P07-S01",
+      "manifest": "wealth-os-research-projects-evidence.json",
+      "manifest_sha256": "35bae7776ac559a52c26922bb3a8224c376f2e94bd87422579657339e33236af",
+      "files_verified": 8
+    },
+    {
+      "round": "OS-P07-S02",
+      "manifest": "wealth-os-research-judgments-evidence.json",
+      "manifest_sha256": "cf4cbe8ee6013d7681276589cc5b161f4095a26445b88e60bc508b11a81db86c",
+      "files_verified": 6
+    }
+  ],
+  "verification": {
+    "api": {
+      "tests": 127,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "postgresql": {
+      "tests": 22,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "web_tests": 286,
+    "ruff_mypy_lint_typecheck_build_policy": "passed",
+    "chrome": {
+      "browser": "158.0.8127.37",
+      "channel": "chrome",
+      "headless": true,
+      "viewports": [
+        [
+          1440,
+          900
+        ],
+        [
+          390,
+          844
+        ]
+      ],
+      "checks": [
+        "桌面 Chrome 从本人项目进入结论和事件空状态。",
+        "结论登记拒绝缺少反证的请求，保留表单以修正。反方来源失效时停用批准，恢复来源后可人工批准。",
+        "固定结论可回链反证及假设版本。后继草案保留旧版批准，后继获批才取代，人工失效保留批准历史。",
+        "窄屏从侧栏项目入口登记事件，排除推论作为事实。日期可原地修正，键盘取消返回焦点，候选经显式批准后保留事实与研判。",
+        "只读的第二账号无法回读其他人的项目、结论和候选。"
+      ],
+      "errors": [],
+      "expectedStatuses": [
+        422,
+        422
+      ],
+      "project_id": "390b4964-8bdc-4432-bdbf-34cc0a127dfc",
+      "conclusions": [
+        {
+          "id": "00ef461c-756f-4891-8e2d-7f4225dce45d",
+          "version": 1,
+          "status": "superseded",
+          "predecessor_id": null,
+          "hypothesis_id": "fbce9173-c084-46ac-b157-47cd19544328",
+          "evidence_ids": [
+            "93ff25cb-4f44-47b0-a117-c4fb9f466eba",
+            "fb00fa11-10c8-44a7-a720-a89418131f00"
+          ]
+        },
+        {
+          "id": "e73f52fc-e322-4e4f-b2ca-d80d40b59ff4",
+          "version": 2,
+          "status": "invalidated",
+          "predecessor_id": "00ef461c-756f-4891-8e2d-7f4225dce45d",
+          "hypothesis_id": "fbce9173-c084-46ac-b157-47cd19544328",
+          "evidence_ids": [
+            "93ff25cb-4f44-47b0-a117-c4fb9f466eba",
+            "fb00fa11-10c8-44a7-a720-a89418131f00"
+          ]
+        }
+      ],
+      "event": {
+        "id": "b733de65-71bc-406a-9f7f-f8c73bb1918c",
+        "status": "approved",
+        "published_on": "2026-11-21",
+        "available_at": "2026-11-21T18:14:41.975267Z",
+        "fact_ids": [
+          "93ff25cb-4f44-47b0-a117-c4fb9f466eba"
+        ]
+      }
+    },
+    "isolated_runtime": {
+      "alembic_head": "20261125_0149",
+      "project_id": "390b4964-8bdc-4432-bdbf-34cc0a127dfc",
+      "conclusion_versions": 2,
+      "event_candidates": 1,
+      "audit_counts": {
+        "research_conclusion.approved": 2,
+        "research_conclusion.created": 2,
+        "research_conclusion.invalidated": 1,
+        "research_conclusion.superseded": 1,
+        "research_event.approved": 1,
+        "research_event.created": 1
+      },
+      "validated_no_writes": {
+        "program_runs": 0,
+        "portfolios": 0,
+        "positions": 0,
+        "orders": 0
+      },
+      "review_and_history_verified": true
+    }
+  },
+  "boundaries": [
+    "Chrome 使用合成材料。真实 Zotero、Obsidian 客户端及外部同步另验。",
+    "量化制品和平台 Worker 实测沿用 S01，固定量化来源授权状态由本轮 API 回归验证。",
+    "自动抽取属于后续可选 AI；本轮仅验证人工录入与处置。",
+    "非开发 wheel/hash 和部署另验。"
+  ],
+  "next_round": "OS-P07-S04",
+  "evidence_files": {
+    "wealth-os-research-synthesis.md": "d5b10c7df8bb3bfa53553b3870a94db58045815efed35649a0017756f476ca8b",
+    "evidence/os-p07-s03/browser-report.json": "7c08e7cf8390bc9c53b646ed6fa93cd413ecb8c00ec450a9e80baf36be51840a",
+    "evidence/os-p07-s03/cleanup.json": "3d75d8083d5446839d704426a690d4c8a4886ab107700f63ee56114d6b7a6fcf",
+    "evidence/os-p07-s03/desktop-conclusion-history.png": "476e249932524eee8de0ceae742b1035d89efbf67ae812d3433a8b838f5168d5",
+    "evidence/os-p07-s03/mobile-event-review.png": "50c0ff6937911750b994da3929cde246806924e104edc7ac3745c4cad4c77b64",
+    "evidence/os-p07-s03/qa-summary.json": "4e899223a63b586b45a78fbb1370d87016319c4013b8389a71426947ad2eefd7"
+  }
+}

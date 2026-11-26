@@ -1,0 +1,87 @@
+{
+  "schema_version": "wealth-os.runtime-backup-acceptance/v1",
+  "round": "OS-P08-S06",
+  "date": "2026-11-25",
+  "status": "accepted_source_development",
+  "wealth_os": {
+    "head": "3e1c39f5a4f586bc82d54ac8b6f88e762ebc3367",
+    "branch": "feat/wealth-quant-integration",
+    "initial_worktree_entries": 95,
+    "retained_initial_worktree_entries": true
+  },
+  "wealth_quant": {
+    "actual_source": {
+      "root": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+      "version": "0.2.0",
+      "source_tree_sha256": "73cbd4b0eb4e555c104a55242fc56956a24d2c2e2894863997b4f0c61f103c4d",
+      "source_file_count": 2360,
+      "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+      "git_commit": "076989e3343e639e9254438b731ea90c616749f4",
+      "source_dirty": false,
+      "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+      "execution_environment_id": "sha256:08d37a577f69d7c5de5940dbc75d22bee3dd93caa5a98c40b733352c4dccee02"
+    },
+    "editable": true,
+    "release_admitted": false
+  },
+  "prerequisites": [
+    {
+      "manifest": "wealth-os-performance-acceptance-evidence.json",
+      "sha256": "1b305a37046dd284ad00d9223e83b631a149418c3ca1870ebadedf87cced4a6e",
+      "verified_files": 13
+    },
+    {
+      "manifest": "wealth-os-run-reports-evidence.json",
+      "sha256": "3c82a22e11635d90d330f6931bfc9146f6be0f5159f56afac42584ad3e3f4463",
+      "verified_files": 7
+    },
+    {
+      "manifest": "wealth-os-strategy-mvp-acceptance-evidence.json",
+      "sha256": "4eb2605757484113d69273b53d26589a4f41a16de1e4038abd7fda071f538d76",
+      "verified_files": 35
+    },
+    {
+      "manifest": "wealth-os-source-runtime-evidence.json",
+      "sha256": "1c2e452ac10af8e5abb37190064ab26dceaae2f1d8cd6282b39417b3347475c4",
+      "verified_files": 39
+    },
+    {
+      "manifest": "wealth-os-run-recovery-evidence.json",
+      "sha256": "5dc8f84562ce99b95343bd2c28cfab1f3ac4a815dea073bef8b5568104e4244d",
+      "verified_files": 4
+    }
+  ],
+  "environment": {
+    "postgres_major": 16,
+    "redis_major": 7,
+    "artifact_storage_backend": "local",
+    "api_and_platform_worker": "editable_source",
+    "target_redis_isolated": true
+  },
+  "verification": {
+    "application_closed_loop": "passed",
+    "postgres_compose_repeated_restore": "passed",
+    "postgres_shell_regression": "passed",
+    "runtime_backup_tests": 6,
+    "api_focused": {
+      "tests": 83,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "source_development_tests": 12,
+    "policy_ruff_mypy_openapi": "passed",
+    "chrome": "本轮无 UI 变更"
+  },
+  "boundaries": [
+    "真实 Vault 与 S3/MinIO 独立存储恢复",
+    "异地恢复与 WAL 时间点恢复",
+    "生产发布环境与精确 wheel/hash"
+  ],
+  "next_core_round": "OS-P08-S07",
+  "evidence_files": {
+    "evidence/os-p08-s06/application.json": "640665a0d552a68c2ea5df9304be63c782d260f691ae5fb263571bdcab212d25",
+    "evidence/os-p08-s06/backup-window.json": "dc3ba7376a95f4f804e061afdf68800c27c847912db3b02cb20b5d3b22272946",
+    "evidence/os-p08-s06/cleanup.json": "82dec843a93f0aab3fb68bcb6b88c49597e40f6987cd71329d23e7fdfe81d358"
+  }
+}

@@ -2,7 +2,7 @@
 
 类型：运维检查表
 状态：维护中
-最后核验：2026-08-11
+最后核验：2026-11-25
 权威范围：数据库迁移、部署配置、路由冒烟和发布准入
 
 本文件回答“当前版本能否进入 staging 或 production”。开发期测试方法见[测试指南](../development/testing.md)，实际发布步骤见[部署手册](deployment.md)。
@@ -10,13 +10,14 @@
 ## 准入条件
 
 - [ ] 当前代码、迁移、API 契约、前端类型和文档一致。
-- [ ] production 候选与本次 staging 全绿候选具有相同 Git commit、`APP_VERSION` 和 `API_IMAGE` 身份；不得跳过 staging job。
+- [ ] production 与 staging 全绿候选的 Git commit、`APP_VERSION`、`API_IMAGE` 仓库 digest、WealthQuant 版本、wheel SHA-256 和发布清单 SHA-256 一致。保留现有 npm audit 结果。
+- [ ] WealthQuant 发布方已交付并准入精确 release/v2 与源码对应证据。已执行消费方 conformance，API/Worker 镜像中的实际安装归档和运行时兼容检查通过。
 - [ ] `./scripts/wealth-os test verify` 通过。
 - [ ] 空库升级、最近迁移回退或等价恢复演练通过。
 - [ ] 目标环境 Compose 配置可解析，secret 与镜像 tag 合格。
 - [ ] production API/Web 镜像均为非 root、只读根；只允许受控 tmpfs 和业务卷。
 - [ ] 启用 Quant Worker 时，固定 WealthQuant wheel、公共能力预检、成功、超时、取消和 stale recovery 演练通过。
-- [ ] 备份成功且恢复路径已在可接受周期内演练。
+- [ ] 在目标环境验证共同停写、Schema 更新、旧制品回读及升级前恢复点的隔离回滚，确认没有混合版本执行。
 - [ ] production 制品和配置中没有启用 broker connector、券商写接口、live admission 或自动交易调度。
 - [ ] 所有 `BROKER_*`、`QMT_*`、`PTRADE_*`、`IBKR_*` 和 `FUTU_*` 实时连接/交易变量为空或不存在；历史代码无法通过 profile、队列、路由或网络访问外部写接口。
 - [ ] 离线账单导入不要求券商登录凭证、connector token、webhook secret 或 broker credential master key。
@@ -28,6 +29,12 @@
 - [ ] 部署后核心服务、API、Web、Caddy 和关键路由冒烟通过。
 
 任一安全、迁移、备份或核心健康项失败时停止发布，不以人工忽略继续。
+
+S07 的源码演练覆盖本地 PostgreSQL、Redis、API、平台 Worker 和本地制品。目标环境的发布验收需要实际镜像、独立发布包、实际制品后端及 secret provider 的证据。[S07 验收记录](../project/wealth-os-release-rollback-acceptance.md)
+
+当前开发周期已结项，生产环境无法测试，S07/S08 的正式验收尚未完成。恢复发布时按下列步骤核对目标环境，正式准入以同一候选的现场证据为准。[开发结项与发布交接](../project/wealth-os-development-plan.md#14-收尾交接与复验顺序)
+
+P08 核心正式交付前运行 `./scripts/wealth-os-ci core-delivery --require-release`。门禁核对核心前置轮次、S07 准入以及绑定该候选的 S08 非开发 API、Web、CI、Chrome 与恢复证据。[S08 核心交付](../project/wealth-os-core-delivery.md)
 
 ## 数据库迁移
 
@@ -46,10 +53,13 @@ DATABASE_URL=sqlite:////private/tmp/wealth_os_alembic.sqlite uv run alembic upgr
 
 后续兼容迁移同样不伪造历史事实：`0070` 与 `0072` 只为旧风险快照提供空的历史尾部/前瞻情景 JSON，`0071` 保持旧现金流水 `occurred_at` 为空；`0073` 只为旧目标持仓增加空的行业暴露与穿透 JSON，不根据旧单值行业反推新证据；`0074` 只按已知市场代码回填 `CN`、`HK`、`US` 国家代码，并为旧因子发布/风险快照增加空的分类控制状态与体系 JSON，不从历史行业或财务结果反推类别。旧记录只有在重新生成目标/快照或重新摄取真实数据后才获得新证据。
 
-目标环境迁移必须由统一 CLI 执行：
+先核对 staging 的发布包和角色配置，再通过 `deploy` 的停写、备份和 Schema 校验步骤迁移：
 
 ```bash
-./scripts/wealth-os staging migrate --env-file /secure/path/.env.staging
+./scripts/wealth-os staging release-check --env-file /secure/path/.env.staging
+# 候选 API 镜像已按 digest 载入目标 Docker 主机时，追加离线镜像探针。
+./scripts/wealth-os staging release-check --verify-image --env-file /secure/path/.env.staging
+./scripts/wealth-os staging deploy --env-file /secure/path/.env.staging
 ```
 
 production 迁移由 `deploy` 流程在备份和依赖健康后执行，不应脱离发布流程手工抢跑。
@@ -102,10 +112,9 @@ DRY_RUN=1 bash scripts/ops/sync_minio.sh
 
 启用兼容命名的 `research-execution` profile 前必须在目标主机验证：
 
-- `GET /api/v1/quant/authority` 显示目标能力、固定 wheel 和可选依赖 ready；M6.1/审批门禁符合环境要求。
-- 四类 `quant_*` 任务只能进入 `wealth_os.quant.execute`，旧 `python_*` JobType 无法投递。
-- 使用完全合成输入完成一次 Snapshot 构建或事件回测，结果与本地直接调用同版 WealthQuant 的 identity/hash 一致。
-- 主动取消、软/硬超时、Worker 中断和 stale recovery 均保持 JobRun 状态可解释且不重复发布技术事实。
+- 实际 `GET /api/v1/program-runs/environments` 可读取获准的固定执行环境，API、Worker 和隔离执行环境均绑定精确发布 wheel 与运行配置。
+- 使用固定输入走通 `ProgramRun`、平台 Worker、唯一 Gateway 与原生结果回读。对照同版 WealthQuant 的公开消费样本。
+- 复验主动取消、资源上限、Worker 中断及恢复，检查运行状态、容器回收、幂等和已有原生制品的兼容性。
 - API、Web 与 Worker 镜像不包含 Sandbox Gateway target，不挂载 Docker socket，也不暴露任意源码执行入口。
 
 任一检查失败时保持 profile 关闭；不得用旧 Sandbox、旧 Celery task 或 API 进程内计算作为回退。

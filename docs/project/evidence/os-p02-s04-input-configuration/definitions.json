@@ -1,0 +1,590 @@
+{
+  "source_identity": "sha256:3c50993b35415bc42eb03d4fd0a675dffde13f6a5798da8eb568796474d6aeb4",
+  "items": [
+    {
+      "kind": "universes",
+      "name": "explicit",
+      "definition_hash": "sha256:814e5e4d7c9cc567bf605c0ec038450ea4cffb22bb57cf6e4c1fb9ebce3b89a9",
+      "description": "调用方明确指定的固定候选集合，不判断证券质量。",
+      "fields": [
+        {
+          "name": "sample_date",
+          "type": "date32[day]",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "entity_id",
+          "type": "string",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "eligible",
+          "type": "bool",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "exclusion_reasons",
+          "type": "list<item: string>",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "listing_sessions",
+          "type": "int32",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "risk_status",
+          "type": "string",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "tradable_status",
+          "type": "string",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "liquidity_status",
+          "type": "string",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "market_cap_yuan",
+          "type": "decimal128(24, 4)",
+          "nullable": true,
+          "unit": null
+        },
+        {
+          "name": "adv_yuan",
+          "type": "decimal128(24, 4)",
+          "nullable": true,
+          "unit": null
+        },
+        {
+          "name": "tradeability_rate",
+          "type": "decimal128(12, 8)",
+          "nullable": true,
+          "unit": null
+        },
+        {
+          "name": "expected_order_value_yuan",
+          "type": "decimal128(24, 4)",
+          "nullable": true,
+          "unit": null
+        },
+        {
+          "name": "estimated_participation_rate",
+          "type": "decimal128(12, 8)",
+          "nullable": true,
+          "unit": null
+        },
+        {
+          "name": "known_at",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "unit": null
+        }
+      ],
+      "declaration_reason": null,
+      "input_assets": [
+        "trading_calendar"
+      ]
+    },
+    {
+      "kind": "universes",
+      "name": "research",
+      "definition_hash": "sha256:fc6a4eb40cdc384ccdc0ccce02be4c291a603dc3c978d40fffc8219a5ae0ef61",
+      "description": "样本日当时可知的普通上市股票且已有行情。",
+      "fields": [
+        {
+          "name": "sample_date",
+          "type": "date32[day]",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "entity_id",
+          "type": "string",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "eligible",
+          "type": "bool",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "exclusion_reasons",
+          "type": "list<item: string>",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "listing_sessions",
+          "type": "int32",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "risk_status",
+          "type": "string",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "tradable_status",
+          "type": "string",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "liquidity_status",
+          "type": "string",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "market_cap_yuan",
+          "type": "decimal128(24, 4)",
+          "nullable": true,
+          "unit": null
+        },
+        {
+          "name": "adv_yuan",
+          "type": "decimal128(24, 4)",
+          "nullable": true,
+          "unit": null
+        },
+        {
+          "name": "tradeability_rate",
+          "type": "decimal128(12, 8)",
+          "nullable": true,
+          "unit": null
+        },
+        {
+          "name": "expected_order_value_yuan",
+          "type": "decimal128(24, 4)",
+          "nullable": true,
+          "unit": null
+        },
+        {
+          "name": "estimated_participation_rate",
+          "type": "decimal128(12, 8)",
+          "nullable": true,
+          "unit": null
+        },
+        {
+          "name": "known_at",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "unit": null
+        }
+      ],
+      "declaration_reason": null,
+      "input_assets": [
+        "trading_calendar",
+        "securities",
+        "daily_prices"
+      ]
+    },
+    {
+      "kind": "universes",
+      "name": "deployable",
+      "definition_hash": "sha256:afcadf0a9d7bec15262c4cad812ba58c7dce784fc519f57a8cb0c9494147b8a6",
+      "description": "研究股票池进一步检查风险、交易状态、流动性与容量。",
+      "fields": [
+        {
+          "name": "sample_date",
+          "type": "date32[day]",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "entity_id",
+          "type": "string",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "eligible",
+          "type": "bool",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "exclusion_reasons",
+          "type": "list<item: string>",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "listing_sessions",
+          "type": "int32",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "risk_status",
+          "type": "string",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "tradable_status",
+          "type": "string",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "liquidity_status",
+          "type": "string",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "market_cap_yuan",
+          "type": "decimal128(24, 4)",
+          "nullable": true,
+          "unit": null
+        },
+        {
+          "name": "adv_yuan",
+          "type": "decimal128(24, 4)",
+          "nullable": true,
+          "unit": null
+        },
+        {
+          "name": "tradeability_rate",
+          "type": "decimal128(12, 8)",
+          "nullable": true,
+          "unit": null
+        },
+        {
+          "name": "expected_order_value_yuan",
+          "type": "decimal128(24, 4)",
+          "nullable": true,
+          "unit": null
+        },
+        {
+          "name": "estimated_participation_rate",
+          "type": "decimal128(12, 8)",
+          "nullable": true,
+          "unit": null
+        },
+        {
+          "name": "known_at",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "unit": null
+        }
+      ],
+      "declaration_reason": null,
+      "input_assets": [
+        "trading_calendar",
+        "securities",
+        "daily_prices",
+        "security_names",
+        "daily_indicators",
+        "suspensions"
+      ]
+    },
+    {
+      "kind": "features",
+      "name": "total_return_1d",
+      "definition_hash": "sha256:b358d9dc1d2479e1de7d49ab10e98aacfb6a6f0a202bef5aaa6c222546fecb8a",
+      "description": "由标准输入确定性计算的 total_return_1d 特征。",
+      "fields": [
+        {
+          "name": "sample_date",
+          "type": "date32[day]",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "entity_id",
+          "type": "string",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "total_return_1d",
+          "type": "double",
+          "nullable": true,
+          "unit": null
+        },
+        {
+          "name": "feature_status",
+          "type": "string",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "known_at",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "unit": null
+        }
+      ],
+      "declaration_reason": null,
+      "input_assets": [
+        "adjustment_factors",
+        "daily_prices"
+      ]
+    },
+    {
+      "kind": "features",
+      "name": "close_to_moving_average_5d",
+      "definition_hash": "sha256:f2623e30524a77c3fbb5e6e4011875b227defb8b15409fe661c2412d4ba133cf",
+      "description": "由标准输入确定性计算的 close_to_moving_average_5d 特征。",
+      "fields": [
+        {
+          "name": "sample_date",
+          "type": "date32[day]",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "entity_id",
+          "type": "string",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "close_to_moving_average_5d",
+          "type": "double",
+          "nullable": true,
+          "unit": null
+        },
+        {
+          "name": "feature_status",
+          "type": "string",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "known_at",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "unit": null
+        }
+      ],
+      "declaration_reason": null,
+      "input_assets": [
+        "adjustment_factors",
+        "daily_prices"
+      ]
+    },
+    {
+      "kind": "features",
+      "name": "book_to_price",
+      "definition_hash": "sha256:80d16839cc2a41d4c3c23e6b5e3f892ecf8a3acbec13d16286fe22843212f421",
+      "description": "市净率倒数。",
+      "fields": [
+        {
+          "name": "sample_date",
+          "type": "date32[day]",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "entity_id",
+          "type": "string",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "book_to_price",
+          "type": "double",
+          "nullable": true,
+          "unit": null
+        },
+        {
+          "name": "feature_status",
+          "type": "string",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "known_at",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "unit": null
+        }
+      ],
+      "declaration_reason": null,
+      "input_assets": [
+        "daily_indicators"
+      ]
+    },
+    {
+      "kind": "labels",
+      "name": "forward_adjusted_return_1d",
+      "definition_hash": "sha256:4adfd5ea9e054204badf8c2da85c193f8a0e7609b85372a68d6923931156a5ac",
+      "description": "未来 1 个交易日的复权收盘收益，基于复权收盘收益。",
+      "fields": [
+        {
+          "name": "sample_date",
+          "type": "date32[day]",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "entity_id",
+          "type": "string",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "forward_adjusted_return_1d",
+          "type": "double",
+          "nullable": true,
+          "unit": null
+        },
+        {
+          "name": "label_status",
+          "type": "string",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "label_observation_start_date",
+          "type": "date32[day]",
+          "nullable": true,
+          "unit": null
+        },
+        {
+          "name": "label_observation_end_at",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": true,
+          "unit": null
+        },
+        {
+          "name": "known_at",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "unit": null
+        }
+      ],
+      "declaration_reason": null,
+      "input_assets": [
+        "feature_total_return_1d"
+      ]
+    },
+    {
+      "kind": "labels",
+      "name": "forward_adjusted_return_5d",
+      "definition_hash": "sha256:b499c2446dbfa00f7dd9d101706c4ab45dbb4b687e7e2cf287db9ee8cb366999",
+      "description": "未来 5 个交易日的复权收盘收益，基于复权收盘收益。",
+      "fields": [
+        {
+          "name": "sample_date",
+          "type": "date32[day]",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "entity_id",
+          "type": "string",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "forward_adjusted_return_5d",
+          "type": "double",
+          "nullable": true,
+          "unit": null
+        },
+        {
+          "name": "label_status",
+          "type": "string",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "label_observation_start_date",
+          "type": "date32[day]",
+          "nullable": true,
+          "unit": null
+        },
+        {
+          "name": "label_observation_end_at",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": true,
+          "unit": null
+        },
+        {
+          "name": "known_at",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "unit": null
+        }
+      ],
+      "declaration_reason": null,
+      "input_assets": [
+        "feature_total_return_1d"
+      ]
+    },
+    {
+      "kind": "labels",
+      "name": "forward_volatility_5d",
+      "definition_hash": "sha256:fc03b49fac39f9c3a3f17ccedbe519f9f9b92b4b18955431b39b9b41f8e436e8",
+      "description": "未来 5 个交易日的年化波动率，基于复权收盘收益。",
+      "fields": [
+        {
+          "name": "sample_date",
+          "type": "date32[day]",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "entity_id",
+          "type": "string",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "forward_volatility_5d",
+          "type": "double",
+          "nullable": true,
+          "unit": null
+        },
+        {
+          "name": "label_status",
+          "type": "string",
+          "nullable": false,
+          "unit": null
+        },
+        {
+          "name": "label_observation_start_date",
+          "type": "date32[day]",
+          "nullable": true,
+          "unit": null
+        },
+        {
+          "name": "label_observation_end_at",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": true,
+          "unit": null
+        },
+        {
+          "name": "known_at",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "unit": null
+        }
+      ],
+      "declaration_reason": null,
+      "input_assets": [
+        "feature_total_return_1d"
+      ]
+    }
+  ]
+}

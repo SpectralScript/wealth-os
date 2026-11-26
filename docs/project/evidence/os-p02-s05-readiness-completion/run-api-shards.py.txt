@@ -1,0 +1,16 @@
+from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+import subprocess,xml.etree.ElementTree as E,json,time
+r=Path('/Users/dengcy/Code/wealth-atlas/wealth-os');o=Path('/private/tmp/wealth-os-p02-s05-completion-20261103');files=sorted(str(p.relative_to(r/'apps/api')) for p in (r/'apps/api/tests').glob('test_*.py'));groups=[files[i::3] for i in range(3)];started=time.monotonic()
+def run(i):
+ args=[str(r/'infra/quant-development/.venv/bin/python'),'-m','pytest',*groups[i],f'--junitxml={o}/api-shard-{i+1}.xml']
+ with (o/f'api-shard-{i+1}.txt').open('w') as output:p=subprocess.run(args,cwd=r/'apps/api',stdout=output,stderr=subprocess.STDOUT)
+ return p.returncode
+with ThreadPoolExecutor(max_workers=3) as pool:codes=list(pool.map(run,range(3)))
+combined=E.Element('testsuites',name='WealthOS 最终完整 API 回归');total=failures=errors=skips=0
+for i in range(3):
+ for suite in E.parse(o/f'api-shard-{i+1}.xml').getroot():
+  combined.append(suite);total+=int(suite.attrib['tests']);failures+=int(suite.attrib['failures']);errors+=int(suite.attrib['errors']);skips+=int(suite.attrib['skipped'])
+E.ElementTree(combined).write(o/'api-verified.xml',encoding='utf-8',xml_declaration=True)
+result={'exit_codes':codes,'tests':total,'failures':failures,'errors':errors,'skipped':skips,'test_files':len(files),'all_test_files_once':len(set(sum(groups,[])))==len(files),'seconds':round(time.monotonic()-started,2)}
+(o/'api-verified.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n');print(json.dumps(result,ensure_ascii=False));assert codes==[0,0,0] and failures==errors==skips==0

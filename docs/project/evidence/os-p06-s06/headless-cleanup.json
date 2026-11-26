@@ -1,0 +1,12 @@
+{
+  "removed_qa_services": [
+    "api",
+    "worker",
+    "web"
+  ],
+  "removed_containers": [
+    "wealth-os-p06-s06-postgres",
+    "wealth-os-p06-s06-redis"
+  ],
+  "credentials_removed": true
+}

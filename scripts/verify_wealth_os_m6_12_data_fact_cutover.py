@@ -27,6 +27,9 @@ def main() -> int:
         "/api/v1/quant/data/read",
         "/api/v1/quant/data/snapshots",
         "/api/v1/quant/jobs",
+        "/api/v1/data/versions",
+        "/api/v1/data/versions/{reference_id}",
+        "/api/v1/data/versions/{reference_id}/preview",
     }
     if paths & retired_paths:
         errors.append("OpenAPI 仍暴露 WealthOS 旧 L1/L2 物化或分区读取入口。")
@@ -71,24 +74,23 @@ def main() -> int:
         if marker in client or marker in management:
             errors.append(f"Web 仍调用旧标准数据事实入口：{marker}。")
     for marker in (
-        "listQuantDataSnapshots",
-        "WealthQuant 是 L1—L4 唯一技术事实源",
-        "读取必须绑定完整契约和有界分区",
+        "listFixedDataVersions", "getFixedDataVersion", "previewFixedDataVersion",
     ):
-        if marker not in client + management:
-            errors.append(f"Web 缺少 WealthQuant 事实切换证据：{marker}。")
+        if marker not in client or marker not in management:
+            errors.append(f"Web 缺少固定 DataVersion 消费入口：{marker}。")
+    for marker in ("listQuantDataSnapshots", "open_quant", "QuantConfig", "snapshot_id"):
+        if marker in management:
+            errors.append(f"固定版本页面不得恢复旧 Snapshot 语义：{marker}。")
 
     gateway = _read("apps/api/app/application/quant_gateway.py")
     adapter = _read("apps/api/app/infrastructure/wealth_quant/gateway.py")
-    for marker in (
-        "QuantDataPartitionSummary",
-        "input_snapshot_ids",
-        "effective_start",
-        "known_start",
-        "byte_count",
-    ):
-        if marker not in gateway + adapter:
-            errors.append(f"QuantGateway Snapshot 投影缺少：{marker}。")
+    projection = _read("apps/api/app/infrastructure/wealth_quant/fixed_data.py")
+    for marker in ("QuantFixedDataVersion", "QuantFixedDataQuery", "QuantFixedDataResult"):
+        if marker not in gateway:
+            errors.append(f"QuantGateway 固定版本契约缺少：{marker}。")
+    for marker in ("data.catalog_versions", "data.describe", "data.query", "reader.close()"):
+        if marker not in adapter + projection:
+            errors.append(f"固定数据 adapter 缺少公共读取或资源关闭：{marker}。")
 
     if errors:
         for error in errors:

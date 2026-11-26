@@ -1,0 +1,22 @@
+{
+  "observed_at": "2026-10-24T14:15:45.776737+00:00",
+  "markdown_links_checked": 180,
+  "missing_links": [],
+  "files": [
+    "docs/project/wealth-os-real-data-followup.md",
+    "docs/project/README.md",
+    "docs/project/status.md",
+    "docs/project/wealth-os-development-plan.md",
+    "docs/project/wealth-quant-consumption-inventory.md",
+    "docs/project/evidence/os-p02-s06-real-data-followup/README.md"
+  ],
+  "git_diff_check_exit_code": 0,
+  "source_document_json_whitespace_violations": [],
+  "source_document_json_whitespace_files_checked": 70,
+  "raw_original_whitespace_preserved": {
+    "file": "web-build.txt",
+    "carriage_returns": 3,
+    "trailing_whitespace_lines": 3
+  },
+  "git_whitespace_policy_changed": false
+}

@@ -78,7 +78,11 @@ def _discover_current_files(repository_root: Path) -> dict[str, set[str]]:
     ops_paths = list(repository_root.glob("compose*.yml"))
     ops_paths.extend(repository_root.glob(".github/workflows/*.yml"))
     ops_paths.extend((repository_root / "Makefile", repository_root / "scripts/wealth-os"))
-    ops_paths.extend(repository_root.glob("scripts/ops/**/*"))
+    ops_paths.extend(
+        path
+        for path in repository_root.glob("scripts/ops/**/*")
+        if "__pycache__" not in path.relative_to(repository_root / "scripts/ops").parts
+    )
     ops_paths.extend(
         path
         for path in repository_root.glob("infra/**/*")

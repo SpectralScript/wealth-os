@@ -1,0 +1,14 @@
+{
+  "schema_version": "wealth-os.strategy-package/v1",
+  "name": "hold_demo",
+  "version": "1.0.0",
+  "title": "持有示例",
+  "entry": "decide",
+  "source_hash": "sha256:44b0c820d0206f97df42d89c8646bf3daf3abab13f19c9d09a4cce4bc980de48",
+  "parameter_defaults": {
+    "lookback_sessions": 20
+  },
+  "dataset_names": [
+    "market"
+  ]
+}

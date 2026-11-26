@@ -1,0 +1,86 @@
+{
+  "schema_version": "wealth-os.run-tasks-acceptance/v1",
+  "round": "OS-P08-S02",
+  "date": "2026-11-25",
+  "status": "accepted_source_development",
+  "wealth_os": {
+    "head": "3e1c39f5a4f586bc82d54ac8b6f88e762ebc3367",
+    "branch": "feat/wealth-quant-integration",
+    "initial_worktree_entries": 30,
+    "initial_worktree_contains": "未提交的 OS-P08-S01"
+  },
+  "wealth_quant": {
+    "actual_source": {
+      "root": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+      "version": "0.2.0",
+      "source_tree_sha256": "73cbd4b0eb4e555c104a55242fc56956a24d2c2e2894863997b4f0c61f103c4d",
+      "source_file_count": 2360,
+      "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+      "git_commit": "076989e3343e639e9254438b731ea90c616749f4",
+      "source_dirty": false,
+      "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+      "execution_environment_id": "sha256:08d37a577f69d7c5de5940dbc75d22bee3dd93caa5a98c40b733352c4dccee02"
+    },
+    "editable": true,
+    "release_admitted": false
+  },
+  "prerequisites": [
+    {
+      "manifest": "wealth-os-run-workbench-evidence.json",
+      "sha256": "87cca5859040fc97bc9c5febfabbf2d51ac0a6135bfc8de553c7265d8e639212",
+      "files": 6
+    },
+    {
+      "manifest": "wealth-os-automation-notices-evidence.json",
+      "sha256": "ab8137ddc5dbe62af5208e7fde29487aff2506be1af3216b92e9869ff2e39847",
+      "files": 6
+    },
+    {
+      "manifest": "wealth-os-automation-scheduling-evidence.json",
+      "sha256": "ca0fe5e82a5686f3f755b2c2c90bf264540cac69fcdca162262ae49982676077",
+      "files": 8
+    },
+    {
+      "manifest": "wealth-os-p06-closeout-evidence.json",
+      "sha256": "0808e56397b85b11e23d27d4ca3e7d7fc7e52fd419e9c1784985b1fff7e32e27",
+      "files": 14
+    }
+  ],
+  "verification": {
+    "api_focused": {
+      "tests": 112,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "postgresql_focused": {
+      "tests": 29,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "web_tests": 298,
+    "source_development_tests": 12,
+    "ruff_mypy_openapi_policy": "passed",
+    "web_lint_type_build": "passed",
+    "npm_audit": "npm audit 仅包含已登记风险，未发现新增或升级项。",
+    "chrome": "evidence/os-p08-s02/chrome.json",
+    "runtime": "evidence/os-p08-s02/runtime.json"
+  },
+  "boundaries": [
+    "受控执行超时产生原失败，后续使用平台 Worker 实际重试。",
+    "计划异常由原调度器在受控时钟下生成。真实生产调度不在本轮验收范围内。",
+    "全量 API、容量测试和非开发发布由独立轮次验证。"
+  ],
+  "next_core_round": "OS-P08-S03",
+  "evidence_files": {
+    "evidence/os-p08-s02/chrome.json": "643017e0aefe0a85959f498b1c179ee688c9422b9c800f1f3255bc5c307c017b",
+    "evidence/os-p08-s02/cleanup.json": "97c3b155f75655fc8856c0a21a28d48528fad6eb8abcb6f33593e6ef2b5a6e9b",
+    "evidence/os-p08-s02/desktop-attention.png": "b7dbc3032aa0a96d7cc90bf347a8733b73e90ea97497327b0fad332376a6543a",
+    "evidence/os-p08-s02/desktop-retry.png": "3fd5637a3a41f39898a2f0ed7efea61dd6b6e26e928ec38dcde964a01153ff37",
+    "evidence/os-p08-s02/desktop-search.png": "9c46d63e5be2a3851a453e1476d26e5497a78223e6b83391529237a8f7158339",
+    "evidence/os-p08-s02/mobile-recovered.png": "af14e6d6fa655765df6ee9a21936113562ca872bec27682dc1c69d4c98fad5aa",
+    "evidence/os-p08-s02/runtime.json": "8f29bd74b7fb7e494798e2485f8fe6f0c370754a449222e432575b21a5f4c1b1",
+    "wealth-os-run-tasks.md": "148e6a1e1fad1146af9882d25f06fafd266913bd24d652ca3cf0668fbaae4faf"
+  }
+}

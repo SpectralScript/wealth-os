@@ -1,0 +1,96 @@
+{
+  "schema_version": "wealth-os.automation-recovery-acceptance/v1",
+  "round": "OS-P06-S05",
+  "date": "2026-11-25",
+  "status": "accepted_source_development",
+  "wealth_os": {
+    "branch": "feat/wealth-quant-integration",
+    "base_commit": "92b752f58fc4e4df7bf51c4047cd69d02a095b6b",
+    "initial_changed_paths": 71,
+    "initial_worktree_status_sha256": "327c8fb89686f53df2713b1b6345709fbe470b4f2482ce5e79ab09ac5eb60740",
+    "initial_worktree_paths_preserved": true
+  },
+  "wealth_quant": {
+    "root": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+    "version": "0.2.0",
+    "source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+    "source_file_count": 2358,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+    "source_dirty": true,
+    "editable": true,
+    "source_worktree_unchanged": true,
+    "changed_paths": 62,
+    "worktree_status_sha256": "c3d1dc264b4065a768cc300720dc00813d11240974cd3b67004f1039294ad248",
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "frozen_uv_sync_check": {
+      "packages_audited": 107,
+      "changes": 0
+    },
+    "release_admitted": false
+  },
+  "prerequisites_and_optional_review": {
+    "OS-P01-S10": {
+      "manifest": "wealth-os-source-runtime-evidence.json",
+      "sha256": "1c2e452ac10af8e5abb37190064ab26dceaae2f1d8cd6282b39417b3347475c4",
+      "verified_files": 39,
+      "status": "development_runtime_complete"
+    },
+    "OS-P06-S02": {
+      "manifest": "wealth-os-automation-scheduling-evidence.json",
+      "sha256": "ca0fe5e82a5686f3f755b2c2c90bf264540cac69fcdca162262ae49982676077",
+      "verified_files": 8,
+      "status": "accepted_source_development"
+    },
+    "OS-P06-S04": {
+      "manifest": "wealth-os-automation-notices-evidence.json",
+      "sha256": "ab8137ddc5dbe62af5208e7fde29487aff2506be1af3216b92e9869ff2e39847",
+      "verified_files": 6,
+      "status": "accepted_source_development"
+    },
+    "OS-P06-S03": {
+      "manifest": "wealth-os-continuous-simulation-evidence.json",
+      "sha256": "8d2f7a83f34ac01b09d8bc575a28d30abc868a1ce16a73df4be0ef9a1549840c",
+      "verified_files": 2,
+      "status": "blocked_public_contract"
+    }
+  },
+  "checks": {
+    "api_targeted": {
+      "tests": 145,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "postgresql_targeted": {
+      "tests": 30,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "api_ruff_mypy_openapi_and_types": "passed",
+    "project_policy_and_consumption_inventory": "passed",
+    "live_rehearsal": [
+      "host_profile_upgrade",
+      "worker_loss_before_and_after_save",
+      "artifact_corruption",
+      "projection_repair",
+      "plan_pause_and_same_day_reenable",
+      "duplicate_delivery"
+    ],
+    "postgresql_migration_head": "20261124_0146",
+    "test_harness_api_reconnect": "completed_after_initial_keepalive_timeout",
+    "browser": "not_applicable_no_ui_change"
+  },
+  "unverified": [
+    "实际 WealthQuant 版本切换",
+    "非开发发布 wheel/hash",
+    "真实日内日历",
+    "S03 连续模拟恢复"
+  ],
+  "next_core_round": "OS-P06-S06",
+  "evidence_files": {
+    "evidence/os-p06-s05/rehearsal.json": "0c60ca39c67b1b919558e8d3415d54fb5cb9cb68f620c776e4ee287ecb3a8b18",
+    "evidence/os-p06-s05/cleanup.json": "af9109ad2a52bef27bcbfb266afe0d7c6b4151e64d54af32dca9387a709c2ac2"
+  }
+}

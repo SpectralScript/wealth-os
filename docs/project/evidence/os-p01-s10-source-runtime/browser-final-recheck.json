@@ -1,0 +1,108 @@
+{
+  "schema_version": "wealth-os.chrome-source-final-recheck/v1",
+  "round": "OS-P01-S10",
+  "verified_at": "2026-10-24T16:02:25.084349+08:00",
+  "status": "passed",
+  "tool": "Use Computer / Google Chrome",
+  "url": "http://127.0.0.1:3111/tasks/runs?runId=0c6f3bbe-627a-4ac8-9707-9833e9173daf&status=all",
+  "run_id": "0c6f3bbe-627a-4ac8-9707-9833e9173daf",
+  "profile_id": "sha256:f1aebda4e1bb7aaff91ddbb1b2bbaf54b0c8b2eff7f68294d3b41104efa6abfa",
+  "source": {
+    "root": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+    "version": "0.2.0",
+    "source_tree_sha256": "7f3d7b1d096c191d93ab9f07ff16f03a0ca916248c9d4b569bc55e94c77068de",
+    "source_file_count": 2346,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "ca38162e57ecd9d10bb69493542a149aa9c37198",
+    "source_dirty": true
+  },
+  "checks": {
+    "page_identity": "passed",
+    "meaningful_render": "passed",
+    "no_framework_overlay": "passed",
+    "console_errors": 0,
+    "console_warnings": 0,
+    "actual_submission": "passed",
+    "observed_states": [
+      "QUEUED",
+      "SUCCEEDED"
+    ],
+    "persist_result": true,
+    "public_original_result_read": "passed",
+    "source_identity_display": "passed",
+    "keyboard_submission": "passed",
+    "desktop_layout": "passed",
+    "mobile_layout": "passed"
+  },
+  "steps": [
+    "登录本轮专用本地测试账号，打开 /tasks/runs 空列表",
+    "选择实际源码环境及两资产默认输入，勾选保存结果，键盘提交",
+    "观察真实排队到成功，确认最终 profile 与源码 commit/内容/锁",
+    "点击读取原始结果，页面显示内容与引用一致；日方差 0.000336、HHI 0.52",
+    "检查 1440×900 和 390×844、长摘要换行与控件可达性，保存完整页面原图",
+    "确认控制台无错误/警告并恢复桌面视口；离开轮询页面后清理专用服务"
+  ],
+  "result_reference": {
+    "artifact_hash": "sha256:2efb4d3d51a5aeb4b3bcb23509dbd38bcdf4a320756419f8bf0e52a7abe3f91d",
+    "manifest_hash": "sha256:adc082c8e1f4c4f647c426abd0bd10b70d8ab7d29209ac2d055d6ae8cc1a9a7d",
+    "kind": "risk_report",
+    "media_type": "application/json",
+    "byte_count": 237
+  },
+  "golden_result": {
+    "annualized_volatility": 0.2909845356715714,
+    "concentration_hhi": 0.52,
+    "daily_expected_shortfall_95": 0.03781015030943061,
+    "daily_var_95": 0.03015066501051111,
+    "daily_variance": 0.00033600000000000004,
+    "variance_contributions": {
+      "A": 0.5,
+      "B": 0.5
+    }
+  },
+  "screenshots": {
+    "chrome-final-desktop.png": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "image_pixels": {
+        "width": 2880,
+        "height": 5112
+      },
+      "sha256": "5aeb5420cecefbc9f434fcda7559c2ff8fcba96f2b924a20f71d7c2716dfa26d",
+      "source": "Chrome DevTools 原生完整页面截图；未裁剪或编辑"
+    },
+    "chrome-final-mobile.png": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "image_pixels": {
+        "width": 780,
+        "height": 7930
+      },
+      "sha256": "78338caaafc4995794b531c4eabd31a36515e28899a170786ef760777680e940",
+      "source": "Chrome DevTools 原生完整页面截图；未裁剪或编辑"
+    }
+  },
+  "scope": "补验最终 profile 的提交/执行/保存/回读及双视口；原取消/重试/越权/投影修复证据不变。",
+  "source_unchanged_at_exit": true,
+  "code_changed_for_recheck": false,
+  "backend_response_mocked": false,
+  "initial_stale_session_note": "重建专用临时库后清除了旧登录会话；正常流程的控制台计数从重新登录并进入运行台后记录。",
+  "cleanup": {
+    "dedicated_processes_stopped": [
+      "api",
+      "worker",
+      "beat",
+      "web"
+    ],
+    "dedicated_postgres_and_redis_removed": true,
+    "remaining_dedicated_containers": [],
+    "temporary_credentials_removed": true,
+    "existing_development_services_touched": false,
+    "browser_viewport_restored": "1440x900",
+    "browser_polling_stopped": true
+  }
+}

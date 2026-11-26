@@ -1,0 +1,104 @@
+{
+  "missed": {
+    "id": "a6c8ff8f-0eb6-4459-bfdb-a6fd8ec8f2e5",
+    "name": "错过与人工补跑验收",
+    "occurrences": [
+      {
+        "id": "cbcca9a4-21e9-486c-8d7b-50fcbbef905a",
+        "plan_revision": 2,
+        "scheduled_date": "2026-09-23",
+        "scheduled_at": "2026-09-23T05:00:00Z",
+        "deadline_at": "2026-09-23T06:00:00Z",
+        "observed_at": "2026-09-23T08:15:00Z",
+        "phase": "missed",
+        "outcome": "deadline_passed",
+        "message": "已达到截止时间。",
+        "calendar_query_hash": "sha256:e3b67eeff444aa91895b6689c05a2ebe1043ea1aca6d3b31f9c698b2d4960e41",
+        "missed_at": "2026-09-23T08:15:00Z",
+        "missed_outcome": "deadline_passed",
+        "submitted_at": null,
+        "execution_revision": null,
+        "mode": null,
+        "run_id": null
+      },
+      {
+        "id": "5ff5530b-273b-43e4-8c27-d70d029a46ff",
+        "plan_revision": 2,
+        "scheduled_date": "2026-09-22",
+        "scheduled_at": "2026-09-22T05:00:00Z",
+        "deadline_at": "2026-09-22T06:00:00Z",
+        "observed_at": "2026-09-22T08:15:00Z",
+        "phase": "missed",
+        "outcome": "deadline_passed",
+        "message": "已达到截止时间。",
+        "calendar_query_hash": "sha256:6b323c2f10c87cb018a70377ac64cd97145f7d53ba6586cb63811e0bc35167ad",
+        "missed_at": "2026-09-22T08:15:00Z",
+        "missed_outcome": "deadline_passed",
+        "submitted_at": null,
+        "execution_revision": null,
+        "mode": null,
+        "run_id": null
+      }
+    ]
+  },
+  "baseline": {
+    "id": "a70a7d63-535a-41de-b183-9a9ed0c959df",
+    "name": "多日周期闭环验收",
+    "occurrences": [
+      {
+        "id": "6ba8b546-e301-4021-a053-fd05f4dc2333",
+        "plan_revision": 2,
+        "scheduled_date": "2026-09-23",
+        "scheduled_at": "2026-09-23T08:00:00Z",
+        "deadline_at": "2026-09-23T09:00:00Z",
+        "observed_at": "2026-09-23T09:00:00Z",
+        "phase": "missed",
+        "outcome": "deadline_passed",
+        "message": "已达到截止时间。",
+        "calendar_query_hash": "sha256:e3b67eeff444aa91895b6689c05a2ebe1043ea1aca6d3b31f9c698b2d4960e41",
+        "missed_at": "2026-09-23T09:00:00Z",
+        "missed_outcome": "data_stale",
+        "submitted_at": null,
+        "execution_revision": null,
+        "mode": null,
+        "run_id": null
+      },
+      {
+        "id": "7c217056-03fd-4b9c-bc11-a341f669a8e3",
+        "plan_revision": 2,
+        "scheduled_date": "2026-09-22",
+        "scheduled_at": "2026-09-22T08:00:00Z",
+        "deadline_at": "2026-09-22T09:00:00Z",
+        "observed_at": "2026-09-22T08:15:00Z",
+        "phase": "submitted",
+        "outcome": "ready",
+        "message": "计算请求已登记，等待平台派发。",
+        "calendar_query_hash": "sha256:6b323c2f10c87cb018a70377ac64cd97145f7d53ba6586cb63811e0bc35167ad",
+        "missed_at": null,
+        "missed_outcome": null,
+        "submitted_at": "2026-09-22T08:15:00Z",
+        "execution_revision": 2,
+        "mode": "scheduled",
+        "run_id": "7797991e-f368-4450-80d6-d0424c19bcfe"
+      },
+      {
+        "id": "1be8a3ea-dbb4-4914-8e67-0099275b2761",
+        "plan_revision": 2,
+        "scheduled_date": "2026-09-21",
+        "scheduled_at": "2026-09-21T08:00:00Z",
+        "deadline_at": "2026-09-21T09:00:00Z",
+        "observed_at": "2026-09-21T08:15:00Z",
+        "phase": "skipped",
+        "outcome": "market_closed",
+        "message": "固定日历标记当天休市。",
+        "calendar_query_hash": "sha256:38e01814193b6a41e9a1ab587268c90f1a62bb6720f375343d01e8a5474dda9a",
+        "missed_at": null,
+        "missed_outcome": null,
+        "submitted_at": null,
+        "execution_revision": null,
+        "mode": null,
+        "run_id": null
+      }
+    ]
+  }
+}

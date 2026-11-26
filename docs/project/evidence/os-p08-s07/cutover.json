@@ -1,0 +1,90 @@
+{
+  "source_runtime": "sha256:08d37a577f69d7c5de5940dbc75d22bee3dd93caa5a98c40b733352c4dccee02",
+  "baseline": {
+    "database": "wealth_os_p08_s07",
+    "revision": "20261125_0155",
+    "outcome_table": false,
+    "runs": 4
+  },
+  "upgraded": {
+    "database": "wealth_os_p08_s07",
+    "revision": "20261125_0156",
+    "outcome_table": true,
+    "runs": 4
+  },
+  "rollback": {
+    "database": "wealth_os_p08_s07_rollback",
+    "revision": "20261125_0155",
+    "outcome_table": false,
+    "runs": 4
+  },
+  "same_source_development_assembly": true,
+  "reference_sample": {
+    "preview_sha256": "5ac5da01095b231b00b7df81d4078a5d664065dce4e7cc36155a6abb445d4085",
+    "preview_rows": 8,
+    "dataset_id": "sha256:7c4fd6e32a61d197c9d0c7d20798ed9672c5356e0b08d971b146beee21197158",
+    "strategy_snapshot": "sha256:e6d017aa05a3c0040e09be412b6046a5d190544d401285fbca17a820d0a0b15a",
+    "runs": {
+      "factor": {
+        "run_id": "884616a1-82e8-449d-9d7e-5fa4ee046711",
+        "result_sha256": "21a8e43fea94fb6cb172d52f7dc5a0e35b4fdbf8d0089e01962699676a7a2863",
+        "artifact": {
+          "artifact_hash": "sha256:7fda38d103c1a06c2308bc759c8c69ca57131536eb8516bc2853b340ec52ab2d",
+          "manifest_hash": "sha256:484094c206a8b563ba1a46efaa33c1a3939a6d67df1f01883093124000ed6b15",
+          "kind": "diagnostics",
+          "media_type": "application/json",
+          "byte_count": 3023
+        },
+        "audit_sha256": "e2aa0e3f0970237804f0a17561743cf7f0f85941e82d27815292332ceb859383"
+      },
+      "strategy": {
+        "run_id": "dc6b8297-08fa-4df6-a3ad-41397ce4808e",
+        "result_sha256": "e08b3b3ddc0f1e170a6862d017124ca6ccc34e63fa40ad56f9b9e2b468a04935",
+        "artifact": {
+          "artifact_hash": "sha256:e34fdd6d25019cd0e979ac1b2d20ba68aa732becd8784964355511753418f77d",
+          "manifest_hash": "sha256:e6b2537467eb942ae6b1372cb30453a5ae39cfb6a2ebb908cddb6ce31d62fa4e",
+          "kind": "strategy_run_result",
+          "media_type": "application/json",
+          "byte_count": 2110
+        },
+        "audit_sha256": "783cd8a14c46b20b3fdfbc21aa4bae7588305fb1b0537d8363bd8baf3d93c3bf"
+      }
+    }
+  },
+  "upgraded_worker": {
+    "run_id": "5b4fad26-3aab-43ea-90db-16c24a1e326c",
+    "status": "SUCCEEDED",
+    "execution_environment_id": "sha256:08d37a577f69d7c5de5940dbc75d22bee3dd93caa5a98c40b733352c4dccee02",
+    "resources_reclaimed": true
+  },
+  "rollback_worker": {
+    "run_id": "92c8b59d-5b7f-4367-9abf-c9aa396aa10d",
+    "status": "SUCCEEDED",
+    "execution_environment_id": "sha256:08d37a577f69d7c5de5940dbc75d22bee3dd93caa5a98c40b733352c4dccee02",
+    "resources_reclaimed": true
+  },
+  "upgraded_only_run_absent_from_rollback": true,
+  "upgraded_database_retained_until_cleanup": true,
+  "restore_receipt": {
+    "schema_version": "wealth-os.runtime-backup/v1",
+    "bundle_manifest_sha256": "c2f86c547b17f9e6fb3f478756ac1e90865ee35537ae7743316da867f1cc8752",
+    "execution_environment_id": "sha256:08d37a577f69d7c5de5940dbc75d22bee3dd93caa5a98c40b733352c4dccee02",
+    "database": "wealth_os_p08_s07_rollback",
+    "finished_at": "2026-11-25T01:20:01Z",
+    "status": "restored_awaiting_application_checks"
+  },
+  "postgres_restore_receipt": {
+    "backup_sha256": "a7950f04f6e774f62e0b905dbf3e3741c39b9676661d0a4cf6c8491b4f51b33b",
+    "completed_at": "2026-11-25T01:19:59Z",
+    "kind": "wealth-os-postgres-restore-receipt",
+    "manifest_file": "runtime.dump.manifest.json",
+    "manifest_sha256": "b7306de40d88914361a1b64e0604bad7c9e335d01c3dee319612958807d12bd0",
+    "schema_version": 1,
+    "source_database": "wealth_os_p08_s07",
+    "status": "verified",
+    "target_database": "wealth_os_p08_s07_rollback",
+    "target_server_version_num": 160015,
+    "verified_alembic_revision": "20261125_0155",
+    "verified_table_count": 110
+  }
+}

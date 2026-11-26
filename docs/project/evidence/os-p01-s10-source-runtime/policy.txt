@@ -1,0 +1,39 @@
+WealthOS CI policy 与 workflow 校验通过。
+WealthQuant M0 迁移台账校验通过：49 项（CAP 17，DATA 10，SURF 9，TEST 7，DEC 6），当前命中 72 个源码/测试文件。
+WealthQuant 独立发布门禁通过：单向依赖、唯一 wheel、内容 hash、事实契约和禁止平台依赖均已核验。
+M6.1 证据校验通过：固定六项 hash，当前为 development-only NOT_APPLICABLE_GREENFIELD；首次非开发部署前必须重新盘点。
+WealthQuant M6.5 绿地清理门禁通过：10 个目标组已登记，6 组已退役、4 组按平台边界或迁移历史保留、0 组阻断；未执行 production 数据库或对象写入。
+M6.12 L1—L4 数据事实切换门禁通过。
+M6.13 风险、模型、制品和量化 ORM 收口门禁通过。
+M6.15 历史关闭登记与 a6 制品完整性通过；当前源码单独核验。历史迁移状态为 CLOSED_DEVELOPMENT_SCOPE；未冒充 staging/production 或远端发布验证。
+M6.21 前端 API 路径模板与 HTTP 方法均与当前 OpenAPI 契约一致。
+WealthOS M6.17 单一量化权威门禁通过：WealthQuant 是唯一量化技术权威，WealthOS 仅经 QuantGateway/Quant Worker 消费；无 legacy/shadow 路由与回退。
+WealthOS M6.18A 门禁通过：12 个旧 ORM 消费者已拆除，旧 canonical 端口保持失败关闭，P02 验收有界读取后才能开放。
+WealthOS M6.18B 门禁通过：来源配置、凭证引用、启停、健康投影与审计已独立保留，来源控制面保留，未迁移的来源探测在 Gateway 失败关闭。
+WealthOS M6.18C 门禁通过：旧 L1—L4 源码、ORM、专属测试和 wealth_data migration 已物理删除；来源控制面与 WealthQuant Snapshot 读取边界保留。
+WealthOS M6.18D 门禁通过：旧风险/优化/策略数值内核与专属测试已物理删除，PyPortfolioOpt 不再是平台直接依赖，量化计算只经 QuantGateway 进入 WealthQuant。
+WealthOS M6.19 门禁通过：数据库归零仅限 development，精确校验 Compose 标签与数据库名，不删除持久卷，并重建到 Alembic head。
+WealthOS M6.20 门禁通过：12 个失效/冗余索引与约束已清除，10 个当前 ORM 索引已补齐，0127 清理约束保留，当前运行台迁移 head 为 20261024_0132。
+WealthOS M6.21 门禁通过：OpenAPI manifest、生成类型、完整模板路径、HTTP 方法和四类负向样本已形成闭环。
+WealthOS M6.23 门禁通过：PostgreSQL、SQLite、ClickHouse、MinIO、备份与 Compose 运维身份已归属 WealthOS，并保留 WealthQuant runtime/artifact 技术身份。
+WealthOS M6.24 门禁通过：来源、优化、Qlib 第三方依赖只由固定 WealthQuant extras 声明，平台自身 boto3 与 pypdf adapter 归属保持明确。
+WealthOS 需求台账校验通过：12 个命名空间，129 个唯一 ID。
+WealthOS 产品边界文档校验通过：16 份当前文档符合永久边界。
+WealthOS 遗留外部执行清单校验通过：25 条调用路径、7 组数据、10 组配置、5 组来源快照。
+WealthOS 遗留执行最终处置清单校验通过：7 组数据、25 张表、28 个源码路径、4 类处置和 9 张受保护依赖表均已覆盖。
+WealthOS 可信组合代表性样本校验通过：3 个账户、3 种币种、4 类资产、9 个成本批次、3 份可解析账单和 8 个异常变体均已覆盖。
+Wealth OS 导入失败与恢复样本校验通过：八类失败、整批阻断与恢复证据已冻结。
+WealthOS 研究项目样本校验通过：材料、正反证据、假设版本和人工结论均可追溯。
+WealthOS 量化项目样本校验通过：快照、策略版本、运行恢复和结果比较均已冻结。
+WealthOS 决策复盘样本校验通过：风险、人工决策、外部执行、对账和复盘均可追溯。
+WealthOS 核心页面状态清单校验通过：11 个表面、77 个状态及桌面/窄屏契约完整。
+WealthOS 外部执行架构门禁通过：48 个 surface 均已明确归类，现有遗留项只允许减少、不允许新增。
+WealthOS 当前能力处置清单校验通过：74 项能力规则，覆盖 181 个文件（页面 17，API 27，应用服务 72，模型 22，任务 10，运维 33）；处置分布为 复用 23，改造 44，退役 6，待定 1。
+WealthOS 事实所有权矩阵校验通过：12 个目标事实组，28 项当前模型映射覆盖 83 个 ORM 类；处置分布为 复用 5，改造 7，拆分 5，迁移 8，归档 1，退役 2。
+状态语义目录校验通过：7 个目标状态层、20 个 Python Enum/StrEnum、2 个 API Literal、51 个 ORM 字段、100 个 schema 字段和 21 个 Web 文件均已登记。
+URL 迁移清单校验通过：17 个页面、24 个主导航路径、38 个 workspace/alias、13 个深链根路径、38 个路由消费者和 47 个字面量生产文件均已覆盖。
+WealthOS CI policy 负向门禁测试通过。
+WealthOS 前端 API 契约负向门禁测试通过。
+CLI 测试通过
+Compose 配置测试通过
+PostgreSQL 备份恢复脚本测试通过。

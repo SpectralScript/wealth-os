@@ -1,0 +1,44 @@
+{
+  "alembic_head": "20261125_0151",
+  "account_id": "da80a7cf-6705-492d-8021-20bedbab6464",
+  "opening_id": "7ec0afe7-c56c-4eaa-8d91-574ff5ccf5d0",
+  "original_csv_checksum": "3228e1d5e85fc443128f8d76c5673b0bb2d5c3341c30cea4ef32fb86dd76e845",
+  "reviewed_batch": "ede42814-a511-4dfb-9944-0e6cc1a0d550",
+  "blocked_batch": "5a741bb2-a15f-4ad3-92ab-3875c881bf0b",
+  "postings": [
+    {
+      "id": "e9165a55-b03e-41d4-b35a-b16839a880fd",
+      "action": "confirm",
+      "cash_delta": "17455.0000",
+      "reverses_id": null
+    },
+    {
+      "id": "d95e1cd7-15b7-4d18-a4f8-e5dea691d2d6",
+      "action": "reverse",
+      "cash_delta": "-17455.0000",
+      "reverses_id": "e9165a55-b03e-41d4-b35a-b16839a880fd"
+    }
+  ],
+  "restored_cash": "100000.0000",
+  "open_cost_basis": [
+    "14500.0000",
+    "3800.0000"
+  ],
+  "cash_movement_types": [
+    "opening_balance",
+    "external_statement",
+    "external_statement_reversal"
+  ],
+  "before_after_images_restored": true,
+  "audits": {
+    "external_fact.confirmed": 1,
+    "external_fact.imported": 2,
+    "external_fact.reversed": 1
+  },
+  "no_order_or_execution_side_effects": {
+    "orders": 0,
+    "trades": 0,
+    "program_runs": 0,
+    "corporate_action_broker_settlements": 0
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "checked_at": "2026-10-24T14:16:24.308687+00:00",
+  "result": "passed",
+  "reviewed_inputs_checked": 115,
+  "artifacts_checked_before_this_receipt": 79,
+  "historical_files_checked": 332,
+  "original_recording_bytes_verified": 77,
+  "persistent_archive_files_checked": 32,
+  "current_source_runtime_and_wheel_identities_checked": true,
+  "private_qa_directory_absent": true,
+  "head_unchanged": true,
+  "whole_round_complete": false,
+  "no_new_commit_created": true
+}

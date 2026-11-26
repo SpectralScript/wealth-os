@@ -1,0 +1,99 @@
+"""从带内容摘要的逐日采集回执核对原日线字段，仅保留指定证券对照。"""
+
+from datetime import date
+from hashlib import sha256
+import json
+from pathlib import Path
+
+import pyarrow as pa
+import pyarrow.compute as pc
+from wealth_quant import WorkspaceConfig, open_workspace
+from wealth_quant._core import ContentHash
+from wealth_quant.data import DataVersionId, SourceArchive
+from wealth_quant.research.etf.data.etf_data_intake import read_intake_manifest
+
+repo = Path.cwd()
+scratch = Path(__file__).parent
+warehouse = repo.parent / 'wealth-quant/var/data/warehouse'
+manifest = repo / 'docs/project/evidence/os-p02-s06-headless-closure/page-inputs.json'
+baseline = json.loads(manifest.read_text())['a']
+preparations = repo / 'var/data/wealth-quant/acceptance/os-p02-s06-20261123/preparations'
+symbol = '000001.SZ'
+fields = ('ts_code','trade_date','open','high','low','close','pre_close','change','pct_chg','vol','amount')
+with open_workspace(WorkspaceConfig(root=preparations / baseline['workspace_key'])) as original:
+    plan = original.raw.read_plan(baseline['plan_id'])
+    assert plan.request.entities == (symbol,)
+    assert (plan.request.start, plan.request.end) == (date(2026, 9, 1), date(2026, 10, 1))
+    rows = original.raw.read_table(plan, columns=fields).to_pylist()
+    expected = {str(row['trade_date']): row for row in rows}
+assert len(rows) == len(expected) == 21
+
+sources = warehouse / 'evidence'
+checks, missing, differences = [], [], []
+month_tail = sources / 'small-lowto-benchmark-tail-network.json'
+recovery = sources / 'small-lowto-close-open-20261008-recovery.json'
+picks = {
+    '20260928': (month_tail,),
+    '20260929': (month_tail,),
+    '20260930': (month_tail, recovery),
+}
+with open_workspace(WorkspaceConfig(root=warehouse)) as workspace:
+    source_archive = SourceArchive(workspace.data.repository)
+    for day, original_value in sorted(expected.items()):
+        manifests = picks.get(day, (sources / 'technical-rank' / f'tail-{day}.json',))
+        for manifest_path in manifests:
+            if not manifest_path.is_file():
+                missing.append(day)
+                continue
+            intake = read_intake_manifest(manifest_path)
+            assert Path(intake['data_root']) == warehouse / 'data'
+            daily = sorted(
+                (
+                    entry for entry in intake['requests']
+                    if entry['endpoint'] == 'daily' and entry['parameters'].get('trade_date') == day
+                ),
+                key=lambda entry: entry['parameters']['offset'],
+            )
+            step = daily[0]['parameters']['limit']
+            assert [entry['parameters']['offset'] for entry in daily] == list(range(0, step * len(daily), step))
+            assert daily[-1]['row_count'] < step
+            matches = []
+            for entry in daily:
+                assert entry['status'] == 'fixed' and entry['parameters']['limit'] == step
+                snapshot = source_archive.snapshot(ContentHash(entry['snapshot_id']))
+                identifier = DataVersionId(entry['version_id'])
+                assert snapshot.source_name == 'tushare' and snapshot.raw_version_id == identifier
+                batches = source_archive.read_batches(identifier, columns=fields)
+                for batch in batches:
+                    table = pa.Table.from_batches([batch])
+                    matches.extend(
+                        (entry, row)
+                        for row in table.filter(pc.equal(table['ts_code'], symbol)).to_pylist()
+                    )
+            assert len(matches) == 1, (day, manifest_path)
+            entry, row = matches[0]
+            changed = [field for field in fields if row[field] != original_value[field]]
+            checks.append({
+                'trade_date': day,
+                'intake': str(manifest_path.relative_to(sources)),
+                'intake_sha256': sha256(manifest_path.read_bytes()).hexdigest(),
+                'source_snapshot_id': entry['snapshot_id'],
+                'raw_version_id': entry['version_id'],
+                'retrieved_at': entry['retrieved_at'],
+                'changed_fields': changed,
+            })
+            if changed:
+                differences.append({
+                    'trade_date': day, 'fields': changed,
+                    'intake_values': {field: row[field] for field in changed},
+                    'original_a_values': {field: original_value[field] for field in changed},
+                })
+result = {
+    'provider': 'tushare', 'symbol': symbol, 'fields': fields,
+    'baseline_plan': baseline['plan_id'], 'archive': str(sources.relative_to(repo.parent)),
+    'verified_received_rows': len(checks), 'trade_dates': len({row['trade_date'] for row in checks}),
+    'missing_trade_dates': missing,
+    'checks': checks, 'differences': differences,
+}
+(scratch / 'intake-check.json').write_text(json.dumps(result, ensure_ascii=False, indent=2)+'\n')
+print(json.dumps({k: result[k] for k in ('verified_received_rows','missing_trade_dates','differences')}, ensure_ascii=False))

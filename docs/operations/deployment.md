@@ -2,7 +2,7 @@
 
 类型：运行手册
 状态：维护中
-最后核验：2026-08-11
+最后核验：2026-11-25
 权威范围：部署拓扑、镜像交付、staging/production 发布与故障处理
 
 本手册只描述部署环境。development/test 的启动和验证见[本地开发](../development/local-development.md)与[测试指南](../development/testing.md)。
@@ -38,7 +38,7 @@ Makefile 的 `staging-deploy` 和 `production-deploy` 只是快捷转发；高�
 
 staging 与 production 部署在独立服务器，使用相同 Caddy 拓扑和 `80/443` 入口。数据库、Redis、Data Worker/Scheduler、ClickHouse、MinIO、Prometheus 和 Grafana 默认只在 Compose 网络中可见；Quant Worker/Scheduler 由当前兼容命名的 `research-execution` profile 启动。Broker Worker/Scheduler 与 connector profile 属于待退役历史能力，不得进入新的 staging/production 拓扑。
 
-`research-worker` 是保留服务名的 Quant Worker：它使用与 API 相同的不可变镜像，以固定非 root 用户运行独立 Celery 进程，只消费 `research` 队列中的四类 `quant_*` 结构化任务。Worker 通过唯一 QuantGateway adapter 调用固定 WealthQuant wheel，不接收、解析或执行任意 Python 源码。
+`research-worker` 是保留服务名的平台 Worker，使用与 API 相同的不可变镜像，以固定非 root 用户运行独立 Celery 进程，并消费配置的研究队列。核心验收追踪 `ProgramRun`、同一 Gateway 与受控执行环境。部署前须实测该镜像的非开发身份和隔离执行接线。[发布验收](release-validation.md)
 
 production API 使用 UID 10001，Web 使用 node/UID 1000；两者根文件系统只读，只通过受控 tmpfs 写运行缓存。M6.11 已删除 Sandbox Gateway、`docker-cli` target 和 Docker socket 挂载；任何把 Docker socket 或任意源码执行能力重新引入 API、Worker 或 Web 的改动都应阻断发布。
 
@@ -79,7 +79,7 @@ profile 只启动 Quant Worker 与 Scheduler；启用前必须确认固定 Wealt
 Qlib 可选依赖和 stale recovery 均通过验收：
 
 ```bash
-./scripts/wealth-os staging up --profile research-execution
+./scripts/wealth-os staging deploy --profile research-execution
 ```
 
 原生 Qlib 唯一通过 `quant_qlib_workflow` 交给安装 WealthQuant `qlib` extra 的 Quant Worker。本地
@@ -119,28 +119,35 @@ CLI 会拒绝缺失必填项、示例 secret、过短 JWT key、错误 `APP_ENV`
 
 ## 镜像交付
 
-环境文件指定不可变版本镜像：
+环境文件指定不可变 API/Worker 镜像，以及发布方交付并经宿主准入的 WealthQuant release/v2 包。替换示例中的摘要与路径：
 
 ```dotenv
 APP_VERSION=1.2.3
-API_IMAGE=ghcr.io/example/wealth-os-api:1.2.3
+API_IMAGE=ghcr.io/example/wealth-os-api@sha256:<api-image-digest>
 WEB_IMAGE=ghcr.io/example/wealth-os-web:1.2.3
+WEALTH_QUANT_RELEASE_BUNDLE=/secure/releases/wealth-quant/0.2.0
+WEALTH_QUANT_RELEASE_VERSION=0.2.0
+WEALTH_QUANT_RELEASE_WHEEL_SHA256=<wheel-sha256>
+WEALTH_QUANT_RELEASE_MANIFEST_SHA256=<release-manifest-sha256>
 ```
 
 默认部署拉取镜像：
 
 ```bash
+./scripts/wealth-os staging release-check
 ./scripts/wealth-os staging deploy
 ./scripts/wealth-os production deploy
 ```
 
-仅在明确需要目标机从当前源码构建时使用：
+`release-check` 核对发布清单、wheel 与实际解析的 Compose 角色。它在拉取镜像和数据库操作前结束，拒绝仅供内部验证的包。非开发应用启动和迁移统一使用 `deploy`。在独立构建环境生成并验收镜像，再使用仓库 digest 部署。
+
+候选 API 镜像已按 digest 存在于当前 Docker 主机时，可在停写前追加镜像探针。
 
 ```bash
-./scripts/wealth-os staging deploy --local-build
+./scripts/wealth-os staging release-check --verify-image --env-file /secure/path/.env.staging
 ```
 
-`--local-build` 使用环境文件中的相同 tag，并以 `--pull never` 启动，防止刚构建的镜像被远端覆盖。
+探针复用 `deploy` 的镜像检查，在禁网、只读的临时容器核对实际安装的 WealthQuant 归档、Gateway 兼容性和 ProgramRun 执行目录。探针禁止自动拉取镜像，缺少候选镜像时会失败。目标存储、凭证、真实 Worker 执行、升级及恢复按[发布验收](release-validation.md)单独验证。
 
 API 镜像可跨环境复用。`NEXT_PUBLIC_API_BASE_URL` 在 Next.js build 时固化；公开 API 地址不同时，staging 和 production 必须分别构建 Web 镜像。
 
@@ -163,17 +170,15 @@ API 镜像可跨环境复用。`NEXT_PUBLIC_API_BASE_URL` 在 Next.js build 时�
 
 ## 发布流程
 
-`deploy` 按固定顺序执行：
+部署前须确认批准记录覆盖精确包、镜像与环境，并记录 PostgreSQL、量化 runtime、结果库、远端制品及 secret 引用的恢复点。对已有环境，关闭流量入口和调度派发，排空在途运行，停止旧 API、Worker 和调度器。保持该停写窗口直到新版本验收。实际切换通过 `deploy` 执行。
 
-1. 检查 Docker、Compose、环境文件和必填变量。
-2. 解析最终 Compose 配置。
-3. 拉取镜像，或在 `--local-build` 模式构建。
-4. 已存在 PostgreSQL 时执行备份；首次部署明确记录跳过。
-5. 启动 PostgreSQL、Redis 并等待健康。
-6. 使用新 API 镜像执行 `alembic upgrade head`。
-7. 启动 API、Web、Caddy 和已批准 profiles；首次非开发部署前须完成 M6.1，未批准时不启用 `research-execution`。
-8. 从容器网络检查 API、Web、Caddy 与服务健康。
-9. 输出环境、版本、镜像和容器摘要。
+1. 校验 WealthQuant 发布清单和 wheel 的固定 SHA-256，及 Compose 实际解析的盘点、授权、镜像、队列和数据库连接配置。API、Worker、Scheduler 使用同一组切换准入字段，制品初始化使用同一 API 镜像。
+2. 拉取候选镜像。在无网络的临时容器内核对安装归档的版本和 SHA-256，再调用同一个 Gateway 与 ProgramRun 执行环境目录。
+3. 检查旧 API、Worker、Scheduler 已退出。检查 PostgreSQL 客户端与未终结 ProgramRun，备份现有数据库。数据库容器停止或存在未接入的旧卷时失败关闭。
+4. 启动或确认 PostgreSQL 与 Redis 健康。
+5. 使用新 API 镜像中的 Alembic 执行 `upgrade head` 和 `current --check-heads`。
+6. 启动 API、Web、Caddy 和已批准 profiles。记录实际角色镜像 digest 及运行闭环。
+7. 从容器网络检查 API、Web、Caddy 与服务健康，并输出环境、版本、镜像和容器摘要。
 
 发布前后检查见[发布验收](release-validation.md)，备份要求见[备份与恢复](backup-recovery.md)。
 
@@ -198,9 +203,11 @@ production 的 `down` 和 `restart` 要求显式确认：
 ./scripts/wealth-os <environment> health
 ```
 
-API 健康检查会实时验证 PostgreSQL、Redis 和制品存储。数据库失败时 `/health` 返回 HTTP 503，Compose 和部署命令应视为发布阻断；Redis 或制品存储异常时返回 HTTP 200、整体状态 `DEGRADED`，应先暂停新的研究任务或制品操作并排查对应组件，不要通过反复重启 API 掩盖依赖故障。
+API 健康检查会实时验证 PostgreSQL、Redis 和制品存储。数据库失败时 `/health` 返回 HTTP 503，Redis 或制品存储异常时可能返回 HTTP 200 和 `DEGRADED`。发布健康检查要求 `OK` 以及匹配的环境与版本。出现降级时保持发布阻断并排查对应组件。
 
 处置顺序：确认失败阶段，保存日志和版本信息，判断数据迁移是否发生，再决定重试、修复前进或按演练方案恢复。不得在未知数据库状态下直接切换旧镜像。
+
+迁移后需回滚时，保持写入停止，保留升级后的数据库、制品与审计，向新目标恢复升级前的同一数据库与制品恢复点。按当时的 API/Worker digest 和配置完成读回和运行验收，再切换流量。恢复点之后的写入须由业务确认如何保留或补录。详见[备份与恢复](backup-recovery.md)。
 
 异步任务故障时分别检查：
 

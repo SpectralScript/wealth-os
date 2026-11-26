@@ -1,0 +1,291 @@
+{
+  "status": "passed",
+  "details": {
+    "saved": {
+      "summary": {
+        "run_id": "a7f2d03b-244f-4499-abf2-48159a1e6f8b",
+        "operation": "risk.calculate",
+        "status": "SUCCEEDED",
+        "phase": "succeeded",
+        "attempt_number": 1,
+        "max_attempts": 2,
+        "created_at": "2026-10-24T13:58:10.340927+08:00",
+        "updated_at": "2026-10-24T13:58:21.161834+08:00",
+        "finished_at": "2026-10-24T13:58:21.161834+08:00",
+        "queue_ms": 8892,
+        "execution_ms": 1928,
+        "retry_not_before": null,
+        "persist_result": true,
+        "has_result": true,
+        "retry_of_run_id": null,
+        "failure_code": null,
+        "can_cancel": false,
+        "can_retry": false,
+        "lock_version": 5
+      },
+      "sampled_at": "2026-10-24T14:03:35.916079+08:00",
+      "environment": {
+        "profile_id": "sha256:8695e7c904858a4d953c0f2de1b72f49540a8bc6c33644ad31a7a4c0b82dcede",
+        "execution_environment_id": "sha256:f0c9367137c7640db15d7729a51d093987e3b263384dd5bfb79a13307acf381f",
+        "wealth_quant_version": "0.2.0",
+        "python": "3.12.11",
+        "platform": "linux-aarch64",
+        "wheel_sha256": "b9b1f422bcb3be2b56a7d216e7b840932f4cc812aa57a3b67486bf01ebf941e1"
+      },
+      "input_snapshot": {
+        "allow_short": false,
+        "annualization_factor": 252,
+        "covariance": {
+          "A": {
+            "A": 0.0004,
+            "B": 0.0001
+          },
+          "B": {
+            "A": 0.0001,
+            "B": 0.0009
+          }
+        },
+        "covariance_scale": "daily",
+        "weights": {
+          "A": 0.6,
+          "B": 0.4
+        }
+      },
+      "fingerprint": "3d90328ffb1c65a49c4c37591ece294ebe68262a937765b3a2f59660d214dcda",
+      "configuration_hash": "7ef21a40dcbd4776c46ca6b0d43fec2329505577f94f7a495559093cba6b0daa",
+      "environment_hash": "ef948e88ff1689726669549eaf88d1a6579b0a7473b4db5517b2f8a9f9ed1770",
+      "recovery_attempts": 0,
+      "projection_version": 1,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "SUCCEEDED",
+          "queued_at": "2026-10-24T13:58:10.340927+08:00",
+          "started_at": "2026-10-24T13:58:19.233034+08:00",
+          "finished_at": "2026-10-24T13:58:21.161834+08:00",
+          "retry_not_before": null,
+          "failure_code": null
+        }
+      ],
+      "result_projection": {
+        "daily_variance": 0.00033600000000000004,
+        "annualized_volatility": 0.2909845356715714,
+        "daily_var_95": 0.03015066501051111,
+        "daily_expected_shortfall_95": 0.03781015030943061,
+        "concentration_hhi": 0.52,
+        "variance_contributions": {
+          "A": 0.5,
+          "B": 0.5
+        }
+      },
+      "result_reference": {
+        "artifact_hash": "sha256:2efb4d3d51a5aeb4b3bcb23509dbd38bcdf4a320756419f8bf0e52a7abe3f91d",
+        "manifest_hash": "sha256:b0fdc8c6c07b4de242f050ff628050ce61982891a622beb9e1f29473fed883da",
+        "kind": "risk_report",
+        "media_type": "application/json",
+        "byte_count": 237
+      }
+    },
+    "retry_parent": {
+      "summary": {
+        "run_id": "e7811854-92ed-4751-838e-6bb659688843",
+        "operation": "risk.calculate",
+        "status": "CANCELLED",
+        "phase": "cancelled",
+        "attempt_number": 1,
+        "max_attempts": 2,
+        "created_at": "2026-10-24T13:58:37.631084+08:00",
+        "updated_at": "2026-10-24T13:58:37.631085+08:00",
+        "finished_at": "2026-10-24T13:58:37.631085+08:00",
+        "queue_ms": 0,
+        "execution_ms": 0,
+        "retry_not_before": null,
+        "persist_result": false,
+        "has_result": false,
+        "retry_of_run_id": null,
+        "failure_code": null,
+        "can_cancel": false,
+        "can_retry": true,
+        "lock_version": 3
+      },
+      "sampled_at": "2026-10-24T14:03:35.922498+08:00",
+      "environment": {
+        "profile_id": "sha256:8695e7c904858a4d953c0f2de1b72f49540a8bc6c33644ad31a7a4c0b82dcede",
+        "execution_environment_id": "sha256:f0c9367137c7640db15d7729a51d093987e3b263384dd5bfb79a13307acf381f",
+        "wealth_quant_version": "0.2.0",
+        "python": "3.12.11",
+        "platform": "linux-aarch64",
+        "wheel_sha256": "b9b1f422bcb3be2b56a7d216e7b840932f4cc812aa57a3b67486bf01ebf941e1"
+      },
+      "input_snapshot": {
+        "allow_short": false,
+        "annualization_factor": 252,
+        "covariance": {
+          "A": {
+            "A": 0.0004
+          }
+        },
+        "covariance_scale": "daily",
+        "weights": {
+          "A": 1.0
+        }
+      },
+      "fingerprint": "93d6d42e1722371b9b7f510495da2f34a3be1e343ef6c77fec4e7218fa0c93da",
+      "configuration_hash": "888d5c29e29e07e6a19a650f8bf5d8d6425c8164b344d76561f2ec77bd142d0e",
+      "environment_hash": "ef948e88ff1689726669549eaf88d1a6579b0a7473b4db5517b2f8a9f9ed1770",
+      "recovery_attempts": 0,
+      "projection_version": 0,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "CANCELLED",
+          "queued_at": "2026-10-24T13:58:37.631084+08:00",
+          "started_at": null,
+          "finished_at": "2026-10-24T13:58:37.631085+08:00",
+          "retry_not_before": null,
+          "failure_code": null
+        }
+      ],
+      "result_projection": null,
+      "result_reference": null
+    },
+    "retry_success": {
+      "summary": {
+        "run_id": "eb9b9d07-8caf-4ccb-84ad-96377d10b353",
+        "operation": "risk.calculate",
+        "status": "SUCCEEDED",
+        "phase": "succeeded",
+        "attempt_number": 1,
+        "max_attempts": 2,
+        "created_at": "2026-10-24T14:02:08.726274+08:00",
+        "updated_at": "2026-10-24T14:02:10.082292+08:00",
+        "finished_at": "2026-10-24T14:02:10.082292+08:00",
+        "queue_ms": 501,
+        "execution_ms": 854,
+        "retry_not_before": null,
+        "persist_result": false,
+        "has_result": false,
+        "retry_of_run_id": "e7811854-92ed-4751-838e-6bb659688843",
+        "failure_code": null,
+        "can_cancel": false,
+        "can_retry": false,
+        "lock_version": 4
+      },
+      "sampled_at": "2026-10-24T14:03:35.933884+08:00",
+      "environment": {
+        "profile_id": "sha256:8695e7c904858a4d953c0f2de1b72f49540a8bc6c33644ad31a7a4c0b82dcede",
+        "execution_environment_id": "sha256:f0c9367137c7640db15d7729a51d093987e3b263384dd5bfb79a13307acf381f",
+        "wealth_quant_version": "0.2.0",
+        "python": "3.12.11",
+        "platform": "linux-aarch64",
+        "wheel_sha256": "b9b1f422bcb3be2b56a7d216e7b840932f4cc812aa57a3b67486bf01ebf941e1"
+      },
+      "input_snapshot": {
+        "allow_short": false,
+        "annualization_factor": 252,
+        "covariance": {
+          "A": {
+            "A": 0.0004
+          }
+        },
+        "covariance_scale": "daily",
+        "weights": {
+          "A": 1.0
+        }
+      },
+      "fingerprint": "93d6d42e1722371b9b7f510495da2f34a3be1e343ef6c77fec4e7218fa0c93da",
+      "configuration_hash": "888d5c29e29e07e6a19a650f8bf5d8d6425c8164b344d76561f2ec77bd142d0e",
+      "environment_hash": "ef948e88ff1689726669549eaf88d1a6579b0a7473b4db5517b2f8a9f9ed1770",
+      "recovery_attempts": 0,
+      "projection_version": 1,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "SUCCEEDED",
+          "queued_at": "2026-10-24T14:02:08.726274+08:00",
+          "started_at": "2026-10-24T14:02:09.227756+08:00",
+          "finished_at": "2026-10-24T14:02:10.082292+08:00",
+          "retry_not_before": null,
+          "failure_code": null
+        }
+      ],
+      "result_projection": {
+        "daily_variance": 0.0004,
+        "annualized_volatility": 0.3174901573277509,
+        "daily_var_95": 0.032897072539029446,
+        "daily_expected_shortfall_95": 0.04125425615014851,
+        "concentration_hhi": 1.0,
+        "variance_contributions": {
+          "A": 1.0
+        }
+      },
+      "result_reference": null
+    },
+    "retry_cancelled": {
+      "summary": {
+        "run_id": "3c87e64c-feb6-4e78-935d-10c327f16a10",
+        "operation": "risk.calculate",
+        "status": "CANCELLED",
+        "phase": "cancelled",
+        "attempt_number": 1,
+        "max_attempts": 2,
+        "created_at": "2026-10-24T14:02:31.070052+08:00",
+        "updated_at": "2026-10-24T14:02:33.670543+08:00",
+        "finished_at": "2026-10-24T14:02:33.670543+08:00",
+        "queue_ms": 2600,
+        "execution_ms": 0,
+        "retry_not_before": null,
+        "persist_result": false,
+        "has_result": false,
+        "retry_of_run_id": "e7811854-92ed-4751-838e-6bb659688843",
+        "failure_code": null,
+        "can_cancel": false,
+        "can_retry": true,
+        "lock_version": 3
+      },
+      "sampled_at": "2026-10-24T14:03:35.950638+08:00",
+      "environment": {
+        "profile_id": "sha256:8695e7c904858a4d953c0f2de1b72f49540a8bc6c33644ad31a7a4c0b82dcede",
+        "execution_environment_id": "sha256:f0c9367137c7640db15d7729a51d093987e3b263384dd5bfb79a13307acf381f",
+        "wealth_quant_version": "0.2.0",
+        "python": "3.12.11",
+        "platform": "linux-aarch64",
+        "wheel_sha256": "b9b1f422bcb3be2b56a7d216e7b840932f4cc812aa57a3b67486bf01ebf941e1"
+      },
+      "input_snapshot": {
+        "allow_short": false,
+        "annualization_factor": 252,
+        "covariance": {
+          "A": {
+            "A": 0.0004
+          }
+        },
+        "covariance_scale": "daily",
+        "weights": {
+          "A": 1.0
+        }
+      },
+      "fingerprint": "93d6d42e1722371b9b7f510495da2f34a3be1e343ef6c77fec4e7218fa0c93da",
+      "configuration_hash": "888d5c29e29e07e6a19a650f8bf5d8d6425c8164b344d76561f2ec77bd142d0e",
+      "environment_hash": "ef948e88ff1689726669549eaf88d1a6579b0a7473b4db5517b2f8a9f9ed1770",
+      "recovery_attempts": 0,
+      "projection_version": 0,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "CANCELLED",
+          "queued_at": "2026-10-24T14:02:31.070052+08:00",
+          "started_at": null,
+          "finished_at": "2026-10-24T14:02:33.670543+08:00",
+          "retry_not_before": null,
+          "failure_code": null
+        }
+      ],
+      "result_projection": null,
+      "result_reference": null
+    }
+  },
+  "frozen_input_equal": true,
+  "fingerprint_equal": true,
+  "other_owner_http_status": 404
+}

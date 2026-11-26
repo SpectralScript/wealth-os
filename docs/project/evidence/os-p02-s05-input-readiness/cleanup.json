@@ -1,0 +1,20 @@
+{
+  "stopped_processes": [
+    "api",
+    "worker",
+    "beat",
+    "web"
+  ],
+  "removed_containers": [
+    "wealth-os-p02-readiness-postgres",
+    "wealth-os-p02-readiness-redis"
+  ],
+  "open_qa_ports": [],
+  "remaining_qa_containers": [],
+  "private_qa_directory_removed": true,
+  "browser_authentication_performed": false,
+  "browser_viewport_modified": false,
+  "browser_cleanup_verified": false,
+  "browser_note": "Mac 锁定；没有输入验收账号或修改视口，初次打开标签页超时，未确认标签页是否创建。",
+  "persistent_user_database_modified": false
+}

@@ -1,0 +1,24 @@
+{
+  "schema_version": "wealth-os.quant-source-development/v1",
+  "status": "source_development_verified",
+  "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+  "release_admitted": false,
+  "source": {
+    "root": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+    "version": "0.2.0",
+    "source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+    "source_file_count": 2358,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+    "source_dirty": true
+  },
+  "runtime": {
+    "module_file": "/Users/dengcy/Code/wealth-atlas/wealth-quant/src/wealth_quant/__init__.py",
+    "editable": true,
+    "version": "0.2.0",
+    "daily_variance": 0.00033600000000000004,
+    "concentration_hhi": 0.52,
+    "gateway_import": true,
+    "platform_worker_import": true
+  }
+}

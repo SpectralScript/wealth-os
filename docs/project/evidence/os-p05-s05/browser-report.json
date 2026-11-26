@@ -1,0 +1,28 @@
+{
+  "browser": "158.0.8127.37",
+  "channel": "chrome",
+  "headless": true,
+  "chromium_sandbox": true,
+  "viewports": [
+    [
+      1440,
+      900
+    ],
+    [
+      390,
+      844
+    ]
+  ],
+  "checks": [
+    "键盘采用、保存中禁用、原申请保持历史且陈旧申请拒绝派发",
+    "替换采用、暂停阻止预检、退役和历史保存通过",
+    "候选验证制品缺失时，明确选择的基线仍可回滚",
+    "退役模型回滚失败可恢复，明确回滚目标、焦点复位及跨账号权限通过",
+    "真实 Worker 运行的原生制品与模型内容身份在运行控制台可验真"
+  ],
+  "errors": [],
+  "run_id": "59a53ef0-be6a-4d4d-a18e-df8cfb49a553",
+  "strategy_version_id": "500610c6-e34d-4dc0-b1af-ad777eb5e4c7",
+  "original_application_id": "50b710d9-f83a-485b-8993-f132768d2800",
+  "candidate_application_id": "b8433036-49a8-47f1-8165-1162c058c08c"
+}

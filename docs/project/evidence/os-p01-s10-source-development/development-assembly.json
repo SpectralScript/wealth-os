@@ -1,0 +1,69 @@
+{
+  "image_id": "sha256:fd1450e55576d38425190953ebbb21a2ee69c4f7ce35e550dda9bd08f0e0fc3b",
+  "services": {
+    "api": {
+      "source_mount": {
+        "type": "bind",
+        "source": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+        "target": "/wealth-quant",
+        "read_only": true,
+        "bind": {}
+      },
+      "project": "/app/infra/quant-development",
+      "no_sync": true,
+      "venv_target": "/app/infra/quant-development/.venv"
+    },
+    "research-worker": {
+      "source_mount": {
+        "type": "bind",
+        "source": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+        "target": "/wealth-quant",
+        "read_only": true,
+        "bind": {}
+      },
+      "project": "/app/infra/quant-development",
+      "no_sync": true,
+      "venv_target": "/app/infra/quant-development/.venv"
+    },
+    "research-scheduler": {
+      "source_mount": {
+        "type": "bind",
+        "source": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+        "target": "/wealth-quant",
+        "read_only": true,
+        "bind": {}
+      },
+      "project": "/app/infra/quant-development",
+      "no_sync": true,
+      "venv_target": "/app/infra/quant-development/.venv"
+    },
+    "data-worker": {
+      "source_mount": {
+        "type": "bind",
+        "source": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+        "target": "/wealth-quant",
+        "read_only": true,
+        "bind": {}
+      },
+      "project": "/app/infra/quant-development",
+      "no_sync": true,
+      "venv_target": "/app/infra/quant-development/.venv"
+    },
+    "data-scheduler": {
+      "source_mount": {
+        "type": "bind",
+        "source": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+        "target": "/wealth-quant",
+        "read_only": true,
+        "bind": {}
+      },
+      "project": "/app/infra/quant-development",
+      "no_sync": true,
+      "venv_target": "/app/infra/quant-development/.venv"
+    }
+  },
+  "temporary_containers_remaining": [],
+  "existing_development_services_restarted": false,
+  "existing_databases_migrated": false,
+  "source_environment_retained": true
+}

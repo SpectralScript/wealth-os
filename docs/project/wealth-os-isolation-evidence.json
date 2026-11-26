@@ -1,0 +1,199 @@
+{
+  "schema_version": "wealth-os.process-isolation-evidence/v1",
+  "round": "OS-P01-S06",
+  "date": "2026-09-23",
+  "branch": "feat/wealth-quant-integration",
+  "source_sha256": {
+    "apps/api/app/api/v1/program_runs.py": "4a8f4123773a78fcd81e341f3ceb949d80d139e5ccae4b50e4e5e74fae7b7c24",
+    "apps/api/app/application/program_run_worker.py": "983335ef27f9108a73511fcecc54380dc2bb3aeb989507851778220a83d1a559",
+    "apps/api/app/application/program_runs.py": "b1a9732711c4bf98a16a808ae9edfc3156f411b80e2c8d09023ed020d1d42435",
+    "apps/api/app/infrastructure/program_runs/__init__.py": "1357faec6955c26592b63d5794b5fc31d3b5b804fe0914b97f07b6e421ffe6bb",
+    "apps/api/app/infrastructure/program_runs/catalog.json": "3e19e3eeb42b8112ad0e5e8eb1b3fbb4236636bb3e82f1ce1f0f203e0be4dc17",
+    "apps/api/app/infrastructure/program_runs/catalog.py": "46b10c76829d2e33b095d55c6978ee69d2691b08f2fd8eda5f6163b157eac0ac",
+    "apps/api/app/infrastructure/program_runs/child.py": "f3f184406da4d0b61c83897b98bb2fa9ba939708286b6f56b9a2bb2f0cbb217a",
+    "apps/api/app/infrastructure/program_runs/container_entry.py": "51747f40749ad1f21e84d28a1abcdf3112462d87d550783d3ae9ea59809345d8",
+    "apps/api/app/infrastructure/program_runs/isolation.py": "e5acce5918ed416235e0ff892328491fc3a7a3ac5aa1586765c4cca8730603c4",
+    "apps/api/app/infrastructure/program_runs/process.py": "492d9a19e27b249e031b8f55cfb830495c84bc9789753ba61776d6f6c9f29d51",
+    "apps/api/app/infrastructure/program_runs/repository.py": "78b2ecdc791ef61c0ce41a5cff874019fc8815539c9212ef0400218b1a0b43bf",
+    "apps/api/app/infrastructure/program_runs/worker.py": "e5a5bf1854f9e350362a612df655c9242afe797f182537cb08976f17b2e64309",
+    "apps/api/app/schemas/risk_execution.py": "9a6af4e4f888bdf6058b9d12650c871348b8cec6e3c5d8561dc612492945ed8f",
+    "apps/api/app/workers/program_run_tasks.py": "a589607f6adef92fa0ef6e0df277f974a181db11ab0d03abf58faa67173139bf",
+    "apps/api/tests/test_program_run_execution.py": "6af6e0f1867dbd25c420fa768932aa30de80717555c1132851bc6640d4dd584b",
+    "apps/api/tests/test_program_run_isolation.py": "c402a5291775bc0aaa47bb448e22ecf3fbe661d45701d659e2db829ccbfd8677",
+    "scripts/probe_program_run_container_worker.py": "772fc9983594b05a849a488a56717c5b3dff0c7d97e74846f74902cc0ebcf2cb",
+    "scripts/probe_program_run_isolation.py": "8d8aa34b63344cdad5111c025f54253b3c608738e4c56699c03e7554591e56c1"
+  },
+  "predecessor_evidence_sha256": {
+    "docs/project/wealth-os-worker-evidence.json": "0df96d3f6a9326e0d13b9ab690e62e6cb8a76624e6d9cb6313febf82983a8a53",
+    "docs/project/wealth-quant-gateway-evidence.json": "b770c997e9d92b70c5bcc6177956eeebcaa26dacd297bfaec0e4b599421a615f",
+    "docs/project/wealth-quant-environment-evidence.json": "3b63046ca28f40229cf4f89590e314a741f17d299d404aee46ab8a9a03be4c9a"
+  },
+  "predecessor_source_check_before_changes": "all_matched",
+  "actual_wheels": {
+    "a6": "45c7ded1abb035e68e2690e39cd2f7339ae0217d7bd356e17dd84d30bd95f9eb",
+    "candidate": "b9b1f422bcb3be2b56a7d216e7b840932f4cc812aa57a3b67486bf01ebf941e1"
+  },
+  "profile_id": "sha256:ad391fd6563aa4bce28383499d9feb10545ea68873e07ef4529fdfc485854625",
+  "isolation": {
+    "engine": "docker",
+    "image": "sha256:081cdd7966cfb22cb1bfc9820617f8180ef734783f5d651a6e75beb64de6385e",
+    "wall_seconds": 60,
+    "cpu_seconds": 10,
+    "cpus": 1,
+    "memory_mb": 256,
+    "pids": 32,
+    "scratch_mb": 32,
+    "output_bytes": 32768,
+    "slots": 2
+  },
+  "real_container_probes": {
+    "read_only_and_private_directory": {
+      "error": "input_invalid",
+      "isolation": {
+        "container_id": "f562a6a4daab9cc22a9c81e43e0c9c75f5da6690ccebb8d33f8e7626620e5f9f",
+        "exit_confirmed": true,
+        "reclaimed": true
+      }
+    },
+    "invalid_output": {
+      "error": "execution_failed",
+      "isolation": {
+        "container_id": "4c70b1167a11444f014ed8c789eb435a3ad7a0decaa2bf2d45327a82f5461d0b",
+        "exit_confirmed": true,
+        "reclaimed": true
+      }
+    },
+    "memory": {
+      "error": "memory_limit",
+      "isolation": {
+        "container_id": "0daf106d79ccb07f1ceadf2bfde2926a8ec1f2038b98466d1ac4da93c5320deb",
+        "exit_confirmed": true,
+        "reclaimed": true
+      }
+    },
+    "cpu": {
+      "error": "resource_limit",
+      "isolation": {
+        "container_id": "06baa1dd68893c261430bc06540f81540d0799fb9efac9677cb46bfdf8059922",
+        "exit_confirmed": true,
+        "reclaimed": true
+      }
+    },
+    "output": {
+      "error": "output_limit",
+      "isolation": {
+        "container_id": "350aad886afb92990e78adf73aa899be49d4267e5065f22753ffe21813aa529c",
+        "exit_confirmed": true,
+        "reclaimed": true
+      }
+    },
+    "wall_and_descendants": {
+      "error": "execution_timeout",
+      "isolation": {
+        "container_id": "e9597888fcf7315cc2aff4b02f3bf5660e29723937ecaee0bd43cf916b249664",
+        "exit_confirmed": true,
+        "reclaimed": true
+      }
+    },
+    "pids": {
+      "error": "input_invalid",
+      "isolation": {
+        "container_id": "e14db285882fe196a10725b861de095be7449c9e1def244c6087beac0bee304d",
+        "exit_confirmed": true,
+        "reclaimed": true
+      }
+    },
+    "concurrency": {
+      "slots": 2,
+      "third_create": "rejected"
+    },
+    "cancel": {
+      "error": "execution_cancelled",
+      "isolation": {
+        "exit_confirmed": true,
+        "reclaimed": true
+      }
+    },
+    "worker_sigkill": {
+      "container_self_terminated": true,
+      "reclaimed": true
+    },
+    "golden": {
+      "result": {
+        "daily_variance": 0.00033600000000000004,
+        "annualized_volatility": 0.2909845356715714,
+        "daily_var_95": 0.03015066501051111,
+        "daily_expected_shortfall_95": 0.03781015030943061,
+        "concentration_hhi": 0.52,
+        "variance_contributions": {
+          "A": 0.5,
+          "B": 0.5
+        }
+      },
+      "runtime": {
+        "elapsed_seconds": 0.3402468339772895,
+        "cpu_seconds": 0.39841599999999994,
+        "peak_rss_bytes": 77152256
+      },
+      "isolation": {
+        "container_id": "fdbb08a5d78425cc1ca407426bf9be77aa1b1833211e9d29d019d07ab7cd2aab",
+        "exit_confirmed": true,
+        "reclaimed": true
+      }
+    },
+    "max_unicode_input": {
+      "assets": 64,
+      "bytes": 1031142,
+      "passed": true
+    }
+  },
+  "http_worker_probe": {
+    "status": "passed",
+    "environment_id": "sha256:f0c9367137c7640db15d7729a51d093987e3b263384dd5bfb79a13307acf381f",
+    "profile_id": "sha256:ad391fd6563aa4bce28383499d9feb10545ea68873e07ef4529fdfc485854625",
+    "run_status": "SUCCEEDED",
+    "attempts": 1,
+    "duplicate_receipts": 1,
+    "invalid_input_code": "input_invalid",
+    "result": {
+      "daily_variance": 0.00033600000000000004,
+      "annualized_volatility": 0.2909845356715714,
+      "daily_var_95": 0.03015066501051111,
+      "daily_expected_shortfall_95": 0.03781015030943061,
+      "concentration_hhi": 0.52,
+      "variance_contributions": {
+        "A": 0.5,
+        "B": 0.5
+      }
+    },
+    "transport": "HTTP -> transaction outbox -> Redis -> Celery Worker -> isolated Gateway",
+    "release_admitted": false
+  },
+  "verification": {
+    "prerequisite_tests": 57,
+    "sqlite_execution_tests": 35,
+    "postgresql_execution_tests": 35,
+    "api_full": {
+      "passed": 580,
+      "failed": 1,
+      "failure": "existing_M6_15_neighbor_release_evidence_drift"
+    },
+    "web_tests": 210,
+    "web_lint_typecheck_build": "passed",
+    "web_audit": "blocked_expired_risk_registration_and_missing_counts",
+    "ruff": "passed",
+    "mypy_files": 228,
+    "production_migration": false,
+    "ui_changes": false,
+    "temporary_services": "removed"
+  },
+  "unverified": [
+    "linux_amd64",
+    "production_worker_packaging",
+    "multi_daemon_global_capacity",
+    "daemon_or_host_crash_recovery",
+    "long_term_artifact_storage"
+  ],
+  "release_admitted": false,
+  "next_round": "OS-P01-S07"
+}

@@ -15,6 +15,8 @@ const apiProxyTarget = parsedApiTarget.toString().replace(/\/$/, "");
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // 开发比较会逐份校验相邻源码与固定制品，允许本地代理等待验真结果。
+  ...(process.env.NODE_ENV === "development" ? { experimental: { proxyTimeout: 120_000 } } : {}),
   async rewrites() {
     return [
       {

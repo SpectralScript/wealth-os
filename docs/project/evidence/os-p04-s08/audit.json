@@ -1,0 +1,11 @@
+{
+  "owner_user_id": "db5b1d64-a2e1-4b30-a017-677accb5b490",
+  "baseline_run_id": "a310de20-929c-4fd4-bb45-df13af591c27",
+  "variant_run_id": "8d8ec142-f374-483d-bdd3-8af666e3dd94",
+  "comparison_hash": "sha256:d7b502c7187639d012fc6818a666f4f504864edfeba046cf5bb52fb402a3aa2b",
+  "baseline_manifest_hash": "sha256:07225ed142318c0ba638aaa6528875db33432f9ee20eee5bce55511b2b4827b9",
+  "variant_manifest_hash": "sha256:7c72f360b4d07ec7658a27ee7b5b55ba1c063507397a3ca0e3411ee4cc5e6817",
+  "decision": "watch",
+  "reason": "已核对真实历史报价与公开规则，保留观察。",
+  "revision": 1
+}

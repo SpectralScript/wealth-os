@@ -1,0 +1,14 @@
+{
+  "dedicated_processes_stopped": [
+    "api",
+    "worker",
+    "beat",
+    "web"
+  ],
+  "dedicated_postgres_and_redis_removed": true,
+  "remaining_dedicated_containers": [],
+  "temporary_credentials_removed": true,
+  "existing_development_services_touched": false,
+  "browser_viewport_restored": "1440x900",
+  "browser_polling_stopped": true
+}

@@ -1,0 +1,16 @@
+{
+  "python": "3.12.13",
+  "datasets": {
+    "a": {
+      "dataset_id": "sha256:d1d8e31b51212b561a3fe400afd678891a71392e22638112ab9eaebdc673f88b",
+      "snapshot_id": "sha256:23d75a600cec6af0b8a3e0d0fdc6d330cf3a62c7f682768913f9222703da9ed8",
+      "rows": 3
+    },
+    "b": {
+      "dataset_id": "sha256:5760fffe244f020b7318792bcd8121f40466d28e979312ad0d651008d52d2ad8",
+      "snapshot_id": "sha256:ae1cb9604440564574b16a2760bc9950d85810a7a191b0757f4dc4e9310c3319",
+      "rows": 3
+    }
+  },
+  "image": "sha256:fd1450e55576d38425190953ebbb21a2ee69c4f7ce35e550dda9bd08f0e0fc3b"
+}

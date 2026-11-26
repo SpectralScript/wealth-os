@@ -2,17 +2,55 @@
 
 类型：动态文档导航
 状态：维护中
-最后核验：2026-08-21
+最后核验：2026-11-25（OS-P01 至 OS-P08 开发结项）
 
 本目录以当前开发计划、代码状态、实现映射和架构契约为主。仍被自动门禁读取的 M0—M6 文档作为已关闭
 迁移与交付证据保留；其旧版本、当时状态和回滚步骤不得解释为当前运行指引。开发路线只使用
-`OS-Pxx` 一级主阶段与 `OS-Pxx-Sxx` 二级子阶段；issue 的 `OS-Pxx-Ixxx` 是执行记录，不构成第三级阶段。更细过程通过 Git、PR、CI 和发布制品查询。
+`OS-Pxx` 大阶段与 `OS-Pxx-Sxx` 开发轮次；每轮对应一次 Codex 开发，issue/PR 是执行证据，不构成第三级阶段。更细过程通过 Git、PR、CI 和发布制品查询。
 
 ## 当前开发入口
 
 - [当前代码状态](status.md)：当前实现、可用页面、技术结构、主要缺口和接手入口。
-- [开发计划](wealth-os-development-plan.md)：本仓库唯一当前计划，定义 `OS-P01—OS-P07` 主阶段、所属二级子阶段、双仓边界、阶段出口和工程门禁。
-- [WealthQuant 兼容矩阵](wealth-quant-compatibility-matrix.md)：当前固定版本、wheel、公共 API 与能力要求。
+- [开发计划与结项](wealth-os-development-plan.md)汇总 `OS-P01—OS-P08` 的开发验收、延期范围和正式发布条件。
+- [WealthQuant 兼容矩阵](wealth-quant-compatibility-matrix.md)：开发源码、既有发布基线、公共 API 与能力要求。
+- [源码开发装配](../development/local-development.md)：开发 editable 依赖、只读挂载、依赖锁和源码验真；[当前机器证据](wealth-os-source-development-evidence.json)。
+- [WealthQuant 消费契约与接入处置](wealth-quant-consumption-inventory.md)：S01 的完整调用清单、候选样本、旧入口处置、外部缺口和 S02 精确输入；附机器清单与校验入口。
+- [WealthQuant 候选执行环境](wealth-quant-execution-environment.md)：S02 的固定依赖、环境身份、就绪检查、隔离镜像与 S03 输入。
+- [源码运行时验收](wealth-os-source-runtime.md)：S10 开发环境、Gateway/Worker、隔离与恢复闭环；[原始机器证据](wealth-os-source-runtime-evidence.json)保留前置身份。
+- [来源与能力目录](wealth-os-source-capability-catalog.md)：P02-S01 实际来源/标准字段/声明单位、权限与不可用原因、公共契约缺口及 S02 精确输入；[机器证据](wealth-os-source-capability-catalog-evidence.json)。
+- [固定 Dataset 消费补全](wealth-os-fixed-dataset-completion.md)：P02-S04 公共固定输入、四类依赖、0136 关联、唯一 Worker/沙箱、真实 Dataset 与 Chrome 回读；[机器证据](wealth-os-fixed-dataset-completion-evidence.json)。
+- [首次输入配置记录](wealth-os-input-configuration.md)：S04 首次宿主冻结与当时缺口；[历史机器证据](wealth-os-input-configuration-evidence.json)，当前结论由上述补全承接。
+- [就绪、质量与血缘补全](wealth-os-input-readiness-completion.md)：S05 冻结公共策略、逐项质量、来源链、同一 Worker 输入验证和本人实际消费索引；最终验收及未验证边界见[机器记录](wealth-os-input-readiness-completion-evidence.json)。[首次记录](wealth-os-input-readiness.md)与原证据保留。
+- [OS-P02 阶段验收](wealth-os-p02-acceptance.md)汇总六轮开发验收，含真实复权因子修订、固定 Dataset、双视口和恢复。[机器证据](wealth-os-p02-acceptance-evidence.json)
+- [OS-P04 策略 MVP 验收](wealth-os-strategy-mvp-acceptance.md)记录真实固定行情、公开规则、原生重放、比较与恢复。[机器证据](wealth-os-strategy-mvp-acceptance-evidence.json)
+- [策略比较与人工复核](wealth-os-strategy-comparison.md)记录可比条件、原生指标、人工结论版本与审计。[机器证据](wealth-os-strategy-comparison-evidence.json)
+- [回测明细与解释](wealth-os-backtest-details.md)记录逐日持仓现金、模拟成交、规则来源和账本的分页与行回链。[机器证据](wealth-os-backtest-details-evidence.json)
+- [回测总览图表](wealth-os-backtest-overview.md)记录原生净值与绩效、最大回撤区间、基准缺失和双视口验收。[机器证据](wealth-os-backtest-overview-evidence.json)
+- [固定回测](wealth-os-fixed-backtest.md)记录来源信号、合成会话、公开事件引擎和双视口验收。[机器证据](wealth-os-fixed-backtest-evidence.json)
+- [策略执行结果](wealth-os-strategy-runs.md)记录固定申请派发、技术结果和回测交接。[机器证据](wealth-os-strategy-runs-evidence.json)
+- [策略执行配置与申请](wealth-os-strategy-applications.md)记录固定输入预检、申请与 S03 交接。[机器证据](wealth-os-strategy-applications-evidence.json)
+- [策略目录与版本](wealth-os-strategy-directory.md)记录受管策略制品、固定登记、启停与 S02 输入。[机器证据](wealth-os-strategy-directory-evidence.json)
+- [OS-P03 因子工作台验收](wealth-os-factor-workbench-acceptance.md)记录目录到授权下载的闭环、双视口、原制品与下载复核。[机器记录](wealth-os-factor-workbench-acceptance-evidence.json)
+- [因子比较与筛选](wealth-os-factor-comparison.md)记录 P03-S06 同一冻结样本的比较、筛选视图及研究判断。[机器记录](wealth-os-factor-comparison-evidence.json)
+- [分组收益与局限](wealth-os-factor-group-returns.md)记录 P03-S05 公共分组毛收益、单调性、缺失状态和费用边界。[机器记录](wealth-os-factor-group-returns-evidence.json)
+- [预测有效性展示](wealth-os-factor-predictive-diagnostics.md)记录 P03-S04 单周期相关性、日期切片、公共空值和历史运行入口。[机器记录](wealth-os-factor-predictive-diagnostics-evidence.json)
+- [因子值与覆盖](wealth-os-factor-values.md)记录 P03-S03 原值点图、截面与时间切片、缺失语义及冻结覆盖。[机器记录](wealth-os-factor-values-evidence.json)
+- [固定因子评估](wealth-os-fixed-factor-evaluation.md)记录 P03-S02 的真实固定样本、公共评估、平台 Worker 和有界回读。[机器证据](wealth-os-fixed-factor-evaluation-evidence.json)
+- [因子目录与详情](wealth-os-factor-catalog.md)记录 P03-S01 公共定义、依赖与受限原因，以及 S02 的固定评估前置。[机器证据](wealth-os-factor-catalog-evidence.json)
+- [日行情更正排查](wealth-os-real-correction-recheck.md)保留 S06 第三次真实观察和较早逐日归档的对照，所查报价一致。[历史机器证据](wealth-os-real-correction-recheck-evidence.json)
+- [真实数据闭环续验](wealth-os-real-data-closure.md)记录 S06 的真实 A/B 观察、固定 Dataset、无头 Chrome 和归档故障恢复。[机器证据](wealth-os-real-data-closure-evidence.json)
+- [S06 早期真实归档与 Chrome 续验](wealth-os-real-data-followup.md)记录首次真实样本、Query/HTTP/Worker 和恢复。[历史机器证据](wealth-os-real-data-followup-evidence.json)
+- [S06 首次前置记录](wealth-os-real-data-acceptance.md)记录固定 A/修订 B 合成公共契约探针和首次阻断。[历史机器证据](wealth-os-real-data-acceptance-evidence.json)
+- [数据准备任务](wealth-os-data-preparation.md)：P02-S03 有限离线准备、公共 RawReadPlan 恢复、统一 Worker/沙箱、授权版本回读与 S04 输入；[机器证据](wealth-os-data-preparation-evidence.json)。
+- [固定数据浏览](wealth-os-fixed-data-browser.md)：P02-S02 精确版本、授权引用、有界预览、黄金样本、Chrome 验收、公共契约缺口与 S03 输入；[机器证据](wealth-os-fixed-data-browser-evidence.json)。
+- [切换与运行时验收背景](wealth-os-runtime-cutover.md)：早期发布包校验与阻断背景，当前开发结论由 S10 源码证据承接；非开发发布仍单独验收。
+- [基本运行控制台](wealth-os-run-console.md)：S09 的本人分页/深链、真实阶段/耗时、脱敏事件、提交/取消/重试/结果入口、Chrome 证据与 S10 输入。
+- [重试与中断恢复](wealth-os-run-recovery.md)：S08 的过期接管、有界重跑、原引用/投影恢复、本人新建重试与 S09 输入。
+- [结果保存与有界访问](wealth-os-result-storage.md)：S07 的公共 writer/reader、宿主容量与权限、固定样本和 S08 输入。
+- [进程隔离与资源控制](wealth-os-process-isolation.md)：S06 的固定容器、资源上限、取消/退出事实和 S07 输入。
+- [队列与 Worker 调用](wealth-os-worker-execution.md)：S05 的可靠派发、候选子进程、租约与结果接收及 S06 输入。
+- [宿主执行规格](wealth-os-execution-specification.md)：S04 的固定请求、权限、持久化与幂等，以及 S05 Worker 输入。
+- [WealthQuant 风险调用与资源生命周期](wealth-quant-gateway-contract.md)：S03 的唯一 Gateway 适配、错误与资源所有权、真实等价证据和 S04 输入。
 
 ## 已关闭迁移与交付记录
 
@@ -51,7 +89,7 @@
 
 - [当前实现映射](wealth-os-implementation-map.md)：产品模块到路由、模型、服务、前端 feature 和测试的对应关系。
 - [当前能力处置清单](wealth-os-current-capability-inventory.md)：当前页面、API、服务、模型、任务和运维能力的复用、改造、退役或待定结论。
-- [需求追踪矩阵](wealth-os-requirement-traceability.md)：产品需求到当前成熟度和 `OS-P01—OS-P07` 主阶段的方向性映射。
+- [需求追踪矩阵](wealth-os-requirement-traceability.md)：产品需求到当前成熟度和新计划 `OS-P01—OS-P08` 大阶段的方向性映射。
 - [事实所有权矩阵](wealth-os-fact-ownership.md)：目标聚合的唯一 owner、当前 ORM 分类和迁移边界。
 - [状态语义目录](wealth-os-state-semantics.md)：业务、任务、运行、确认、连接和数据质量状态的边界。
 - [URL 迁移与退役清单](wealth-os-url-migration-inventory.md)：当前页面、导航、workspace 和深链的 canonical 去向及退役门禁。
@@ -66,7 +104,8 @@
 - [Task/ProgramRun 普通详情读模型](wealth-os-task-detail-read-model.md)
 - [Task/ProgramRun 高级详情读模型](wealth-os-task-advanced-detail-read-model.md)
 
-这些文件描述已经存在的代码契约，不代表 OS-P06 的持久化、API 或页面细节已经确定。
+这些文件描述独立代码契约；风险 ProgramRun 的持久化、API、Worker 与基本控制台已由 S04—S09 实现，
+完整 Task、七视图与跨领域投影仍按开发计划推进，不能由契约存在推断已全部产品化。
 
 ## 产品与测试证据
 
@@ -90,8 +129,10 @@
 ## 维护规则
 
 - 开始开发前从当前状态和唯一开发计划进入，不从已关闭 M0—M6 记录、历史 commit message 或旧任务编号推导需求。
-- 每轮具体设计由用户确认后再实现，不提前写入长期计划。
+- 每轮目标、依赖、交付物和验收写入唯一开发计划；字段、API 和实现选择在该轮结合代码细化。既有任务授权覆盖的开发无需重复确认，确有缺失决策或不可逆操作时再单独确认。
 - 当前代码变化后同步实现映射、能力处置、事实所有权、状态和 URL 清单中受影响的部分。
 - 仍被自动校验读取的文档属于当前工程契约，不应仅因名称含“legacy”而删除。
 - 已关闭记录只在机器门禁、迁移审计或回滚仍引用时保留；其它无当前用途的计划和过程资料直接删除，
   不建立新的 change log 或 archive 目录。
+
+- [OS-P01-S10 源码运行时验收](wealth-os-source-runtime.md)：当前 Gateway、运行身份、CI 断言、Chrome 与下一轮输入。

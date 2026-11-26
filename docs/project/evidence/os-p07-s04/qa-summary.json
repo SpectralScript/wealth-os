@@ -1,0 +1,38 @@
+{
+  "alembic_head": "20261125_0150",
+  "portfolio_id": "ee16505d-b73c-4617-9dd2-d95d28e559c5",
+  "account_id": "d89d334a-e2ad-4c58-97d8-3f231121a364",
+  "opening_versions": 2,
+  "cash_movements": [
+    {
+      "type": "opening_balance",
+      "amount": "117455.0000",
+      "opening_fact": "cef3820e-4753-40c5-bc28-651dd69fcdfb"
+    },
+    {
+      "type": "opening_correction",
+      "amount": "45.0000",
+      "opening_fact": "5d6a712c-433d-402c-82ed-bb60d359d9db"
+    }
+  ],
+  "balances": {
+    "currency": "CNY",
+    "cash_balance": "117500.0000",
+    "available_cash": "110012.0000"
+  },
+  "superseded_lots": 2,
+  "open_lots": 2,
+  "position_quantity": "13.0000",
+  "open_cost_basis": "19037.5000",
+  "target_id": "472ecc83-88cd-4621-834d-2566032af812",
+  "audit_counts": {
+    "portfolio.external_account_created": 1,
+    "portfolio.opening_confirmed": 1,
+    "portfolio.opening_corrected": 1
+  },
+  "no_run_or_order_side_effects": {
+    "orders": 0,
+    "trades": 0,
+    "program_runs": 0
+  }
+}

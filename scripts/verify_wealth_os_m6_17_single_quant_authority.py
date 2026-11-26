@@ -10,6 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "apps/api/app"
 WEALTH_QUANT_ADAPTER = APP / "infrastructure/wealth_quant/gateway.py"
+CONTROLLED_CHILD = APP / "infrastructure/program_runs/child.py"
 GATEWAY_DEPENDENCY = APP / "infrastructure/wealth_quant/dependencies.py"
 AUTHORITY = APP / "application/quant_authority.py"
 CONFIG = APP / "core/config.py"
@@ -44,7 +45,10 @@ RETIRED_API_MODULES = (
 
 
 def _imports(path: Path) -> tuple[str, ...]:
-    pattern = re.compile(r"^\s*(?:from\s+([A-Za-z0-9_.]+)\s+import|import\s+([A-Za-z0-9_.]+))", re.MULTILINE)
+    pattern = re.compile(
+        r"^\s*(?:from\s+([A-Za-z0-9_.]+)\s+import|import\s+([A-Za-z0-9_.]+))",
+        re.MULTILINE,
+    )
     return tuple(
         match.group(1) or match.group(2)
         for match in pattern.finditer(path.read_text(encoding="utf-8"))
@@ -67,7 +71,10 @@ def validate() -> list[str]:
     retired_numerical_importers: list[str] = []
     for path in production_sources:
         imports = _imports(path)
-        if any(name == "wealth_quant" or name.startswith("wealth_quant.") for name in imports):
+        if any(
+            name == "wealth_quant" or name.startswith("wealth_quant.")
+            for name in imports
+        ):
             direct_importers.append(_relative(path))
         if any(
             name == forbidden or name.startswith(f"{forbidden}.")
@@ -76,8 +83,27 @@ def validate() -> list[str]:
         ):
             retired_numerical_importers.append(_relative(path))
 
-    expected_importer = _relative(WEALTH_QUANT_ADAPTER)
-    if direct_importers != [expected_importer]:
+    expected_importers = {
+        _relative(WEALTH_QUANT_ADAPTER),
+        "apps/api/app/infrastructure/wealth_quant/fixed_data.py",
+        "apps/api/app/infrastructure/wealth_quant/fixed_data_fixture.py",
+        "apps/api/app/infrastructure/wealth_quant/data_preparation.py",
+        "apps/api/app/infrastructure/wealth_quant/data_preparation_fixture.py",
+        "apps/api/app/infrastructure/wealth_quant/input_configuration.py",
+        "apps/api/app/infrastructure/wealth_quant/dataset_execution.py",
+        "apps/api/app/infrastructure/wealth_quant/dataset_inspection.py",
+        "apps/api/app/infrastructure/wealth_quant/factor_execution.py",
+        "apps/api/app/infrastructure/wealth_quant/factor_page_state.py",
+        "apps/api/app/infrastructure/wealth_quant/factor_values.py",
+        "apps/api/app/infrastructure/wealth_quant/strategy_execution.py",
+        "apps/api/app/infrastructure/wealth_quant/fixed_backtest.py",
+        "apps/api/app/infrastructure/wealth_quant/backtest_market.py",
+        "apps/api/app/infrastructure/wealth_quant/model_experiment.py",
+        "apps/api/app/infrastructure/wealth_quant/model_baseline.py",
+        "apps/api/app/infrastructure/wealth_quant/model_validation.py",
+        "apps/api/app/infrastructure/wealth_quant/portfolio_performance.py",
+    }
+    if set(direct_importers) != expected_importers:
         errors.append(
             "WealthQuant 只能由唯一 infrastructure adapter 直接导入；当前为："
             + (", ".join(direct_importers) or "无")
@@ -94,7 +120,9 @@ def validate() -> list[str]:
         source = path.read_text(encoding="utf-8")
         for token in FORBIDDEN_RUNTIME_TOKENS:
             if token in source:
-                errors.append(f"运行时重新出现后端选择/影子旁路：{_relative(path)}:{token}。")
+                errors.append(
+                    f"运行时重新出现后端选择/影子旁路：{_relative(path)}:{token}。"
+                )
 
     dependency_source = GATEWAY_DEPENDENCY.read_text(encoding="utf-8")
     constructor_sources = [
@@ -103,12 +131,30 @@ def validate() -> list[str]:
         if path != WEALTH_QUANT_ADAPTER
         and "WealthQuantGateway(" in path.read_text(encoding="utf-8")
     ]
-    if constructor_sources != [_relative(GATEWAY_DEPENDENCY)]:
+    if set(constructor_sources) != {
+        _relative(GATEWAY_DEPENDENCY),
+        _relative(CONTROLLED_CHILD),
+    }:
         errors.append(
-            "WealthQuantGateway 只能由统一依赖工厂构造；当前为："
+            "WealthQuantGateway 只能由统一依赖工厂与受控隔离 child 构造；当前为："
             + (", ".join(constructor_sources) or "无")
             + "。"
         )
+    child_source = CONTROLLED_CHILD.read_text(encoding="utf-8")
+    for marker in (
+        "verify_source_runtime(environment,",
+        "expected_environment_id=profile[",
+        "code_sha256",
+    ):
+        if marker not in child_source:
+            errors.append("受控 child 缺少固定源码/调用代码身份校验：" + marker + "。")
+    implementations = [
+        path
+        for path in production_sources
+        if re.search(r"^class\s+\w+\(QuantGateway\):", path.read_text(), re.MULTILINE)
+    ]
+    if implementations != [WEALTH_QUANT_ADAPTER]:
+        errors.append("量化端口只能有唯一 WealthQuantGateway 实现。")
     if "@lru_cache" not in dependency_source:
         errors.append("统一 QuantGateway 依赖工厂必须保持进程内复用。")
 
@@ -132,7 +178,10 @@ def validate() -> list[str]:
             errors.append(f"旧量化 API 模块不得恢复：apps/api/app/api/v1/{module}。")
 
     gateway_source = (APP / "application/quant_gateway.py").read_text(encoding="utf-8")
-    if "compatibility.legacy_readonly" in gateway_source or "plan_legacy_import" in gateway_source:
+    if (
+        "compatibility.legacy_readonly" in gateway_source
+        or "plan_legacy_import" in gateway_source
+    ):
         errors.append("运行时 QuantGateway 不得继续暴露旧制品迁移能力。")
 
     if not DOCUMENT.is_file():

@@ -1,0 +1,6 @@
+{
+  "source_identity": "sha256:55bf04c86f49d42a3aaf45c7bcfd1ac52fa88309002ecebf3bfaf5dfabb839b6",
+  "files": [
+    "tests/fixtures/wealth_os/input_configuration/expected.json"
+  ]
+}

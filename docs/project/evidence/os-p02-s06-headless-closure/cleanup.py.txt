@@ -1,0 +1,26 @@
+from pathlib import Path
+import json
+import os
+import signal
+import subprocess
+
+qa = Path(__file__).parent
+pids = json.loads((qa/'pids.json').read_text())
+checks={'api':'-m uvicorn app.main:app --host 127.0.0.1 --port 8116',
+        'worker':'s06-headless-research','beat':str(qa/'beat-schedule'),
+        'web':'npm run dev --hostname 127.0.0.1'}
+for name,pid in pids.items():
+    ps = subprocess.run(['ps','-p',str(pid),'-o','command='],text=True,capture_output=True)
+    if ps.returncode==0:
+        if checks[name] not in ps.stdout:
+            raise RuntimeError(f'QA {name} 进程身份已变，停止前复核')
+        os.killpg(pid,signal.SIGTERM)
+removed=[]
+for name in ('wealth-os-s06-headless-postgres','wealth-os-s06-headless-redis'):
+    label=subprocess.check_output(['docker','inspect','-f','{{index .Config.Labels "wealth-os.qa"}}',name],text=True).strip()
+    assert label=='os-p02-s06-headless'
+    subprocess.run(['docker','rm','-f','-v',name],check=True,stdout=subprocess.DEVNULL)
+    removed.append(name)
+for name in ('accounts.json','runtime.json'):(qa/name).unlink(missing_ok=True)
+(qa/'headless-cleanup.json').write_text(json.dumps({'removed_qa_services':list(pids),'removed_containers':removed,'credentials_removed':True},ensure_ascii=False,indent=2)+'\n')
+print('独立验收服务和容器已回收。')

@@ -1,0 +1,37 @@
+{
+  "status": "blocked_screen_lock",
+  "observed_at": "2026-10-24T11:43:59.477630+00:00",
+  "method": "Use Computer / Chrome extension",
+  "intended_base_url": "http://127.0.0.1:3114",
+  "attempts": [
+    {
+      "operation": "打开 Chrome 验收标签页",
+      "result": "工具超时，执行内核重置，标签页创建状态未确认"
+    },
+    {
+      "operation": "读取 Chrome/应用状态",
+      "result": "工具超时，执行内核重置"
+    },
+    {
+      "operation": "Use Computer 读取 Google Chrome",
+      "result": "Mac 已锁定，自动解锁失败，工具要求用户手动解锁"
+    }
+  ],
+  "manual_unlock_requested": true,
+  "manual_unlock_reply_received": false,
+  "graphical_assertions_passed": 0,
+  "screenshots": [],
+  "console_errors": null,
+  "console_warnings": null,
+  "alternative_browser_automation_used": false,
+  "prior_s04_screenshots_reused": false,
+  "pending_checks": [
+    "实际页面身份、非空与框架覆盖层",
+    "真实 Worker 准备后的配置回读、检查与恢复入口",
+    "错误后不显示缓存成功结论以及恢复",
+    "只读账号及跨账号缓存隔离",
+    "键盘、焦点与折叠交互",
+    "1440×900 和 390×844 布局、长 hash 和表格滚动",
+    "最终页面 console error/warn"
+  ]
+}

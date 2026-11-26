@@ -235,7 +235,7 @@ def _query_fx_rows(
             )
         )
     except QuantGatewayError as exc:
-        raise FxRateError(f"FX WealthQuant 有界读取失败：{exc}") from exc
+        raise FxRateError(f"fx_rates 的 WealthQuant 有界读取不可用：{exc}") from exc
     provider_code = "wealth_quant"
     rows: list[FxRateEvidence] = []
     for raw_row in dataset.rows:

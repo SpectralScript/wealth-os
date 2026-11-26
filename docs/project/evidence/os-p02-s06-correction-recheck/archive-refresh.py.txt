@@ -1,0 +1,72 @@
+"""复核 A/B/C 的同源原始字段，保留 C 的公共回放归档。"""
+
+from datetime import datetime
+from hashlib import sha256
+import json
+from pathlib import Path
+import shutil
+
+from wealth_quant import WorkspaceConfig, open_workspace
+
+repo = Path.cwd()
+scratch = Path(__file__).parent
+evidence = repo / 'docs/project/evidence/os-p02-s06-headless-closure'
+pinned = json.loads((evidence / 'page-inputs.json').read_text())
+chain = json.loads((evidence / 'verified-chain.json').read_text())
+previous = json.loads((evidence / 'real-observation.json').read_text())
+refresh = json.loads((scratch / 'real-observation.json').read_text())
+source = scratch / 'input-group-b'
+prepared = repo / chain['archive'] / 'preparations'
+assert refresh['status'] == 'acquired' and not refresh['differences']
+assert refresh['source_identity'] == chain['source']
+assert refresh['a']['plan_id'] == pinned['a']['plan_id']
+assert refresh['a']['version_id'] == pinned['a']['version_id']
+assert refresh['b']['version_id'] not in {pinned[key]['version_id'] for key in ('a','b')}
+assert datetime.fromisoformat(refresh['b']['observations'][0]['retrieved_at']) > datetime.fromisoformat(
+    previous['b']['observations'][0]['retrieved_at']
+)
+
+tables = {}
+ids = {
+    'a': (prepared / pinned['a']['workspace_key'], pinned['a']['plan_id'], pinned['a']['version_id']),
+    'b': (prepared / pinned['b']['workspace_key'], pinned['b']['plan_id'], pinned['b']['version_id']),
+    'c': (source, refresh['b']['plan_id'], refresh['b']['version_id']),
+}
+for key, (location, plan_id, version_id) in ids.items():
+    with open_workspace(WorkspaceConfig(root=location)) as workspace:
+        plan = workspace.raw.read_plan(plan_id)
+        assert json.loads(json.dumps(plan.request.to_canonical_value())) == refresh['request']
+        raw = workspace.raw.read_table(plan)
+        assert raw.num_rows == 21
+        tables[key] = raw.sort_by([('ts_code','ascending'),('trade_date','ascending')])
+assert tables['a'].column_names == tables['b'].column_names == tables['c'].column_names
+assert tables['a'].equals(tables['b']) and tables['a'].equals(tables['c'])
+
+def hashes(path):
+    return {
+        str(file.relative_to(path)): sha256(file.read_bytes()).hexdigest()
+        for file in path.rglob('*') if file.is_file()
+    }
+
+archive = repo / 'var/data/wealth-quant/acceptance/os-p02-s06-correction-20261123'
+shutil.copytree(source, archive)
+archive.chmod(0o700)
+assert hashes(archive) == hashes(source)
+assert hashes(repo / chain['archive']) == chain['archived_sha256']
+with open_workspace(WorkspaceConfig(root=archive)) as workspace:
+    plan = workspace.raw.read_plan(ids['c'][1])
+    assert workspace.raw.read_table(plan).num_rows == 21
+
+report = {
+    'source_identity': chain['source'],
+    'observations': {key: {'plan_id': row[1], 'version_id': row[2]} for key, row in ids.items()},
+    'provider': 'tushare',
+    'raw_fields': tables['a'].column_names,
+    'rows_per_observation': 21,
+    'raw_rows_identical': True,
+    'original_ab_digests_unchanged': True,
+    'archive': str(archive.relative_to(repo)),
+    'sha256': hashes(archive),
+}
+(scratch / 'verified-refresh.json').write_text(json.dumps(report, ensure_ascii=False, indent=2)+'\n')
+print(f'公共读取验证 A/B/C 原始字段完全一致。C 已归档，校验 {len(report["sha256"])} 个文件。')

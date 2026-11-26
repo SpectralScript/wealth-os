@@ -1,0 +1,682 @@
+{
+  "operation": "dataset.create",
+  "dispatch_status": "published",
+  "persist_result": false,
+  "result_reference": null,
+  "recovery_attempts": 0,
+  "projection_version": 1,
+  "result_projection": {
+    "contract": "wealth-os.dataset-result/v1",
+    "workspace_key": "94593c3ebc1e07ac5b079953096419733f26aad6896f68d6fee470072c6275d2",
+    "configuration_id": "246d6051-bc1a-5537-ade5-98157bad0ee9",
+    "configuration_hash": "sha256:357f9bb7ff064bb84fa67104c4fe9b195314417c2e3861e510a9c82fedb506b7",
+    "dataset_id": "sha256:8a8fb3d9a378277ad07b31d2d09f4a439b4d0619fe0a162b6cd74cf509343ade",
+    "snapshot_id": "sha256:ab4ef70113019ef069fb6ca7af10e5f433c7012482e378a60873367d44d17b23",
+    "source_identity": "sha256:d8310ffff921eaab18749600d57450c215ee0bb303edd1adfd9f1559b5ee615d",
+    "source_versions": [
+      "sha256:077d76f4a00e89de9480a6947e2ce0401f3b83faa56c8ed66b5d025dee5e6893",
+      "sha256:15bf5d7f193c88ea28917be58e8d7b4bbff08c847817028699f23573588286c2",
+      "sha256:22af138f6a14c8fe94d2a77363ad15b7ecc79f231bdcfbe9ea42847c0131daad",
+      "sha256:36181cdf0550f0405810d82f7b6c47433b214e51d0aecb3d81b943e0e017effa",
+      "sha256:4d57efcb2d476f935eefd18f3a293eb4ac0913d90fee7208360929ba84cc509d",
+      "sha256:57ff16cbf17461c1a558ed40529265bc3732d852251a0b7145c0473e587a9a1b",
+      "sha256:6f265ffeb37569a24a8e3643ffdeba149e085618c03713e445ba9ad0008d70ef",
+      "sha256:7989aa2b28b179284a8181fa54d2bd76f61fd4d58874dcd479548ed59b8f42a1",
+      "sha256:822052035d888324168bacbf11c9aa49fc4ef2013f2a052ce8c7f80343d053ba",
+      "sha256:9252af561de166978a0199feb8af8cff0246db45eda7bbb5b8c6bdf03752eaca",
+      "sha256:9aeb3ae80633838c435dd57f9ace3208ddc041b849703aa84eac38ed4c228794",
+      "sha256:b7fa0680a802854eb27a81c58e58f4d53e5b854e7ca0315dfab69d5277cf62c1",
+      "sha256:d1213d004e15ac9f41bf3da59d5412e1eb44be9b84c8f7e01277e7b6d17f06f7",
+      "sha256:d23e798b94c96dc3806883f5a2fee6427cfadf476c5d1ae88ea241ddd1f8c1d4",
+      "sha256:d36556656f719de6ca4d04b17a8cc72e19208b57d84abd5b56b75b33682d256f",
+      "sha256:dd7a679c459b2739e7a3b6e903d51e5c0af544720e8d54242331379236c0921a",
+      "sha256:f580309e1bb8545a4a632b18544fc536245f4b35f184c502c5b16f970624e4c6"
+    ],
+    "standard_inputs": [
+      {
+        "data_name": "daily_prices",
+        "version_id": "sha256:36181cdf0550f0405810d82f7b6c47433b214e51d0aecb3d81b943e0e017effa"
+      },
+      {
+        "data_name": "daily_indicators",
+        "version_id": "sha256:4d57efcb2d476f935eefd18f3a293eb4ac0913d90fee7208360929ba84cc509d"
+      },
+      {
+        "data_name": "trading_calendar",
+        "version_id": "sha256:9aeb3ae80633838c435dd57f9ace3208ddc041b849703aa84eac38ed4c228794"
+      },
+      {
+        "data_name": "adjustment_factors",
+        "version_id": "sha256:d36556656f719de6ca4d04b17a8cc72e19208b57d84abd5b56b75b33682d256f"
+      }
+    ],
+    "components": [
+      "data.daily_prices",
+      "features.book_to_price",
+      "features.close_to_moving_average_5d",
+      "features.total_return_1d",
+      "labels.forward_adjusted_return_1d",
+      "universes.explicit"
+    ],
+    "features": [
+      "book_to_price",
+      "close_to_moving_average_5d",
+      "total_return_1d"
+    ],
+    "labels": [
+      "forward_adjusted_return_1d"
+    ],
+    "symbols": [
+      "000001.SZ"
+    ],
+    "start": "2026-09-21",
+    "end": "2026-09-24",
+    "history_mode": "current_restated"
+  },
+  "reused": false,
+  "run": {
+    "run_id": "8aaefb09-6c76-4100-bd08-5fca27470022",
+    "owner_ref": "cd524329-2f0a-432a-bae0-2dac036fce83",
+    "task_id": null,
+    "domain_run_ref": "246d6051-bc1a-5537-ade5-98157bad0ee9",
+    "runner": {
+      "runner_type": "PROGRAM",
+      "name": "dataset.create",
+      "version": "15af68961712603ffd3a41688f3cfc9bc43db9b4a732a33f3aae14353ff6f535"
+    },
+    "input_snapshots": [
+      {
+        "owner": "wealth-os",
+        "object_type": "dataset_input",
+        "object_id": "3ff465dd89d196d05d91816410bea92629d71f4ea4575951c9293ebb685f0816",
+        "version": "v1",
+        "content_hash": "3ff465dd89d196d05d91816410bea92629d71f4ea4575951c9293ebb685f0816"
+      }
+    ],
+    "configuration_hash": "86e648a0d9a236837906a7a36bd134952d0ab052687372fae8af7f01c1b73c3e",
+    "environment_hash": "1616a988f31e557c350c2977a547d1c4e89900950144a6e855db2f756a411676",
+    "fingerprint": "2fd43b24fc1980a5897a2200ad8487fc5ea519ba5215e2ded77dbc1e91115e65",
+    "queue": {
+      "name": "p02-s04-research",
+      "priority": 50,
+      "scheduled_at": "2026-10-24T23:24:11.527521+08:00"
+    },
+    "idempotency_namespace": "dataset.create:cd524329-2f0a-432a-bae0-2dac036fce83",
+    "idempotency_key": "s04-final-runtime",
+    "correlation_id": "cc807088-f987-41a5-b531-a3a5a8501d1c",
+    "automation_plan_ref": null,
+    "retry_of_run_id": null,
+    "max_attempts": 2,
+    "required_artifact_kinds": [],
+    "status": "SUCCEEDED",
+    "progress": {
+      "percent": 100,
+      "phase": "completed",
+      "message": "程序运行已完成。",
+      "updated_at": "2026-10-24T23:24:22.787817+08:00"
+    },
+    "logs": [],
+    "artifacts": [],
+    "findings": [],
+    "attempts": [
+      {
+        "retry_not_before": null,
+        "number": 1,
+        "status": "SUCCEEDED",
+        "queue": {
+          "name": "p02-s04-research",
+          "priority": 50,
+          "scheduled_at": "2026-10-24T23:24:11.527521+08:00"
+        },
+        "queued_at": "2026-10-24T23:24:11.527521+08:00",
+        "lease": {
+          "worker_ref": "MacBook-Pro",
+          "token_hash": "658f3703e4ed1e2f608d13026ff6b1edf80071d64ad0972793b1bfb86937f218",
+          "acquired_at": "2026-10-24T23:24:16.357804+08:00",
+          "expires_at": "2026-10-24T23:24:51.808179+08:00",
+          "heartbeat_at": "2026-10-24T23:24:21.808179+08:00"
+        },
+        "started_at": "2026-10-24T23:24:16.357804+08:00",
+        "finished_at": "2026-10-24T23:24:22.787817+08:00",
+        "failure": null
+      }
+    ],
+    "failures": [],
+    "checkpoint": null,
+    "cancel_request": null,
+    "created_at": "2026-10-24T23:24:11.527521+08:00",
+    "started_at": "2026-10-24T23:24:16.357804+08:00",
+    "finished_at": "2026-10-24T23:24:22.787817+08:00",
+    "updated_at": "2026-10-24T23:24:22.787817+08:00",
+    "lock_version": 10
+  },
+  "input_snapshot": {
+    "configuration": {
+      "assembly_end": "2026-10-01",
+      "assembly_start": "2026-09-01",
+      "contract": "wealth-os.input-configuration/v2",
+      "data_name": "daily_prices",
+      "dataset_as_of": "2026-10-24T15:08:10.277779+00:00",
+      "definitions": [
+        {
+          "declaration_reason": null,
+          "definition_hash": "sha256:814e5e4d7c9cc567bf605c0ec038450ea4cffb22bb57cf6e4c1fb9ebce3b89a9",
+          "description": "调用方明确指定的固定候选集合，不判断证券质量。",
+          "fields": [
+            {
+              "name": "sample_date",
+              "nullable": false,
+              "type": "date32[day]",
+              "unit": null
+            },
+            {
+              "name": "entity_id",
+              "nullable": false,
+              "type": "string",
+              "unit": null
+            },
+            {
+              "name": "eligible",
+              "nullable": false,
+              "type": "bool",
+              "unit": null
+            },
+            {
+              "name": "exclusion_reasons",
+              "nullable": false,
+              "type": "list<item: string>",
+              "unit": null
+            },
+            {
+              "name": "listing_sessions",
+              "nullable": false,
+              "type": "int32",
+              "unit": null
+            },
+            {
+              "name": "risk_status",
+              "nullable": false,
+              "type": "string",
+              "unit": null
+            },
+            {
+              "name": "tradable_status",
+              "nullable": false,
+              "type": "string",
+              "unit": null
+            },
+            {
+              "name": "liquidity_status",
+              "nullable": false,
+              "type": "string",
+              "unit": null
+            },
+            {
+              "name": "market_cap_yuan",
+              "nullable": true,
+              "type": "decimal128(24, 4)",
+              "unit": null
+            },
+            {
+              "name": "adv_yuan",
+              "nullable": true,
+              "type": "decimal128(24, 4)",
+              "unit": null
+            },
+            {
+              "name": "tradeability_rate",
+              "nullable": true,
+              "type": "decimal128(12, 8)",
+              "unit": null
+            },
+            {
+              "name": "expected_order_value_yuan",
+              "nullable": true,
+              "type": "decimal128(24, 4)",
+              "unit": null
+            },
+            {
+              "name": "estimated_participation_rate",
+              "nullable": true,
+              "type": "decimal128(12, 8)",
+              "unit": null
+            },
+            {
+              "name": "known_at",
+              "nullable": false,
+              "type": "timestamp[us, tz=UTC]",
+              "unit": null
+            }
+          ],
+          "input_assets": [
+            "trading_calendar"
+          ],
+          "kind": "universes",
+          "name": "explicit"
+        },
+        {
+          "declaration_reason": null,
+          "definition_hash": "sha256:80d16839cc2a41d4c3c23e6b5e3f892ecf8a3acbec13d16286fe22843212f421",
+          "description": "市净率倒数。",
+          "fields": [
+            {
+              "name": "sample_date",
+              "nullable": false,
+              "type": "date32[day]",
+              "unit": null
+            },
+            {
+              "name": "entity_id",
+              "nullable": false,
+              "type": "string",
+              "unit": null
+            },
+            {
+              "name": "book_to_price",
+              "nullable": true,
+              "type": "double",
+              "unit": null
+            },
+            {
+              "name": "feature_status",
+              "nullable": false,
+              "type": "string",
+              "unit": null
+            },
+            {
+              "name": "known_at",
+              "nullable": false,
+              "type": "timestamp[us, tz=UTC]",
+              "unit": null
+            }
+          ],
+          "input_assets": [
+            "daily_indicators"
+          ],
+          "kind": "features",
+          "name": "book_to_price"
+        },
+        {
+          "declaration_reason": null,
+          "definition_hash": "sha256:f2623e30524a77c3fbb5e6e4011875b227defb8b15409fe661c2412d4ba133cf",
+          "description": "由标准输入确定性计算的 close_to_moving_average_5d 特征。",
+          "fields": [
+            {
+              "name": "sample_date",
+              "nullable": false,
+              "type": "date32[day]",
+              "unit": null
+            },
+            {
+              "name": "entity_id",
+              "nullable": false,
+              "type": "string",
+              "unit": null
+            },
+            {
+              "name": "close_to_moving_average_5d",
+              "nullable": true,
+              "type": "double",
+              "unit": null
+            },
+            {
+              "name": "feature_status",
+              "nullable": false,
+              "type": "string",
+              "unit": null
+            },
+            {
+              "name": "known_at",
+              "nullable": false,
+              "type": "timestamp[us, tz=UTC]",
+              "unit": null
+            }
+          ],
+          "input_assets": [
+            "adjustment_factors",
+            "daily_prices"
+          ],
+          "kind": "features",
+          "name": "close_to_moving_average_5d"
+        },
+        {
+          "declaration_reason": null,
+          "definition_hash": "sha256:b358d9dc1d2479e1de7d49ab10e98aacfb6a6f0a202bef5aaa6c222546fecb8a",
+          "description": "由标准输入确定性计算的 total_return_1d 特征。",
+          "fields": [
+            {
+              "name": "sample_date",
+              "nullable": false,
+              "type": "date32[day]",
+              "unit": null
+            },
+            {
+              "name": "entity_id",
+              "nullable": false,
+              "type": "string",
+              "unit": null
+            },
+            {
+              "name": "total_return_1d",
+              "nullable": true,
+              "type": "double",
+              "unit": null
+            },
+            {
+              "name": "feature_status",
+              "nullable": false,
+              "type": "string",
+              "unit": null
+            },
+            {
+              "name": "known_at",
+              "nullable": false,
+              "type": "timestamp[us, tz=UTC]",
+              "unit": null
+            }
+          ],
+          "input_assets": [
+            "adjustment_factors",
+            "daily_prices"
+          ],
+          "kind": "features",
+          "name": "total_return_1d"
+        },
+        {
+          "declaration_reason": null,
+          "definition_hash": "sha256:4adfd5ea9e054204badf8c2da85c193f8a0e7609b85372a68d6923931156a5ac",
+          "description": "未来 1 个交易日的复权收盘收益，基于复权收盘收益。",
+          "fields": [
+            {
+              "name": "sample_date",
+              "nullable": false,
+              "type": "date32[day]",
+              "unit": null
+            },
+            {
+              "name": "entity_id",
+              "nullable": false,
+              "type": "string",
+              "unit": null
+            },
+            {
+              "name": "forward_adjusted_return_1d",
+              "nullable": true,
+              "type": "double",
+              "unit": null
+            },
+            {
+              "name": "label_status",
+              "nullable": false,
+              "type": "string",
+              "unit": null
+            },
+            {
+              "name": "label_observation_start_date",
+              "nullable": true,
+              "type": "date32[day]",
+              "unit": null
+            },
+            {
+              "name": "label_observation_end_at",
+              "nullable": true,
+              "type": "timestamp[us, tz=UTC]",
+              "unit": null
+            },
+            {
+              "name": "known_at",
+              "nullable": false,
+              "type": "timestamp[us, tz=UTC]",
+              "unit": null
+            }
+          ],
+          "input_assets": [
+            "adjustment_factors",
+            "daily_prices",
+            "trading_calendar"
+          ],
+          "kind": "labels",
+          "name": "forward_adjusted_return_1d"
+        }
+      ],
+      "fields": [
+        {
+          "name": "symbol",
+          "nullable": false,
+          "type": "string",
+          "unit": null
+        },
+        {
+          "name": "trade_date",
+          "nullable": false,
+          "type": "date32[day]",
+          "unit": null
+        },
+        {
+          "name": "open",
+          "nullable": false,
+          "type": "double",
+          "unit": null
+        },
+        {
+          "name": "high",
+          "nullable": false,
+          "type": "double",
+          "unit": null
+        },
+        {
+          "name": "low",
+          "nullable": false,
+          "type": "double",
+          "unit": null
+        },
+        {
+          "name": "close",
+          "nullable": false,
+          "type": "double",
+          "unit": null
+        },
+        {
+          "name": "previous_close",
+          "nullable": false,
+          "type": "double",
+          "unit": null
+        },
+        {
+          "name": "volume",
+          "nullable": false,
+          "type": "double",
+          "unit": null
+        },
+        {
+          "name": "turnover",
+          "nullable": false,
+          "type": "double",
+          "unit": null
+        },
+        {
+          "name": "exchange",
+          "nullable": false,
+          "type": "string",
+          "unit": null
+        },
+        {
+          "name": "currency",
+          "nullable": false,
+          "type": "string",
+          "unit": null
+        },
+        {
+          "name": "known_at",
+          "nullable": false,
+          "type": "timestamp[us, tz=UTC]",
+          "unit": null
+        }
+      ],
+      "history_mode": "current_restated",
+      "input_bindings": [
+        {
+          "data_name": "adjustment_factors",
+          "plan_id": "sha256:86679544e94cb8297d3738a0adce8edf7ca5784c58a9973a5c3c4ff1a375e966",
+          "reference_id": "dcb8b9d1-dac6-55da-87cd-29189be7c13d",
+          "source_binding": {
+            "preparation_run_id": "5e41bd20-def6-4e5a-833d-8d8b6d27c555",
+            "source_id": "4ffb76f1-c1e9-4749-bed3-1f254b449c25",
+            "source_revision": 1
+          },
+          "version_id": "sha256:d36556656f719de6ca4d04b17a8cc72e19208b57d84abd5b56b75b33682d256f",
+          "workspace_key": "a09ed8b09dc382164cf0cd18f80b163411c2a05a47ce0b53fc3b0ad28e3d9592"
+        },
+        {
+          "data_name": "daily_indicators",
+          "plan_id": "sha256:432893a145824934a603f5b3521c7a81827d2487a8263077abbed8153c08e46f",
+          "reference_id": "dcb8b9d1-dac6-55da-87cd-29189be7c13d",
+          "source_binding": {
+            "preparation_run_id": "5e41bd20-def6-4e5a-833d-8d8b6d27c555",
+            "source_id": "4ffb76f1-c1e9-4749-bed3-1f254b449c25",
+            "source_revision": 1
+          },
+          "version_id": "sha256:4d57efcb2d476f935eefd18f3a293eb4ac0913d90fee7208360929ba84cc509d",
+          "workspace_key": "a09ed8b09dc382164cf0cd18f80b163411c2a05a47ce0b53fc3b0ad28e3d9592"
+        },
+        {
+          "data_name": "daily_prices",
+          "plan_id": "sha256:456704a1133a76ec1d44f0fea1262427c5fa715722ee8ba03f80595f34a490d5",
+          "reference_id": "dcb8b9d1-dac6-55da-87cd-29189be7c13d",
+          "source_binding": {
+            "preparation_run_id": "5e41bd20-def6-4e5a-833d-8d8b6d27c555",
+            "source_id": "4ffb76f1-c1e9-4749-bed3-1f254b449c25",
+            "source_revision": 1
+          },
+          "version_id": "sha256:36181cdf0550f0405810d82f7b6c47433b214e51d0aecb3d81b943e0e017effa",
+          "workspace_key": "a09ed8b09dc382164cf0cd18f80b163411c2a05a47ce0b53fc3b0ad28e3d9592"
+        },
+        {
+          "data_name": "trading_calendar",
+          "plan_id": "sha256:2a512ec3e569eba538f3e3a1fe3672d1a021772dbee8fc2f5d05a99c64871e32",
+          "reference_id": "dcb8b9d1-dac6-55da-87cd-29189be7c13d",
+          "source_binding": {
+            "preparation_run_id": "5e41bd20-def6-4e5a-833d-8d8b6d27c555",
+            "source_id": "4ffb76f1-c1e9-4749-bed3-1f254b449c25",
+            "source_revision": 1
+          },
+          "version_id": "sha256:9aeb3ae80633838c435dd57f9ace3208ddc041b849703aa84eac38ed4c228794",
+          "workspace_key": "a09ed8b09dc382164cf0cd18f80b163411c2a05a47ce0b53fc3b0ad28e3d9592"
+        }
+      ],
+      "item_code": "cn_a_daily_bars",
+      "missing_inputs": [],
+      "name": "s04_final_runtime",
+      "query_hash": "sha256:24976020547fbb5c78d1faa39a85c4d244485bbfbde32c7a243797346401f3da",
+      "recipe_hash": "sha256:1749f0afa10cc50a31bed55a661dde8d9cd2c7f81195956d1c8662363fdaa52b",
+      "reference_id": "dcb8b9d1-dac6-55da-87cd-29189be7c13d",
+      "schema_hash": "sha256:1a2dc0b7174fc13cf72accc04267f6014061a5b71b7fe5c1fb8bcf9fbf6c9858",
+      "selection": {
+        "as_of": null,
+        "dependency_references": {},
+        "end": "2026-09-24",
+        "features": [
+          "book_to_price",
+          "close_to_moving_average_5d",
+          "total_return_1d"
+        ],
+        "labels": [
+          "forward_adjusted_return_1d"
+        ],
+        "name": "s04_final_runtime",
+        "reference_id": "dcb8b9d1-dac6-55da-87cd-29189be7c13d",
+        "required_history_mode": "current_restated",
+        "revision_view": "latest_within_version",
+        "start": "2026-09-21",
+        "symbols": [
+          "000001.SZ"
+        ],
+        "universe": "explicit"
+      },
+      "source_binding": {
+        "preparation_run_id": "5e41bd20-def6-4e5a-833d-8d8b6d27c555",
+        "source_id": "4ffb76f1-c1e9-4749-bed3-1f254b449c25",
+        "source_revision": 1
+      },
+      "source_identity": "sha256:d8310ffff921eaab18749600d57450c215ee0bb303edd1adfd9f1559b5ee615d",
+      "source_names": [
+        "tushare"
+      ],
+      "version_id": "sha256:36181cdf0550f0405810d82f7b6c47433b214e51d0aecb3d81b943e0e017effa"
+    },
+    "configuration_hash": "sha256:357f9bb7ff064bb84fa67104c4fe9b195314417c2e3861e510a9c82fedb506b7",
+    "configuration_id": "246d6051-bc1a-5537-ade5-98157bad0ee9",
+    "contract": "wealth-os.dataset-execution/v1",
+    "workspace_key": "94593c3ebc1e07ac5b079953096419733f26aad6896f68d6fee470072c6275d2"
+  },
+  "environment_snapshot": {
+    "adapter_hash": "15af68961712603ffd3a41688f3cfc9bc43db9b4a732a33f3aae14353ff6f535",
+    "code_sha256": {
+      "app/__init__.py": "340b4c27800e63b497c96cd621cc6cf58b0491d5dd138e9192a4e492857dc4e7",
+      "app/application/__init__.py": "811f41408fd8615cc5c9ada69a1ecc0b32f13e438ee64b8b1cecd5296923ad63",
+      "app/application/data_preparation.py": "737a225ccd3d77ffdeac39588a5fd1299461fc7c0e7efcd41dea538e3c645aa2",
+      "app/application/dataset_execution.py": "da09b8dd29d38b817e49cd9d3349fdb4bebe1330b930f6f40a3aef5350e07eff",
+      "app/application/input_configuration.py": "8c6358118186b07f1d03fb45a346f0f6e70ea7ca22f0bb87428db8be5bf2b4d3",
+      "app/application/quant_gateway.py": "d195c6aea775c0820495f4a953496316dccc5efd2642e00622f95570cbaa039c",
+      "app/domain/data_preparation.py": "526063755f5768719c11af25b6ff3fb6604684df50229bdfaba8bc45bb0ea21b",
+      "app/domain/dataset_execution.py": "eebe8f66bdc5d43f37c8887849d3e982bd066b33841a871347dd827bbb9fa571",
+      "app/domain/input_configuration.py": "3807c1180e4d0eff8587d08db738c690f93e4addf08b1c0e7719930125abd18b",
+      "app/domain/risk_execution.py": "cb0668dd96691a9877bd16f78eda51f06da3e322a5afef769c364396765e0e76",
+      "app/infrastructure/__init__.py": "02bc0a9144a4d2c9fc491246dd7bd2b0eb6893abb39459116b5cd03971697099",
+      "app/infrastructure/program_runs/child.py": "c5cd9b390d7378cbb76167c2ce74c26cf403a82ef5078ab2f8127f3e56e983a9",
+      "app/infrastructure/program_runs/isolation.py": "a25c7b8cc49709cc508b5a496d2a95b74bdce30bdc9e96da33e86971180d9966",
+      "app/infrastructure/program_runs/preparation.py": "1b62222b534b6548d7e8f5edd1c8748a6665d23e3d47fa960071a4d8bdbab3b8",
+      "app/infrastructure/program_runs/process.py": "cefeca0d94e2491320d880bd8393cc8343b918dc7c04a26340078603dcee3009",
+      "app/infrastructure/program_runs/worker.py": "51c9fa50ba13d77fc94f26f736245495ca562463d7d6f8694d31a5207f67f7d2",
+      "app/infrastructure/wealth_quant/__init__.py": "def34553c68d89b4fd6a4f3ceb21288bc534d7299530f38f566deb7da88a7453",
+      "app/infrastructure/wealth_quant/data_preparation.py": "f6015864de6b14a16c01dcf14a1beee877aca5bec6023d90070339a4a25529dd",
+      "app/infrastructure/wealth_quant/dataset_execution.py": "06e952851e342bf55524665be348eab5e77cfb369e2bddd17b973dc8947f1bd1",
+      "app/infrastructure/wealth_quant/fixed_data.py": "dbe170787c9f7f0b6d9191100c9d9f61f8e0e14f37f6a497d5ed7ff289e2aece",
+      "app/infrastructure/wealth_quant/gateway.py": "97d41e730c539b1755fc8d2c265ffeddc3d1d881600733cc075a886a6a5cb826",
+      "app/infrastructure/wealth_quant/input_configuration.py": "04672b8579e96934a0c00697b12b7d0cd753b39d9d54133a71286b5df9c1a6ac",
+      "app/infrastructure/wealth_quant/source.py": "5d0a01f3fc7cc9dc965536a0edd1066206093bc164949ec14d6e85501c99423c",
+      "app/models/fixed_data.py": "ce1beab87ea6a5f3b7e1584c84221c972da2dae8c8429a9d5664dd8c8c3e69f4",
+      "app/models/input_configuration.py": "b97972de7d08f9fce8de6bb8816f5047894ff518e53fa4ace940977b7d7e1029"
+    },
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "dependency_mode": "source",
+    "dispatch_enabled": true,
+    "execution_environment_id": "sha256:d8310ffff921eaab18749600d57450c215ee0bb303edd1adfd9f1559b5ee615d",
+    "execution_policy": {
+      "backoff_seconds": 5,
+      "max_attempts": 2,
+      "recovery_reads": 2,
+      "retry_codes": [
+        "worker_lease_expired",
+        "execution_timeout",
+        "capacity_unavailable"
+      ]
+    },
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "ca38162e57ecd9d10bb69493542a149aa9c37198",
+    "isolation": {
+      "cpu_seconds": 10,
+      "cpus": 1,
+      "engine": "docker",
+      "file_bytes": 8388608,
+      "image": "sha256:fd1450e55576d38425190953ebbb21a2ee69c4f7ce35e550dda9bd08f0e0fc3b",
+      "memory_mb": 256,
+      "output_bytes": 32768,
+      "pids": 32,
+      "scratch_mb": 32,
+      "slots": 2,
+      "wall_seconds": 60
+    },
+    "isolation_entry_sha256": "6f1b023c87b085252cb18fae068766d6ed5830787453c09a75689d4d84a42c6f",
+    "operation": "dataset.create",
+    "platform": "linux-aarch64",
+    "profile_id": "sha256:f89974ee0be97665b3610bca3d7bad5a59f555671fe14237f93876eb1ac4caea",
+    "python": "3.12.13",
+    "scope": "source_development",
+    "source_commit": "ca38162e57ecd9d10bb69493542a149aa9c37198",
+    "source_file_count": 2348,
+    "source_tree_sha256": "67572b77c3c469d75c756153799560f86da73823b1597011681870c9fd4a6f1a",
+    "version": "0.2.0",
+    "wealth_quant_version": "0.2.0"
+  }
+}

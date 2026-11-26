@@ -1,0 +1,20 @@
+{
+  "root": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+  "authorized": true,
+  "existing_changes_preserved": 21,
+  "files_sha256": {
+    "docs/guides/dataset-snapshots.md": "f4d3f15769feaf005d226fbade21709f7933b777fc2ce1915623efb7ae295740",
+    "src/wealth_quant/data/__init__.py": "cfbdeea94cedbe1ee9f161e6325f8a3395ee1561069fa5c68c45aa4c905763ee",
+    "src/wealth_quant/data/data_repository.py": "f42734751d86de515417e1c9038bb4cc90794efa6df6b4a26f24320b3f85327f",
+    "src/wealth_quant/datasets/dataset.py": "686870982dab3b28f19ee5317f102399154f6298c90131ad6783b2f944b764cc",
+    "src/wealth_quant/workspace/config.py": "948d221f23d227d6ddfb0a7222b61a062a1e9d3baf8152cd3fabf0b612cbe79e",
+    "src/wealth_quant/workspace/data.py": "2c9b1f220df8cbf7681fc77ff37a75abaf1898c54379a509f19ff2cfd5061207",
+    "src/wealth_quant/workspace/datasets.py": "6ac41dc836d75ebc86ddeb348bb814d161da2d6ed12c0fdd4ac0bd06a1046862",
+    "src/wealth_quant/workspace/labels.py": "22dbd6c3a73143965e31a11632e1664d986303d4ddf02d6c7f017fe9b249d12d",
+    "src/wealth_quant/workspace/raw.py": "1e42ba81e8823459b6da95b958695e1e704b3327347b58a38ea550780aba771b",
+    "src/wealth_quant/workspace/root.py": "feb313ceb0b115eeb7b60d284f948b77d68906181fd3415c24a1d897c09e9da6",
+    "src/wealth_quant/data/_version_transfer.py": "f75053921166ddcbf533b74271fde7f8d176382bc7c181871b17ad5b3777f487",
+    "src/wealth_quant/data/access/fixed.py": "0d9aeccc9dcf60e269dfcd04522698afdc3da7ae8274c4d46b71ab56413ab3e7",
+    "tests/contracts/test_fixed_dataset_inputs.py": "bac481b00d4a0fa66a28385ed330f11cee9db0198e9d89b925d143327927a88b"
+  }
+}

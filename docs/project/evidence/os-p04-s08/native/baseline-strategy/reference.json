@@ -1,0 +1,8 @@
+{
+  "artifact_hash": "sha256:aee51610c0408510bf44ea4d34232ed1192e5752d094d6af6b0a84272c45e9f8",
+  "byte_count": 2110,
+  "kind": "strategy_run_result",
+  "locator": "file:artifacts/sha256/ae/aee51610c0408510bf44ea4d34232ed1192e5752d094d6af6b0a84272c45e9f8.json",
+  "manifest_hash": "sha256:010d39ea913b955886fc3919f447ba8cd212ef3c7c3731aaa06407e9e8d3cc77",
+  "media_type": "application/json"
+}

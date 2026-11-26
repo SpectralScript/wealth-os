@@ -1,0 +1,6 @@
+from pathlib import Path
+import json,os,signal,subprocess
+qa=Path('/private/tmp/wealth-os-p02-s05-qa-20261103');pids=json.loads((qa/'pids.json').read_text());pid=pids['web']
+command=subprocess.check_output(['ps','-p',str(pid),'-o','command='],text=True)
+assert 'npm run dev' in command or 'npm run dev --workspace web' in command,command
+os.killpg(pid,signal.SIGTERM);print('已停止本轮 QA Web 开发进程，准备进行 Next.js 构建。')

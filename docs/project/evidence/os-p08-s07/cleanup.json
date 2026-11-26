@@ -1,0 +1,17 @@
+{
+  "removed_containers": [
+    "wealth-os-p08-s07-postgres",
+    "wealth-os-p08-s07-redis",
+    "wealth-os-p08-s07-rollback-postgres",
+    "wealth-os-p08-s07-rollback-redis"
+  ],
+  "released_ports": [
+    8171,
+    8172,
+    55554,
+    56394,
+    59152,
+    59154
+  ],
+  "removed_rehearsal_credentials_and_data": true
+}

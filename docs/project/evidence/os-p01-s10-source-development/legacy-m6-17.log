@@ -1,0 +1,2 @@
+WealthOS M6.17 单一量化权威门禁失败：
+- WealthQuantGateway 只能由统一依赖工厂构造；当前为：apps/api/app/infrastructure/program_runs/child.py, apps/api/app/infrastructure/wealth_quant/dependencies.py。

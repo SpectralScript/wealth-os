@@ -1,0 +1,29 @@
+"""使用匹配 Worker 的固定 Python 镜像独立调用 WealthQuant 公共 API。"""
+from datetime import datetime
+import json
+from pathlib import Path
+import platform
+
+from wealth_quant import WorkspaceConfig, open_workspace
+from wealth_quant.data import DataVersionId
+
+configurations = json.loads(Path('/evidence/configurations.json').read_text())
+out = {}
+for side, frozen in configurations.items():
+    request = frozen['snapshot']
+    selection = request['selection']
+    bound = {v['data_name']: DataVersionId(v['version_id']) for v in request['input_bindings']}
+    with open_workspace(WorkspaceConfig(root=f'/input-{side}')) as source:
+        with open_workspace(WorkspaceConfig(root=f'/scratch/{side}',data_versions=bound,
+                            environment={'execution_environment_id':request['source_identity']})) as direct:
+            direct.data.import_versions(source.data,tuple(bound.values()),maximum_bytes=16*1024*1024)
+            constructed = direct.datasets.create(request['name'],symbols=tuple(selection['symbols']),
+                start=request['assembly_start'],end=request['assembly_end'],features=tuple(selection['features']),
+                labels=tuple(selection['labels']),universe=selection['universe'],data=('daily_prices',),
+                as_of=datetime.fromisoformat(request['dataset_as_of']))
+            dataset = constructed.select(start=selection['start'],end=selection['end'],symbols=tuple(selection['symbols']))
+            dataset.verify()
+            assert str(dataset.dataset_id) == frozen['dataset_id'], (str(dataset.dataset_id), frozen['dataset_id'])
+            out[side]={'dataset_id':str(dataset.dataset_id),'snapshot_id':str(dataset.manifest.snapshot_id),
+                       'rows':dataset.table().num_rows}
+print(json.dumps({'python':platform.python_version(),'datasets':out}))

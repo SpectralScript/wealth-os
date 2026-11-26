@@ -1,0 +1,27 @@
+{
+  "public_reader_checks": {
+    "2f25ef22-d5b6-4ae6-a831-397baab5ca4e": "sha256:2d1d5be6ceb46a24589de5fef02bc7af549441eef0346ac557066831816a9c73",
+    "a834fa28-f2b2-4769-9484-279226ccb3c3": "sha256:e6067f489f48abc1dafcf91adb0b6c84a61bffc8fccb6de73a8014caa8dc9ac6",
+    "c01522fc-8919-4049-95f4-db3d81589af6": "sha256:76a78b2e8ae825155ca7d92e380531a104b5eed6d8c7d698a9afc5b529b92819"
+  },
+  "unchanged_program_runs_by_operation": {
+    "data.prepare": 1,
+    "dataset.create": 1,
+    "model.validate": 3,
+    "model.baseline": 3
+  },
+  "saved_comparisons": [
+    "e7bf303c-997f-4bbe-b207-a587d51e5a91",
+    "1e735feb-403b-4c2d-8f15-2919ca17c375"
+  ],
+  "audit_events": 2,
+  "stale_confirmation_status": 409,
+  "duplicate_run_status": 422,
+  "positives": [],
+  "negative_differences": [
+    "split",
+    "holdout",
+    "validation_members",
+    "paired_coverage"
+  ]
+}

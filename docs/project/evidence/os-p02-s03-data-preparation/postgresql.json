@@ -1,0 +1,15 @@
+{
+  "upgrade_from_empty_to_s02": "passed",
+  "s02_to_s03_preserves_authorized_reference": true,
+  "head": "20261024_0134",
+  "namespace_unique_columns": [
+    "owner_subject",
+    "item_code",
+    "version_id",
+    "workspace_key"
+  ],
+  "empty_namespace_default": "",
+  "downgrade_then_upgrade_preserves_fixture": true,
+  "isolated_database_removed": true,
+  "persistent_user_database_modified": false
+}

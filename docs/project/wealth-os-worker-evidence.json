@@ -1,0 +1,87 @@
+{
+  "schema_version": "wealth-os.worker-execution-evidence/v1",
+  "round": "OS-P01-S05",
+  "date": "2026-09-21",
+  "branch": "feat/wealth-quant-integration",
+  "head": "f723bade2607c464e4944a7b5c11e0b829c1db8c",
+  "source_sha256": {
+    "apps/api/alembic/versions/20260921_0129_program_run_delivery.py": "8578ba63e2fefefdbe7ae3bc1083e9f8be59150aa6575b21b2cd4de8c716102c",
+    "apps/api/app/api/v1/program_runs.py": "9adc56d996d0cb966b1d936668822b42241f9a7c9315728c3c40cbf9c634a683",
+    "apps/api/app/application/program_run_worker.py": "8c1691dd32b023ca951ceaa5ab9d04444127302a3b56dc426df6e3d68eb60178",
+    "apps/api/app/application/program_runs.py": "3b616d98511469c9a1cf68bcffcaac949a1a8623351938d82b6e28d6cfd8b0bb",
+    "apps/api/app/core/config.py": "d7320ba08f949d9a61d3a027d39b76e5f94ec240f4ddd0c27c996115e57aa8eb",
+    "apps/api/app/infrastructure/program_runs/__init__.py": "1357faec6955c26592b63d5794b5fc31d3b5b804fe0914b97f07b6e421ffe6bb",
+    "apps/api/app/infrastructure/program_runs/catalog.json": "8a43fb074ae9b8b7172d82e5d6607180a3ebe60facb2999aca5e42ef607d7938",
+    "apps/api/app/infrastructure/program_runs/catalog.py": "46b10c76829d2e33b095d55c6978ee69d2691b08f2fd8eda5f6163b157eac0ac",
+    "apps/api/app/infrastructure/program_runs/child.py": "f3f184406da4d0b61c83897b98bb2fa9ba939708286b6f56b9a2bb2f0cbb217a",
+    "apps/api/app/infrastructure/program_runs/process.py": "2f5670fdecfcc9c13e134d522f5ebb5dc6e7e10ba10ae99b34a85698ed9f182f",
+    "apps/api/app/infrastructure/program_runs/repository.py": "5d4dfb2ef1dfc4a45b34a155df37c412d0210da146756343e6f71b6c027a0a23",
+    "apps/api/app/infrastructure/program_runs/worker.py": "34b7f36a05eef1fd959631536a45d9683c192e1583ed54b124194b89a44339cd",
+    "apps/api/app/models/program_run.py": "c9495480e8b6cdd1dc01763392fe87f61a88eeb35380c93de0f0dcf1804da5a5",
+    "apps/api/app/schemas/risk_execution.py": "6b8ceab8a6685d275804fe266836c785d0589e11d64ea4ff59c47fcfa62b9856",
+    "apps/api/app/workers/celery_app.py": "718fbf1fca08868ae7237eb109dde2b1b427f2c6b4c87a8aab3e95b55f0641f8",
+    "apps/api/app/workers/dispatcher.py": "29ae3b702d6ac3c09c6a60b0d78861b731bafe10eee5f3559cfefb680f1c9a74",
+    "apps/api/app/workers/program_run_tasks.py": "c19e874f2701a8679ef96112cbc7bd98ac430d00b04e0173aeda21c379e5b3ba",
+    "apps/api/tests/test_program_run_worker.py": "e81abc92d55508c313412c523e01a45a2a0e5535f1b52c2a1c73111b288daee8",
+    "scripts/probe_program_run_worker.py": "dbef02aada752a2a9cbc2f127b0f1a94c2c36504fb2958d101cb9c71f8b18261"
+  },
+  "predecessor_evidence_sha256": {
+    "docs/project/wealth-quant-environment-evidence.json": "3b63046ca28f40229cf4f89590e314a741f17d299d404aee46ab8a9a03be4c9a",
+    "docs/project/wealth-quant-gateway-evidence.json": "b770c997e9d92b70c5bcc6177956eeebcaa26dacd297bfaec0e4b599421a615f"
+  },
+  "actual_wheels": {
+    "a6": "45c7ded1abb035e68e2690e39cd2f7339ae0217d7bd356e17dd84d30bd95f9eb",
+    "candidate_0_2_0": "b9b1f422bcb3be2b56a7d216e7b840932f4cc812aa57a3b67486bf01ebf941e1"
+  },
+  "macos_http_worker": {
+    "status": "passed",
+    "environment_id": "sha256:4eaae193149391702194c51835b12dd5c84ecd5bc7caa1f765c14ba1129bc285",
+    "profile_id": "sha256:1af431ca339e244476de8e252802e5f50afd47a4a6f127f40abad15856bd3ceb",
+    "run_status": "SUCCEEDED",
+    "attempts": 1,
+    "duplicate_receipts": 1,
+    "invalid_input_code": "input_invalid",
+    "result": {
+      "daily_variance": 0.00033600000000000004,
+      "annualized_volatility": 0.2909845356715714,
+      "daily_var_95": 0.03015066501051111,
+      "daily_expected_shortfall_95": 0.03781015030943061,
+      "concentration_hhi": 0.52,
+      "variance_contributions": {
+        "A": 0.5,
+        "B": 0.5
+      }
+    },
+    "transport": "HTTP -> transaction outbox -> Redis -> Celery Worker -> isolated Gateway",
+    "release_admitted": false
+  },
+  "verification": {
+    "prerequisite_tests": 50,
+    "targeted_sqlite_tests": 69,
+    "postgresql_tests": 29,
+    "api_full": {
+      "passed": 574,
+      "failed": 1,
+      "failure": "existing_M6_15_neighbor_release_evidence_drift"
+    },
+    "web_tests": 210,
+    "web_lint_typecheck_build": "passed",
+    "web_audit": "blocked_expired_2026_09_15_and_missing_counts",
+    "mypy_source_files": 226,
+    "ruff": "passed",
+    "consumption_inventory": "27 methods, 42 call sites, 4 legacy dispatches; additional ProgramRun task verified by real broker",
+    "temporary_services": "removed",
+    "max_unicode_assets_native_process": "passed: 64 assets, 80 characters each"
+  },
+  "unverified": [
+    "linux_worker_end_to_end",
+    "production_migration",
+    "process_tree_kill",
+    "cpu_memory_limits",
+    "directory_write_isolation",
+    "user_cancellation",
+    "artifact_persistence_restore"
+  ],
+  "release_admitted": false,
+  "next_round": "OS-P01-S06"
+}

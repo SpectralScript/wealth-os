@@ -1,0 +1,19 @@
+{
+  "wealth_quant_existing_files_unchanged": 21,
+  "historical_tracked_raw_files_unchanged": 328,
+  "previous_followup_artifacts_unchanged": 80,
+  "historical_machine_evidence_unchanged": true,
+  "protected_inputs_sha256": {
+    "apps/api/pyproject.toml": "d8c9df0c8401e3e28657e74aca2b51953aac80706b9cbae01f9dd198886e7959",
+    "apps/api/uv.lock": "ec0068d835c60ac599921b137e104a4f6b62cd01b65940659f06f0a299dd4553",
+    "infra/quant-development/uv.lock": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    ".github/ci-policy.json": "a2bcdcd5e3bbdf29d5435885525ea4df6b31d781f37dddbe2f95aeabe531723e",
+    "package.json": "ae8ce82154eba4505dbd6f1fa6bb9b191191d3f7eb0f5ced6c663d3b1a4919b2",
+    "package-lock.json": "e68361e1f84ec9a99e30d5201ee3e82c1ebdc7540b27938a14f899a3029d17ae",
+    "apps/web/package.json": "97622696f1ac360ad8e190cd311284a08dd22922d00fe78a6d705de830d8ae42"
+  },
+  "protected_inputs_unchanged": true,
+  "previous_real_a_b_archives_preserved": true,
+  "head_unchanged": true,
+  "previous_real_archive_file_hashes_verified": 32
+}

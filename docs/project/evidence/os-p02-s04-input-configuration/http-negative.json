@@ -1,0 +1,54 @@
+[
+  {
+    "case": "duplicate_symbols",
+    "status": 422
+  },
+  {
+    "case": "uncontrolled_workspace",
+    "status": 422
+  },
+  {
+    "case": "uncontrolled_credentials",
+    "status": 422
+  },
+  {
+    "case": "uncontrolled_version",
+    "status": 422
+  },
+  {
+    "case": "complete_history_from_restated",
+    "status": 422
+  },
+  {
+    "case": "pit_from_restated",
+    "status": 422
+  },
+  {
+    "case": "unregistered_feature",
+    "status": 422
+  },
+  {
+    "case": "invisible_reference",
+    "status": 404
+  },
+  {
+    "case": "missing_symbol",
+    "status": 422
+  },
+  {
+    "case": "missing_dataset_bridge",
+    "status": 409
+  },
+  {
+    "case": "viewer_freeze",
+    "status": 403
+  },
+  {
+    "case": "viewer_private_configuration",
+    "status": 404
+  },
+  {
+    "case": "unbounded_list",
+    "status": 422
+  }
+]

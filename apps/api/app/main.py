@@ -2,27 +2,42 @@ from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.error_handlers import register_api_error_handlers
+from app.api.v1.adjustment_proposals import router as adjustment_proposals_router
 from app.api.v1.auth import router as auth_router
+from app.api.v1.automation_plans import router as automation_plans_router
 from app.api.v1.broker_statement_imports import router as broker_statement_imports_router
 from app.api.v1.corporate_actions import router as corporate_actions_router
 from app.api.v1.dashboard import router as dashboard_router
 from app.api.v1.data_platform import router as data_platform_router
+from app.api.v1.decision_outcomes import router as decision_outcomes_router
 from app.api.v1.dev_seed import router as dev_seed_router
+from app.api.v1.external_facts import router as external_facts_router
+from app.api.v1.factor_comparisons import router as factor_comparisons_router
 from app.api.v1.fx_conversions import router as fx_conversions_router
 from app.api.v1.health import router as health_router
+from app.api.v1.investment_decisions import router as investment_decisions_router
 from app.api.v1.jobs import router as jobs_router
 from app.api.v1.markets import router as markets_router
+from app.api.v1.model_comparisons import router as model_comparisons_router
+from app.api.v1.model_experiments import router as model_experiments_router
 from app.api.v1.news import router as news_router
 from app.api.v1.orders import router as orders_router
 from app.api.v1.policies import router as policies_router
+from app.api.v1.portfolio_performance import router as portfolio_performance_router
+from app.api.v1.portfolio_risks import router as portfolio_risks_router
+from app.api.v1.portfolio_valuations import router as portfolio_valuations_router
 from app.api.v1.portfolios import router as portfolios_router
+from app.api.v1.program_runs import router as program_runs_router
 from app.api.v1.quant_runtime import router as quant_runtime_router
 from app.api.v1.rebalance import router as rebalance_router
 from app.api.v1.research_overview import router as research_overview_router
+from app.api.v1.research_projects import router as research_projects_router
 from app.api.v1.reviews import router as reviews_router
 from app.api.v1.risk import router as risk_router
 from app.api.v1.risk_budgets import router as risk_budgets_router
 from app.api.v1.settings import router as settings_router
+from app.api.v1.strategy_applications import router as strategy_applications_router
+from app.api.v1.strategy_versions import router as strategy_versions_router
 from app.api.v1.system import router as system_router
 from app.api.v1.trading import router as trading_router
 from app.api.v1.watchlists import router as watchlists_router
@@ -154,6 +169,13 @@ def create_app() -> FastAPI:
     )
     register_api_error_handlers(app)
 
+    app.include_router(portfolio_performance_router, prefix=settings.api_v1_prefix)
+    app.include_router(adjustment_proposals_router, prefix=settings.api_v1_prefix)
+    app.include_router(investment_decisions_router, prefix=settings.api_v1_prefix)
+    app.include_router(decision_outcomes_router, prefix=settings.api_v1_prefix)
+    app.include_router(portfolio_risks_router, prefix=settings.api_v1_prefix)
+    app.include_router(portfolio_valuations_router, prefix=settings.api_v1_prefix)
+    app.include_router(external_facts_router, prefix=settings.api_v1_prefix)
     app.include_router(health_router)
     app.include_router(health_router, prefix=settings.api_v1_prefix)
     app.include_router(auth_router, prefix=settings.api_v1_prefix)
@@ -162,6 +184,7 @@ def create_app() -> FastAPI:
     app.include_router(news_router, prefix=settings.api_v1_prefix)
     app.include_router(jobs_router, prefix=settings.api_v1_prefix)
     app.include_router(research_overview_router, prefix=settings.api_v1_prefix)
+    app.include_router(research_projects_router, prefix=settings.api_v1_prefix)
     app.include_router(dashboard_router, prefix=settings.api_v1_prefix)
     app.include_router(portfolios_router, prefix=settings.api_v1_prefix)
     app.include_router(corporate_actions_router, prefix=settings.api_v1_prefix)
@@ -171,12 +194,19 @@ def create_app() -> FastAPI:
     app.include_router(risk_budgets_router, prefix=settings.api_v1_prefix)
     app.include_router(rebalance_router, prefix=settings.api_v1_prefix)
     app.include_router(quant_runtime_router, prefix=settings.api_v1_prefix)
+    app.include_router(factor_comparisons_router, prefix=settings.api_v1_prefix)
+    app.include_router(model_comparisons_router, prefix=settings.api_v1_prefix)
+    app.include_router(model_experiments_router, prefix=settings.api_v1_prefix)
+    app.include_router(program_runs_router, prefix=settings.api_v1_prefix)
     app.include_router(orders_router, prefix=settings.api_v1_prefix)
     app.include_router(trading_router, prefix=settings.api_v1_prefix)
     app.include_router(broker_statement_imports_router, prefix=settings.api_v1_prefix)
     app.include_router(data_platform_router, prefix=settings.api_v1_prefix)
     app.include_router(reviews_router, prefix=settings.api_v1_prefix)
     app.include_router(settings_router, prefix=settings.api_v1_prefix)
+    app.include_router(strategy_versions_router, prefix=settings.api_v1_prefix)
+    app.include_router(strategy_applications_router, prefix=settings.api_v1_prefix)
+    app.include_router(automation_plans_router, prefix=settings.api_v1_prefix)
     app.include_router(system_router, prefix=settings.api_v1_prefix)
     app.include_router(dev_seed_router, prefix=settings.api_v1_prefix)
 

@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Database, ExternalLink, Power, RefreshCw, Settings2 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -90,7 +90,7 @@ export function DataSourcesWorkspace() {
   const healthMutation = useMutation({
     mutationFn: (source: DataSourceCatalogRead) =>
       client!.runSourceHealthCheck(source.source.id, {}),
-    onSuccess: (result, source) => {
+    onSuccess: async (result, source) => {
       setHealthResultDialog({ result, source });
       const passed = result.results.filter((item) => item.status === "healthy").length;
       notify({
@@ -100,7 +100,7 @@ export function DataSourcesWorkspace() {
             : `连接测试完成，${passed}/${result.results.length} 项通过。请根据详情排查。`,
         variant: passed === result.results.length ? "success" : "info",
       });
-      void sourcesQuery.refetch();
+      await Promise.all([sourcesQuery.refetch(), connectorsQuery.refetch()]);
     },
     onError: (error) => {
       notify({
@@ -121,14 +121,14 @@ export function DataSourcesWorkspace() {
         variant: "error",
       });
     },
-    onSuccess: (updated) => {
+    onSuccess: async (updated) => {
       notify({
         message: updated.source.enabled
-          ? "数据源已启用，将按配置周期检查连接健康。"
+          ? "来源授权已启用，实际读取和检查仍以已接通能力为准。"
           : "数据源已禁用，不再读取数据或执行定期健康检查。",
         variant: "success",
       });
-      void sourcesQuery.refetch();
+      await Promise.all([sourcesQuery.refetch(), connectorsQuery.refetch()]);
     },
   });
 
@@ -141,7 +141,7 @@ export function DataSourcesWorkspace() {
 
   return (
     <DataPlatformWorkspaceFrame
-      description="管理 WealthQuant 外部来源能力在平台中的凭证引用、启停策略和健康状态。连接测试与 L1—L4 数据构建由 WealthQuant 执行。"
+      description="查看当前源码公开的来源、数据类型与字段，管理平台配置和授权。"
       title="外部数据源"
     >
       <Alert>
@@ -157,7 +157,7 @@ export function DataSourcesWorkspace() {
           <div className="flex min-w-0 flex-col gap-1.5">
             <CardTitle>数据源连接器</CardTitle>
             <CardDescription>
-              从左侧选择来源，在右侧检查状态、测试连接或调整配置。
+              从左侧选择来源，查看能力目录、依赖与配置状态；目录不代表数据已经就绪。
             </CardDescription>
           </div>
           <Button
@@ -194,7 +194,7 @@ export function DataSourcesWorkspace() {
         {!pending && !error && connectors.length === 0 ? (
           <CardContent className="p-6">
             <DataPlatformEmptyState title="没有可用的数据源连接器">
-              请先安装并发布受支持的来源包连接器。
+              当前源码未返回来源目录，请核对环境与公共契约后刷新。
             </DataPlatformEmptyState>
           </CardContent>
         ) : null}
@@ -328,6 +328,7 @@ function ConnectorDetails({
   togglePending: boolean;
 }) {
   const [apiCatalogOpen, setApiCatalogOpen] = useState(false);
+  const apiCatalogTrigger = useRef<HTMLButtonElement>(null);
   const canConfigure = connector.allowed_actions.includes("configure");
   return (
     <div className="flex flex-col gap-6">
@@ -347,7 +348,7 @@ function ConnectorDetails({
           <p className="mt-1 font-mono text-xs text-muted-foreground">{connector.code}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {source ? (
+          {source?.allowed_actions.includes("health_check") ? (
             <Button
               disabled={
                 !source.source.enabled ||
@@ -362,7 +363,7 @@ function ConnectorDetails({
               {healthPending ? "正在测试" : "测试连接"}
             </Button>
           ) : null}
-          {source ? (
+          {source && source.allowed_actions.includes(source.source.enabled ? "disable" : "enable") ? (
             <Button
               disabled={
                 togglePending ||
@@ -377,10 +378,10 @@ function ConnectorDetails({
               {togglePending ? "正在更新" : source.source.enabled ? "禁用" : "启用"}
             </Button>
           ) : null}
-          <Button disabled={!canConfigure} onClick={onConfigure} size="sm" type="button">
+          {canConfigure ? <Button onClick={onConfigure} size="sm" type="button">
             <Settings2 aria-hidden="true" className="size-4" />
             配置
-          </Button>
+          </Button> : null}
         </div>
       </div>
 
@@ -388,6 +389,17 @@ function ConnectorDetails({
         <Alert>
           <AlertTitle>当前账号只能查看</AlertTitle>
           <AlertDescription>配置此连接器需要数据源管理员权限。</AlertDescription>
+        </Alert>
+      ) : null}
+
+      {connector.availability ? (
+        <Alert>
+          <AlertTitle>{sourceAvailabilityLabel(connector.availability.code)}</AlertTitle>
+          <AlertDescription>
+            {connector.availability.message}
+            {" "}来源依赖：{connector.availability.dependency_installed ? "已安装" : "未安装"}；
+            在线执行：{connector.availability.execution_admitted ? "已接通" : "尚未接通"}。
+          </AlertDescription>
         </Alert>
       ) : null}
 
@@ -442,25 +454,26 @@ function ConnectorDetails({
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">
-            尚无连接配置。标准数据目录及已有 L1/L2 分区仍可读取；需要获取缺失数据时会明确提示先完成配置并启用，定期健康检查也不会运行。
+            尚无连接配置。可以浏览能力与标准字段；固定数据浏览、在线测试和数据准备按各自接入状态开放。
           </p>
         )}
       </DetailsBlock>
 
-      <DetailsBlock title="标准数据引用 API">
+      <DetailsBlock title="来源与数据能力目录">
         <p className="text-sm leading-6 text-muted-foreground">
-          当前发布 {connector.api_count} 项 {sourceConnectorName(connector.code)} 来源能力。
-          技术实现、L1 契约和数据分区归 WealthQuant；此处只展示可由平台授权的能力投影。
+          当前源码声明 {connector.api_count} 项标准数据定义与原始只读接口。
+          目录不证明账号权限、在线连接或已有数据版本；未声明的字段与单位保留未知。
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button
             disabled={connector.api_count === 0}
             onClick={() => setApiCatalogOpen(true)}
+            ref={apiCatalogTrigger}
             size="sm"
             type="button"
             variant="outline"
           >
-            查看引用 API
+            查看能力与字段
           </Button>
           {connector.package_documentation_url ? (
             <Button asChild size="sm" variant="outline">
@@ -481,6 +494,7 @@ function ConnectorDetails({
         connector={connector}
         onOpenChange={setApiCatalogOpen}
         open={apiCatalogOpen}
+        returnFocusRef={apiCatalogTrigger}
       />
     </div>
   );
@@ -535,4 +549,15 @@ function sortSourceConnectors(connectors: SourceConnectorRead[]) {
       (order.get(left.code) ?? 99) - (order.get(right.code) ?? 99) ||
       left.code.localeCompare(right.code),
   );
+}
+
+function sourceAvailabilityLabel(code: string) {
+  return ({
+    dependency_missing: "缺少来源依赖",
+    not_configured: "来源尚未配置",
+    disabled: "来源已禁用",
+    not_integrated: "宿主调用尚未接通",
+    source_failed: "来源最近检查异常",
+    available: "可执行连接测试",
+  } as Record<string, string>)[code] ?? "来源状态未知";
 }

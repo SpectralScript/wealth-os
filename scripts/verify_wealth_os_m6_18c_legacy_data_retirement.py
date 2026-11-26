@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import ast
 import json
 import sys
 from pathlib import Path
@@ -63,6 +64,23 @@ RETIRED_MIGRATION_REVISIONS = frozenset(
 )
 
 
+def retired_imports(source: str) -> set[str]:
+    """以 Python 模块边界识别旧包，避免误伤 data_preparation 等独立宿主用例。"""
+    names: set[str] = set()
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Import):
+            names.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            names.add(node.module)
+            names.update(f"{node.module}.{alias.name}" for alias in node.names)
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+            names.add(node.value)
+    return {
+        old for old in RETIRED_IMPORTS
+        if any(name == old or name.startswith(old + ".") for name in names)
+    }
+
+
 def main() -> int:
     errors: list[str] = []
     present = [path for path in RETIRED_PATHS if (ROOT / path).exists()]
@@ -71,11 +89,8 @@ def main() -> int:
 
     for path in sorted(APP_ROOT.rglob("*.py")):
         source = path.read_text(encoding="utf-8")
-        for old_import in RETIRED_IMPORTS:
-            if old_import in source:
-                errors.append(
-                    f"运行时重新导入旧数据内核：{path.relative_to(ROOT)}:{old_import}。"
-                )
+        for old_import in sorted(retired_imports(source)):
+            errors.append(f"运行时重新导入旧数据内核：{path.relative_to(ROOT)}:{old_import}。")
 
     migration_dir = ROOT / "apps/api/alembic/versions"
     remaining_revisions = {

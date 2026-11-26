@@ -1,0 +1,28 @@
+{
+  "fixture": "wealth-quant/tests/unit/test_compatible_account.py::data",
+  "parent_through": "2020-01-07",
+  "extended_session": "2020-01-08",
+  "full_replay_prefix": {
+    "late_signal_within_parent_dates": {
+      "latest_signal_date": "2020-01-06",
+      "changed_native_prefix_tables": [
+        "daily",
+        "trades",
+        "positions"
+      ],
+      "parent_fill_count": 1,
+      "replayed_prefix_fill_count": 3,
+      "parent_economic_fills_unchanged": false
+    },
+    "signal_for_next_session": {
+      "latest_signal_date": "2020-01-07",
+      "changed_native_prefix_tables": [
+        "daily",
+        "trades"
+      ],
+      "parent_fill_count": 1,
+      "replayed_prefix_fill_count": 1,
+      "parent_economic_fills_unchanged": true
+    }
+  }
+}

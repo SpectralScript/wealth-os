@@ -1,0 +1,110 @@
+{
+  "schema_version": "wealth-os.factor-group-returns-acceptance/v1",
+  "round": "OS-P03-S05",
+  "date": "2026-11-24",
+  "scope": "source_development",
+  "wealth_os": {
+    "branch": "feat/wealth-quant-integration",
+    "head": "79efe801a41ed778827ab2c166af87fbd868676e",
+    "existing_changed_paths": 542
+  },
+  "wealth_quant_source": {
+    "version": "0.2.0",
+    "source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+    "source_file_count": 2358,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "execution_environment_id": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440"
+  },
+  "wealth_quant_worktree_changed_paths": 47,
+  "prerequisites": {
+    "OS-P03-S02": {
+      "evidence_sha256": "14dd85eeb93ee82bbb40ee261efa811694ff8abec1f0de0e59ea8b55515d8246",
+      "verified_evidence_files": 7,
+      "verified_archive_files": 212
+    },
+    "OS-P03-S03": {
+      "evidence_sha256": "513c7fb013bc04a580e1fcd40685ac3c0b09cdc3d2d39b9cf2775ad0fa9b4048",
+      "verified_evidence_files": 6,
+      "verified_archive_files": 63
+    },
+    "OS-P03-S04": {
+      "evidence_sha256": "7658606622aa18541b04531339df6cf7b232acbb133105df9d582a8671346f03",
+      "verified_evidence_files": 6,
+      "verified_archive_files": 63
+    }
+  },
+  "archive": "var/data/wealth-quant/acceptance/os-p03-s05-factor-group-returns-20261124",
+  "archive_file_count": 12,
+  "s04_artifacts_accepted": 4,
+  "independent_public_readbacks_equal": 4,
+  "chrome": {
+    "status": "passed",
+    "chrome": "158.0.8127.37",
+    "headless": true,
+    "viewports": [
+      [
+        1440,
+        900
+      ],
+      [
+        390,
+        844
+      ]
+    ],
+    "checks": [
+      "从因子详情回读本人真实 1 日制品，摘要、分组毛收益和费用说明正确。加载、503 和重试恢复通过。",
+      "正向、反向和独立合成 5 日运行分别展示。5 日单调性 0 原样保留，键盘切片可在排除原因和有效柱图之间切回。",
+      "390 px 移动视口绘图与明细通过，无整页横向溢出。匿名和跨账号结果访问分别为 401、404。",
+      "原固定评估表单经平台 Worker 运行后可直接切换到分组结果，同源制品回读一致。"
+    ],
+    "unexpected_console_errors": [],
+    "run_ids": {
+      "positive": "bf584605-392b-44bd-a9aa-799fe4aafea0",
+      "negative": "af48ccc0-3dd3-48b8-b134-bb7a65ffd02f",
+      "synthetic_five": "db65328a-13b1-46bf-9d47-113af2c9a736",
+      "new_evaluation": "1089dac4-74a5-4f43-8775-a591e0de920b"
+    }
+  },
+  "verification": {
+    "development_source_lock_and_golden": {
+      "status": "passed",
+      "offline": true,
+      "tests": 12
+    },
+    "api_regression": {
+      "tests": 126,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "web_vitest": {
+      "status": "passed",
+      "tests": 264,
+      "files": 56
+    },
+    "ruff": "passed",
+    "mypy": "passed",
+    "eslint": "passed",
+    "typescript": "passed",
+    "next_build": "passed",
+    "ci_policy": "passed",
+    "consumption_inventory": "passed",
+    "openapi_manifest_and_types": "passed"
+  },
+  "remaining": {
+    "public_diagnostic_reasons": "逐日分组不可用的细分原因由 WealthQuant 公共结果契约提供。当前使用已有的截面排除原因和缺失状态，S06 可比较现有固定制品。",
+    "scope": "真实 5 日、成本与滑点诊断、完整历史 PIT、全量 API 和非开发发布留待后续验收。"
+  },
+  "evidence_directory": "evidence/os-p03-s05",
+  "evidence_sha256": {
+    "browser-report.json": "f729494c1e7278aee371ffce148a8e435fbc2961c8229df7841a09a1cf9933c2",
+    "cleanup.json": "9757e33b1fdbbc270c9fe9f21b34aeee7acdfe7a2aad08eab187bc33d21cdfa9",
+    "desktop-missing.png": "1692769aede383735cd0d0d4cec13448431a10c4fb50aa73cb59838ef0be2753",
+    "desktop-one-day.png": "cf7711be110badbb6f8744ee384413679bbe068f2bed44e0a3fcc39905d553b5",
+    "mobile-groups.png": "e7baeea0b4ed3ee825f39049e5b06a99d4b3df88ccc2c2a5772564dc38a825c8",
+    "public-check.json": "a64dde6c9c75df38c98288ab36642e1903f5806934978e9707f68b9cbae91c46"
+  },
+  "next_round": "OS-P03-S06"
+}

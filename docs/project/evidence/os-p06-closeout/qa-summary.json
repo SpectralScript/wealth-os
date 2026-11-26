@@ -1,0 +1,21 @@
+{
+  "alembic_head": "20261124_0146",
+  "successful_operations": {
+    "data.prepare": "SUCCEEDED",
+    "dataset.create": "SUCCEEDED",
+    "strategy.run": "SUCCEEDED"
+  },
+  "occurrences": [
+    {
+      "id": "ecce539c-a3c6-445e-929d-3b1678e86ff5",
+      "status": "submitted"
+    },
+    {
+      "id": "61689fd6-a09b-40ee-a222-5e38225d9e5e",
+      "status": "missed",
+      "run_id": null
+    }
+  ],
+  "native_result_hash": "sha256:c2530fd094c3f7a374644767d6c7f05bb917f9c2b5920f94482d4a2d423eead4",
+  "beat_task_observed": true
+}

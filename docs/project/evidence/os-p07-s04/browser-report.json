@@ -1,0 +1,40 @@
+{
+  "browser": "158.0.8127.37",
+  "channel": "chrome",
+  "headless": true,
+  "viewports": [
+    [
+      1440,
+      900
+    ],
+    [
+      390,
+      844
+    ]
+  ],
+  "checks": [
+    "真实 Chrome 从空态新建真实组合，已有模拟对照组不出现在真实组合选择器。",
+    "桌面期初登记拒绝成本批次不守恒，保留表单，补齐第二批次后确认第 1 版。",
+    "现有持仓和开放成本批次可回链期初版本；保存研究目标后，同一真实持仓响应完全一致。",
+    "窄屏可键盘取消修正并返回焦点，随后确认第 2 版。第 1 版逐字段保持一致，持仓更新为 13。",
+    "另一个只读账号无法读取该真实账户的期初事实。"
+  ],
+  "errors": [],
+  "expectedStatuses": [
+    422
+  ],
+  "portfolio_id": "ee16505d-b73c-4617-9dd2-d95d28e559c5",
+  "account_id": "d89d334a-e2ad-4c58-97d8-3f231121a364",
+  "opening_versions": [
+    {
+      "id": "cef3820e-4753-40c5-bc28-651dd69fcdfb",
+      "version": 1
+    },
+    {
+      "id": "5d6a712c-433d-402c-82ed-bb60d359d9db",
+      "version": 2,
+      "previous_id": "cef3820e-4753-40c5-bc28-651dd69fcdfb"
+    }
+  ],
+  "target_reference": "472ecc83-88cd-4621-834d-2566032af812"
+}

@@ -1,0 +1,24 @@
+{
+  "processes_stopped": [
+    "api",
+    "worker",
+    "beat",
+    "web"
+  ],
+  "containers_removed": [
+    "wealth-os-p02-catalog-postgres",
+    "wealth-os-p02-catalog-redis"
+  ],
+  "ownership_label_verified": "wealth-os.qa=os-p02-s01-catalog",
+  "closed_ports": [
+    8111,
+    3111,
+    55493,
+    56393
+  ],
+  "private_qa_directory_removed": true,
+  "sessions_and_environment_removed": true,
+  "existing_development_services_touched": false,
+  "browser_logged_out": true,
+  "temporary_viewport_reset": true
+}

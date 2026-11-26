@@ -1,0 +1,185 @@
+{
+  "current": {
+    "id": "4b1f8e63-40d8-4222-9519-400a5cc640bb",
+    "revision": 5,
+    "action": "rollback",
+    "status": "active",
+    "reason": "回到明确的基线采用记录",
+    "binding": {
+      "decision_id": "4b1f8e63-40d8-4222-9519-400a5cc640bb",
+      "adoption_id": "1e611e85-9f64-4975-b92c-5e6f7a337420",
+      "comparison_id": "a8a7acf0-5dba-4be2-b696-a44ff776d65a",
+      "side": "baseline",
+      "validation_run_id": "9be5e38b-820f-4da2-9df0-9546510679f9",
+      "validation_artifact_hash": "sha256:10080f27d26a986f7cb874d32ef0d5ab0708b17cbb0b1b9e2c54b6013bd3bd78",
+      "baseline_run_id": "9a843450-11da-4378-80b4-217b96ea63ef",
+      "baseline_reference": {
+        "artifact_hash": "sha256:92d9eaeef8496df8b8432850ee36c745e5b38e9b27859707d085b41929d6c145",
+        "manifest_hash": "sha256:cf2fa27ea07b5b77ba942ce7a68559db0e773cc4e7299ad243b8be9e5c8f1fac",
+        "byte_count": 1623,
+        "kind": "diagnostics",
+        "media_type": "application/json",
+        "locator": "file:artifacts/sha256/92/92d9eaeef8496df8b8432850ee36c745e5b38e9b27859707d085b41929d6c145.json"
+      },
+      "source_identity": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+      "source_dataset_id": "sha256:659bf6ef5bdcc5cd1b68f239293900420cd19f4e263b2f88a32de7f213961d91",
+      "model_hash": "sha256:5b608b1cb85f2ef820d9e4ad3c8f9053ba4ac6abc40da884e5c06d175f2ebb11",
+      "prediction_hash": "sha256:2813f8e93df64f01119957b63d72dac9ae6b47ed0ee9b79d27ac39c39fe1fa4f",
+      "reliability_status": "insufficient_evidence"
+    },
+    "created_at": "2026-11-24T22:38:25.615310+08:00"
+  },
+  "items": [
+    {
+      "id": "4b1f8e63-40d8-4222-9519-400a5cc640bb",
+      "revision": 5,
+      "action": "rollback",
+      "status": "active",
+      "reason": "回到明确的基线采用记录",
+      "binding": {
+        "decision_id": "4b1f8e63-40d8-4222-9519-400a5cc640bb",
+        "adoption_id": "1e611e85-9f64-4975-b92c-5e6f7a337420",
+        "comparison_id": "a8a7acf0-5dba-4be2-b696-a44ff776d65a",
+        "side": "baseline",
+        "validation_run_id": "9be5e38b-820f-4da2-9df0-9546510679f9",
+        "validation_artifact_hash": "sha256:10080f27d26a986f7cb874d32ef0d5ab0708b17cbb0b1b9e2c54b6013bd3bd78",
+        "baseline_run_id": "9a843450-11da-4378-80b4-217b96ea63ef",
+        "baseline_reference": {
+          "artifact_hash": "sha256:92d9eaeef8496df8b8432850ee36c745e5b38e9b27859707d085b41929d6c145",
+          "manifest_hash": "sha256:cf2fa27ea07b5b77ba942ce7a68559db0e773cc4e7299ad243b8be9e5c8f1fac",
+          "byte_count": 1623,
+          "kind": "diagnostics",
+          "media_type": "application/json",
+          "locator": "file:artifacts/sha256/92/92d9eaeef8496df8b8432850ee36c745e5b38e9b27859707d085b41929d6c145.json"
+        },
+        "source_identity": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+        "source_dataset_id": "sha256:659bf6ef5bdcc5cd1b68f239293900420cd19f4e263b2f88a32de7f213961d91",
+        "model_hash": "sha256:5b608b1cb85f2ef820d9e4ad3c8f9053ba4ac6abc40da884e5c06d175f2ebb11",
+        "prediction_hash": "sha256:2813f8e93df64f01119957b63d72dac9ae6b47ed0ee9b79d27ac39c39fe1fa4f",
+        "reliability_status": "insufficient_evidence"
+      },
+      "created_at": "2026-11-24T22:38:25.615310+08:00"
+    },
+    {
+      "id": "8777360f-cbf1-4d88-888a-44d2a0a6c607",
+      "revision": 4,
+      "action": "retire",
+      "status": "retired",
+      "reason": "关闭该候选后续使用",
+      "binding": {
+        "decision_id": "8777360f-cbf1-4d88-888a-44d2a0a6c607",
+        "adoption_id": "251b8862-f51b-4d52-b290-00789c458470",
+        "comparison_id": "a8a7acf0-5dba-4be2-b696-a44ff776d65a",
+        "side": "candidate",
+        "validation_run_id": "b1e08922-d389-4835-89cf-58fd3b14cf12",
+        "validation_artifact_hash": "sha256:0de6bfb32d5d50ef2fcbc78ccefa9ea254313844d49d1070b53dd5dae5125238",
+        "baseline_run_id": "8ed5757b-1392-4be1-be26-e00c68238dd8",
+        "baseline_reference": {
+          "artifact_hash": "sha256:6bfb48868a429d515f5d2481d033343b9b16c8bc04d5a3c9dd52b7b585669f78",
+          "manifest_hash": "sha256:40cc5846d40b372f6c810ebb504d01385cc229a9b80381f63668cbdd94223c92",
+          "byte_count": 1623,
+          "kind": "diagnostics",
+          "media_type": "application/json",
+          "locator": "file:artifacts/sha256/6b/6bfb48868a429d515f5d2481d033343b9b16c8bc04d5a3c9dd52b7b585669f78.json"
+        },
+        "source_identity": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+        "source_dataset_id": "sha256:659bf6ef5bdcc5cd1b68f239293900420cd19f4e263b2f88a32de7f213961d91",
+        "model_hash": "sha256:43776273bd5cbc9e3d46ce49e63d480ac6d47b25958fbce1304e40946a07e634",
+        "prediction_hash": "sha256:5a8cbca827626ba6d0ff92065d6d43fa467b990beb9164805f2916081a36c59a",
+        "reliability_status": "insufficient_evidence"
+      },
+      "created_at": "2026-11-24T22:38:11.767929+08:00"
+    },
+    {
+      "id": "7175da0e-aacb-4983-8851-5dc27ae1640f",
+      "revision": 3,
+      "action": "pause",
+      "status": "paused",
+      "reason": "暂停候选研究运行",
+      "binding": {
+        "decision_id": "7175da0e-aacb-4983-8851-5dc27ae1640f",
+        "adoption_id": "251b8862-f51b-4d52-b290-00789c458470",
+        "comparison_id": "a8a7acf0-5dba-4be2-b696-a44ff776d65a",
+        "side": "candidate",
+        "validation_run_id": "b1e08922-d389-4835-89cf-58fd3b14cf12",
+        "validation_artifact_hash": "sha256:0de6bfb32d5d50ef2fcbc78ccefa9ea254313844d49d1070b53dd5dae5125238",
+        "baseline_run_id": "8ed5757b-1392-4be1-be26-e00c68238dd8",
+        "baseline_reference": {
+          "artifact_hash": "sha256:6bfb48868a429d515f5d2481d033343b9b16c8bc04d5a3c9dd52b7b585669f78",
+          "manifest_hash": "sha256:40cc5846d40b372f6c810ebb504d01385cc229a9b80381f63668cbdd94223c92",
+          "byte_count": 1623,
+          "kind": "diagnostics",
+          "media_type": "application/json",
+          "locator": "file:artifacts/sha256/6b/6bfb48868a429d515f5d2481d033343b9b16c8bc04d5a3c9dd52b7b585669f78.json"
+        },
+        "source_identity": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+        "source_dataset_id": "sha256:659bf6ef5bdcc5cd1b68f239293900420cd19f4e263b2f88a32de7f213961d91",
+        "model_hash": "sha256:43776273bd5cbc9e3d46ce49e63d480ac6d47b25958fbce1304e40946a07e634",
+        "prediction_hash": "sha256:5a8cbca827626ba6d0ff92065d6d43fa467b990beb9164805f2916081a36c59a",
+        "reliability_status": "insufficient_evidence"
+      },
+      "created_at": "2026-11-24T22:38:07.654308+08:00"
+    },
+    {
+      "id": "251b8862-f51b-4d52-b290-00789c458470",
+      "revision": 2,
+      "action": "adopt",
+      "status": "active",
+      "reason": "采用候选进行相同研究",
+      "binding": {
+        "decision_id": "251b8862-f51b-4d52-b290-00789c458470",
+        "adoption_id": "251b8862-f51b-4d52-b290-00789c458470",
+        "comparison_id": "a8a7acf0-5dba-4be2-b696-a44ff776d65a",
+        "side": "candidate",
+        "validation_run_id": "b1e08922-d389-4835-89cf-58fd3b14cf12",
+        "validation_artifact_hash": "sha256:0de6bfb32d5d50ef2fcbc78ccefa9ea254313844d49d1070b53dd5dae5125238",
+        "baseline_run_id": "8ed5757b-1392-4be1-be26-e00c68238dd8",
+        "baseline_reference": {
+          "artifact_hash": "sha256:6bfb48868a429d515f5d2481d033343b9b16c8bc04d5a3c9dd52b7b585669f78",
+          "manifest_hash": "sha256:40cc5846d40b372f6c810ebb504d01385cc229a9b80381f63668cbdd94223c92",
+          "byte_count": 1623,
+          "kind": "diagnostics",
+          "media_type": "application/json",
+          "locator": "file:artifacts/sha256/6b/6bfb48868a429d515f5d2481d033343b9b16c8bc04d5a3c9dd52b7b585669f78.json"
+        },
+        "source_identity": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+        "source_dataset_id": "sha256:659bf6ef5bdcc5cd1b68f239293900420cd19f4e263b2f88a32de7f213961d91",
+        "model_hash": "sha256:43776273bd5cbc9e3d46ce49e63d480ac6d47b25958fbce1304e40946a07e634",
+        "prediction_hash": "sha256:5a8cbca827626ba6d0ff92065d6d43fa467b990beb9164805f2916081a36c59a",
+        "reliability_status": "insufficient_evidence"
+      },
+      "created_at": "2026-11-24T22:37:55.670999+08:00"
+    },
+    {
+      "id": "1e611e85-9f64-4975-b92c-5e6f7a337420",
+      "revision": 1,
+      "action": "adopt",
+      "status": "active",
+      "reason": "采用基线进行固定预测研究",
+      "binding": {
+        "decision_id": "1e611e85-9f64-4975-b92c-5e6f7a337420",
+        "adoption_id": "1e611e85-9f64-4975-b92c-5e6f7a337420",
+        "comparison_id": "a8a7acf0-5dba-4be2-b696-a44ff776d65a",
+        "side": "baseline",
+        "validation_run_id": "9be5e38b-820f-4da2-9df0-9546510679f9",
+        "validation_artifact_hash": "sha256:10080f27d26a986f7cb874d32ef0d5ab0708b17cbb0b1b9e2c54b6013bd3bd78",
+        "baseline_run_id": "9a843450-11da-4378-80b4-217b96ea63ef",
+        "baseline_reference": {
+          "artifact_hash": "sha256:92d9eaeef8496df8b8432850ee36c745e5b38e9b27859707d085b41929d6c145",
+          "manifest_hash": "sha256:cf2fa27ea07b5b77ba942ce7a68559db0e773cc4e7299ad243b8be9e5c8f1fac",
+          "byte_count": 1623,
+          "kind": "diagnostics",
+          "media_type": "application/json",
+          "locator": "file:artifacts/sha256/92/92d9eaeef8496df8b8432850ee36c745e5b38e9b27859707d085b41929d6c145.json"
+        },
+        "source_identity": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+        "source_dataset_id": "sha256:659bf6ef5bdcc5cd1b68f239293900420cd19f4e263b2f88a32de7f213961d91",
+        "model_hash": "sha256:5b608b1cb85f2ef820d9e4ad3c8f9053ba4ac6abc40da884e5c06d175f2ebb11",
+        "prediction_hash": "sha256:2813f8e93df64f01119957b63d72dac9ae6b47ed0ee9b79d27ac39c39fe1fa4f",
+        "reliability_status": "insufficient_evidence"
+      },
+      "created_at": "2026-11-24T22:34:52.392752+08:00"
+    }
+  ],
+  "next_before": null
+}

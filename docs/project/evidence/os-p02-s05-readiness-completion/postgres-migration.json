@@ -1,0 +1,6 @@
+{
+  "upgrade_downgrade_cycles": 2,
+  "final_revision": "20261103_0137",
+  "old_configuration_bytes_preserved": true,
+  "alembic_check": "passed"
+}

@@ -1,0 +1,610 @@
+{
+  "schema_version": "wealth-os.run-console-evidence/v1",
+  "round": "OS-P01-S09",
+  "status": "console_main_flow_verified_with_chrome_followup_limits_release_not_admitted",
+  "observed_at": "2026-10-24T05:45:55.862121+00:00",
+  "branch": "feat/wealth-quant-integration",
+  "head": "f723bade2607c464e4944a7b5c11e0b829c1db8c",
+  "inherited_worktree": "保留 S01—S08 未提交变更；未重置、提交或更换分支。",
+  "predecessor_evidence_sha256": {
+    "docs/project/wealth-os-run-recovery-evidence.json": "5dc8f84562ce99b95343bd2c28cfab1f3ac4a815dea073bef8b5568104e4244d",
+    "docs/project/wealth-os-result-storage-evidence.json": "f8a5ed4b720dacfe0eeea15663ce927668d281c6f56da20b9cad70979fae7649",
+    "docs/project/wealth-os-isolation-evidence.json": "f2935249aa51af9e52879b84cadbd91f8bc0de6576b29bd5aa33b1a3f0359461",
+    "docs/project/wealth-quant-gateway-evidence.json": "b770c997e9d92b70c5bcc6177956eeebcaa26dacd297bfaec0e4b599421a615f",
+    "docs/project/wealth-quant-environment-evidence.json": "3b63046ca28f40229cf4f89590e314a741f17d299d404aee46ab8a9a03be4c9a"
+  },
+  "predecessor_source_check_before_changes": "all_matched",
+  "predecessor_checked_counts": {
+    "source_sha256": 44,
+    "fixture_sha256": 5,
+    "predecessor_evidence_sha256": 4,
+    "actual_wheel_sha256": 2
+  },
+  "superseded_s08_sources": [
+    "apps/api/app/api/v1/program_runs.py",
+    "apps/api/app/infrastructure/program_runs/recovery.py",
+    "apps/api/app/infrastructure/program_runs/repository.py",
+    "apps/api/app/models/program_run.py",
+    "apps/api/openapi-schema-manifest.json",
+    "apps/api/tests/test_migrations.py",
+    "apps/api/tests/test_program_run_execution.py",
+    "apps/web/src/types/openapi.generated.ts"
+  ],
+  "actual_wheel_sha256": {
+    "apps/api/vendor/wealth_quant-0.1.0a6-py3-none-any.whl": "45c7ded1abb035e68e2690e39cd2f7339ae0217d7bd356e17dd84d30bd95f9eb",
+    "../wealth-quant/dist/wealth_quant-0.2.0-py3-none-any.whl": "b9b1f422bcb3be2b56a7d216e7b840932f4cc812aa57a3b67486bf01ebf941e1"
+  },
+  "api_installed_wealth_quant": "0.1.0a6",
+  "candidate_version": "0.2.0",
+  "execution_environment_id": "sha256:f0c9367137c7640db15d7729a51d093987e3b263384dd5bfb79a13307acf381f",
+  "execution_profile_id": "sha256:8695e7c904858a4d953c0f2de1b72f49540a8bc6c33644ad31a7a4c0b82dcede",
+  "image_id": "sha256:081cdd7966cfb22cb1bfc9820617f8180ef734783f5d651a6e75beb64de6385e",
+  "architecture": "arm64",
+  "migration_head": "20261024_0132",
+  "source_sha256": {
+    "apps/api/alembic/versions/20261024_0130_program_run_results.py": "7b636565875e588a8ac4be400c65a2aa76c61b04384131a310b719196bec37ad",
+    "apps/api/alembic/versions/20261024_0131_program_run_recovery.py": "70fb941c85938e7496900409f1e4689e3186cc9578faf30ec605426a1d140a6e",
+    "apps/api/alembic/versions/20261024_0132_program_run_console.py": "b398b74654decc9ba364572b7ece748fda8634ed2b2ba378cef50d28dc25131c",
+    "apps/api/app/__init__.py": "340b4c27800e63b497c96cd621cc6cf58b0491d5dd138e9192a4e492857dc4e7",
+    "apps/api/app/api/v1/program_runs.py": "3c58070551b8a4a32e46aeea113feaee79f63e68d3c92f49ee38984d3eb1bd31",
+    "apps/api/app/application/__init__.py": "811f41408fd8615cc5c9ada69a1ecc0b32f13e438ee64b8b1cecd5296923ad63",
+    "apps/api/app/application/program_run_console.py": "323b476598f622f21800cecc5ddc202b083e066812f1a87eceb53ea2c6193e8d",
+    "apps/api/app/application/program_run_recovery.py": "743a7a8a857067e3f7ad54578167932aaa62478ffda6196b8e2b5a5b246ed3f7",
+    "apps/api/app/application/program_run_worker.py": "2ad02cc3cb4a46a8a6af0ddd10f071beaea9d34870729b47e67eccc9dc3e3e2f",
+    "apps/api/app/application/program_runs.py": "2dffb569605c81f3ddac35a35bca1a4447cf9acbc533bdaa9839a0907d4fe8dc",
+    "apps/api/app/application/quant_gateway.py": "a26e8d32a9c7822c494581bcbf41a3fd236198b74a694221333b56b0707dfcd0",
+    "apps/api/app/core/config.py": "9b245a2b7466a6d2881c6e45af30a604ee8b79d3e2e810836213c154bf37563c",
+    "apps/api/app/domain/program_run.py": "c727bf0214df240806227c4d2a3422380c60f04b147b412605d0fca6c9b4c0fb",
+    "apps/api/app/domain/risk_execution.py": "cb0668dd96691a9877bd16f78eda51f06da3e322a5afef769c364396765e0e76",
+    "apps/api/app/infrastructure/__init__.py": "02bc0a9144a4d2c9fc491246dd7bd2b0eb6893abb39459116b5cd03971697099",
+    "apps/api/app/infrastructure/program_runs/__init__.py": "1357faec6955c26592b63d5794b5fc31d3b5b804fe0914b97f07b6e421ffe6bb",
+    "apps/api/app/infrastructure/program_runs/catalog.json": "d08412eed3c197888146c3747fc916df66e63eb4b7a147ba8d898900f0ad9472",
+    "apps/api/app/infrastructure/program_runs/catalog.py": "46b10c76829d2e33b095d55c6978ee69d2691b08f2fd8eda5f6163b157eac0ac",
+    "apps/api/app/infrastructure/program_runs/child.py": "977aaaac71d18795ea8827aa6591babcbb1624e1bd9a7c2aad140f3bd0ada27c",
+    "apps/api/app/infrastructure/program_runs/console.py": "ff7b4a2e98a86aac33e747e52ae4fbfa2e4eef2f6607594fdd25a439c2f5eca8",
+    "apps/api/app/infrastructure/program_runs/container_entry.py": "51747f40749ad1f21e84d28a1abcdf3112462d87d550783d3ae9ea59809345d8",
+    "apps/api/app/infrastructure/program_runs/isolation.py": "d49576a26a36b8d9b9f28ec8dc6b04da09d1092405ce38ea3cda26aa27e2039c",
+    "apps/api/app/infrastructure/program_runs/process.py": "782e88e7f58b5269dc1f9c58c4183d65ac4733615f0f7b93f04d172dd74f37dc",
+    "apps/api/app/infrastructure/program_runs/recovery.py": "02e60ca59fe73caed5bfa1be0cc9c7c6191c300157b3179d47f3d4030e53ada7",
+    "apps/api/app/infrastructure/program_runs/repository.py": "adce4520409c287c3dd5e8574735a880d595222ba46e69ee893ad6747789917e",
+    "apps/api/app/infrastructure/program_runs/results.py": "cfeee7a00f3bab97f2eb80f327c5ce54ddbd2a26d2c3bbfbc066fe56294c9767",
+    "apps/api/app/infrastructure/program_runs/worker.py": "fa3879160593f7c877fdbee0b0f434e3c2498acfa0efcce5fd112068ec33bf42",
+    "apps/api/app/infrastructure/wealth_quant/__init__.py": "def34553c68d89b4fd6a4f3ceb21288bc534d7299530f38f566deb7da88a7453",
+    "apps/api/app/infrastructure/wealth_quant/environment.py": "8cfac45c24f3ad874995c3ac9493b22b684c4699d75a883b841562c7567fc842",
+    "apps/api/app/infrastructure/wealth_quant/gateway.py": "835dba838f1802e4f3fbe061a93a879553e83c8e575d24b569e46931b501d41b",
+    "apps/api/app/models/program_run.py": "e7f314d3e8a130d7899f9b177f3b2fb87f6d7c9366897b5fa74cb5f8511f9c24",
+    "apps/api/app/schemas/program_run.py": "2148a20231d8ebd0e4573b1818ebf53a1c5128fa369ab7a6a61b6d9cca29b516",
+    "apps/api/app/schemas/risk_execution.py": "909ed0d962e9a05b3748dcdcf66ca6a7841f52eb68cb539907ccaecf510e8328",
+    "apps/api/app/schemas/run_console.py": "ca1bb008b206bc490251151f9ed87254248f1a5be6a79089079043f2c06179b0",
+    "apps/api/app/workers/program_run_tasks.py": "4e8d180ca0388c96a8eec79b65415eb039f454e76f8bc0399b62c87f02e7bee5",
+    "apps/api/openapi-schema-manifest.json": "2fa008260cb3d0f995c5ecb48c409214d2d5593a71c6636c288c45fd4c7e657f",
+    "apps/api/tests/test_migrations.py": "fe0ea2e84893d4a353c5ae63924d7b8d48622579e6ad1a8d8af15858e9b986d4",
+    "apps/api/tests/test_program_run_console.py": "d67c39863909d4e4119d4c2448744cf2dbcb3abf24ec063ecab180a6acac003e",
+    "apps/api/tests/test_program_run_domain_contract.py": "75ca4593eca925c7998333f850a20d3e09a68ea0346daaf046cab117779cedf7",
+    "apps/api/tests/test_program_run_execution.py": "0e16e5dcd3a5addd75cb1c960ca7fd54e89f1a174c44f35140e7ec27ee6f9425",
+    "apps/api/tests/test_program_run_recovery.py": "a3b9570966dc3458422bd6c15633b8934cd28db4669a98fc1efde26b2a0a8ae6",
+    "apps/api/tests/test_program_run_results.py": "2cdd419d52c8ca0364de10603e5bbaac34aec366ee5bbdfa7dd8777628cc9c11",
+    "apps/api/tests/test_quant_candidate_probe.py": "48cff252a363ed4c0d392dbe83f72842bcb2a21e870105d41db89e2104887d0d",
+    "apps/api/tests/test_quant_gateway_lifecycle.py": "e9790f27dedeba3776f22a4698fa7cc75d84fec740a2eda7e7e1513a18cf2d4d",
+    "apps/web/src/app/(main)/tasks/[workspace]/page.tsx": "672c30f3ff640d668f9c3dfa87ec6853cd5a0a265c87098ab300e2c4bc478c3b",
+    "apps/web/src/features/program-runs/run-detail.tsx": "2011aa1939efd95f1c8bd7f5f5eff266a6f65b7d5c02fcebf54a45502255c752",
+    "apps/web/src/features/program-runs/run-presenters.tsx": "c1114bd2e41013cca870528ca0639b8d169897e0555fc5d00541f7e6cd83130d",
+    "apps/web/src/features/program-runs/run-submission-dialog.tsx": "188c2ee03fed747391a0e355a9d150da433d5faa987c9aa033c83119e4080f94",
+    "apps/web/src/features/program-runs/runs-workspace.test.tsx": "91669c0e9b71f50fcb171a59f4252de0a3f12ea1edf9de3dd35c25a97be8b83e",
+    "apps/web/src/features/program-runs/runs-workspace.tsx": "978f37eeaa8de5cecd31b90b987bfebc062a58985dfa12ea0b1caa2f10abddb0",
+    "apps/web/src/lib/api/core.ts": "7f645e54126ce466d3e76f76f9b0aa27f3d18546c44516fe100db276f136bd27",
+    "apps/web/src/lib/api/program-runs.ts": "494234c98c25672f2c4044141f64405a465a922664c9fbd9e426c6d7e46d2f50",
+    "apps/web/src/types/openapi.generated.ts": "b447031b44610bc381791227dea254ed33ca1355544bc59ad2c483400656aa47",
+    "apps/web/src/types/program-run.ts": "fc1ab5201e9bfa05f97a24b79eb063e7cdfa97ce1888d4d0109e1c8b0f3627c7",
+    "docs/project/README.md": "bca606a7b5914e2e37af51cfc5622f09c2c18c447261b7fd5599a4d8ac659c27",
+    "docs/project/status.md": "347c0d36c9a79ed95c7f4663a556c4792e083d12e69162d777563d3e1dc26527",
+    "docs/project/wealth-os-current-capability-inventory.md": "80d8d95a96c3fdde094f4e117c01b463a5bdf551ebb0647e8efb3cd150d1e9b0",
+    "docs/project/wealth-os-development-plan.md": "d0786cae95b0b1d75198238aa1378c75608d3057daf5a7bd8b70dbf91cc2b0e2",
+    "docs/project/wealth-os-fact-ownership.md": "69ec9e290f76efbda575ed6a8725edc0e7bf484576dd8bd78b055fcb55088f85",
+    "docs/project/wealth-os-implementation-map.md": "9c36d28564789b81d579742e04a69ad412f1d78cd6d9ea9a68924d82fadfac19",
+    "docs/project/wealth-os-navigation-registry.md": "d99a8c0068d5dc4da9b17ee054ecccf62f48aff9e660edb56c88d96381681954",
+    "docs/project/wealth-os-page-state-catalog.md": "d89f4e0459ca9a3ebd6c29d87d90f752492edc8d2161217d68318f26cafdac16",
+    "docs/project/wealth-os-run-console.md": "02f8ab3b468173a76257d4176bef3b9cc120c0592515296e4b07ee5a72079fca",
+    "docs/project/wealth-os-run-recovery.md": "59595873e49b3116ced6745ec2f75b51acf42244bb746f0d4b87b797055020ba",
+    "docs/project/wealth-os-state-semantics.md": "2b6357da1c5abeb9679988872e9375b5e607db09f72e429e94e1b20117342417",
+    "docs/project/wealth-os-url-migration-inventory.md": "106763f968a11a8b2eba0a436e47f161cfff7b1fdd8d26bd55cd086f78a6aaa8",
+    "scripts/probe_program_run_recovery.py": "4ad7fa420be6e4ca54528ee45aa39e8404490d4bd397e7510f5bad88fdcf8a26",
+    "scripts/probe_program_run_results.py": "078a06822bef865fec24d262737d8f1877e1d51808c26e7f6a3775f315b171d6",
+    "scripts/probe_program_run_saved_result.py": "d9536085db9357103116a87e6d1245e15c1b8813e0016122f7e8a72afcf66db6"
+  },
+  "fixture_sha256": {
+    "apps/api/tests/fixtures/wealth_os/risk_result_store/README.md": "8541fbed54a8fddb4e1f00aad56725ab2a083f45e59724ada3bed5f8c3017a8c",
+    "apps/api/tests/fixtures/wealth_os/risk_result_store/golden-entry.json": "21c652ba04fee7b7feff10778f9b078544ea72db3fe350a8540fb106d16d71ab",
+    "apps/api/tests/fixtures/wealth_os/risk_result_store/b3ffc85a-27f8-4cec-ba33-c92712741ed0/receipt.json": "5883d628c6a1fc18d00a28931b489515580797261f01bc202af9dee39eb70fe8",
+    "apps/api/tests/fixtures/wealth_os/risk_result_store/b3ffc85a-27f8-4cec-ba33-c92712741ed0/store/artifacts/sha256/2e/2efb4d3d51a5aeb4b3bcb23509dbd38bcdf4a320756419f8bf0e52a7abe3f91d.json": "2efb4d3d51a5aeb4b3bcb23509dbd38bcdf4a320756419f8bf0e52a7abe3f91d",
+    "apps/api/tests/fixtures/wealth_os/risk_result_store/b3ffc85a-27f8-4cec-ba33-c92712741ed0/store/manifests/artifacts/sha256/b8/b8746d9dd759bc343538d42b14c9ff5550ee233136ccaa337ef3b85f8fb841e1.json": "de935926ce9dc7e5cb2e2563193b354c93e1b9a6a5e5bb96bc7909c04a85e064"
+  },
+  "screenshot_sha256": {
+    "docs/project/evidence/os-p01-s09/console-mobile.png": "a4d3c1ed47251c6781e208debbd8084e2d95dab2f62cf5eb1d2dcb49baa81dec"
+  },
+  "public_contract": {
+    "gateway": "WealthQuantGateway",
+    "worker": "existing_platform_Celery_Worker",
+    "operation": "risk.calculate",
+    "writer": "LocalArtifactStore.put_json",
+    "reader": "LocalArtifactStore.read_json",
+    "gateway_sources_unchanged": true,
+    "algorithm_copied": false,
+    "technical_writer_copied": false,
+    "algorithm_checkpoint_resume_claimed": false
+  },
+  "console_contract": {
+    "canonical": "/tasks/runs",
+    "detail": "/tasks/runs?runId={id}#run-detail",
+    "list_limit": {
+      "default": 20,
+      "maximum": 50
+    },
+    "events_limit": {
+      "default": 30,
+      "maximum": 50
+    },
+    "pagination": "created_at_desc_id_desc_keyset_owner_scoped",
+    "list_poll_seconds": 5,
+    "active_detail_poll_seconds": 3,
+    "fake_progress": false,
+    "event_projection": "allowlisted_action_static_message_and_validated_attempt_only",
+    "raw_audit_messages_exposed": false,
+    "lease_or_token_or_path_exposed": false,
+    "terminal_reopened": false
+  },
+  "chrome": {
+    "tool": "Use Computer / mcp__cua_repl",
+    "browser": "Google Chrome",
+    "real_backend": true,
+    "ui_mock": false,
+    "completed": [
+      "login_empty_state",
+      "invalid_json_and_keyboard_submit",
+      "persisted_risk_submit_queue_success",
+      "read_original_result_verified",
+      "deep_link_refresh",
+      "missing_projection_restore_same_terminal",
+      "retry_wait_second_attempt_success",
+      "cancel_requested_then_confirmed_cancelled",
+      "manual_retry_new_child_same_input",
+      "quant_input_invalid",
+      "native_desktop_layout",
+      "390x844_responsive_layout",
+      "console_no_runtime_errors"
+    ],
+    "interruption_injection": "种入受控失联租约窗口并暂停/恢复本轮 Worker；由真实维护、队列与容器完成；未模拟整机断电。",
+    "pagination_seed": "21 条附加样本经原提交/取消命令在同一事务种入，均未向 UI 注入假数据。",
+    "followup_not_completed_due_to_mac_lock": [
+      "pagination_and_status_filter_interactions",
+      "other_owner_deep_link",
+      "exact_1440x900_desktop_viewport"
+    ],
+    "mac_unlock_requested": true,
+    "other_owner_run_id": "ed5ef27d-540d-41b1-8606-6bf69b512816",
+    "other_owner_http_status": {
+      "/console": 404,
+      "/events": 404
+    }
+  },
+  "real_worker_samples": {
+    "saved": {
+      "run_id": "a679adbc-f581-4601-b3d4-9120368cf005",
+      "summary": {
+        "run_id": "a679adbc-f581-4601-b3d4-9120368cf005",
+        "operation": "risk.calculate",
+        "status": "SUCCEEDED",
+        "phase": "succeeded",
+        "attempt_number": 1,
+        "max_attempts": 2,
+        "created_at": "2026-10-24T13:30:57.970701+08:00",
+        "updated_at": "2026-10-24T13:31:06.142478+08:00",
+        "finished_at": "2026-10-24T13:31:06.142478+08:00",
+        "queue_ms": 6123,
+        "execution_ms": 2047,
+        "retry_not_before": null,
+        "persist_result": true,
+        "has_result": true,
+        "retry_of_run_id": null,
+        "failure_code": null,
+        "can_cancel": false,
+        "can_retry": false,
+        "lock_version": 5
+      },
+      "fingerprint": "b2f5bfe2c549906b4ead10dbd7740692d9d212a9adbdd0d2b610fc9a31c421fb",
+      "projection_version": 2,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "SUCCEEDED",
+          "queued_at": "2026-10-24T13:30:57.970701+08:00",
+          "started_at": "2026-10-24T13:31:04.094608+08:00",
+          "finished_at": "2026-10-24T13:31:06.142478+08:00",
+          "retry_not_before": null,
+          "failure_code": null
+        }
+      ],
+      "result_projection": {
+        "annualized_volatility": 0.2909845356715714,
+        "concentration_hhi": 0.52,
+        "daily_expected_shortfall_95": 0.03781015030943061,
+        "daily_var_95": 0.03015066501051111,
+        "daily_variance": 0.00033600000000000004,
+        "variance_contributions": {
+          "A": 0.5,
+          "B": 0.5
+        }
+      },
+      "result_reference": {
+        "artifact_hash": "sha256:2efb4d3d51a5aeb4b3bcb23509dbd38bcdf4a320756419f8bf0e52a7abe3f91d",
+        "manifest_hash": "sha256:8e5a47259183908a3b59fdfa5bc39b238a920f53efbab8a5af0dee0f2b687abb",
+        "kind": "risk_report",
+        "media_type": "application/json",
+        "byte_count": 237
+      },
+      "event_codes": [
+        "program_run.projection_restored",
+        "program_run.received",
+        "program_run.transitioned",
+        "program_run.transitioned",
+        "program_run.transitioned",
+        "program_run.transitioned",
+        "program_run.published",
+        "program_run.submitted"
+      ],
+      "event_attempts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "cancellation": {
+      "run_id": "0695ff06-3690-4b8c-a99d-3571c85202a4",
+      "summary": {
+        "run_id": "0695ff06-3690-4b8c-a99d-3571c85202a4",
+        "operation": "risk.calculate",
+        "status": "CANCELLED",
+        "phase": "cancelled",
+        "attempt_number": 1,
+        "max_attempts": 2,
+        "created_at": "2026-10-24T13:33:07.220448+08:00",
+        "updated_at": "2026-10-24T13:33:44.080315+08:00",
+        "finished_at": "2026-10-24T13:33:44.080315+08:00",
+        "queue_ms": 1,
+        "execution_ms": 36858,
+        "retry_not_before": null,
+        "persist_result": false,
+        "has_result": false,
+        "retry_of_run_id": null,
+        "failure_code": null,
+        "can_cancel": false,
+        "can_retry": true,
+        "lock_version": 4
+      },
+      "fingerprint": "8747e3fb4b54270724f51ec8c417b4d8032a892ebb06746a54f9424243726733",
+      "projection_version": 0,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "CANCELLED",
+          "queued_at": "2026-10-24T13:33:07.220448+08:00",
+          "started_at": "2026-10-24T13:33:07.221448+08:00",
+          "finished_at": "2026-10-24T13:33:44.080315+08:00",
+          "retry_not_before": null,
+          "failure_code": null
+        }
+      ],
+      "result_projection": null,
+      "result_reference": null,
+      "event_codes": [
+        "program_run.process_reaped",
+        "program_run.transitioned",
+        "program_run.cancel_requested",
+        "program_run.transitioned",
+        "program_run.submitted"
+      ],
+      "event_attempts": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "retry_wait": {
+      "run_id": "92199821-e6fd-4e5e-945e-1d45db62e61b",
+      "summary": {
+        "run_id": "92199821-e6fd-4e5e-945e-1d45db62e61b",
+        "operation": "risk.calculate",
+        "status": "SUCCEEDED",
+        "phase": "succeeded",
+        "attempt_number": 2,
+        "max_attempts": 2,
+        "created_at": "2026-10-24T13:32:07.239822+08:00",
+        "updated_at": "2026-10-24T13:33:34.689640+08:00",
+        "finished_at": "2026-10-24T13:33:34.689640+08:00",
+        "queue_ms": 26554,
+        "execution_ms": 60895,
+        "retry_not_before": "2026-10-24T13:33:12.254930+08:00",
+        "persist_result": false,
+        "has_result": false,
+        "retry_of_run_id": null,
+        "failure_code": "worker_lease_expired",
+        "can_cancel": false,
+        "can_retry": false,
+        "lock_version": 6
+      },
+      "fingerprint": "8747e3fb4b54270724f51ec8c417b4d8032a892ebb06746a54f9424243726733",
+      "projection_version": 1,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "FAILED",
+          "queued_at": "2026-10-24T13:32:07.239822+08:00",
+          "started_at": "2026-10-24T13:32:07.240822+08:00",
+          "finished_at": "2026-10-24T13:33:07.254930+08:00",
+          "retry_not_before": null,
+          "failure_code": "worker_lease_expired"
+        },
+        {
+          "number": 2,
+          "status": "SUCCEEDED",
+          "queued_at": "2026-10-24T13:33:07.254930+08:00",
+          "started_at": "2026-10-24T13:33:33.808635+08:00",
+          "finished_at": "2026-10-24T13:33:34.689640+08:00",
+          "retry_not_before": "2026-10-24T13:33:12.254930+08:00",
+          "failure_code": null
+        }
+      ],
+      "result_projection": {
+        "daily_variance": 0.00033600000000000004,
+        "annualized_volatility": 0.2909845356715714,
+        "daily_var_95": 0.03015066501051111,
+        "daily_expected_shortfall_95": 0.03781015030943061,
+        "concentration_hhi": 0.52,
+        "variance_contributions": {
+          "A": 0.5,
+          "B": 0.5
+        }
+      },
+      "result_reference": null,
+      "event_codes": [
+        "program_run.received",
+        "program_run.transitioned",
+        "program_run.transitioned",
+        "program_run.transitioned",
+        "program_run.published",
+        "program_run.process_reaped",
+        "program_run.transitioned",
+        "program_run.transitioned",
+        "program_run.submitted"
+      ],
+      "event_attempts": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        1,
+        2,
+        1,
+        1
+      ]
+    },
+    "manual_retry": {
+      "run_id": "c26ffb00-0646-4824-8d7e-8920b8310c81",
+      "summary": {
+        "run_id": "c26ffb00-0646-4824-8d7e-8920b8310c81",
+        "operation": "risk.calculate",
+        "status": "SUCCEEDED",
+        "phase": "succeeded",
+        "attempt_number": 1,
+        "max_attempts": 2,
+        "created_at": "2026-10-24T13:35:38.017087+08:00",
+        "updated_at": "2026-10-24T13:35:45.020935+08:00",
+        "finished_at": "2026-10-24T13:35:45.020935+08:00",
+        "queue_ms": 6064,
+        "execution_ms": 939,
+        "retry_not_before": null,
+        "persist_result": false,
+        "has_result": false,
+        "retry_of_run_id": "0695ff06-3690-4b8c-a99d-3571c85202a4",
+        "failure_code": null,
+        "can_cancel": false,
+        "can_retry": false,
+        "lock_version": 4
+      },
+      "fingerprint": "8747e3fb4b54270724f51ec8c417b4d8032a892ebb06746a54f9424243726733",
+      "projection_version": 1,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "SUCCEEDED",
+          "queued_at": "2026-10-24T13:35:38.017087+08:00",
+          "started_at": "2026-10-24T13:35:44.081468+08:00",
+          "finished_at": "2026-10-24T13:35:45.020935+08:00",
+          "retry_not_before": null,
+          "failure_code": null
+        }
+      ],
+      "result_projection": {
+        "daily_variance": 0.00033600000000000004,
+        "annualized_volatility": 0.2909845356715714,
+        "daily_var_95": 0.03015066501051111,
+        "daily_expected_shortfall_95": 0.03781015030943061,
+        "concentration_hhi": 0.52,
+        "variance_contributions": {
+          "A": 0.5,
+          "B": 0.5
+        }
+      },
+      "result_reference": null,
+      "event_codes": [
+        "program_run.received",
+        "program_run.transitioned",
+        "program_run.transitioned",
+        "program_run.transitioned",
+        "program_run.published",
+        "program_run.submitted"
+      ],
+      "event_attempts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "invalid_input": {
+      "run_id": "5406c484-f2e2-4234-a17e-dc5bf52e7740",
+      "summary": {
+        "run_id": "5406c484-f2e2-4234-a17e-dc5bf52e7740",
+        "operation": "risk.calculate",
+        "status": "FAILED",
+        "phase": "failed",
+        "attempt_number": 1,
+        "max_attempts": 2,
+        "created_at": "2026-10-24T13:33:40.844939+08:00",
+        "updated_at": "2026-10-24T13:33:45.039168+08:00",
+        "finished_at": "2026-10-24T13:33:45.039168+08:00",
+        "queue_ms": 3279,
+        "execution_ms": 914,
+        "retry_not_before": null,
+        "persist_result": false,
+        "has_result": false,
+        "retry_of_run_id": null,
+        "failure_code": "input_invalid",
+        "can_cancel": false,
+        "can_retry": false,
+        "lock_version": 4
+      },
+      "fingerprint": "69eb71796964e6018942ad001da77f360123b144c3ad6f7a33e902853288b798",
+      "projection_version": 0,
+      "attempts": [
+        {
+          "number": 1,
+          "status": "FAILED",
+          "queued_at": "2026-10-24T13:33:40.844939+08:00",
+          "started_at": "2026-10-24T13:33:44.124903+08:00",
+          "finished_at": "2026-10-24T13:33:45.039168+08:00",
+          "retry_not_before": null,
+          "failure_code": "input_invalid"
+        }
+      ],
+      "result_projection": null,
+      "result_reference": null,
+      "event_codes": [
+        "program_run.received",
+        "program_run.transitioned",
+        "program_run.transitioned",
+        "program_run.transitioned",
+        "program_run.published",
+        "program_run.submitted"
+      ],
+      "event_attempts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "pagination_http": {
+      "latest_items": 20,
+      "older_items": 6,
+      "overlap": []
+    }
+  },
+  "verification": {
+    "prerequisite_tests": 81,
+    "sqlite_execution_and_architecture_focused": 55,
+    "postgresql_execution_tests": 74,
+    "api_full": {
+      "passed": 622,
+      "failed": 1,
+      "errors": 0,
+      "skipped": 0,
+      "failure_ids": [
+        "tests.test_m6_15_migration_closure_audit::test_m6_15_migration_closure_audit_has_no_blockers"
+      ]
+    },
+    "web_full": {
+      "files": 48,
+      "passed": 218,
+      "failed": 0
+    },
+    "web_final_focused": {
+      "passed": 11,
+      "console": 8,
+      "shared_api_client": 3
+    },
+    "web_lint_typecheck_build": "passed",
+    "ruff": "passed",
+    "mypy_files": 234,
+    "openapi_and_generated_typescript": "passed",
+    "consumption_inventory": {
+      "methods": 29,
+      "named_calls": 45,
+      "worker_dispatches": 4
+    },
+    "implementation_inventory": {
+      "capabilities": 74,
+      "files": 179
+    },
+    "fact_ownership": "passed",
+    "state_semantics": "passed_100_schema_fields_21_web_files",
+    "frontend_api_contract": "passed",
+    "url_contract": "passed_38_route_consumers_47_literal_producers",
+    "page_state_catalog": "passed_77_states",
+    "external_execution_boundaries": "passed_48_surfaces",
+    "ui_structure_scan": "passed_no_new_matches",
+    "git_diff_check": "passed",
+    "policy_gate": "blocked_existing_M6_15_neighbor_release_evidence_drift",
+    "web_audit": "blocked_expired_registration_2026_09_15_and_unavailable_counts",
+    "production_migration": false,
+    "existing_development_database_migration": false,
+    "temporary_database_migrations": "SQLite_PostgreSQL_browser_database_only",
+    "cleanup": "removed",
+    "existing_development_services": "unchanged",
+    "temporary_services": "removed",
+    "remaining_program_run_containers": 0
+  },
+  "external_gaps": [
+    {
+      "id": "G01",
+      "owner": "WealthQuant 发布与 WealthOS 消费准入",
+      "blocks_rounds": [
+        "OS-P01-S10"
+      ],
+      "required": "固定同一正式 wheel、发布证明、公共契约与库侧错误/黄金样本；迁移旧发布断言，不能覆写 M6.15 历史 hash。"
+    },
+    {
+      "id": "OS-AUDIT-REGISTRATION",
+      "owner": "WealthOS 依赖维护",
+      "blocks_rounds": [
+        "OS-P01-S10"
+      ],
+      "required": "取得有效 audit 计数并按现状复审过期风险登记；不以延长日期替代复核。"
+    }
+  ],
+  "unverified": [
+    "chrome_pagination_filter_other_owner_and_1440x900_followups_mac_locked",
+    "linux_amd64",
+    "multi_host_shared_storage_and_multi_daemon",
+    "whole_host_power_loss_or_docker_daemon_crash",
+    "long_term_backup_restore",
+    "read_side_throughput_and_capacity",
+    "production_or_existing_business_database_migration"
+  ],
+  "runtime_dependency_switched": false,
+  "default_dispatch_enabled": false,
+  "release_admitted": false,
+  "next_round": "OS-P01-S10"
+}

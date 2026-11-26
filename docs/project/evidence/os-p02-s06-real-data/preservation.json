@@ -1,0 +1,41 @@
+{
+  "starting_existing_changed_files": 425,
+  "unchanged_starting_files": 419,
+  "intentionally_changed_existing_files": {
+    "apps/api/tests/test_input_configuration.py": {
+      "before": "ec8c354a5fa5b4d651657cf143d6e8e40fbb24a8a1e461777fd10c55422dca8c",
+      "after": "175be5ef5c358c3956452cba46def0df76c796cc46fe5e09cb5dfe2fe7bc47de"
+    },
+    "docs/project/README.md": {
+      "before": "d68b2d5dab3c7e3c5893e0c050e11d616b5b44ce7e067f6df6c7164a4b1dbed2",
+      "after": "d4a6a83ebb9e5e23f385cf838b3f492488fde9946a327dbe1bbb66e6fa1cdb26"
+    },
+    "docs/project/status.md": {
+      "before": "86d3890c899023a3e0ab8360a0d81cb48c0bac5270d7174352e5f321421ca88b",
+      "after": "f21aff3f5780d288b199942762252f1b97969aa212441389c563badee39c7751"
+    },
+    "docs/project/wealth-os-development-plan.md": {
+      "before": "9f37c53d3a9aa672a8383e0fb9947c152ed2d32521e918ebaae8d3e7b7a82cfc",
+      "after": "2a8caea4c82ae79dd90a0d23e6d6010e48f1471257cb7ec17c13b2eb49b92be5"
+    },
+    "docs/project/wealth-quant-consumption-inventory.json": {
+      "before": "95d2c61acc11ef0fb5af94eb2c5427db1e7f54b4dd82cb432fd5589d0fbb98e7",
+      "after": "f5c319b5971c51001a7af905f3a0df670622d97340723083d58468647eff160e"
+    },
+    "docs/project/wealth-quant-consumption-inventory.md": {
+      "before": "963299b12f0881c09f348b2883afcbb62cb4b661d00435ced62642acffe4e371",
+      "after": "af7a7e81e7b7bfa5b68d364311dc3187d2e6a1e769dbc197042f6f7fe6d492d1"
+    }
+  },
+  "protected_input_count": 7,
+  "protected_input_mismatches": [],
+  "historical_file_count": 323,
+  "historical_mismatches": [],
+  "production_app_changes_in_this_round": false,
+  "temporary_services_created": false,
+  "user_database_touched": false,
+  "browser_tabs_created": false,
+  "browser_authentication_performed": false,
+  "new_branch_created": false,
+  "commit_created": false
+}

@@ -1,0 +1,7 @@
+{
+  "source_round": "OS-P04-S04",
+  "artifact_hash": "sha256:ebc7bfd1a2abee1416cbb77a46334c2c6ad48a49858cff663407fd4ee857a86f",
+  "result_hash": "sha256:ff62c20ff825de0c9b6ba637e04338e7ad5e4afdba4759b342c4fd87ab75eccb",
+  "identical": true,
+  "host_request_hash": "sha256:b7ae2872a8e1055e141bcf7e9df347ee736311f43dc018c3edb4afc488cf1ff9"
+}

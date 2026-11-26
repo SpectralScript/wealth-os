@@ -4,7 +4,11 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.application.quant_authority import QuantCapability, require_quant_authority
+from app.application.quant_authority import (
+    QuantAuthorityBlockedError,
+    QuantCapability,
+    require_quant_authority,
+)
 from app.application.quant_gateway import QuantGateway
 from app.core.config import get_settings
 from app.jobs.types import NATIVE_QUANT_JOB_TYPES, TERMINAL_JOB_STATUSES, JobStatus, JobType
@@ -37,7 +41,7 @@ class QuantJobDispatchError(RuntimeError):
         self.job_id = job_id
 
 
-_QUANT_JOB_CAPABILITIES = {
+QUANT_JOB_CAPABILITIES = {
     JobType.QUANT_DATA_BUILD: QuantCapability.DATA_SNAPSHOT_BUILD,
     JobType.QUANT_MODEL_TRAIN: QuantCapability.MODEL_TRAINING,
     JobType.QUANT_QLIB_WORKFLOW: QuantCapability.QLIB_WORKFLOW,
@@ -58,7 +62,7 @@ def submit_quant_job_use_case(
     if job_type not in NATIVE_QUANT_JOB_TYPES:
         raise ValueError("只允许提交 WealthQuant 原生任务类型。")
     settings = get_settings()
-    require_quant_authority(settings, quant_gateway, _QUANT_JOB_CAPABILITIES[job_type])
+    require_quant_authority(settings, quant_gateway, QUANT_JOB_CAPABILITIES[job_type])
     validate_quant_job_payload(job_type, payload)
     creation = create_job(
         db,
@@ -202,6 +206,15 @@ def recover_stale_quant_jobs_use_case(
         .limit(100)
     )
     for job in jobs:
-        task_id = dispatcher.dispatch(job.id, JobType(job.job_type))
+        try:
+            task_id = dispatcher.dispatch(job.id, JobType(job.job_type))
+        except QuantAuthorityBlockedError:
+            fail_job(
+                db,
+                job,
+                error_code="quant_operation_unavailable",
+                error_message="该旧量化操作尚未在当前源码环境准入，请按消费清单重新提交。",
+            )
+            continue
         mark_job_dispatched(db, job, task_id)
     db.commit()

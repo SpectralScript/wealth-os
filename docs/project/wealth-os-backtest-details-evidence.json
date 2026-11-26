@@ -1,0 +1,102 @@
+{
+  "schema_version": "wealth-os.fixed-backtest-details-acceptance/v1",
+  "round": "OS-P04-S06",
+  "date": "2026-11-24",
+  "scope": "source_development",
+  "status": "accepted",
+  "wealth_os": {
+    "branch": "feat/wealth-quant-integration",
+    "base_commit": "c46b61f24ed279c2cd3dc510edf2f62b5aa06bb1",
+    "initial_changed_paths": 149,
+    "initial_status_sha256": "604574d7e1c61075773eaf1571924a7ff676a2f6aae0b2131ec039af28487154"
+  },
+  "wealth_quant_source": {
+    "version": "0.2.0",
+    "source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+    "source_file_count": 2358,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+    "source_dirty": true,
+    "editable": true,
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "worktree_changed_paths": 62,
+    "worktree_status_sha256": "c3d1dc264b4065a768cc300720dc00813d11240974cd3b67004f1039294ad248",
+    "release_admitted": false
+  },
+  "prerequisites": {
+    "OS-P04-S04": {
+      "evidence_sha256": "38c1563bce2f16e45666326b52b726827343ea81aa0c62ee8c3d936a77748b54",
+      "evidence_files": 15,
+      "artifact_hash": "sha256:ebc7bfd1a2abee1416cbb77a46334c2c6ad48a49858cff663407fd4ee857a86f",
+      "result_hash": "sha256:ff62c20ff825de0c9b6ba637e04338e7ad5e4afdba4759b342c4fd87ab75eccb",
+      "ledger_report_hash": "sha256:9cf60f6494923d238a1b3e6125b2f60b59cc9b30b70ecf63d55c5ec79f7520a9",
+      "event_hash": "sha256:8482e0e6a48b2d66dfd170f33547f50ea5795050baa1eb1fa1455b917bc3c747"
+    },
+    "OS-P04-S05": {
+      "evidence_sha256": "f65020c5d6e3a10dc41b51fcb5c5a7ca07fd07cc42415309dbc566b08f9d108f",
+      "evidence_files": 9,
+      "artifact_hash": "sha256:5ef2c440cd93e8d03ca1c666f1e12b337563ba0acd8502d29a3ab515141dff73",
+      "result_hash": "sha256:77f70d87752b23f36d3bc7f5deb7d0cc8f18e91bd4129a79de90ec2daaca0483",
+      "ledger_report_hash": "sha256:0f740ae6e390ed7195be6f38d7f97145e252c3db402063af4a2f323ecd4ab9cf",
+      "event_hash": "sha256:d48e85c26ca0003a4f54319b77e2a35cbe7ede314971cb032b6cfca62065062a"
+    }
+  },
+  "samples": {
+    "drawdown": {
+      "run_id": "3a760877-60e1-4042-8707-3c4c43a625e9",
+      "artifact_hash": "sha256:2e7a912c87c3240ee3a1dc481534dbab0e1af0841274593a29edc55cc6322d5c",
+      "result_hash": "sha256:11e5852b05e9ed31f5066f29557f054ed23e4157374ae72c153bc4c8c7826152",
+      "sessions": 3,
+      "fills": 1,
+      "ledger": 1
+    },
+    "blocked": {
+      "run_id": "aaa24a5a-3f02-43c2-957b-4cfe7f0ea058",
+      "artifact_hash": "sha256:2b16cb4ae4ee34ba75e1563540043f45a44b66c0098b0a93fb86d36308c3333d",
+      "result_hash": "sha256:72b3fb4085b99b13d0321f37591ec331c70a988aa3836c79816496836767f6d5",
+      "sessions": 1,
+      "fills": 1,
+      "ledger": 0
+    },
+    "hold": {
+      "run_id": "d6f649cc-b3e9-4559-86d8-adf24586e605",
+      "artifact_hash": "sha256:3f69b3bb68098be2ccc445cebf4b39c3ce4a0a81bad0677fc26d3f7e4aebb461",
+      "result_hash": "sha256:850aee5bb7fa27355fafcbc32aae9c681443dbc8703f2f6eeb60ce342600753d",
+      "sessions": 2,
+      "fills": 0,
+      "ledger": 0
+    }
+  },
+  "verification": {
+    "api_focused": 190,
+    "web_vitest": 281,
+    "native_reader_matches_api": true,
+    "policy_passed": true,
+    "postgresql_fresh_upgrade_head": "20261124_0140",
+    "read_recovery": {
+      "changed_bytes": 410,
+      "restored_bytes": 200,
+      "same_projection": true
+    },
+    "frontend_build_passed": true,
+    "qa_resources_reclaimed": true,
+    "live_browser": "Google Chrome (headless)"
+  },
+  "evidence_files": {
+    "evidence/os-p04-s06/chrome.json": "1df84d1a1501442832ec22e4dafb1ac32d1d3935aab716aa5a7490bfa72ddf79",
+    "evidence/os-p04-s06/desktop-fill-evidence.png": "676240c01738a1e4f7ec2ba40dce24e529eaebd54ce56696d0ee1882f0859718",
+    "evidence/os-p04-s06/mobile-blocked-evidence.png": "e2bdbf312babc864017d2b6caaff15c80ac5df69ed889a66ca7c0406873646dd",
+    "evidence/os-p04-s06/mobile-blocked.png": "83423f734a2df853cc4593c873344ed8090efa83e568d0a03a60be133379813e",
+    "evidence/os-p04-s06/native/blocked/reference.json": "89440e8ed34644d86eb92c726a5005e7db7e2438aac10ffe867e3f34d5ad6541",
+    "evidence/os-p04-s06/native/blocked/store/artifacts/sha256/2b/2b16cb4ae4ee34ba75e1563540043f45a44b66c0098b0a93fb86d36308c3333d.json": "2b16cb4ae4ee34ba75e1563540043f45a44b66c0098b0a93fb86d36308c3333d",
+    "evidence/os-p04-s06/native/blocked/store/manifests/artifacts/sha256/b1/b1014cd1ca1d67fa5b6dda0f1c48fa4d99431f84cff67dc879d3d4b998587209.json": "c4d909cb4c70c0a7ebfb64f5887d013280cb1f394df8e77690a0768d4053608d",
+    "evidence/os-p04-s06/native/drawdown/reference.json": "b43d332b5a93ca0e5417e4d477c8ebff3ca4cd40f498569103700a6ec226773a",
+    "evidence/os-p04-s06/native/drawdown/store/artifacts/sha256/2e/2e7a912c87c3240ee3a1dc481534dbab0e1af0841274593a29edc55cc6322d5c.json": "2e7a912c87c3240ee3a1dc481534dbab0e1af0841274593a29edc55cc6322d5c",
+    "evidence/os-p04-s06/native/drawdown/store/manifests/artifacts/sha256/46/4675323ed31c21404c7576f27ef240cf76622183bc3763a2f017016db76bdb86.json": "9007c3c5f3ca59e404d5c608d2d7e94208283978a2b09c4aa6c97f0d696eab58",
+    "evidence/os-p04-s06/native/hold/reference.json": "dee3250c64135e2790ddf01e39ba4598198750fc3e4187663d5ce698d5a89939",
+    "evidence/os-p04-s06/native/hold/store/artifacts/sha256/3f/3f69b3bb68098be2ccc445cebf4b39c3ce4a0a81bad0677fc26d3f7e4aebb461.json": "3f69b3bb68098be2ccc445cebf4b39c3ce4a0a81bad0677fc26d3f7e4aebb461",
+    "evidence/os-p04-s06/native/hold/store/manifests/artifacts/sha256/d2/d2a318c5d1ad8f90ee35578bfc05e3243dddbd1d0c04eb44649a1d7230349c82.json": "92b506d63156dc065d53f9f74080f9c77be5c023633d28db18885b4ab3f52e86",
+    "evidence/os-p04-s06/pages.json": "82e340d153578f8a00519b8647621b380002cb6d44d027b9959154f0acff48ef",
+    "evidence/os-p04-s06/read-recovery.json": "1966772dffda7d0038a10b9fbba11d7d3069b303415a0629828b9a6987fd6488"
+  }
+}

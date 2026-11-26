@@ -9,10 +9,8 @@ from __future__ import annotations
 import base64
 from collections.abc import Callable, Mapping
 from datetime import datetime, timedelta
-from importlib.metadata import PackageNotFoundError, version
 from types import MappingProxyType
 from typing import Any
-from uuid import NAMESPACE_URL, uuid5
 
 import sqlalchemy as sa
 from sqlalchemy.orm import Session
@@ -21,6 +19,7 @@ from app.application.quant_gateway import (
     QuantCompatibilityReport,
     QuantGateway,
     QuantGatewayError,
+    QuantSourceCapability,
     QuantSourceProbeRequest,
     QuantSourceProbeResult,
 )
@@ -83,10 +82,22 @@ class SourceControlService:
     def list_source_connectors(self, principal: CatalogPrincipal) -> tuple[dict[str, Any], ...]:
         self._require(principal, _VIEW_ROLES, "查看来源连接器")
         report = self._compatibility()
+        try:
+            capabilities = self._quant.describe_sources()
+        except QuantGatewayError as error:
+            raise CatalogServiceUnavailableError(
+                "来源能力目录不可用，请核对源码环境后刷新。"
+            ) from error
+        with self._sessions() as session:
+            sources = {
+                row.connector_code: row
+                for row in session.scalars(sa.select(SourceControlConnection))
+            }
         return tuple(
-            _connector_read(code, report.package_version, principal)
-            for code in ("akshare", "tushare")
-            if f"data.source.{code}" in report.capabilities
+            _connector_read(
+                item, report.package_version, principal, sources.get(item.connector_code)
+            )
+            for item in capabilities
         )
 
     def get_source_connector_apis(
@@ -95,17 +106,27 @@ class SourceControlService:
         connector_revision: int,
         principal: CatalogPrincipal,
     ) -> dict[str, Any]:
-        self._require(principal, _VIEW_ROLES, "查看来源连接器 API")
+        self._require(principal, _VIEW_ROLES, "查看来源能力目录")
         connector = self._connector(connector_code, connector_revision, principal)
-        definition = _CONNECTORS[connector_code]
+        try:
+            capability = next(
+                item
+                for item in self._quant.describe_sources()
+                if item.connector_code == connector_code
+            )
+        except (QuantGatewayError, StopIteration) as error:
+            raise CatalogServiceUnavailableError(
+                "来源公共能力目录不可用，请刷新后重试。"
+            ) from error
         return {
             "connector_code": connector_code,
             "connector_revision": connector_revision,
-            "package_name": definition["package_name"],
+            "package_name": connector["package_name"],
             "package_version": connector["connector_version"],
             "access_mode": "wealth_quant_adapter",
-            "package_documentation_url": definition["documentation_url"],
-            "groups": definition["api_groups"],
+            "package_documentation_url": connector["package_documentation_url"],
+            "source_identity": capability.source_identity,
+            "groups": _capability_groups(capability),
         }
 
     def list_sources(
@@ -145,7 +166,7 @@ class SourceControlService:
         selected = filtered[offset : offset + page.limit]
         next_offset = offset + len(selected)
         return {
-            "items": tuple(_source_catalog(item, principal) for item in selected),
+            "items": tuple(self._source_projection(item, principal) for item in selected),
             "total": len(filtered),
             "next_cursor": (_encode_cursor(next_offset) if next_offset < len(filtered) else None),
         }
@@ -156,7 +177,7 @@ class SourceControlService:
             source = session.get(SourceControlConnection, source_id)
             if source is None:
                 raise CatalogNotFoundError("DataSource 不存在。")
-            return _source_catalog(source, principal)
+            return self._source_projection(source, principal)
 
     def configure_source(
         self,
@@ -246,7 +267,7 @@ class SourceControlService:
             )
             session.commit()
             session.refresh(source)
-            return _source_catalog(source, principal)
+            return self._source_projection(source, principal)
 
     def set_source_enabled(
         self,
@@ -276,7 +297,7 @@ class SourceControlService:
             )
             session.commit()
             session.refresh(source)
-            return _source_catalog(source, principal)
+            return self._source_projection(source, principal)
 
     def test_source_connection(
         self,
@@ -289,6 +310,7 @@ class SourceControlService:
             "测试数据来源连接",
         )
         self._connector(request.connector_code, request.connector_revision, principal)
+        self._require_probe(request.connector_code, request.connector_revision, principal)
         credentials = self._resolve_test_credentials(request)
         result = self._probe(request.connector_code, credentials)
         return {
@@ -309,6 +331,7 @@ class SourceControlService:
                 raise CatalogNotFoundError("DataSource 不存在。")
             if not source.enabled:
                 raise CatalogValidationError("已禁用的数据源不能执行健康检查。")
+            self._require_probe(source.connector_code, source.connector_revision, principal)
             credentials = self._resolve_credentials(source.connector_code, source.credential_ref)
             result = self._probe(source.connector_code, credentials)
             checked_at = self._clock()
@@ -379,6 +402,28 @@ class SourceControlService:
             raise CatalogNotFoundError("SourceConnector 不存在。")
         return connector
 
+    def _require_probe(self, code: str, revision: int, principal: CatalogPrincipal) -> None:
+        connector = self._connector(code, revision, principal)
+        if not connector["capability_schema"].get("probe_supported"):
+            raise CatalogServiceUnavailableError(
+                "当前仅接通来源能力目录，在线连接测试将在受控来源执行轮次接入。"
+            )
+
+    def _source_projection(
+        self, source: SourceControlConnection, principal: CatalogPrincipal
+    ) -> dict[str, object]:
+        try:
+            connector = self._connector(source.connector_code, source.connector_revision, principal)
+            probe_supported = bool(connector["capability_schema"].get("probe_supported"))
+        except (CatalogServiceUnavailableError, CatalogNotFoundError):
+            # 库环境失效不能掩盖已保存的控制事实，也不能阻止撤销来源授权。
+            probe_supported = False
+        return _source_catalog(
+            source,
+            principal,
+            probe_supported=probe_supported,
+        )
+
     def _compatibility(self) -> QuantCompatibilityReport:
         try:
             report = self._quant.compatibility()
@@ -444,99 +489,56 @@ class SourceControlService:
             raise CatalogPermissionDeniedError(f"当前主体无权{action}。")
 
 
-def _package_version(distribution: str, fallback: str) -> str:
-    try:
-        return version(distribution)
-    except PackageNotFoundError:
-        return fallback
-
-
-_STREAM_TEMPLATE = {
-    "id": "",
-    "revision": 1,
-    "response_schema_hash": "wealth-quant-owned",
-    "pagination_mode": "none",
-    "page_limit": None,
-    "supports_incremental": True,
-    "supports_backfill": True,
-    "lifecycle_status": "active",
-}
-
 _CONNECTORS: dict[str, dict[str, Any]] = {
     "akshare": {
         "package_name": "AKShare",
-        "distribution": "akshare",
-        "fallback_version": "managed-by-wealth-quant",
         "documentation_url": "https://akshare.akfamily.xyz/data/index.html",
         "credential_fields": (),
-        "stream_key": "stock_zh_a_hist",
-        "streams": (
-            {
-                **_STREAM_TEMPLATE,
-                "stream_key": "stock_zh_a_hist",
-                "display_name": "A 股历史行情",
-                "description": "由 WealthQuant AKShare adapter 提供的来源能力。",
-                "documentation_url": "https://akshare.akfamily.xyz/data/stock/stock.html",
-                "capability_code": "data.source.akshare",
-            },
-        ),
     },
     "tushare": {
         "package_name": "TuShare",
-        "distribution": "tushare",
-        "fallback_version": "managed-by-wealth-quant",
         "documentation_url": "https://tushare.pro/document/2",
         "credential_fields": ("access_token",),
-        "stream_key": "daily",
-        "streams": (
-            {
-                **_STREAM_TEMPLATE,
-                "stream_key": "daily",
-                "display_name": "A 股日线行情",
-                "description": "由 WealthQuant TuShare adapter 提供的来源能力。",
-                "documentation_url": "https://tushare.pro/document/2?doc_id=27",
-                "capability_code": "data.source.tushare",
-            },
-        ),
     },
 }
-for _code, _definition in _CONNECTORS.items():
-    _definition["api_groups"] = (
-        {
-            "code": "wealth_quant",
-            "title": "WealthQuant 来源能力",
-            "documentation_url": _definition["documentation_url"],
-            "apis": tuple(
-                {
-                    "api_name": item["stream_key"],
-                    "display_name": item["display_name"],
-                    "description": item["description"],
-                    "documentation_url": item["documentation_url"],
-                    "category_path": ("WealthQuant", "L1 来源"),
-                    "parameters": (),
-                    "referenced_by": (),
-                    "source_replica_asset_keys": (),
-                }
-                for item in _definition["streams"]
-            ),
-        },
-    )
 
 
 def _connector_read(
-    code: str,
+    capability: QuantSourceCapability,
     wealth_quant_version: str,
     principal: CatalogPrincipal,
+    source: SourceControlConnection | None,
 ) -> dict[str, Any]:
+    code = capability.connector_code
     definition = _CONNECTORS[code]
-    package_version = _package_version(definition["distribution"], definition["fallback_version"])
-    streams = tuple(
-        {
-            **item,
-            "id": str(uuid5(NAMESPACE_URL, f"wealth-quant:{code}:{item['stream_key']}")),
-        }
-        for item in definition["streams"]
+    package_version = capability.dependency_version or "未安装或未提供版本"
+    configuration_state = (
+        "not_configured" if source is None else "configured" if source.enabled else "disabled"
     )
+    if not capability.dependency_installed:
+        reason, message = (
+            "dependency_missing",
+            "缺少来源可选依赖，请由管理员同步该环境对应的 WealthQuant extra。",
+        )
+    elif source is None:
+        reason, message = (
+            "not_configured",
+            "尚未配置来源；当前只展示库公开能力，不代表账号已获授权。",
+        )
+    elif not source.enabled:
+        reason, message = "disabled", "来源配置已保存但未启用；目录仍可浏览。"
+    elif source.health_status in {"unhealthy", "degraded"}:
+        reason, message = (
+            "source_failed",
+            "最近来源检查存在异常；旧健康记录不代表当前在线可用，请按失败原因处理。",
+        )
+    elif not capability.probe_supported:
+        reason, message = (
+            "not_integrated",
+            "来源能力已发现，在线测试与采集尚未接入；有限归档准备见标准数据页，启用配置不等于数据就绪。",
+        )
+    else:
+        reason, message = "available", "可按权限执行连接测试；测试成功不表示历史数据已经准备。"
     return {
         "code": code,
         "revision": 1,
@@ -547,17 +549,95 @@ def _connector_read(
         "version_label": f"{definition['package_name']} {package_version}",
         "version_source": f"wealth-quant:{wealth_quant_version}",
         "lifecycle_status": "active",
-        "capability_schema": {"authority": "wealth_quant", "capability": f"data.source.{code}"},
+        "capability_schema": {
+            "authority": "wealth_quant",
+            "catalog_schema": "wealth-os.source-capabilities/v1",
+            "source_identity": capability.source_identity,
+            "standard_data_count": len(capability.data_types),
+            "native_method_count": len(capability.native_methods),
+            "probe_supported": capability.probe_supported,
+        },
+        "availability": {
+            "code": reason,
+            "message": message,
+            "dependency_installed": capability.dependency_installed,
+            "configuration_state": configuration_state,
+            "execution_admitted": capability.probe_supported,
+            "health_status": "unknown" if source is None else source.health_status,
+        },
         "config_schema": {
             "type": "object",
             "properties": {"timeout_seconds": {"type": "number", "minimum": 1, "maximum": 120}},
             "additionalProperties": False,
         },
         "credential_field_names": definition["credential_fields"],
-        "streams": streams,
-        "api_count": len(streams),
+        "streams": (),
+        "api_count": len(capability.data_types) + len(capability.native_methods),
         "allowed_actions": ("view", "configure") if principal.roles & _ADMIN_ROLES else ("view",),
     }
+
+
+def _capability_groups(capability: QuantSourceCapability) -> tuple[dict[str, Any], ...]:
+    groups = []
+    if capability.data_types:
+        groups.append(
+            {
+                "code": "standard",
+                "title": "标准数据定义",
+                "documentation_url": None,
+                "apis": tuple(
+                    {
+                        "api_name": item.name,
+                        "display_name": item.name,
+                        "description": "库标准数据定义；固定版本浏览与有限归档准备见标准数据页。",
+                        "documentation_url": None,
+                        "category_path": ("标准数据",),
+                        "parameters": (),
+                        "referenced_by": (),
+                        "source_replica_asset_keys": (),
+                        "schema_hash": item.schema_hash,
+                        "history_mode": item.history_mode,
+                        "data_fields": tuple(
+                            {
+                                "name": field.name,
+                                "type": field.type,
+                                "nullable": field.nullable,
+                                "unit": field.unit,
+                            }
+                            for field in item.fields
+                        ),
+                    }
+                    for item in capability.data_types
+                ),
+            }
+        )
+    if capability.native_methods:
+        groups.append(
+            {
+                "code": "raw",
+                "title": "原始只读接口",
+                "documentation_url": None,
+                "apis": tuple(
+                    {
+                        "api_name": "raw." + name,
+                        "display_name": name,
+                        "description": "原始只读接口；未验证账号权限，字段与单位未声明。"
+                        if capability.connector_code == "tushare"
+                        else "TuShare 缺口补充；字段与单位未声明，不自动切换。",
+                        "documentation_url": None,
+                        "category_path": ("原始接口",),
+                        "parameters": (),
+                        "referenced_by": (),
+                        "source_replica_asset_keys": (),
+                        "data_fields": (),
+                        "schema_hash": None,
+                        "history_mode": None,
+                    }
+                    for name in capability.native_methods
+                ),
+            }
+        )
+    return tuple(groups)
 
 
 def _source_read(source: SourceControlConnection) -> dict[str, object]:
@@ -585,11 +665,13 @@ def _source_read(source: SourceControlConnection) -> dict[str, object]:
 def _source_catalog(
     source: SourceControlConnection,
     principal: CatalogPrincipal,
+    *,
+    probe_supported: bool = False,
 ) -> dict[str, object]:
     actions = ["view"]
     if principal.roles & _WRITE_ROLES:
         actions.append("disable" if source.enabled else "enable")
-        if source.enabled:
+        if source.enabled and probe_supported:
             actions.append("health_check")
     if principal.roles & _ADMIN_ROLES:
         actions.append("configure")

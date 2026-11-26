@@ -1,0 +1,14 @@
+{
+  "schema_version": "wealth-os.strategy-package/v1",
+  "name": "targets_demo",
+  "version": "1.0.0",
+  "title": "目标值示例",
+  "entry": "decide",
+  "source_hash": "sha256:3653d05774d75577b42af0e6b6057651ae9e87d5733e74415cd67c306c79f99e",
+  "parameter_defaults": {
+    "fail": false
+  },
+  "dataset_names": [
+    "market"
+  ]
+}

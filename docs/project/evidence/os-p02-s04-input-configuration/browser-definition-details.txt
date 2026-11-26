@@ -1,0 +1,298 @@
+Browser tab: 313130655, Title: "WealthOS", URL: "http://127.0.0.1:3114/data/assets?item=cn_a_daily_bars&feature=inputs".
+1 AXWebArea WealthOS, URL: 127.0.0.1:3114/data/assets?item=cn_a_daily_bars&feature=inputs
+	2 container
+		3 container Notifications alt+T
+		4 pop up button (collapsed) Description: Open Next.js Dev Tools, ID: next-logo, Secondary Actions: Expand
+			5 image
+		6 container 输入配置与冻结 · A 股日行情, ID: radix-_r_16_
+			7 text 标准数据
+			8 heading 输入配置与冻结 · A 股日行情, Value: 2, ID: radix-_r_17_
+				9 text 输入配置与冻结 · A 股日行情
+			10 text 选择公共股票池、特征、标签和精确来源，冻结配置并核对使用边界。
+			11 container
+				12 heading 冻结配置与使用准入分别核对, Value: 5
+					13 text 冻结配置与使用准入分别核对
+				14 text 保存所选来源、定义和范围后，可重新核对同一输入。Dataset 构建及模型、策略、因子执行当前受桥接限制，保存配置不会启动计算。
+				15 container 本人冻结配置
+					16 heading 本人冻结配置, Value: 3
+						17 text 本人冻结配置
+					85 container
+						86 text 回读已有配置
+						87 combo box (collapsed) 回读已有配置, Value: daily_input · sha256:aeb16a724b19, ID: input-saved, Secondary Actions: Expand
+							88 container
+								89 text daily_input  ·  sha256:aeb16a724b19
+					90 button (disabled) 上一组配置
+					91 button (disabled) 下一组配置
+				21 container 冻结输入回读
+					92 container
+						93 heading 配置已冻结 · daily_input, Value: 3
+							94 text 配置已冻结 ·  daily_input
+						95 text 仅本人可见 Dataset 构建受阻
+						96 definition list
+							97 container 证券范围
+								98 text 证券范围
+							99 text 000001.SZ、600000.SH
+							100 container 日期范围（左闭右开）
+								101 text 日期范围（左闭右开）
+							102 container
+								103 text 2026-10-01  至  2026-10-04
+							104 container 历史模式
+								105 text 历史模式
+							106 text current_restated
+							107 container 公共数据规格
+								108 text 公共数据规格
+							109 text daily_prices
+						110 text 配置身份： sha256:aeb16a724b19dc3441d9d682686b60d1a3ac8fa5784f0ab87c5582290d85216a 来源版本： sha256:e86c4916c80d85b0c08b579b5530e608ebddfd40c1bbd0b7a109ac8674f9f171
+						111 heading 当前使用边界, Value: 5
+							112 text 当前使用边界
+						113 content list
+							114 container
+								115 AXListMarker • 
+								116 text Dataset 自动装配尚未消费配置中授权的精确版本集合，需要公共固定输入桥接。 （ WealthQuant  ·  INPUT-G01 ）
+							117 container
+								118 AXListMarker • 
+								119 text 当前准入范围没有交易日历、复权及研究股票池等依赖的授权准备链路。 （ WealthOS  ·  INPUT-G02 ）
+							120 container
+								121 AXListMarker • 
+								122 text 因子自动评估尚未验收与固定 Dataset 的输入桥接，因子用途须单独验收。 （ WealthQuant  ·  INPUT-G03 ）
+						123 button (expanded) 所选公共定义与字段单位, Secondary Actions: Collapse
+							124 text 所选公共定义与字段单位
+						131 text 明确候选集合
+						132 text 调用方明确指定的固定候选集合，不判断证券质量。
+						133 container
+							134 text explicit  ·  sha256:814e5e4d7c9cc567bf605c0ec038450ea4cffb22bb57cf6e4c1fb9ebce3b89a9
+						135 container
+							136 text 输入资产： trading_calendar
+						137 container
+							138 text 来源声明： 默认来源声明支持；实际数据、授权与执行准入另验
+						139 table
+							140 row
+								141 cell
+									142 text 公共字段
+								143 cell
+									144 text 类型
+								145 cell
+									146 text 单位
+							147 row
+								148 cell
+									149 text sample_date
+								150 cell
+									151 text date32[day]
+								152 cell
+									153 text 未声明
+							154 row
+								155 cell
+									156 text entity_id
+								157 cell
+									158 text string
+								159 cell
+									160 text 未声明
+							161 row
+								162 cell
+									163 text eligible
+								164 cell
+									165 text bool
+								166 cell
+									167 text 未声明
+							168 row
+								169 cell
+									170 text exclusion_reasons
+								171 cell
+									172 text list<item: string>
+								173 cell
+									174 text 未声明
+							175 row
+								176 cell
+									177 text listing_sessions
+								178 cell
+									179 text int32
+								180 cell
+									181 text 未声明
+							182 row
+								183 cell
+									184 text risk_status
+								185 cell
+									186 text string
+								187 cell
+									188 text 未声明
+							189 row
+								190 cell
+									191 text tradable_status
+								192 cell
+									193 text string
+								194 cell
+									195 text 未声明
+							196 row
+								197 cell
+									198 text liquidity_status
+								199 cell
+									200 text string
+								201 cell
+									202 text 未声明
+							203 row
+								204 cell
+									205 text market_cap_yuan
+								206 cell
+									207 text decimal128(24, 4)
+								208 cell
+									209 text 未声明
+							210 row
+								211 cell
+									212 text adv_yuan
+								213 cell
+									214 text decimal128(24, 4)
+								215 cell
+									216 text 未声明
+							217 row
+								218 cell
+									219 text tradeability_rate
+								220 cell
+									221 text decimal128(12, 8)
+								222 cell
+									223 text 未声明
+							224 row
+								225 cell
+									226 text expected_order_value_yuan
+								227 cell
+									228 text decimal128(24, 4)
+								229 cell
+									230 text 未声明
+							231 row
+								232 cell
+									233 text estimated_participation_rate
+								234 cell
+									235 text decimal128(12, 8)
+								236 cell
+									237 text 未声明
+							238 row
+								239 cell
+									240 text known_at
+								241 cell
+									242 text timestamp[us, tz=UTC]
+								243 cell
+									244 text 未声明
+						245 text 单日总收益
+						246 text 由标准输入确定性计算的 total_return_1d 特征。
+						247 container
+							248 text total_return_1d  ·  sha256:b358d9dc1d2479e1de7d49ab10e98aacfb6a6f0a202bef5aaa6c222546fecb8a
+						249 container
+							250 text 输入资产： adjustment_factors、daily_prices
+						251 container
+							252 text 来源声明： 默认来源声明支持；实际数据、授权与执行准入另验
+						253 table
+							254 row
+								255 cell
+									256 text 公共字段
+								257 cell
+									258 text 类型
+								259 cell
+									260 text 单位
+							261 row
+								262 cell
+									263 text sample_date
+								264 cell
+									265 text date32[day]
+								266 cell
+									267 text 未声明
+							268 row
+								269 cell
+									270 text entity_id
+								271 cell
+									272 text string
+								273 cell
+									274 text 未声明
+							275 row
+								276 cell
+									277 text total_return_1d
+								278 cell
+									279 text double
+								280 cell
+									281 text 未声明
+							282 row
+								283 cell
+									284 text feature_status
+								285 cell
+									286 text string
+								287 cell
+									288 text 未声明
+							289 row
+								290 cell
+									291 text known_at
+								292 cell
+									293 text timestamp[us, tz=UTC]
+								294 cell
+									295 text 未声明
+						296 text 未来一交易日复权收益
+						297 text 未来 1 个交易日的复权收盘收益，基于复权收盘收益。
+						298 container
+							299 text forward_adjusted_return_1d  ·  sha256:4adfd5ea9e054204badf8c2da85c193f8a0e7609b85372a68d6923931156a5ac
+						300 container
+							301 text 输入资产： feature_total_return_1d
+						302 container
+							303 text 来源声明： 默认来源声明支持；实际数据、授权与执行准入另验
+						304 table
+							305 row
+								306 cell
+									307 text 公共字段
+								308 cell
+									309 text 类型
+								310 cell
+									311 text 单位
+							312 row
+								313 cell
+									314 text sample_date
+								315 cell
+									316 text date32[day]
+								317 cell
+									318 text 未声明
+							319 row
+								320 cell
+									321 text entity_id
+								322 cell
+									323 text string
+								324 cell
+									325 text 未声明
+							326 row
+								327 cell
+									328 text forward_adjusted_return_1d
+								329 cell
+									330 text double
+								331 cell
+									332 text 未声明
+							333 row
+								334 cell
+									335 text label_status
+								336 cell
+									337 text string
+								338 cell
+									339 text 未声明
+							340 row
+								341 cell
+									342 text label_observation_start_date
+								343 cell
+									344 text date32[day]
+								345 cell
+									346 text 未声明
+							347 row
+								348 cell
+									349 text label_observation_end_at
+								350 cell
+									351 text timestamp[us, tz=UTC]
+								352 cell
+									353 text 未声明
+							354 row
+								355 cell
+									356 text known_at
+								357 cell
+									358 text timestamp[us, tz=UTC]
+								359 cell
+									360 text 未声明
+						125 button (collapsed) 查看来源与冻结证据, Secondary Actions: Expand
+							126 text 查看来源与冻结证据
+						127 button (disabled) 构建 Dataset（尚未准入）
+						128 button 浏览固定来源数据
+					129 button 核对并回读配置
+					130 button 冻结新配置
+			84 button 关闭
+
+The focused UI element is 123 button (expanded) 所选公共定义与字段单位, Secondary Actions: Collapse

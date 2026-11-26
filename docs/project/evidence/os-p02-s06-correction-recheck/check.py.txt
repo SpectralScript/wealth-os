@@ -1,0 +1,212 @@
+"""核验原验收材料，按版本身份只读复查同范围的真实报价。"""
+
+from collections import Counter
+from dataclasses import replace
+from datetime import date
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+import pyarrow as pa
+from wealth_quant import WorkspaceConfig, open_workspace
+from wealth_quant.data import DataVersionId, Query
+
+repo = Path.cwd()
+scratch = Path(__file__).parent
+sys.path.insert(0, str(repo / 'apps/api'))
+from app.application.quant_gateway import QuantFixedDataQuery
+from app.infrastructure.wealth_quant.gateway import WealthQuantGateway
+from app.infrastructure.wealth_quant.source import verify_source_runtime
+
+proof = repo / 'docs/project/evidence/os-p02-s06-headless-closure'
+previous = repo / 'docs/project/wealth-os-real-data-closure-evidence.json'
+chain = json.loads((proof / 'verified-chain.json').read_text())
+observation = json.loads((proof / 'real-observation.json').read_text())
+baseline = json.loads(previous.read_text())
+archive = repo / chain['archive']
+symbol = '000001.SZ'
+start, end = date(2026, 9, 1), date(2026, 10, 1)
+columns = tuple(observation['columns'])
+source = verify_source_runtime()
+assert source == baseline['baseline']['source']
+
+def checksum(file):
+    return sha256(file.read_bytes()).hexdigest()
+
+for name, expected in baseline['artifacts_sha256'].items():
+    assert checksum(repo / name) == expected, name
+for name, expected in chain['archived_sha256'].items():
+    assert checksum(archive / name) == expected, name
+wheels = {
+    'a6_sha256': checksum(repo / 'apps/api/vendor/wealth_quant-0.1.0a6-py3-none-any.whl'),
+    '0_2_0_sha256': checksum(repo.parent / 'wealth-quant/dist/wealth_quant-0.2.0-py3-none-any.whl'),
+}
+assert wheels == baseline['baseline']['historical_wheels']
+
+def keyed(rows):
+    return {(row['symbol'], str(row['trade_date'])): dict(row) for row in rows}
+
+def comparable(rows):
+    return {key: {col: row[col] for col in columns if col != 'trade_date'} for key, row in keyed(rows).items()}
+
+def query_fixed(ws, identifier):
+    result = ws.data.query(
+        Query(
+            data_version_id=DataVersionId(identifier),
+            range_field='trade_date',
+            range_start=start,
+            range_end=end,
+            filters={'symbol': (symbol,)},
+            revision_view='latest_within_version',
+            columns=columns,
+            streaming=True,
+            batch_rows=256,
+            maximum_rows=2000,
+        ),
+        maximum_scan_bytes=16 * 1024 * 1024,
+    )
+    with result.batches as batch:
+        values = pa.Table.from_batches(list(batch), schema=result.schema).to_pylist()
+    return str(result.query_hash), comparable(values)
+
+def difference(old, new):
+    return [
+        {'trade_date': key[1], 'fields': [col for col in old[key] if old[key][col] != new[key][col]]}
+        for key in sorted(old.keys() & new.keys())
+        if old[key] != new[key]
+    ]
+
+pinned = json.loads((proof / 'page-inputs.json').read_text())
+anchors = {}
+anchor_checks = []
+host_request = QuantFixedDataQuery(
+    version_id=pinned['a']['version_id'],
+    range_field='trade_date',
+    range_start=start,
+    range_end=end,
+    columns=columns,
+)
+gateway = WealthQuantGateway(runtime_root=archive)
+for side in ('a', 'b'):
+    entry = pinned[side]
+    location = archive / 'preparations' / entry['workspace_key']
+    with open_workspace(WorkspaceConfig(root=location)) as workspace:
+        plan = workspace.raw.read_plan(entry['plan_id'])
+        assert (plan.request.start, plan.request.end, plan.request.entities) == (start, end, (symbol,))
+        raw = workspace.raw.read_table(plan)
+        direct_hash, anchors[side] = query_fixed(workspace, entry['version_id'])
+        assert raw.num_rows == len(anchors[side]) == 21
+    host = gateway.query_data_version(replace(host_request, version_id=entry['version_id'], workspace_key=entry['workspace_key']))
+    assert comparable(host.rows) == anchors[side]
+    anchor_checks.append({
+        'side': side, 'plan_id': entry['plan_id'], 'version_id': entry['version_id'],
+        'rows': raw.num_rows, 'gateway_query_hash': host.query_hash, 'public_query_hash': direct_hash,
+    })
+assert anchors['a'] == anchors['b']
+
+# 目录遍历只发现候选身份。行情和来源链一律由公共 API 读取。
+zones = {
+    'os_acceptance': repo / 'var/data/wealth-quant/acceptance',
+    'quant_warehouse': repo.parent / 'wealth-quant/var/data/warehouse',
+    'previous_s06_refresh': Path('/private/tmp/wealth-os-s06-headless-20261123/input-group-b'),
+}
+prune = {'blobs', 'sources', 'objects', 'calls', 'records', 'artifacts', 'views', 'indexes', 'migrations'}
+inventory = {}
+candidates = []
+discovered_plans = []
+for zone, area in zones.items():
+    version_roots = []
+    plan_roots = []
+    for folder, dirs, _ in os.walk(area):
+        current = Path(folder)
+        if current.name == 'versions':
+            version_roots.append(current)
+            dirs[:] = []
+        elif current.name == 'plans':
+            plan_roots.append(current)
+            dirs[:] = []
+        else:
+            dirs[:] = [name for name in dirs if name not in prune]
+    inventory[zone] = {
+        'root': str(area.relative_to(repo.parent)) if area.is_relative_to(repo.parent) else str(area),
+        'version_roots': len(version_roots), 'version_manifests': 0, 'plan_roots': len(plan_roots), 'plan_manifests': 0,
+        'daily_prices_standard_manifests': 0,
+    }
+    for index in plan_roots:
+        for file in index.glob('*.json'):
+            inventory[zone]['plan_manifests'] += 1
+            value = json.loads(file.read_text())
+            request = value.get('request', {})
+            if request.get('data_name') != 'daily_prices':
+                continue
+            if request.get('start') != start.isoformat() or request.get('end') != end.isoformat():
+                continue
+            if request.get('entities') != [symbol]:
+                continue
+            root = index.parent.parent
+            with open_workspace(WorkspaceConfig(root=root, raw_catalog_path=index.parent)) as workspace:
+                plan = workspace.raw.read_plan('sha256:' + file.stem)
+                discovered_plans.append({
+                    'zone': zone, 'workspace': str(root.relative_to(area)), 'plan_id': str(plan.plan_id),
+                })
+    for index in version_roots:
+        for file in (index / 'sha256').glob('*/*.json'):
+            inventory[zone]['version_manifests'] += 1
+            try:
+                value = json.loads(file.read_text())
+            except (OSError, ValueError):
+                inventory[zone]['metadata_errors'] = inventory[zone].get('metadata_errors', 0) + 1
+                continue
+            if value.get('data_name') != 'daily_prices' or value.get('spec', {}).get('kind') != 'standard':
+                continue
+            inventory[zone]['daily_prices_standard_manifests'] += 1
+            relevant = [
+                item for item in value.get('partitions', [])
+                if str(item.get('business_time_end', '')) > start.isoformat()
+                and str(item.get('business_time_start', '')) < end.isoformat()
+            ]
+            if relevant:
+                candidates.append((zone, area, index.parent, 'sha256:' + file.stem))
+
+readouts = []
+for zone, area, data_path, identifier in candidates:
+    readout = {'zone': zone, 'data_path': str(data_path.relative_to(area)), 'version_id': identifier}
+    try:
+        with open_workspace(WorkspaceConfig(root=scratch, data_path=data_path)) as workspace:
+            info = workspace.data.describe(DataVersionId(identifier))
+            readout['source_names'] = sorted({s.source_name for s in info.lineage.sources})
+            readout['snapshots'] = sorted({str(s.snapshot_id) for s in info.lineage.sources})
+            readout['retrieved_at'] = sorted({s.retrieved_at.isoformat() for s in info.lineage.sources})
+            query_hash, rows = query_fixed(workspace, identifier)
+            readout.update({
+                'query_hash': query_hash, 'rows': len(rows),
+                'overlap': len(rows.keys() & anchors['a'].keys()),
+                'value_differences': difference(anchors['a'], rows),
+                'missing_dates': sorted(key[1] for key in anchors['a'].keys() - rows.keys()),
+                'extra_dates': sorted(key[1] for key in rows.keys() - anchors['a'].keys()),
+            })
+    except (LookupError, ValueError, OSError, RuntimeError) as error:
+        readout['error_type'] = type(error).__name__
+        readout['error_code'] = getattr(error, 'code', None)
+    readouts.append(readout)
+
+report = {
+    'scope': {'symbol': symbol, 'start': start.isoformat(), 'end': end.isoformat(), 'columns': columns},
+    'source': source, 'previous_receipt_sha256': checksum(previous),
+    'previous_artifacts_verified': len(baseline['artifacts_sha256']),
+    'archived_files_verified': len(chain['archived_sha256']), 'historical_wheels': wheels,
+    'wealth_os_head': subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
+    'existing_worktree_paths': len(subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=all'], text=True).splitlines()),
+    'anchor_checks': anchor_checks, 'anchor_differences': difference(anchors['a'], anchors['b']),
+    'inventory': inventory, 'matching_public_plans': discovered_plans, 'version_readouts': readouts,
+}
+(scratch / 'local-check.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+print('前置制品、真实 A/B 归档和 editable 源码均通过校验。')
+print(json.dumps(inventory, ensure_ascii=False))
+print('候选读取情况', dict(Counter('error' if row.get('error_type') else 'compared' for row in readouts)))
+for row in readouts:
+    if row.get('value_differences') or row.get('error_type'):
+        print(json.dumps(row, ensure_ascii=False))

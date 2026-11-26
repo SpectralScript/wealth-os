@@ -1,0 +1,108 @@
+{
+  "round": "OS-P02-S06",
+  "date": "2026-11-23",
+  "status": "REAL_CORRECTION_SAMPLE_UNAVAILABLE",
+  "whole_round_complete": false,
+  "phase_complete": false,
+  "dependency": {
+    "mode": "source",
+    "relative_path": "../wealth-quant",
+    "editable": true,
+    "wheel_used": false
+  },
+  "source": {
+    "version": "0.2.0",
+    "source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+    "source_file_count": 2358,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "execution_environment_id": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440"
+  },
+  "scope": {
+    "symbol": "000001.SZ",
+    "start": "2026-09-01",
+    "end": "2026-10-01",
+    "columns": [
+      "symbol",
+      "trade_date",
+      "open",
+      "high",
+      "low",
+      "close",
+      "previous_close",
+      "volume",
+      "turnover"
+    ]
+  },
+  "provider": "tushare",
+  "prior_wealth_os_head": "79efe801a41ed778827ab2c166af87fbd868676e",
+  "previous_evidence_sha256": "f6f5cb8ac7bea57eb7225721c9abfdbb05c2986ae58efeb3265fe63919c66a4c",
+  "previous_artifacts_verified": 27,
+  "previous_archive_files_verified": 229,
+  "matching_public_plan_ids_before_refresh": [
+    "sha256:451dda907befee4907cb4b81064e5e473a209220ff677213371541f734b77d99",
+    "sha256:456704a1133a76ec1d44f0fea1262427c5fa715722ee8ba03f80595f34a490d5"
+  ],
+  "public_query_candidate_locations_compared": 28,
+  "earlier_raw_rows_compared": 22,
+  "earlier_raw_dates_covered": 21,
+  "observations": {
+    "a": {
+      "plan_id": "sha256:456704a1133a76ec1d44f0fea1262427c5fa715722ee8ba03f80595f34a490d5",
+      "version_id": "sha256:d8dff7fc3f74a3302acb27e06d52b0e37fd04f037e274291d6bc534ae4bfe6d4"
+    },
+    "b": {
+      "plan_id": "sha256:451dda907befee4907cb4b81064e5e473a209220ff677213371541f734b77d99",
+      "version_id": "sha256:dc741d44a61ddfcf935d6f747a2178d4e431c74de9aea5b5716b077335d11fa2"
+    },
+    "c": {
+      "plan_id": "sha256:da1bab2bb4d6ed396b4feb653d2e64810b1cf099e0c7bdbabdb8b1e12ef12e5e",
+      "version_id": "sha256:701c059eefa2bb947b978b02cc3ed80e2699b50594038ddcd858b5810253ecd6"
+    }
+  },
+  "same_scope_rows_per_monthly_observation": 21,
+  "raw_fields_compared": [
+    "ts_code",
+    "trade_date",
+    "open",
+    "high",
+    "low",
+    "close",
+    "pre_close",
+    "change",
+    "pct_chg",
+    "vol",
+    "amount"
+  ],
+  "real_market_value_differences": 0,
+  "archive_refresh_c": {
+    "path": "var/data/wealth-quant/acceptance/os-p02-s06-correction-20261123",
+    "files": 54
+  },
+  "online_budget": {
+    "logical_requests": 1,
+    "maximum_attempts": 1,
+    "timeout_seconds": 10
+  },
+  "focused_synthetic_contract_test": {
+    "tests": 1,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  "corrected_quote_worker_and_chrome_path_verified": false,
+  "required_for_completion": "同一已授权小范围、同口径的新旧两份真实观察，公共 RawReadPlan/DataVersion 可重放至少一项实际行情字段差异",
+  "next_after_completion": "OS-P03-S01",
+  "artifacts_sha256": {
+    "docs/project/evidence/os-p02-s06-correction-recheck/archive-refresh.py.txt": "02accddbd91009c501d904850fc307dfe4bd86d55d0e82562ed822445c11c919",
+    "docs/project/evidence/os-p02-s06-correction-recheck/check.py.txt": "641d5d30d1bd7bd642ed9857e2ee8d45e3792918de8d2005bb2363230e6116dc",
+    "docs/project/evidence/os-p02-s06-correction-recheck/compare-intake.py.txt": "45fd5c5c134e105ed062d9f066e63304b2db7c198f6d13068018c76563d7e72f",
+    "docs/project/evidence/os-p02-s06-correction-recheck/contract.log.txt": "423b1d0e014eb1eab96f4420f7b344c2615be505dd574b756ac884826ca74f2d",
+    "docs/project/evidence/os-p02-s06-correction-recheck/contract.xml": "cca417bb380453606ef1a2c924ec2bf27a557366e7eca76a77255bf1c6e62466",
+    "docs/project/evidence/os-p02-s06-correction-recheck/intake-check.json": "ca6f08067d9762e38c33e0ecbbcfd83e41d86c7aadde8220a5f843d24b92b554",
+    "docs/project/evidence/os-p02-s06-correction-recheck/local-check.json": "87a6ebe0d8a5d6e13631eb6ec5f5c5b120c94b0bbcba8e340f40399dcaf4ff74",
+    "docs/project/evidence/os-p02-s06-correction-recheck/real-observation.json": "f73b5b7093099a41f85543149fcc2ee8a197eab8b0df32bc948c12f546db2714",
+    "docs/project/evidence/os-p02-s06-correction-recheck/verified-refresh.json": "d8c5cd602a36ff2b3c1678e268ae0281be39e05923e92e693e8222104ff574fe"
+  }
+}

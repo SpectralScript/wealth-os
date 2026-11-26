@@ -158,7 +158,7 @@ describe("WealthOS 主应用导航", () => {
     expect(document.activeElement).toBe(trigger);
   });
 
-  it("全局 AI 抽屉关闭后把焦点归还触发按钮", async () => {
+  it("全局 AI 关闭时只显示状态，退出抽屉归还焦点", async () => {
     navigationMock.pathname = "/research/projects";
     render(<MainShell><div>内容</div></MainShell>);
 
@@ -168,7 +168,10 @@ describe("WealthOS 主应用导航", () => {
 
     const drawer = await screen.findByRole("dialog", { name: "AI 助手" });
     expect(within(drawer).getByText("当前范围：投资研究 · 研究项目")).toBeTruthy();
+    expect(within(drawer).getByText("AI 助手尚未启用")).toBeTruthy();
     expect(within(drawer).getByText("未向 AI 发送任何数据")).toBeTruthy();
+    expect(within(drawer).queryByRole("textbox")).toBeNull();
+    expect(within(drawer).getAllByRole("button")).toHaveLength(1);
     fireEvent.click(within(drawer).getByRole("button", { name: "关闭" }));
 
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "AI 助手" })).toBeNull());

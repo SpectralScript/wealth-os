@@ -4,6 +4,7 @@
 状态：ACCEPTED
 作用范围：当前 Task/ProgramRun 高级诊断纯读模型
 最后核验：2026-08-12
+计划引用更新：2026-09-12
 
 ## 结论
 
@@ -85,5 +86,5 @@ AutomationPlan、domain ref、idempotency key 和 fingerprint 只存在于高级
 schema extra、敏感 lease/input/error 脱敏和旧 Workflow surface 不可达。
 
 本卡不建立 AutomationPlan 实体、不读取旧表、不持久化权限、不实现诊断 API/UI，也不提供取消、
-重试或确认命令。OS-P06 将在用户确认具体设计后实现命令权限、幂等、审计和并发；高级
+重试或确认命令。命令权限、幂等、审计和并发按[开发计划](wealth-os-development-plan.md)在对应轮次实现；高级
 详情中的内部 ID 与 lock version 只是只读诊断，不构成调用授权。

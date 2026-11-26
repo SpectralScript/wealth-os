@@ -1,0 +1,88 @@
+{
+  "scope": "已授权历史实数，使用受控逻辑时刻",
+  "symbol": "600000.SH",
+  "planned_local_time": "2026-11-12T19:00:00+08:00",
+  "trigger_clock": "2026-11-12T19:15:00+08:00",
+  "modeled_input_authorization_at": "2026-11-12T18:30:00+08:00",
+  "calendar_observation": {
+    "is_open": true,
+    "previous_trading_date": "2026-11-11",
+    "known_at": "2026-11-03T04:30:12.457278+00:00"
+  },
+  "calendar_query_hash": "sha256:39679c9dfd31a279ebbd0510ce938df3a8e9b07c4de01bda4adced38868b9b29",
+  "calendar_version": "sha256:cc2c0162a479be981197e2c470987463b4605d09b17b7f6e9e62484a38685e25",
+  "observations": {
+    "daily_prices": {
+      "plan_id": "sha256:0c0b450b748d3f9f486c23c9507445719dcfb7075d977c99c7805ac040be0de1",
+      "version_id": "sha256:2a880eed8ba854642f14b7fe0ff445a554072a6197363ac35165410aee311560",
+      "original_snapshot_id": "sha256:7f1aa1bfcd212228f96357d260ba1726e1cc1e52b09ae489a9e59f13c248f76b",
+      "original_raw_version_id": "sha256:642b3d8c6c162e221d454ae9752924de3ad27eb6f04f9b97814b00b223f69262",
+      "original_retrieved_at": "2026-11-12T10:13:47.039663+00:00",
+      "scoped_raw_version_id": "sha256:fac38f0b51e7ad687e5db048b187d7e115005e0968f138336d03b870d009f7f4",
+      "rows": 1
+    },
+    "trading_calendar": {
+      "plan_id": "sha256:a475c0c6df9ae59be334be88bc5c0fe60060814ddfa3dd5879b310e759c5d10e",
+      "version_id": "sha256:409cdf7f687b7e931eea61c1f2b458edfc9924a76f56f4290090b51c78e4ef92",
+      "original_snapshot_id": "sha256:348a82ba70dda7017ef44f3e51e017a845eedc4d031b074d1dacd1918bdf388e",
+      "original_raw_version_id": "sha256:3a91887b3d115f7801b4ac8767850e38cb7b0d2c0bcaa60547175a1632f0d060",
+      "original_retrieved_at": "2026-11-03T04:30:12.457278+00:00",
+      "scoped_raw_version_id": "sha256:e9a012fe58b3fc2d9707c9ae5ca7b1f4bf29cbd00142c813a2dcbc4fc55b54f0",
+      "rows": 25
+    },
+    "scheduler_calendar_version": "sha256:cc2c0162a479be981197e2c470987463b4605d09b17b7f6e9e62484a38685e25",
+    "daily_indicators": {
+      "plan_id": "sha256:315b6fdacb2394342d8eb23a35fbbfd1ee6bb6521bcd5b73f3a1ae6c3101f276",
+      "version_id": "sha256:db999956da05d8b0924d2b2f90b4c937aeed34f37952af51719417e352c24452",
+      "original_retrieved_at": "2026-11-12T10:13:50.229592+00:00",
+      "captures": [
+        {
+          "date": "2026-11-10",
+          "original_snapshot_id": "sha256:1d97d8cca4fc6087d75ed30c43af08f3365ea12244712a0a3545228cd2c88e54",
+          "original_raw_version_id": "sha256:b9db6938088ed465887dfe7c8c21c154e88e2ad88181ff33362731e1d4601545",
+          "original_retrieved_at": "2026-11-12T10:13:39.945283+00:00",
+          "scoped_raw_version_id": "sha256:79201c1e41a0c248b6a2660615d690bba232b2c1f63edc6c87a57d206b157cea"
+        },
+        {
+          "date": "2026-11-11",
+          "original_snapshot_id": "sha256:da66d4ee263e14a43befabc312d9953e61c7608d5e4ae519877c3a2521a8673b",
+          "original_raw_version_id": "sha256:6fab5487b7b9f53e4f0f3ab762b25b61b292c23b030dcda33bb384b341b9ea95",
+          "original_retrieved_at": "2026-11-12T10:13:50.229592+00:00",
+          "scoped_raw_version_id": "sha256:1c98be824a849a86ba950f96b379be7ad6f6e7243d91c2613f91363583096cf0"
+        }
+      ],
+      "intake_sha256": "1901ea48d5cac7d686adb5b6970428a35c2aaf8cf207c71b3376ebeb196fcc4a",
+      "rows": 2
+    }
+  },
+  "source_plan": "sha256:55826ebab3575dfe708a5fb250eba8b85939ca6ffa15d9ec08b689420642b7d4",
+  "strategy_artifact_id": "sha256:a4766da9723ef2b6c4997398e14f98ce9d66bce73e21bea6cc8f0dc2a50308fd",
+  "strategy_hash": "sha256:75ada8e02a17ff35a3556355ba00b8e1c007d4b6fce2cd1174f48e8b8baa651b",
+  "fixed_dataset_id": "sha256:4db3835f1cece2857eb4819be3dd61e0fdec23e90ef4528f3054b2aafd101df0",
+  "fixed_snapshot_hash": "sha256:d4287e4e211d44b52f5cc635a004c6015c4e4bf55518772b4359782d4d4e3948",
+  "run_id": "ffbc9007-a523-495f-a7e3-35cb0b5ac6fe",
+  "result_hash": "sha256:e73772ca52cc366c6f811a7c1967b53b708f824c26e1ec3ee9c7e73e1591ac97",
+  "native_run_id": "sha256:52be8aa03a91a642868de9b944d289992c57dda2d57cb06c527727b6b2b971a1",
+  "plan": {
+    "id": "1cbd7e9d-f210-42ac-8f17-78bfcae6f96a",
+    "name": "真实沪市配置复验"
+  },
+  "occurrence": {
+    "id": "d42c193d-9568-4451-9fff-f53e75275520",
+    "plan_revision": 2,
+    "scheduled_date": "2026-11-12",
+    "scheduled_at": "2026-11-12T11:00:00Z",
+    "deadline_at": "2026-11-12T12:00:00Z",
+    "observed_at": "2026-11-12T11:15:00Z",
+    "phase": "submitted",
+    "outcome": "ready",
+    "message": "计算请求已登记，等待平台派发。",
+    "calendar_query_hash": "sha256:39679c9dfd31a279ebbd0510ce938df3a8e9b07c4de01bda4adced38868b9b29",
+    "missed_at": null,
+    "missed_outcome": null,
+    "submitted_at": "2026-11-12T11:15:00Z",
+    "execution_revision": 2,
+    "mode": "scheduled",
+    "run_id": "ffbc9007-a523-495f-a7e3-35cb0b5ac6fe"
+  }
+}

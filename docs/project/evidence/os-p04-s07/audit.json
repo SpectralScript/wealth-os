@@ -1,0 +1,35 @@
+[
+  {
+    "owner_user_id": "6a3931bd-13db-4f25-a20f-eabdf9654c67",
+    "baseline_run_id": "60bd4686-b493-46f6-94ab-595f01e88f00",
+    "variant_run_id": "540ce69b-b2ec-4e51-b6e0-decf90afbe41",
+    "comparison_hash": "sha256:e0c694c3257e8a9efdb3299c700b6f41b2dd7e2663b935373bfe909777bd237b",
+    "baseline_manifest_hash": "sha256:4394bd032a9a2bae4c30283e07b8bb18bd0b83bdd9a188281a40ef5d538faf71",
+    "variant_manifest_hash": "sha256:25dc19703ca171932e32aa130e39d51c9680e265c190a6a2c727f4580b0cdbfa",
+    "decision": "watch",
+    "reason": "请求进一步固定窗口观察",
+    "revision": 1
+  },
+  {
+    "owner_user_id": "6a3931bd-13db-4f25-a20f-eabdf9654c67",
+    "baseline_run_id": "60bd4686-b493-46f6-94ab-595f01e88f00",
+    "variant_run_id": "540ce69b-b2ec-4e51-b6e0-decf90afbe41",
+    "comparison_hash": "sha256:e0c694c3257e8a9efdb3299c700b6f41b2dd7e2663b935373bfe909777bd237b",
+    "baseline_manifest_hash": "sha256:4394bd032a9a2bae4c30283e07b8bb18bd0b83bdd9a188281a40ef5d538faf71",
+    "variant_manifest_hash": "sha256:25dc19703ca171932e32aa130e39d51c9680e265c190a6a2c727f4580b0cdbfa",
+    "decision": "reject",
+    "reason": "并发会话先保存拒绝结论",
+    "revision": 2
+  },
+  {
+    "owner_user_id": "6a3931bd-13db-4f25-a20f-eabdf9654c67",
+    "baseline_run_id": "60bd4686-b493-46f6-94ab-595f01e88f00",
+    "variant_run_id": "540ce69b-b2ec-4e51-b6e0-decf90afbe41",
+    "comparison_hash": "sha256:e0c694c3257e8a9efdb3299c700b6f41b2dd7e2663b935373bfe909777bd237b",
+    "baseline_manifest_hash": "sha256:4394bd032a9a2bae4c30283e07b8bb18bd0b83bdd9a188281a40ef5d538faf71",
+    "variant_manifest_hash": "sha256:25dc19703ca171932e32aa130e39d51c9680e265c190a6a2c727f4580b0cdbfa",
+    "decision": "adopt",
+    "reason": "已核对冻结条件，保留人工采用记录",
+    "revision": 3
+  }
+]

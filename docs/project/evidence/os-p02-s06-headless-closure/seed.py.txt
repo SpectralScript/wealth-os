@@ -1,0 +1,98 @@
+"""重放真实 A 并通过原平台 Worker 准备相同范围的 B。"""
+from datetime import date
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import secrets
+import shutil
+import sys
+import time
+
+import httpx
+
+repo = Path.cwd()
+qa = Path(__file__).parent
+sys.path.insert(0, str(repo/'apps/api'))
+from app.domain.data_preparation import freeze_preparation_input
+from app.infrastructure.program_runs.catalog import FixedEnvironmentCatalog
+
+observation = json.loads((qa/'real-observation.json').read_text())
+observed_plans = json.loads((repo/'docs/project/evidence/os-p02-s04-fixed-dataset/real-input-group.json').read_text())
+assets = {name:item['plan_id'] for name,item in observed_plans['inputs'].items()}
+api = httpx.Client(base_url='http://127.0.0.1:8116/api/v1', timeout=60)
+accounts = {}
+for name in ('admin','viewer'):
+    email = f's06-{name}@example.com'
+    password = secrets.token_urlsafe(18)
+    response = api.post('/auth/register', json={'email':email,'password':password,'display_name':f'S06 验收{name}'})
+    response.raise_for_status()
+    accounts[name] = {'email':email,'password':password,'token':response.json()['access_token']}
+(qa/'accounts.json').write_text(json.dumps(accounts))
+os.chmod(qa/'accounts.json',0o600)
+api.headers['Authorization']='Bearer '+accounts['admin']['token']
+def send(method,path,body=None,key=None):
+    r=api.request(method,path,json=body,headers={'Idempotency-Key':key} if key else None)
+    if r.is_error:
+        raise RuntimeError(f'{method} {path}: {r.status_code} {r.text[:500]}')
+    return r.json()
+def wait(identifier):
+    until=time.monotonic()+115
+    while time.monotonic()<until:
+        detail=send('GET','/program-runs/'+identifier)
+        if detail['run']['status'] in ('SUCCEEDED','FAILED','CANCELLED'):
+            assert detail['run']['status']=='SUCCEEDED',detail['run']['failures']
+            return detail
+        time.sleep(1)
+    raise TimeoutError(identifier)
+def save(name, value):
+    (qa/f'{name}.json').write_text(json.dumps(value,ensure_ascii=False,indent=2)+'\n')
+def files(root):
+    return {str(p.relative_to(root)):sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
+
+src=send('PUT','/data/source-connectors/tushare/configuration',{
+    'connector_revision':1,'name':'S06 TuShare 离线归档','environment':'development',
+    'credential_ref':'vault://os-p02-s06/offline-only','enabled':True,
+})['source']
+profile=next(p for p in FixedEnvironmentCatalog().entries() if p['operation']=='data.prepare')
+assert observation['source_identity']['execution_environment_id']==profile['execution_environment_id']
+selected = {
+    'symbols':['000001.SZ'],'start':'2026-09-21','end':'2026-09-24','universe':'explicit',
+    'features':['book_to_price','total_return_1d','close_to_moving_average_5d'],
+    'labels':[],'readiness_profile':'standard',
+}
+def prepare(letter,path):
+    ids={**assets,'daily_prices':observation[letter]['plan_id']}
+    payload={'source_id':src['id'],'environment_profile_id':profile['profile_id'],'symbols':['000001.SZ'],
+             'start':'2026-09-01','end':'2026-10-01','shared':False,'plan_ids':ids}
+    values=json.loads(freeze_preparation_input(
+        source_id=src['id'],source_revision=src['lock_version'],symbols=('000001.SZ',),
+        start=date(2026,9,1),end=date(2026,10,1),shared=False,
+        execution_environment_id=profile['execution_environment_id'],plan_ids=ids,
+    ))
+    target=qa/'quant'/'preparations'/values['workspace_key']
+    target.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
+    shutil.copytree(path,target)
+    dispatched=send('POST','/program-runs/data-preparations',payload,'s06-prepare-'+letter)
+    state=wait(dispatched['run']['run_id'])
+    result=state['result_projection']
+    for key in ('plan_id','version_id'):
+        assert result[key]==observation[letter][key],(letter,key,result[key],observation[letter][key])
+    save('prepare-'+letter,{'body':payload,'result':state})
+    print(f'{letter.upper()} 已通过平台 Worker 准备 {result["version_id"]}',flush=True)
+    return result,target
+a,a_root=prepare('a',repo/'var/data/wealth-quant/acceptance/os-p02-s04-20261024/input-group-a')
+frozen=send('POST','/data/input-configurations',{'name':'s06_fixed_a','reference_id':a['reference_id'],**selected})
+built=wait(send('POST',f'/data/input-configurations/{frozen["id"]}/materialize',key='s06-a-build')['run_id'])
+check=wait(send('POST',f'/data/input-configurations/{frozen["id"]}/readiness-checks',key='s06-a-check')['run_id'])
+frozen=send('GET','/data/input-configurations/'+frozen['id'])
+report=send('GET',f'/data/input-configurations/{frozen["id"]}/inspection')
+assert report['readiness']['ready'] and frozen['snapshot']['version_id']==a['version_id']
+save('a-before-b',{'frozen':frozen,'build':built,'check':check,'readiness':report['readiness'],
+                  'preparation_files':files(a_root),
+                  'dataset_files':files(qa/'quant'/'datasets'/built['input_snapshot']['workspace_key'])})
+b,b_root=prepare('b',qa/'input-group-b')
+assert a['reference_id']!=b['reference_id'] and a['version_id']!=b['version_id']
+assert files(a_root)==json.loads((qa/'a-before-b.json').read_text())['preparation_files']
+save('page-inputs',{'a':a,'b':b,'selection':selected})
+print('A 在 B 平台发布前已冻结、构建、通过验证，B 已独立准备。',flush=True)

@@ -1,0 +1,20 @@
+{
+  "artifact_hash": "sha256:8da992e12a6050c08f71bfacb1f58f80c19b34fb136af370e6f821f0855ed8f3",
+  "overview": {
+    "request_hash": "sha256:521e7bc23ed87863f35a8f8506c288d7ef38448d4b79520f3ac708dc085c768f",
+    "result_hash": "sha256:4acdeb9611c81c61fe76e2d854d9127f4d4ad8e3f505cda85945c7c2b428f6a3",
+    "performance_hash": "sha256:d0037fd3d58ce3ebf220e2e84c0410b37a64d6a351916818c564848ed1f47547",
+    "currency": "CNY",
+    "benchmark_status": "not_bound",
+    "total_return": "0.0095",
+    "maximum_drawdown": "0",
+    "risk": null,
+    "points": [
+      {
+        "trade_date": "2026-11-26",
+        "total_equity": "10095",
+        "return_rate": "0.0095"
+      }
+    ]
+  }
+}

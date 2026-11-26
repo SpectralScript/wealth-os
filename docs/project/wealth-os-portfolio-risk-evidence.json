@@ -1,0 +1,173 @@
+{
+  "schema_version": "wealth-os.portfolio-risk-acceptance/v1",
+  "round": "OS-P07-S08",
+  "date": "2026-11-25",
+  "status": "accepted_source_development",
+  "wealth_os": {
+    "head": "8c90c111690f2f107e2063979ba8a68a584d92da",
+    "branch": "feat/wealth-quant-integration",
+    "initial_changed_paths": 117
+  },
+  "wealth_quant": {
+    "before": {
+      "root": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+      "version": "0.2.0",
+      "source_tree_sha256": "3480a8538fd3afdf8dcdb3a1409481722fc038492d7cd92fc39af17f9aecea31",
+      "source_file_count": 2359,
+      "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+      "git_commit": "9004e7f0d8d9dcb91f9d24fcd20a2d20b57309bd",
+      "source_dirty": true,
+      "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+      "execution_environment_id": "sha256:c00eee2377d334e8f935337d0c1cba085c9bd9992fe95b6baeb4cf1585112be0"
+    },
+    "verified": {
+      "root": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+      "version": "0.2.0",
+      "source_tree_sha256": "0b998067ea985ec4383885207584e04ae781ac625b04cdc7c5514bb4c6c1735d",
+      "source_file_count": 2359,
+      "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+      "git_commit": "9004e7f0d8d9dcb91f9d24fcd20a2d20b57309bd",
+      "source_dirty": true,
+      "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+      "execution_environment_id": "sha256:613089336d1c9bfa03b1b9a4064cd7eeb6e1bcaed8c313047eab4d1432212576"
+    },
+    "editable": true,
+    "locked_packages_audited": 107,
+    "initial_changed_paths": 55,
+    "round_changes": [
+      "src/wealth_quant/risk/covariance.py",
+      "src/wealth_quant/risk/__init__.py",
+      "tests/contracts/test_portfolio_close_risk.py"
+    ]
+  },
+  "prerequisites": [
+    {
+      "round": "OS-P07-S01",
+      "manifest": "wealth-os-research-projects-evidence.json",
+      "sha256": "35bae7776ac559a52c26922bb3a8224c376f2e94bd87422579657339e33236af",
+      "files": 8
+    },
+    {
+      "round": "OS-P07-S02",
+      "manifest": "wealth-os-research-judgments-evidence.json",
+      "sha256": "cf4cbe8ee6013d7681276589cc5b161f4095a26445b88e60bc508b11a81db86c",
+      "files": 6
+    },
+    {
+      "round": "OS-P07-S03",
+      "manifest": "wealth-os-research-synthesis-evidence.json",
+      "sha256": "78a88bbf0a6bd9d5794601b1150b8ac7a26f1d72a17fc9c4ac6f79cb77e0d2f5",
+      "files": 6
+    },
+    {
+      "round": "OS-P07-S04",
+      "manifest": "wealth-os-portfolio-opening-evidence.json",
+      "sha256": "e0aa7d8d4893552e41e0b2456fdfff8dd45779650b066c6515ced9c9e884177f",
+      "files": 6
+    },
+    {
+      "round": "OS-P07-S05",
+      "manifest": "wealth-os-external-facts-evidence.json",
+      "sha256": "1b215f2f092a394b232dc7357a24a50dda9eb4c86f4bf788e30eb078c5d4b7de",
+      "files": 7
+    },
+    {
+      "round": "OS-P07-S06",
+      "manifest": "wealth-os-portfolio-valuation-evidence.json",
+      "sha256": "2509af0ab4dce8524338a28a55080db48e9fa9395552e7fc85edda5dc4ceeb29",
+      "files": 7
+    },
+    {
+      "round": "OS-P07-S07",
+      "manifest": "wealth-os-portfolio-performance-evidence.json",
+      "sha256": "1c06b78e809bce8b013f7866dc424515bbbf50e2dc836b8300837115ac0c1407",
+      "files": 8
+    }
+  ],
+  "fixture": {
+    "path": "apps/api/tests/fixtures/wealth_os/representative_portfolio/statements/account-cny.csv",
+    "sha256": "3228e1d5e85fc443128f8d76c5673b0bb2d5c3341c30cea4ef32fb86dd76e845",
+    "synthetic": true,
+    "base_currency": "CNY",
+    "valuation_id": "d79e9e1c-5451-4e00-a30b-68547993b31f",
+    "run_id": "932b5177-4475-41e9-b693-40b7d5af8bb0",
+    "risk_result_hash": "sha256:6e5600af8020ef1ee6208f26e66d6e8a33c9fb3759b8398f2c19447e14fb32e6",
+    "calendar_version_id": "sha256:f1cd07ea8bacdd3ee85637d00f0d3bf4a71a6205d3c2a977927ce1a2545f4a5b",
+    "price_version_id": "sha256:7fdb96412fcc361bf52755c9def75999015accda16df532e00f93e5cc33d68e4"
+  },
+  "verification": {
+    "api": {
+      "tests": 159,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "postgresql": {
+      "tests": 20,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "wealth_quant_contracts": {
+      "tests": 5,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "web_tests": 293,
+    "source_development_tests": 12,
+    "static_build_contract_policy": "passed",
+    "chrome": {
+      "chrome": "158.0.8127.37",
+      "channel": "chrome",
+      "headless": true,
+      "viewports": [
+        [
+          1440,
+          900
+        ],
+        [
+          390,
+          844
+        ]
+      ],
+      "checks": [
+        "桌面从风险空态选择冻结估值及两个固定版本。缺价后保留暴露，技术指标为空且无法审批。",
+        "完整窗口经原 Celery Worker 和沙箱计算，页面回读原技术值与业务超限。",
+        "窄屏回读固定例外与原超限项，技术摘要保持一致，估值回链有效且无横向溢出。",
+        "非账户所有人无法读取风险记录、技术结果和例外。"
+      ],
+      "errors": [],
+      "run_id": "932b5177-4475-41e9-b693-40b7d5af8bb0",
+      "assessment_id": "f70ef2dc-513c-4034-be0a-f3ae763d58c7",
+      "result_hash": "sha256:6e5600af8020ef1ee6208f26e66d6e8a33c9fb3759b8398f2c19447e14fb32e6"
+    },
+    "real_celery_and_docker": true,
+    "native_values_equal": true,
+    "postgresql_head": "20261125_0153"
+  },
+  "boundaries": {
+    "portfolio": "single_exchange_cny",
+    "valuation_basis": "raw_close_20_sessions",
+    "excluded_scopes": [
+      "broker_ingestion",
+      "multi_exchange",
+      "fx",
+      "adjusted_returns",
+      "factor_industry_liquidity_stress",
+      "release"
+    ]
+  },
+  "next_round": "OS-P07-S09",
+  "evidence_files": {
+    "wealth-os-portfolio-risk.md": "a10f41a94bea80f83b15567a52726954fd36ae7fff70063bb4894ad6cfae0907",
+    "evidence/os-p07-s08/browser-report.json": "0431405bb208bc08a65a77367091bcb2c43449a6a3a598e794e0ec39bc1729d6",
+    "evidence/os-p07-s08/cleanup.json": "d185da958d0db67418323417023d4a38f270dd7a56830e49e8091ce75b118024",
+    "evidence/os-p07-s08/desktop-completed-risk.png": "bb2426aacfc01e2ab6cf671cfa8aa497631209bb2b434515b6b48e8dc9390126",
+    "evidence/os-p07-s08/desktop-partial-risk.png": "4456ccf81bbd7e7e64d59f1be0b836e37164afcbbaef88358df99504b3ff6d91",
+    "evidence/os-p07-s08/mobile-risk-exception.png": "5f661796eaa0db0bb6a2d0266d561b130d1c820656b77745a68323fdd553b897",
+    "evidence/os-p07-s08/risk-result.json": "4c94bb59805edc9f31cbeb0832464879486c35d1d26fd53c911cf927fcc4daa9",
+    "evidence/os-p07-s08/risk-run.json": "fea869abd6a654c59a450b57f9d7b8513f96d6f93ffa96a8b80b2c855926df7b",
+    "evidence/os-p07-s08/runtime-evidence.json": "579bcad9ff2fccfa0c00fba0b666630c1b5bbfa748f7ed50b689c9fff9dbbb81"
+  }
+}

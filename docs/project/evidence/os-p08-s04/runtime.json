@@ -1,0 +1,24 @@
+{
+  "alembic_head": "20261125_0156",
+  "run": {
+    "run_id": "75158643-f767-4d2f-8eda-0cf499a362ea",
+    "application_id": "feb1ff9a-699c-44ed-b5cc-3d3ad29d7273",
+    "snapshot_hash": "sha256:19c37299e14a5f1f7413e33d5f6cc2e29bf4f57b93bf7f3784d0958562b16759"
+  },
+  "status": "SUCCEEDED",
+  "worker_result_received": true,
+  "run_container_reclaimed": true,
+  "execution_environment_id": "sha256:08d37a577f69d7c5de5940dbc75d22bee3dd93caa5a98c40b733352c4dccee02",
+  "checked_result_reference": {
+    "artifact_hash": "sha256:c340f9a9eccec367b6b822953f78a033288a3b16e462cb459d8e1e2cdbffce8d",
+    "manifest_hash": "sha256:1c3d824e8c9e6778e32b5aaecbaa1aaa5b8bcf47ea4e3a11afd89af07c2568f1",
+    "kind": "strategy_run_result",
+    "media_type": "application/json",
+    "byte_count": 2108
+  },
+  "export_contract": "wealth-os.strategy-result-export/v1",
+  "agent_service_configured_for_rehearsal": false,
+  "agent_routes_in_os_openapi": [],
+  "cross_account_result_http": 404,
+  "actual_portfolios": 0
+}

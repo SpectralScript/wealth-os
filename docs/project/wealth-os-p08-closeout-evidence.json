@@ -1,0 +1,64 @@
+{
+  "schema_version": "wealth-os.p08-closeout/v1",
+  "phase": "OS-P08",
+  "date": "2026-11-25",
+  "status": "local_closeout_complete_formal_release_blocked",
+  "release_admitted": false,
+  "wealth_os": {
+    "head": "3e1c39f5a4f586bc82d54ac8b6f88e762ebc3367",
+    "initial_worktree_entries": 132
+  },
+  "wealth_quant": {
+    "actual_source": {
+      "root": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+      "version": "0.2.0",
+      "source_tree_sha256": "73cbd4b0eb4e555c104a55242fc56956a24d2c2e2894863997b4f0c61f103c4d",
+      "source_file_count": 2360,
+      "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+      "git_commit": "076989e3343e639e9254438b731ea90c616749f4",
+      "source_dirty": false,
+      "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868"
+    },
+    "editable": true
+  },
+  "prerequisites": {
+    "wealth-os-ai-candidate-admission-evidence.json": "07838346c655e6f5c24dcf7dc9bbf524894d7d097f85e87a803d53c888a9255e",
+    "wealth-os-runtime-backup-acceptance-evidence.json": "7f130b1beb3da52a94b0dd0a76da34eca8c9720676b4208c7231478d8be2c9e1",
+    "wealth-os-release-rollback-acceptance-evidence.json": "0a31b7ca961abd5b0349175e82c4cc80827227bef28660cb5091ee806c726786",
+    "wealth-os-core-delivery-evidence.json": "a5a05657a24012ed6a14be8748ca9725dccae50498e5a02092c7048b2c668357"
+  },
+  "verification": {
+    "api_focused": {
+      "tests": 37,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "release_preflight_tests": 7,
+    "cli_compose_policy": "passed",
+    "source_development_tests": 12,
+    "core_evidence_verified": true,
+    "formal_gate_denied": true
+  },
+  "blockers": [
+    {
+      "owner": "WealthQuant",
+      "issue": "核心依赖契约与 G01 正式消费准入",
+      "blocks": "OS-P08-S07 非开发发布"
+    },
+    {
+      "owner": "WealthOS",
+      "issue": "不可变运行时、隔离执行接线与 staging 验收",
+      "blocks": "OS-P08-S07 非开发发布"
+    },
+    {
+      "owner": "WealthAgent",
+      "issue": "独立 release 与 WA-P02/P05 结构化策略解释契约",
+      "blocks": "OS-P08-S04 可选扩展"
+    }
+  ],
+  "evidence_files": {
+    "evidence/os-p08-closeout/internal-release.json": "9f423146bfa4a58b7819c73458c7d4e292be8722788b2f1dcd9c9f8c79d74c3e",
+    "evidence/os-p08-closeout/preflight.json": "e05914a89b866c11430b9132d6e99abd8714ebe7b44090f31935bff0c1d6bc9a"
+  }
+}

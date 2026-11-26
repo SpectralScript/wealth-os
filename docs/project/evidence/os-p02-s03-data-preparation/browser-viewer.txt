@@ -1,0 +1,269 @@
+- main:
+  - button:
+    - generic: 切换侧边栏
+  - navigation:
+    - list:
+      - generic: 数据管理
+      - generic: 标准数据
+  - text: 今日操作
+  - navigation:
+    - link:
+      - /url: /data/assets
+      - text: 数据核验
+    - link:
+      - /url: /risk/issues
+      - text: 风险检查
+    - link:
+      - /url: /reviews/decisions
+      - text: 决策复盘
+  - button:
+  - heading [level=1]: 标准数据
+  - generic: 浏览数据定义、字段与来源，查看已接通的数据能力和可用结果。
+  - generic: 数据管理中心
+  - alert:
+    - heading [level=5]: 目录在 WealthOS，L1—L4 技术事实在 WealthQuant
+    - generic: 平台维护目录、来源配置与权限，实际数据版本、转换、校验和读写由 WealthQuant 提供。目录定义不表示数据已经就绪，可用操作以当前运行环境支持的能力为准。
+  - heading [level=3]: 标准数据目录
+  - generic: 按对象、市场和主题浏览，或直接搜索名称、字段与来源 API。选中数据后，可在右侧查看口径、存储和接入方式。
+  - textbox:
+    - /placeholder: 搜索名称、字段或 API，例如：市盈率、daily_basic
+  - navigation:
+    - paragraph: 按分类浏览
+    - paragraph: 对象 → 范围 → 主题
+    - button:
+      - text: 分类说明
+    - button:
+      - generic: 全部标准数据
+      - generic: "27"
+    - button:
+      - generic: 股票
+      - generic: "18"
+    - button:
+      - generic: A 股
+      - generic: "18"
+    - button:
+      - generic: 基础数据
+      - generic: "3"
+    - button:
+      - generic: 行情数据
+      - generic: "5"
+    - button:
+      - generic: 估值数据
+      - generic: "1"
+    - button:
+      - generic: 复权数据
+      - generic: "1"
+    - button:
+      - generic: 财务数据
+      - generic: "4"
+    - button:
+      - generic: 公司行为
+      - generic: "3"
+    - button:
+      - generic: 行业分类
+      - generic: "1"
+    - button:
+      - generic: 指数
+      - generic: "3"
+    - button:
+      - generic: 中国指数
+      - generic: "3"
+    - button:
+      - generic: 行情数据
+      - generic: "2"
+    - button:
+      - generic: 成分与权重
+      - generic: "1"
+    - button:
+      - generic: 基金
+      - generic: "4"
+    - button:
+      - generic: 公募基金
+      - generic: "4"
+    - button:
+      - generic: 基础数据
+      - generic: "1"
+    - button:
+      - generic: 行情数据
+      - generic: "3"
+    - button:
+      - generic: 宏观经济
+      - generic: "1"
+    - button:
+      - generic: 中国
+      - generic: "1"
+    - button:
+      - generic: 经济指标
+      - generic: "1"
+    - button:
+      - generic: 利率
+      - generic: "1"
+    - button:
+      - generic: 中国
+      - generic: "1"
+    - button:
+      - generic: 银行间利率
+      - generic: "1"
+  - region:
+    - generic: 全部标准数据
+    - generic: 找到 27 项标准数据
+    - button:
+      - generic: A 股证券基本信息
+      - generic: cn_a_instruments
+    - button:
+      - generic: A 股交易日历
+      - generic: cn_a_trade_calendar
+    - button:
+      - generic: A 股日行情
+      - generic: cn_a_daily_bars
+    - button:
+      - generic: A 股每日估值与交易指标
+      - generic: cn_a_daily_valuation
+    - button:
+      - generic: A 股证券名称与风险警示历史
+      - generic: cn_a_name_history
+    - button:
+      - generic: A 股每日停复牌
+      - generic: cn_a_suspensions
+    - button:
+      - generic: A 股每日涨跌停价格
+      - generic: cn_a_price_limits
+    - button:
+      - generic: A 股每日资金流
+      - generic: cn_a_money_flows
+    - button:
+      - generic: A 股融资融券明细
+      - generic: cn_a_margin_details
+    - button:
+      - generic: A 股限售股解禁
+      - generic: cn_a_share_float
+    - button:
+      - generic: A 股业绩预告
+      - generic: cn_a_earnings_forecasts
+    - button:
+      - generic: A 股业绩快报
+      - generic: cn_a_earnings_express
+    - button:
+      - generic: A 股上市公司公告索引
+      - generic: cn_a_announcements
+    - button:
+      - generic: A 股复权因子
+      - generic: cn_a_adjustment_factors
+    - button:
+      - generic: A 股财务指标
+      - generic: cn_a_financial_indicators
+    - button:
+      - generic: A 股三大财务报表
+      - generic: cn_a_financial_facts
+    - button:
+      - generic: A 股分红送股
+      - generic: cn_a_corporate_actions
+    - button:
+      - generic: 中国指数基本信息
+      - generic: cn_index_master
+    - button:
+      - generic: 中国指数日行情
+      - generic: cn_index_daily_bars
+    - button:
+      - generic: 中国指数成分与权重
+      - generic: cn_index_constituents
+    - button:
+      - generic: A 股申万行业分类
+      - generic: cn_a_industry_memberships
+    - button:
+      - generic: 中国公募基金基本信息
+      - generic: cn_fund_master
+    - button:
+      - generic: 场内基金日行情
+      - generic: cn_fund_daily_bars
+    - button:
+      - generic: 中国公募基金净值
+      - generic: cn_fund_nav
+    - button:
+      - generic: 场内基金复权因子
+      - generic: cn_fund_adjustment_factors
+    - button:
+      - generic: 中国宏观月度指标
+      - generic: cn_macro_indicators
+    - button:
+      - generic: 中国银行间利率
+      - generic: interest_rates
+  - region:
+    - paragraph: 股票 / A 股 / 行情数据
+    - heading [level=2]: A 股日行情
+    - generic: WealthQuant L2
+    - paragraph: 提供未复权开盘、最高、最低、收盘、成交量和成交额，是中低频回测的主要行情输入。
+    - paragraph: cn_a_daily_bars
+    - heading [level=3]: 一行数据代表什么
+    - paragraph: 每只证券、每个交易日一行。
+    - paragraph: 唯一键：ts_code + trade_date
+    - heading [level=3]: 主键与分区规则
+    - paragraph: 数据库唯一主键
+    - generic: 证券代码
+    - generic: ts_code
+    - generic: 交易日期
+    - generic: trade_date
+    - paragraph: 逻辑请求分区（2/3 维）
+    - generic: 证券代码
+    - generic: ts_code
+    - generic: 自然月
+    - generic: month
+    - paragraph: ts_code + month 组成逻辑请求键；对象维度与完整自然时间桶共同决定是否需要向下层请求。
+    - paragraph: 物理存储分区（1/3 维）
+    - generic: 自然月
+    - generic: month
+    - paragraph: Parquet 仅按 month 切分，并在分区内按业务键排序；不按单证券、单指数或单基金生成物理文件。
+    - paragraph: 存储形态
+    - paragraph: 追加时序
+    - paragraph: 写入方式
+    - paragraph: 按主键幂等写入
+    - paragraph: 覆盖完整性
+    - paragraph: 对象 + 固定自然分区
+    - paragraph: 物理时间切分
+    - paragraph: 按月
+    - paragraph: 分区业务时区
+    - paragraph: Asia/Shanghai
+    - paragraph: 分区加载模式
+    - paragraph: 完整分区追加
+    - paragraph: 存储查询索引字段
+    - generic: 证券代码
+    - generic: ts_code
+    - generic: 交易日期
+    - generic: trade_date
+    - paragraph: 重复发现与幂等写入
+    - paragraph: 写入不可变分区前以 ts_code + trade_date 校验唯一性并幂等合并；不逐行覆盖旧分区。
+    - paragraph: 本地查缺与 L1 拉取
+    - paragraph: 先把请求对齐为完整日/月/年自然分区，再按对象 + partition_key 精确检查；缺失或过期分区整块请求一次 L1，允许首尾有界过取，分区内按业务主键幂等合并。
+    - heading [level=3]: 更新方式
+    - paragraph: 更新频率
+    - paragraph: 按需物化 · 有效至每个工作日 18:30
+    - paragraph: 保存方式
+    - paragraph: 转换为标准数据后保存
+    - paragraph: 调用时先按证券检查 L2 Canonical Parquet；在每个工作日 18:30 前直接复用。只有指定对象的固定自然分区缺失或过期时，L2 才向 L1 请求；只有 L1 可以调用外部 API，并按完整分区物化后裁剪返回。外部来源通常按“每个交易日收市后”产生新数据。
+    - heading [level=3]: 固定来源
+    - paragraph: 单一固定来源；全部日行情字段由 TuShare daily 提供。
+    - generic: TuShare · daily · 固定来源
+    - heading [level=3]: 管理与查看
+    - paragraph: 每个功能独立打开，不会离开标准数据目录；关闭后仍保留当前分类、搜索和所选数据项。
+    - button:
+      - generic: 数据准备
+      - generic: 离线归档、有限范围与任务状态
+    - button:
+      - generic: 数据详情
+      - generic: 字段、来源和转换规则
+    - button:
+      - generic: 固定数据版本
+      - generic: 精确版本、字段、修订与来源
+    - button:
+      - generic: 查询预览
+      - generic: 时点、证券与有界分页读取
+- region "Notifications alt+T"
+- alert
+- dialog "数据准备 · A 股日行情" [active]:
+  - generic: 标准数据
+  - heading "数据准备 · A 股日行情" [level=2]
+  - paragraph: 选择来源和有限范围，通过平台 Worker 发布固定标准版本。
+  - heading "当前账号仅可浏览数据" [level=3]
+  - generic: 请由管理员或操作员发起准备；成功后可按共享范围查看固定版本。
+  - button "关闭":
+    - generic: 关闭

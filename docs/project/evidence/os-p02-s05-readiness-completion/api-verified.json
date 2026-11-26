@@ -1,0 +1,14 @@
+{
+  "exit_codes": [
+    0,
+    1,
+    0
+  ],
+  "tests": 829,
+  "failures": 2,
+  "errors": 0,
+  "skipped": 0,
+  "test_files": 91,
+  "all_test_files_once": true,
+  "seconds": 498.06
+}

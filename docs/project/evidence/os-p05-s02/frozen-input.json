@@ -1,0 +1,67 @@
+{
+  "experiment": {
+    "configuration_hash": "sha256:0b3bc9d57e79ebf2b9798489fd2245171c1cd555bc7b15c755a13f82595cbb24",
+    "dataset_name": "ridge_fixture",
+    "plan": {
+      "algorithm": "ridge",
+      "dataset": {
+        "configuration_id": "ac3d9ad6-2e41-5cac-a594-35fd1006a848",
+        "dataset_id": "sha256:659bf6ef5bdcc5cd1b68f239293900420cd19f4e263b2f88a32de7f213961d91"
+      },
+      "label": "forward_adjusted_return_1d",
+      "name": "岭回归基线 Chrome 验收",
+      "objective": "验证时间切分身份与锁定测试分离。",
+      "parameters": {
+        "alpha": 1.0,
+        "fit_intercept": true
+      },
+      "random_seed": 17,
+      "windows": {
+        "embargo_sessions": 1,
+        "purge_sessions": 1,
+        "test_sessions": 1,
+        "training_sessions": 2,
+        "validation_sessions": 1
+      }
+    },
+    "receipt": {
+      "calendar_hash": "sha256:d6d85a7a2935a203bb969d5e16387b159276f605341229cc01b0a46813e2f706",
+      "dataset_as_of": "2026-09-21T00:00:00Z",
+      "dataset_id": "sha256:659bf6ef5bdcc5cd1b68f239293900420cd19f4e263b2f88a32de7f213961d91",
+      "dataset_snapshot_id": "sha256:d5c37c384ea8ef4a2733c7a8ed3ebd6f78868a79b711c56cb6f02d1a9e43c517",
+      "feature_fields": [
+        "book_to_price"
+      ],
+      "history_mode": "current_restated",
+      "holdout_membership_hash": "sha256:f9dc6a2d1e732df3178784598eb813bfc9c3cbbd8825f02ebb3d4fb50087d28f",
+      "holdout_scope_reference": "sha256:4d8d34459cb654f91296bb02aabcf50f365d9f6e8407717933a0b898d00e0943",
+      "implementation_reference": "sha256:ab85763cf0854719d00ad795418a57fefbbb215988b060d96643039f8743d77c",
+      "label_definition_hash": "sha256:4adfd5ea9e054204badf8c2da85c193f8a0e7609b85372a68d6923931156a5ac",
+      "model_spec_hash": "sha256:d9018004e791e284a45af01b4e6571bd208a5b47fe432207b25b98191deb936e",
+      "protocol_hash": "sha256:d775efcbc86711e1f924e860e3247321345c1217a80094fe44e1ddc82488d896",
+      "provider": "wealth_quant.builtin_linear",
+      "purged_training_samples": 0,
+      "source_identity": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+      "split_plan_hash": "sha256:134122d7de9711ba1f2e3feb8fcc107f96c634738d79aecad37fd51e7f633db6",
+      "split_spec_hash": "sha256:24ac977f095553725396a4706132e8be9242a523820f2c7ea26ff1b00e3e9237",
+      "test": {
+        "end": "2026-09-08",
+        "sample_count": 2,
+        "start": "2026-09-08"
+      },
+      "training": {
+        "end": "2026-09-03",
+        "sample_count": 4,
+        "start": "2026-09-02"
+      },
+      "validation": {
+        "end": "2026-09-06",
+        "sample_count": 2,
+        "start": "2026-09-06"
+      }
+    },
+    "snapshot_hash": "sha256:e53a6cdbcf0bd9d55d4ad325093a2c8674d205fc90aeafd0909315bbb77f8a2d"
+  },
+  "experiment_id": "0e5bad7c-c3c6-4448-8a0d-aa089efb6d58",
+  "workspace_key": "f9d64a88314be4f58b3f79c9ac2d5cf27b45317d99011f1fd0dcf1de309bb6dc"
+}

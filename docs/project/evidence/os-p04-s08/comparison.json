@@ -1,0 +1,152 @@
+{
+  "baseline": {
+    "run_id": "a310de20-929c-4fd4-bb45-df13af591c27",
+    "source_run_id": "f99ffebc-ffa4-43db-8cb2-cd9f1f278854",
+    "strategy_name": "comparison_sample",
+    "strategy_version": "1.0.0",
+    "implementation_hash": "sha256:75ada8e02a17ff35a3556355ba00b8e1c007d4b6fce2cd1174f48e8b8baa651b",
+    "parameters": {
+      "target_shares": 0
+    },
+    "request_hash": "sha256:7d09f0c121adcf3adff528b226ad364d585e915443f1d022401df79f8744043c",
+    "result_hash": "sha256:5e6bef2398ac08fd091550ab14021d00b02093d98b9fe72d5f4dcd4750b8c319",
+    "artifact_hash": "sha256:e5ff9109d3b3ce5cb5031f5e817284fba017ebb067b3f65ad63e295e3b8f33ad",
+    "manifest_hash": "sha256:07225ed142318c0ba638aaa6528875db33432f9ee20eee5bce55511b2b4827b9"
+  },
+  "variant": {
+    "run_id": "8d8ec142-f374-483d-bdd3-8af666e3dd94",
+    "source_run_id": "f4d99e9c-b9fd-4bb8-90ee-c6e9fa189fac",
+    "strategy_name": "comparison_sample",
+    "strategy_version": "1.0.0",
+    "implementation_hash": "sha256:75ada8e02a17ff35a3556355ba00b8e1c007d4b6fce2cd1174f48e8b8baa651b",
+    "parameters": {
+      "target_shares": 100
+    },
+    "request_hash": "sha256:de1ee33aa9b7d4609757577d8d0e057569b0419a6a8c1b9be38baaa682a64012",
+    "result_hash": "sha256:3e07d548d73272877f10915ad45deceea2681494fd274e35227e934c0d307923",
+    "artifact_hash": "sha256:7bbff36aa5d97b8b6ac8654e83cd88600dbf650680c8a72324bbb56df9e80e2c",
+    "manifest_hash": "sha256:7c72f360b4d07ec7658a27ee7b5b55ba1c063507397a3ca0e3411ee4cc5e6817"
+  },
+  "conditions": [
+    {
+      "key": "dataset",
+      "label": "来源 Dataset 绑定",
+      "baseline": "sha256:171c2f08ca4423e157333ac07288089db9d8843f3e9be9907ae6e533791ddbb4",
+      "variant": "sha256:171c2f08ca4423e157333ac07288089db9d8843f3e9be9907ae6e533791ddbb4",
+      "matches": true
+    },
+    {
+      "key": "logic_time",
+      "label": "策略逻辑时间",
+      "baseline": "2026-11-10T08:00:00+00:00",
+      "variant": "2026-11-10T08:00:00+00:00",
+      "matches": true
+    },
+    {
+      "key": "strategy_policy",
+      "label": "研究政策与随机种子",
+      "baseline": "sha256:d4ba2959a41f3eebba1872e97391b0fb32daaef3ea58213aaec9e8afd1a2b812",
+      "variant": "sha256:d4ba2959a41f3eebba1872e97391b0fb32daaef3ea58213aaec9e8afd1a2b812",
+      "matches": true
+    },
+    {
+      "key": "profiles",
+      "label": "策略与回测执行规格",
+      "baseline": "sha256:ea9022cb8b30a121fce44089d3a4f915aba009c49fefa216d97de5ceba1720ed",
+      "variant": "sha256:ea9022cb8b30a121fce44089d3a4f915aba009c49fefa216d97de5ceba1720ed",
+      "matches": true
+    },
+    {
+      "key": "portfolio",
+      "label": "初始组合视图",
+      "baseline": "sha256:bec31819187f64e126cf93e8864ec343ef3a89e57f7eb43bfc0f3f2888d69966",
+      "variant": "sha256:bec31819187f64e126cf93e8864ec343ef3a89e57f7eb43bfc0f3f2888d69966",
+      "matches": true
+    },
+    {
+      "key": "source",
+      "label": "WealthQuant 源码环境",
+      "baseline": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+      "variant": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+      "matches": true
+    },
+    {
+      "key": "market",
+      "label": "固定行情快照",
+      "baseline": "sha256:5a79e11ddd5460a0d5637779677f2e360fbcca5ca8c9e749c7074963bd3d93c6",
+      "variant": "sha256:5a79e11ddd5460a0d5637779677f2e360fbcca5ca8c9e749c7074963bd3d93c6",
+      "matches": true
+    },
+    {
+      "key": "window",
+      "label": "回测会话区间",
+      "baseline": "2026-11-11 至 2026-11-12",
+      "variant": "2026-11-11 至 2026-11-12",
+      "matches": true
+    },
+    {
+      "key": "cash",
+      "label": "初始资金",
+      "baseline": "10000",
+      "variant": "10000",
+      "matches": true
+    },
+    {
+      "key": "currency",
+      "label": "计价币种",
+      "baseline": "CNY",
+      "variant": "CNY",
+      "matches": true
+    },
+    {
+      "key": "delay",
+      "label": "额外执行延迟（会话）",
+      "baseline": "0",
+      "variant": "0",
+      "matches": true
+    },
+    {
+      "key": "execution_policy",
+      "label": "规则、费用与执行情景",
+      "baseline": "sha256:247987ae2b20af8c6ae037f9334d892c6ee7b30cb537ac5c6a4205598b82de0a",
+      "variant": "sha256:247987ae2b20af8c6ae037f9334d892c6ee7b30cb537ac5c6a4205598b82de0a",
+      "matches": true
+    },
+    {
+      "key": "performance_contract",
+      "label": "绩效契约",
+      "baseline": "wealth-quant.backtest-performance/v2",
+      "variant": "wealth-quant.backtest-performance/v2",
+      "matches": true
+    }
+  ],
+  "comparison_hash": "sha256:d7b502c7187639d012fc6818a666f4f504864edfeba046cf5bb52fb402a3aa2b",
+  "comparable": true,
+  "currency": "CNY",
+  "benchmark_status": "not_bound",
+  "baseline_metrics": {
+    "final_equity": "10000",
+    "total_return": "0",
+    "maximum_drawdown": "0",
+    "total_direct_cost": "0",
+    "fill_count": 0,
+    "blocked_count": 0
+  },
+  "variant_metrics": {
+    "final_equity": "9994",
+    "total_return": "-0.0006",
+    "maximum_drawdown": "0.001",
+    "total_direct_cost": "5",
+    "fill_count": 1,
+    "blocked_count": 0
+  },
+  "can_review": true,
+  "review_revision": 1,
+  "review": {
+    "comparison_hash": "sha256:d7b502c7187639d012fc6818a666f4f504864edfeba046cf5bb52fb402a3aa2b",
+    "decision": "watch",
+    "reason": "已核对真实历史报价与公开规则，保留观察。",
+    "revision": 1,
+    "updated_at": "2026-11-24T17:35:47.069140+08:00"
+  }
+}

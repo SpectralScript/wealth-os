@@ -1,0 +1,236 @@
+{
+  "synthetic": true,
+  "alembic_head": "20261125_0152",
+  "direct_library_identical": true,
+  "source_sha256": "3228e1d5e85fc443128f8d76c5673b0bb2d5c3341c30cea4ef32fb86dd76e845",
+  "performance_hash": "sha256:f5f0ceda1b1c83d62651cb4a1f6f30571d5d97a50df079691c6651ba6f3a1454",
+  "performance_rejected_after_reversal": true,
+  "last_valuation_still_readable": true,
+  "cash_movements": [
+    "100000.0000",
+    "17455.0000",
+    "-17455.0000"
+  ],
+  "additional_execution_rows": {
+    "orders": 0,
+    "trades": 0,
+    "program_runs": 0,
+    "corporate_action_broker_settlements": 0
+  },
+  "start_valuation": {
+    "id": "e1b89a6a-ef8e-40e3-9ab7-a621f503245e",
+    "valued_at": "2026-01-02T23:59:59.999999+08:00",
+    "recorded_at": "2026-11-25T03:37:09.690033+08:00",
+    "checkpoint_id": "2776a428-b6f5-4954-809a-eaff342d5362",
+    "price_version_id": "sha256:bd3ecbf280252e9a4cc82488c95fcf696f522c735784de0c0797c711ab55cb38",
+    "valuation_hash": "sha256:f969d205c33b4e393fa165d8df8718a3db63c9c05557cd9e916f1ccbcc45c1d5",
+    "total_equity": "119180",
+    "portfolio_id": "8e37981c-f769-47d5-9dd4-d96a80c0b8f1",
+    "account_id": "8d32ce89-4972-4862-a750-8f9813caab43",
+    "business_input": {
+      "policy": "cny_account_raw_close_v1",
+      "checkpoint": {
+        "id": "2776a428-b6f5-4954-809a-eaff342d5362",
+        "effective_on": "2026-01-02",
+        "opening_id": "2776a428-b6f5-4954-809a-eaff342d5362",
+        "opening_version": 1,
+        "external_import_id": null,
+        "statement_sha256": null,
+        "recorded_at": "2026-11-25T03:36:59.842682+08:00"
+      },
+      "ledger_hash": "sha256:4c8a7ed731f4c7836a802952a35ac67eb69684cd959b5aeda8144264c6859384",
+      "valued_at": "2026-01-02T23:59:59.999999+08:00",
+      "price": {
+        "reference_id": "3fd55ad7-358d-4f6b-bada-9bb793f06e32",
+        "version_id": "sha256:bd3ecbf280252e9a4cc82488c95fcf696f522c735784de0c0797c711ab55cb38",
+        "query_hash": "sha256:3b372c2f37e9b61d8a8004118334ba31c87392a308cdf8308680028e41de730d",
+        "history_mode": "complete",
+        "prices": [
+          {
+            "instrument_id": "ecbaa1a4-c22b-4db0-ac6c-9853b75aaadc",
+            "symbol": "SAMPLE-CN-ETF",
+            "exchange": "SYN",
+            "trade_date": "2026-01-02",
+            "known_at": "2026-01-02T08:00:00Z",
+            "currency": "CNY",
+            "close": "4.08"
+          },
+          {
+            "instrument_id": "7ccd3c8e-a128-40a0-a6cd-8a65c7789f2d",
+            "symbol": "SAMPLE-CN-STOCK",
+            "exchange": "SYN",
+            "trade_date": "2026-01-02",
+            "known_at": "2026-01-02T08:00:00Z",
+            "currency": "CNY",
+            "close": "1510.0"
+          }
+        ]
+      },
+      "fx": {
+        "policy": "identity",
+        "currency": "CNY",
+        "rate": "1",
+        "as_of": "2026-01-02T23:59:59.999999+08:00"
+      }
+    },
+    "source_identity": "sha256:c00eee2377d334e8f935337d0c1cba085c9bd9992fe95b6baeb4cf1585112be0",
+    "state": {
+      "schema_version": "wealth-quant.portfolio-state/v3",
+      "portfolio_id": "8d32ce89-4972-4862-a750-8f9813caab43",
+      "as_of": "2026-01-02T15:59:59.999999Z",
+      "price_data_version_id": "sha256:bd3ecbf280252e9a4cc82488c95fcf696f522c735784de0c0797c711ab55cb38",
+      "positions": {
+        "7ccd3c8e-a128-40a0-a6cd-8a65c7789f2d": "10",
+        "ecbaa1a4-c22b-4db0-ac6c-9853b75aaadc": "1000"
+      },
+      "cash": {
+        "CNY": "100000"
+      },
+      "prices": {
+        "ecbaa1a4-c22b-4db0-ac6c-9853b75aaadc": "4.08",
+        "7ccd3c8e-a128-40a0-a6cd-8a65c7789f2d": "1510"
+      },
+      "attributes": {
+        "business_input_hash": "sha256:7dd971deb0624441b619802b4261a4727bde94fd95592a024065fd716704d38b"
+      },
+      "portfolio_hash": "sha256:6c667837c2be5562c799a3b2c5e0eccf9fee067f07ac7ad90ccae9f2f3fd4a30"
+    },
+    "valuation": {
+      "schema_version": "wealth-quant.portfolio-valuation-snapshot/v2",
+      "portfolio_id": "8d32ce89-4972-4862-a750-8f9813caab43",
+      "portfolio_state_hash": "sha256:6c667837c2be5562c799a3b2c5e0eccf9fee067f07ac7ad90ccae9f2f3fd4a30",
+      "valued_at": "2026-01-02T15:59:59.999999Z",
+      "price_data_version_id": "sha256:bd3ecbf280252e9a4cc82488c95fcf696f522c735784de0c0797c711ab55cb38",
+      "base_currency": "CNY",
+      "positions": {
+        "7ccd3c8e-a128-40a0-a6cd-8a65c7789f2d": "10",
+        "ecbaa1a4-c22b-4db0-ac6c-9853b75aaadc": "1000"
+      },
+      "cash": "100000",
+      "reference_prices": {
+        "7ccd3c8e-a128-40a0-a6cd-8a65c7789f2d": "1510",
+        "ecbaa1a4-c22b-4db0-ac6c-9853b75aaadc": "4.08"
+      },
+      "market_values": {
+        "7ccd3c8e-a128-40a0-a6cd-8a65c7789f2d": "15100",
+        "ecbaa1a4-c22b-4db0-ac6c-9853b75aaadc": "4080"
+      },
+      "total_market_value": "19180",
+      "total_equity": "119180",
+      "weights": {
+        "7ccd3c8e-a128-40a0-a6cd-8a65c7789f2d": "0.1266991105890250041953347877",
+        "__cash__": "0.8390669575432119483134754153",
+        "ecbaa1a4-c22b-4db0-ac6c-9853b75aaadc": "0.03423393186776304749118979695"
+      },
+      "valuation_hash": "sha256:f969d205c33b4e393fa165d8df8718a3db63c9c05557cd9e916f1ccbcc45c1d5"
+    }
+  },
+  "end_valuation": {
+    "id": "212d3597-fd1e-4bac-a5ae-14b0df9399ef",
+    "valued_at": "2026-01-05T23:59:59.999999+08:00",
+    "recorded_at": "2026-11-25T03:37:11.759538+08:00",
+    "checkpoint_id": "e00daa2c-0d45-4610-b152-5597c734b6dd",
+    "price_version_id": "sha256:bd3ecbf280252e9a4cc82488c95fcf696f522c735784de0c0797c711ab55cb38",
+    "valuation_hash": "sha256:a24e8e5f9b1d2903e12cd3c86599ae3df9c7f7a90d637b473a36e91aea46344d",
+    "total_equity": "139880",
+    "portfolio_id": "8e37981c-f769-47d5-9dd4-d96a80c0b8f1",
+    "account_id": "8d32ce89-4972-4862-a750-8f9813caab43",
+    "business_input": {
+      "policy": "cny_account_raw_close_v1",
+      "checkpoint": {
+        "id": "e00daa2c-0d45-4610-b152-5597c734b6dd",
+        "effective_on": "2026-01-05",
+        "opening_id": "2776a428-b6f5-4954-809a-eaff342d5362",
+        "opening_version": 1,
+        "external_import_id": "a22d703c-dbfc-43d3-b4d2-0f7894b4eeb8",
+        "statement_sha256": "3228e1d5e85fc443128f8d76c5673b0bb2d5c3341c30cea4ef32fb86dd76e845",
+        "recorded_at": "2026-11-25T03:37:09.781650+08:00"
+      },
+      "ledger_hash": "sha256:56378c8821361a6dac19112704920f18060a25a47aa7b816075ff7ebc4ad4884",
+      "valued_at": "2026-01-05T23:59:59.999999+08:00",
+      "price": {
+        "reference_id": "3fd55ad7-358d-4f6b-bada-9bb793f06e32",
+        "version_id": "sha256:bd3ecbf280252e9a4cc82488c95fcf696f522c735784de0c0797c711ab55cb38",
+        "query_hash": "sha256:937352531c778c92dbc2cead1241cc8b90ea2cb936248f7f2e3be2a762d3de3c",
+        "history_mode": "complete",
+        "prices": [
+          {
+            "instrument_id": "ecbaa1a4-c22b-4db0-ac6c-9853b75aaadc",
+            "symbol": "SAMPLE-CN-ETF",
+            "exchange": "SYN",
+            "trade_date": "2026-01-05",
+            "known_at": "2026-01-05T08:00:00Z",
+            "currency": "CNY",
+            "close": "4.25"
+          },
+          {
+            "instrument_id": "7ccd3c8e-a128-40a0-a6cd-8a65c7789f2d",
+            "symbol": "SAMPLE-CN-STOCK",
+            "exchange": "SYN",
+            "trade_date": "2026-01-05",
+            "known_at": "2026-01-05T08:00:00Z",
+            "currency": "CNY",
+            "close": "1550.0"
+          }
+        ]
+      },
+      "fx": {
+        "policy": "identity",
+        "currency": "CNY",
+        "rate": "1",
+        "as_of": "2026-01-05T23:59:59.999999+08:00"
+      }
+    },
+    "source_identity": "sha256:c00eee2377d334e8f935337d0c1cba085c9bd9992fe95b6baeb4cf1585112be0",
+    "state": {
+      "schema_version": "wealth-quant.portfolio-state/v3",
+      "portfolio_id": "8d32ce89-4972-4862-a750-8f9813caab43",
+      "as_of": "2026-01-05T15:59:59.999999Z",
+      "price_data_version_id": "sha256:bd3ecbf280252e9a4cc82488c95fcf696f522c735784de0c0797c711ab55cb38",
+      "positions": {
+        "7ccd3c8e-a128-40a0-a6cd-8a65c7789f2d": "12",
+        "ecbaa1a4-c22b-4db0-ac6c-9853b75aaadc": "900"
+      },
+      "cash": {
+        "CNY": "117455"
+      },
+      "prices": {
+        "ecbaa1a4-c22b-4db0-ac6c-9853b75aaadc": "4.25",
+        "7ccd3c8e-a128-40a0-a6cd-8a65c7789f2d": "1550"
+      },
+      "attributes": {
+        "business_input_hash": "sha256:d58330618b892c1c6e869e66eeadad35736141a6cd0bfad147b57d4b9c491b9d"
+      },
+      "portfolio_hash": "sha256:3289cb29b7d2bd573c60d5d332e0e8f9352a33144615818b3e3272d63d8d9678"
+    },
+    "valuation": {
+      "schema_version": "wealth-quant.portfolio-valuation-snapshot/v2",
+      "portfolio_id": "8d32ce89-4972-4862-a750-8f9813caab43",
+      "portfolio_state_hash": "sha256:3289cb29b7d2bd573c60d5d332e0e8f9352a33144615818b3e3272d63d8d9678",
+      "valued_at": "2026-01-05T15:59:59.999999Z",
+      "price_data_version_id": "sha256:bd3ecbf280252e9a4cc82488c95fcf696f522c735784de0c0797c711ab55cb38",
+      "base_currency": "CNY",
+      "positions": {
+        "7ccd3c8e-a128-40a0-a6cd-8a65c7789f2d": "12",
+        "ecbaa1a4-c22b-4db0-ac6c-9853b75aaadc": "900"
+      },
+      "cash": "117455",
+      "reference_prices": {
+        "7ccd3c8e-a128-40a0-a6cd-8a65c7789f2d": "1550",
+        "ecbaa1a4-c22b-4db0-ac6c-9853b75aaadc": "4.25"
+      },
+      "market_values": {
+        "7ccd3c8e-a128-40a0-a6cd-8a65c7789f2d": "18600",
+        "ecbaa1a4-c22b-4db0-ac6c-9853b75aaadc": "3825"
+      },
+      "total_market_value": "22425",
+      "total_equity": "139880",
+      "weights": {
+        "7ccd3c8e-a128-40a0-a6cd-8a65c7789f2d": "0.1329711181012296253931941664",
+        "__cash__": "0.8396840148698884758364312268",
+        "ecbaa1a4-c22b-4db0-ac6c-9853b75aaadc": "0.02734486702888189877037460681"
+      },
+      "valuation_hash": "sha256:a24e8e5f9b1d2903e12cd3c86599ae3df9c7f7a90d637b473a36e91aea46344d"
+    }
+  }
+}

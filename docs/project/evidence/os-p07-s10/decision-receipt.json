@@ -1,0 +1,930 @@
+{
+  "original": {
+    "id": "0b66bc1d-6332-404d-b189-dc437ab6e6f2",
+    "proposal_id": "5c3ad717-24f5-4ffe-91bb-3ccebe990a56",
+    "outcome": "approved",
+    "scenario": "minimum_variance",
+    "lifecycle": "current",
+    "confirmed_at": "2026-11-25T04:35:21.739720+08:00",
+    "replaces_id": null,
+    "confirmed_by": "d7927e37-a88a-4132-a8d1-495df260972c",
+    "evidence": {
+      "contract": "wealth-os.decision-evidence/v1",
+      "portfolio_id": "99e73972-f429-4ebd-97ea-468e89e35270",
+      "account_id": "d5723cf7-7c49-424b-a6e2-0196554a9f86",
+      "proposal": {
+        "id": "5c3ad717-24f5-4ffe-91bb-3ccebe990a56",
+        "risk_id": "1222c829-c15d-4a5b-825a-3383f508bef1",
+        "valuation_id": "08ad028f-15f5-4fdb-9ed4-9c823e78753d",
+        "run_id": "b726c9aa-93f6-41af-8589-9b625ca873cf",
+        "created_at": "2026-11-25T04:28:43.957894+08:00",
+        "evidence": {
+          "risk_id": "1222c829-c15d-4a5b-825a-3383f508bef1",
+          "risk_result_hash": "sha256:6bac1cfdcffb2ef7ea0a6e412769cc2243e7d8f7a7f3742538031fd39ca9af95",
+          "risk_run_id": "a2bce6d0-ec86-48e6-a658-89e1c6c0d69c",
+          "risk_run_input_hash": "sha256:29e306f5a360fd1f15f8de740df89ce6654b08ba263026164ffecff07f4b384f",
+          "risk_exception_id": "7d1c8e55-ce93-497d-9388-99240d8ed33b",
+          "risk_exception_expires_at": "2026-11-26T04:27:23.500269+08:00",
+          "valuation_id": "08ad028f-15f5-4fdb-9ed4-9c823e78753d",
+          "valuation_hash": "sha256:8ddf75660917a509a7089efa72b40c8f8a78b7a041b573c228c1ac0b2e3933fb",
+          "checkpoint_id": "89447603-0fa9-447c-a897-54bf1171283f",
+          "valued_at": "2026-01-05T23:59:59.999999+08:00",
+          "limits": {
+            "single_security_weight": "0.10",
+            "annualized_volatility": "0.20"
+          },
+          "total_equity": "139880",
+          "baseline_volatility": 0.02799594815967283,
+          "exposures": [
+            {
+              "instrument_id": "251a03ef-88ee-4bf1-9c41-8f2b5b45f2af",
+              "symbol": "SAMPLE-CN-ETF",
+              "weight": "0.02734486702888189877037460681",
+              "market_value": "3825"
+            },
+            {
+              "instrument_id": "4d24c31c-a851-4e53-8469-ec03725c5977",
+              "symbol": "SAMPLE-CN-STOCK",
+              "weight": "0.1329711181012296253931941664",
+              "market_value": "18600"
+            },
+            {
+              "instrument_id": "__cash__",
+              "symbol": "现金",
+              "weight": "0.8396840148698884758364312268",
+              "market_value": "117455"
+            }
+          ]
+        },
+        "policy": {
+          "cash_ceiling": "0.95",
+          "turnover_ceiling": "0.15",
+          "limited_turnover_ceiling": "0.01",
+          "linear_cost_bps": "10"
+        },
+        "input_hash": "sha256:38ca04d188745a3f0bc80e34004bfae80819b30cc3638d653c01227e32901e50",
+        "source_identity": "sha256:305cabafa65245f27294ef5750d059e782515df7a910d1f1bf611fa609f53986",
+        "run_status": "SUCCEEDED",
+        "result_hash": "sha256:2b606b5f4ca47ac945800f350a2d0360a6f03e839139d8e5d488f01f007a10ec",
+        "result": {
+          "contract": "wealth-os.adjustment-result/v1",
+          "input_hash": "sha256:38ca04d188745a3f0bc80e34004bfae80819b30cc3638d653c01227e32901e50",
+          "alternatives": [
+            {
+              "scenario": "minimum_variance",
+              "request_hash": "sha256:d55f36f5420ca84e3a442678ac5b21ada2bb6c767bc0905966f4ef2ceaf97077",
+              "constraints": [
+                {
+                  "code": "asset:251a03ef-88ee-4bf1-9c41-8f2b5b45f2af",
+                  "label": "资产权重边界：251a03ef-88ee-4bf1-9c41-8f2b5b45f2af",
+                  "value": 0.011399999999999993,
+                  "minimum": 0,
+                  "maximum": 0.1,
+                  "passed": true
+                },
+                {
+                  "code": "asset:4d24c31c-a851-4e53-8469-ec03725c5977",
+                  "label": "资产权重边界：4d24c31c-a851-4e53-8469-ec03725c5977",
+                  "value": 0.038599999999999995,
+                  "minimum": 0,
+                  "maximum": 0.1,
+                  "passed": true
+                },
+                {
+                  "code": "budget",
+                  "label": "组合权重合计",
+                  "value": 1.0000000000000002,
+                  "minimum": 1,
+                  "maximum": 1,
+                  "passed": true
+                },
+                {
+                  "code": "cash:__cash__",
+                  "label": "现金权重边界",
+                  "value": 0.9500000000000002,
+                  "minimum": 0,
+                  "maximum": 0.95,
+                  "passed": true
+                },
+                {
+                  "code": "turnover",
+                  "label": "组合换手上限",
+                  "value": 0.1103159851301116,
+                  "minimum": 0,
+                  "maximum": 0.15,
+                  "passed": true
+                }
+              ],
+              "native": {
+                "optimization_hash": "sha256:501133ef9e2e6ed509f1795b72919b97095a33aca16bb9515bd83a259fed4344",
+                "cost_hash": "sha256:a03c75da0a90a9cecf965d7c1e2d698f71b0313aba4d64e82bd0215afa20ceef",
+                "optimizer": "deterministic_coordinate_minimum_variance/v1",
+                "objective_value": 3.009472944277858e-7,
+                "annualized_volatility": 0.008708542828499038,
+                "turnover": 0.1103159851301116,
+                "weights": {
+                  "251a03ef-88ee-4bf1-9c41-8f2b5b45f2af": 0.011399999999999993,
+                  "4d24c31c-a851-4e53-8469-ec03725c5977": 0.038599999999999995,
+                  "__cash__": 0.9500000000000002
+                },
+                "traded_notional": "15431.000000000003893760",
+                "estimated_cost": "15.43100000000000389376"
+              },
+              "failure_hash": null,
+              "reason_code": null,
+              "reason": null
+            },
+            {
+              "scenario": "limited_turnover",
+              "request_hash": "sha256:cd20d8f92b35f12d281e92e861ee5204dc87c91ec0bb721a74078ab9088b4210",
+              "constraints": [
+                {
+                  "code": "asset:251a03ef-88ee-4bf1-9c41-8f2b5b45f2af",
+                  "label": "资产权重边界：251a03ef-88ee-4bf1-9c41-8f2b5b45f2af",
+                  "value": 0.1,
+                  "minimum": 0,
+                  "maximum": 0.1,
+                  "passed": true
+                },
+                {
+                  "code": "asset:4d24c31c-a851-4e53-8469-ec03725c5977",
+                  "label": "资产权重边界：4d24c31c-a851-4e53-8469-ec03725c5977",
+                  "value": 0.1,
+                  "minimum": 0,
+                  "maximum": 0.1,
+                  "passed": true
+                },
+                {
+                  "code": "budget",
+                  "label": "组合权重合计",
+                  "value": 1,
+                  "minimum": 1,
+                  "maximum": 1,
+                  "passed": true
+                },
+                {
+                  "code": "cash:__cash__",
+                  "label": "现金权重边界",
+                  "value": 0.8,
+                  "minimum": 0,
+                  "maximum": 0.95,
+                  "passed": true
+                },
+                {
+                  "code": "turnover",
+                  "label": "组合换手上限",
+                  "value": 0.07265513297111811,
+                  "minimum": 0,
+                  "maximum": 0.01,
+                  "passed": false
+                }
+              ],
+              "native": null,
+              "failure_hash": "sha256:f428a0c1873a6b9dee972ab72dd5cc52b5ff0b6e26a22c8626224f4c78446c5e",
+              "reason_code": "no_deterministic_feasible_start",
+              "reason": "确定性基线找不到满足全部约束的起点，请检查边界、换手和暴露限制。"
+            }
+          ]
+        },
+        "eligibility": "current",
+        "volatility_blocked": []
+      },
+      "research": {
+        "project_id": "688f5114-c969-4ff2-a519-8415a601fb66",
+        "project_title": "渠道订单与恢复研究",
+        "conclusion": {
+          "title": "渠道恢复仍需核对",
+          "summary": "对照渠道订单回升及区域低迷的正反证据。",
+          "scope": "合成组合已有持仓",
+          "invalidation_condition": "连续两期订单低于基准。",
+          "hypothesis_id": "707851fb-943b-4d48-a7c9-520cf3fa60f3",
+          "evidence_ids": [
+            "1bf62931-cc49-488f-98c4-aac882452cf6",
+            "c9c76639-7064-42a1-a9f1-d6d2a5ff1518"
+          ],
+          "predecessor_id": null,
+          "id": "556a2d40-486b-45ae-9995-97c5940bf428",
+          "version": 1,
+          "created_at": "2026-11-24T20:28:43.619289Z",
+          "status": "approved",
+          "review": {
+            "decision": "approved",
+            "reason": "人工核对正反证据与可得时间。",
+            "reviewed_at": "2026-11-24T20:28:43.627515Z",
+            "reviewer_id": "d7927e37-a88a-4132-a8d1-495df260972c"
+          },
+          "successor_id": null,
+          "superseded_by_id": null,
+          "superseded_at": null,
+          "invalidated_at": null,
+          "invalidation_reason": null,
+          "evidence": [
+            {
+              "id": "1bf62931-cc49-488f-98c4-aac882452cf6",
+              "title": "渠道订单出现回升",
+              "statement": "合成记录的人工核对说明。",
+              "direction": "support",
+              "category": "fact",
+              "reference_id": "c667f22a-d22e-4cc2-ba0f-2be480bbee2e",
+              "known_at": "2026-11-21T20:28:43.473337Z",
+              "source_state": "available"
+            },
+            {
+              "id": "c9c76639-7064-42a1-a9f1-d6d2a5ff1518",
+              "title": "区域订单持续低迷",
+              "statement": "合成记录的人工核对说明。",
+              "direction": "oppose",
+              "category": "inference",
+              "reference_id": "a001f57c-98c5-43b3-b675-4f1e79ff1b02",
+              "known_at": "2026-11-21T20:28:43.473337Z",
+              "source_state": "available"
+            }
+          ],
+          "review_blockers": []
+        }
+      },
+      "quant": {
+        "operation": "strategy.run",
+        "artifact_hash": "sha256:a74e4d69facb6b4413484dbe7ac3fdc0d5fedc4b5c1573f680bfade99b0b43f6",
+        "known_at": "2026-11-25T04:32:53.246926+08:00",
+        "run_id": "1d05f83f-ec4b-4d02-b4d8-ba04720d1cde"
+      },
+      "approvable_scenarios": [
+        "minimum_variance"
+      ]
+    },
+    "evidence_hash": "sha256:6dde201f52e0ad059a8c59e6d6a886a96a6b8c8ef7ad945219d23dbc31ee541d",
+    "reason": "本人核对正反证据、估值与约束，选择降低波动方案。",
+    "replaced_by_id": null,
+    "retired_at": null,
+    "retired_by": null,
+    "withdrawal_reason": null
+  },
+  "historic": {
+    "id": "0b66bc1d-6332-404d-b189-dc437ab6e6f2",
+    "proposal_id": "5c3ad717-24f5-4ffe-91bb-3ccebe990a56",
+    "outcome": "approved",
+    "scenario": "minimum_variance",
+    "lifecycle": "superseded",
+    "confirmed_at": "2026-11-25T04:35:21.739720+08:00",
+    "replaces_id": null,
+    "confirmed_by": "d7927e37-a88a-4132-a8d1-495df260972c",
+    "evidence": {
+      "contract": "wealth-os.decision-evidence/v1",
+      "portfolio_id": "99e73972-f429-4ebd-97ea-468e89e35270",
+      "account_id": "d5723cf7-7c49-424b-a6e2-0196554a9f86",
+      "proposal": {
+        "id": "5c3ad717-24f5-4ffe-91bb-3ccebe990a56",
+        "risk_id": "1222c829-c15d-4a5b-825a-3383f508bef1",
+        "valuation_id": "08ad028f-15f5-4fdb-9ed4-9c823e78753d",
+        "run_id": "b726c9aa-93f6-41af-8589-9b625ca873cf",
+        "created_at": "2026-11-25T04:28:43.957894+08:00",
+        "evidence": {
+          "risk_id": "1222c829-c15d-4a5b-825a-3383f508bef1",
+          "risk_result_hash": "sha256:6bac1cfdcffb2ef7ea0a6e412769cc2243e7d8f7a7f3742538031fd39ca9af95",
+          "risk_run_id": "a2bce6d0-ec86-48e6-a658-89e1c6c0d69c",
+          "risk_run_input_hash": "sha256:29e306f5a360fd1f15f8de740df89ce6654b08ba263026164ffecff07f4b384f",
+          "risk_exception_id": "7d1c8e55-ce93-497d-9388-99240d8ed33b",
+          "risk_exception_expires_at": "2026-11-26T04:27:23.500269+08:00",
+          "valuation_id": "08ad028f-15f5-4fdb-9ed4-9c823e78753d",
+          "valuation_hash": "sha256:8ddf75660917a509a7089efa72b40c8f8a78b7a041b573c228c1ac0b2e3933fb",
+          "checkpoint_id": "89447603-0fa9-447c-a897-54bf1171283f",
+          "valued_at": "2026-01-05T23:59:59.999999+08:00",
+          "limits": {
+            "single_security_weight": "0.10",
+            "annualized_volatility": "0.20"
+          },
+          "total_equity": "139880",
+          "baseline_volatility": 0.02799594815967283,
+          "exposures": [
+            {
+              "instrument_id": "251a03ef-88ee-4bf1-9c41-8f2b5b45f2af",
+              "symbol": "SAMPLE-CN-ETF",
+              "weight": "0.02734486702888189877037460681",
+              "market_value": "3825"
+            },
+            {
+              "instrument_id": "4d24c31c-a851-4e53-8469-ec03725c5977",
+              "symbol": "SAMPLE-CN-STOCK",
+              "weight": "0.1329711181012296253931941664",
+              "market_value": "18600"
+            },
+            {
+              "instrument_id": "__cash__",
+              "symbol": "现金",
+              "weight": "0.8396840148698884758364312268",
+              "market_value": "117455"
+            }
+          ]
+        },
+        "policy": {
+          "cash_ceiling": "0.95",
+          "turnover_ceiling": "0.15",
+          "limited_turnover_ceiling": "0.01",
+          "linear_cost_bps": "10"
+        },
+        "input_hash": "sha256:38ca04d188745a3f0bc80e34004bfae80819b30cc3638d653c01227e32901e50",
+        "source_identity": "sha256:305cabafa65245f27294ef5750d059e782515df7a910d1f1bf611fa609f53986",
+        "run_status": "SUCCEEDED",
+        "result_hash": "sha256:2b606b5f4ca47ac945800f350a2d0360a6f03e839139d8e5d488f01f007a10ec",
+        "result": {
+          "contract": "wealth-os.adjustment-result/v1",
+          "input_hash": "sha256:38ca04d188745a3f0bc80e34004bfae80819b30cc3638d653c01227e32901e50",
+          "alternatives": [
+            {
+              "scenario": "minimum_variance",
+              "request_hash": "sha256:d55f36f5420ca84e3a442678ac5b21ada2bb6c767bc0905966f4ef2ceaf97077",
+              "constraints": [
+                {
+                  "code": "asset:251a03ef-88ee-4bf1-9c41-8f2b5b45f2af",
+                  "label": "资产权重边界：251a03ef-88ee-4bf1-9c41-8f2b5b45f2af",
+                  "value": 0.011399999999999993,
+                  "minimum": 0,
+                  "maximum": 0.1,
+                  "passed": true
+                },
+                {
+                  "code": "asset:4d24c31c-a851-4e53-8469-ec03725c5977",
+                  "label": "资产权重边界：4d24c31c-a851-4e53-8469-ec03725c5977",
+                  "value": 0.038599999999999995,
+                  "minimum": 0,
+                  "maximum": 0.1,
+                  "passed": true
+                },
+                {
+                  "code": "budget",
+                  "label": "组合权重合计",
+                  "value": 1.0000000000000002,
+                  "minimum": 1,
+                  "maximum": 1,
+                  "passed": true
+                },
+                {
+                  "code": "cash:__cash__",
+                  "label": "现金权重边界",
+                  "value": 0.9500000000000002,
+                  "minimum": 0,
+                  "maximum": 0.95,
+                  "passed": true
+                },
+                {
+                  "code": "turnover",
+                  "label": "组合换手上限",
+                  "value": 0.1103159851301116,
+                  "minimum": 0,
+                  "maximum": 0.15,
+                  "passed": true
+                }
+              ],
+              "native": {
+                "optimization_hash": "sha256:501133ef9e2e6ed509f1795b72919b97095a33aca16bb9515bd83a259fed4344",
+                "cost_hash": "sha256:a03c75da0a90a9cecf965d7c1e2d698f71b0313aba4d64e82bd0215afa20ceef",
+                "optimizer": "deterministic_coordinate_minimum_variance/v1",
+                "objective_value": 3.009472944277858e-7,
+                "annualized_volatility": 0.008708542828499038,
+                "turnover": 0.1103159851301116,
+                "weights": {
+                  "251a03ef-88ee-4bf1-9c41-8f2b5b45f2af": 0.011399999999999993,
+                  "4d24c31c-a851-4e53-8469-ec03725c5977": 0.038599999999999995,
+                  "__cash__": 0.9500000000000002
+                },
+                "traded_notional": "15431.000000000003893760",
+                "estimated_cost": "15.43100000000000389376"
+              },
+              "failure_hash": null,
+              "reason_code": null,
+              "reason": null
+            },
+            {
+              "scenario": "limited_turnover",
+              "request_hash": "sha256:cd20d8f92b35f12d281e92e861ee5204dc87c91ec0bb721a74078ab9088b4210",
+              "constraints": [
+                {
+                  "code": "asset:251a03ef-88ee-4bf1-9c41-8f2b5b45f2af",
+                  "label": "资产权重边界：251a03ef-88ee-4bf1-9c41-8f2b5b45f2af",
+                  "value": 0.1,
+                  "minimum": 0,
+                  "maximum": 0.1,
+                  "passed": true
+                },
+                {
+                  "code": "asset:4d24c31c-a851-4e53-8469-ec03725c5977",
+                  "label": "资产权重边界：4d24c31c-a851-4e53-8469-ec03725c5977",
+                  "value": 0.1,
+                  "minimum": 0,
+                  "maximum": 0.1,
+                  "passed": true
+                },
+                {
+                  "code": "budget",
+                  "label": "组合权重合计",
+                  "value": 1,
+                  "minimum": 1,
+                  "maximum": 1,
+                  "passed": true
+                },
+                {
+                  "code": "cash:__cash__",
+                  "label": "现金权重边界",
+                  "value": 0.8,
+                  "minimum": 0,
+                  "maximum": 0.95,
+                  "passed": true
+                },
+                {
+                  "code": "turnover",
+                  "label": "组合换手上限",
+                  "value": 0.07265513297111811,
+                  "minimum": 0,
+                  "maximum": 0.01,
+                  "passed": false
+                }
+              ],
+              "native": null,
+              "failure_hash": "sha256:f428a0c1873a6b9dee972ab72dd5cc52b5ff0b6e26a22c8626224f4c78446c5e",
+              "reason_code": "no_deterministic_feasible_start",
+              "reason": "确定性基线找不到满足全部约束的起点，请检查边界、换手和暴露限制。"
+            }
+          ]
+        },
+        "eligibility": "current",
+        "volatility_blocked": []
+      },
+      "research": {
+        "project_id": "688f5114-c969-4ff2-a519-8415a601fb66",
+        "project_title": "渠道订单与恢复研究",
+        "conclusion": {
+          "title": "渠道恢复仍需核对",
+          "summary": "对照渠道订单回升及区域低迷的正反证据。",
+          "scope": "合成组合已有持仓",
+          "invalidation_condition": "连续两期订单低于基准。",
+          "hypothesis_id": "707851fb-943b-4d48-a7c9-520cf3fa60f3",
+          "evidence_ids": [
+            "1bf62931-cc49-488f-98c4-aac882452cf6",
+            "c9c76639-7064-42a1-a9f1-d6d2a5ff1518"
+          ],
+          "predecessor_id": null,
+          "id": "556a2d40-486b-45ae-9995-97c5940bf428",
+          "version": 1,
+          "created_at": "2026-11-24T20:28:43.619289Z",
+          "status": "approved",
+          "review": {
+            "decision": "approved",
+            "reason": "人工核对正反证据与可得时间。",
+            "reviewed_at": "2026-11-24T20:28:43.627515Z",
+            "reviewer_id": "d7927e37-a88a-4132-a8d1-495df260972c"
+          },
+          "successor_id": null,
+          "superseded_by_id": null,
+          "superseded_at": null,
+          "invalidated_at": null,
+          "invalidation_reason": null,
+          "evidence": [
+            {
+              "id": "1bf62931-cc49-488f-98c4-aac882452cf6",
+              "title": "渠道订单出现回升",
+              "statement": "合成记录的人工核对说明。",
+              "direction": "support",
+              "category": "fact",
+              "reference_id": "c667f22a-d22e-4cc2-ba0f-2be480bbee2e",
+              "known_at": "2026-11-21T20:28:43.473337Z",
+              "source_state": "available"
+            },
+            {
+              "id": "c9c76639-7064-42a1-a9f1-d6d2a5ff1518",
+              "title": "区域订单持续低迷",
+              "statement": "合成记录的人工核对说明。",
+              "direction": "oppose",
+              "category": "inference",
+              "reference_id": "a001f57c-98c5-43b3-b675-4f1e79ff1b02",
+              "known_at": "2026-11-21T20:28:43.473337Z",
+              "source_state": "available"
+            }
+          ],
+          "review_blockers": []
+        }
+      },
+      "quant": {
+        "operation": "strategy.run",
+        "artifact_hash": "sha256:a74e4d69facb6b4413484dbe7ac3fdc0d5fedc4b5c1573f680bfade99b0b43f6",
+        "known_at": "2026-11-25T04:32:53.246926+08:00",
+        "run_id": "1d05f83f-ec4b-4d02-b4d8-ba04720d1cde"
+      },
+      "approvable_scenarios": [
+        "minimum_variance"
+      ]
+    },
+    "evidence_hash": "sha256:6dde201f52e0ad059a8c59e6d6a886a96a6b8c8ef7ad945219d23dbc31ee541d",
+    "reason": "本人核对正反证据、估值与约束，选择降低波动方案。",
+    "replaced_by_id": "4bfc9006-dd3f-4c16-b4b9-f2986de5fe2a",
+    "retired_at": "2026-11-25T04:35:22.268822+08:00",
+    "retired_by": "d7927e37-a88a-4132-a8d1-495df260972c",
+    "withdrawal_reason": null
+  },
+  "next": {
+    "id": "4bfc9006-dd3f-4c16-b4b9-f2986de5fe2a",
+    "proposal_id": "5c3ad717-24f5-4ffe-91bb-3ccebe990a56",
+    "outcome": "deferred",
+    "scenario": null,
+    "lifecycle": "current",
+    "confirmed_at": "2026-11-25T04:35:22.268822+08:00",
+    "replaces_id": "0b66bc1d-6332-404d-b189-dc437ab6e6f2",
+    "confirmed_by": "d7927e37-a88a-4132-a8d1-495df260972c",
+    "evidence": {
+      "contract": "wealth-os.decision-evidence/v1",
+      "portfolio_id": "99e73972-f429-4ebd-97ea-468e89e35270",
+      "account_id": "d5723cf7-7c49-424b-a6e2-0196554a9f86",
+      "proposal": {
+        "id": "5c3ad717-24f5-4ffe-91bb-3ccebe990a56",
+        "risk_id": "1222c829-c15d-4a5b-825a-3383f508bef1",
+        "valuation_id": "08ad028f-15f5-4fdb-9ed4-9c823e78753d",
+        "run_id": "b726c9aa-93f6-41af-8589-9b625ca873cf",
+        "created_at": "2026-11-25T04:28:43.957894+08:00",
+        "evidence": {
+          "risk_id": "1222c829-c15d-4a5b-825a-3383f508bef1",
+          "risk_result_hash": "sha256:6bac1cfdcffb2ef7ea0a6e412769cc2243e7d8f7a7f3742538031fd39ca9af95",
+          "risk_run_id": "a2bce6d0-ec86-48e6-a658-89e1c6c0d69c",
+          "risk_run_input_hash": "sha256:29e306f5a360fd1f15f8de740df89ce6654b08ba263026164ffecff07f4b384f",
+          "risk_exception_id": "7d1c8e55-ce93-497d-9388-99240d8ed33b",
+          "risk_exception_expires_at": "2026-11-26T04:27:23.500269+08:00",
+          "valuation_id": "08ad028f-15f5-4fdb-9ed4-9c823e78753d",
+          "valuation_hash": "sha256:8ddf75660917a509a7089efa72b40c8f8a78b7a041b573c228c1ac0b2e3933fb",
+          "checkpoint_id": "89447603-0fa9-447c-a897-54bf1171283f",
+          "valued_at": "2026-01-05T23:59:59.999999+08:00",
+          "limits": {
+            "single_security_weight": "0.10",
+            "annualized_volatility": "0.20"
+          },
+          "total_equity": "139880",
+          "baseline_volatility": 0.02799594815967283,
+          "exposures": [
+            {
+              "instrument_id": "251a03ef-88ee-4bf1-9c41-8f2b5b45f2af",
+              "symbol": "SAMPLE-CN-ETF",
+              "weight": "0.02734486702888189877037460681",
+              "market_value": "3825"
+            },
+            {
+              "instrument_id": "4d24c31c-a851-4e53-8469-ec03725c5977",
+              "symbol": "SAMPLE-CN-STOCK",
+              "weight": "0.1329711181012296253931941664",
+              "market_value": "18600"
+            },
+            {
+              "instrument_id": "__cash__",
+              "symbol": "现金",
+              "weight": "0.8396840148698884758364312268",
+              "market_value": "117455"
+            }
+          ]
+        },
+        "policy": {
+          "cash_ceiling": "0.95",
+          "turnover_ceiling": "0.15",
+          "limited_turnover_ceiling": "0.01",
+          "linear_cost_bps": "10"
+        },
+        "input_hash": "sha256:38ca04d188745a3f0bc80e34004bfae80819b30cc3638d653c01227e32901e50",
+        "source_identity": "sha256:305cabafa65245f27294ef5750d059e782515df7a910d1f1bf611fa609f53986",
+        "run_status": "SUCCEEDED",
+        "result_hash": "sha256:2b606b5f4ca47ac945800f350a2d0360a6f03e839139d8e5d488f01f007a10ec",
+        "result": {
+          "contract": "wealth-os.adjustment-result/v1",
+          "input_hash": "sha256:38ca04d188745a3f0bc80e34004bfae80819b30cc3638d653c01227e32901e50",
+          "alternatives": [
+            {
+              "scenario": "minimum_variance",
+              "request_hash": "sha256:d55f36f5420ca84e3a442678ac5b21ada2bb6c767bc0905966f4ef2ceaf97077",
+              "constraints": [
+                {
+                  "code": "asset:251a03ef-88ee-4bf1-9c41-8f2b5b45f2af",
+                  "label": "资产权重边界：251a03ef-88ee-4bf1-9c41-8f2b5b45f2af",
+                  "value": 0.011399999999999993,
+                  "minimum": 0,
+                  "maximum": 0.1,
+                  "passed": true
+                },
+                {
+                  "code": "asset:4d24c31c-a851-4e53-8469-ec03725c5977",
+                  "label": "资产权重边界：4d24c31c-a851-4e53-8469-ec03725c5977",
+                  "value": 0.038599999999999995,
+                  "minimum": 0,
+                  "maximum": 0.1,
+                  "passed": true
+                },
+                {
+                  "code": "budget",
+                  "label": "组合权重合计",
+                  "value": 1.0000000000000002,
+                  "minimum": 1,
+                  "maximum": 1,
+                  "passed": true
+                },
+                {
+                  "code": "cash:__cash__",
+                  "label": "现金权重边界",
+                  "value": 0.9500000000000002,
+                  "minimum": 0,
+                  "maximum": 0.95,
+                  "passed": true
+                },
+                {
+                  "code": "turnover",
+                  "label": "组合换手上限",
+                  "value": 0.1103159851301116,
+                  "minimum": 0,
+                  "maximum": 0.15,
+                  "passed": true
+                }
+              ],
+              "native": {
+                "optimization_hash": "sha256:501133ef9e2e6ed509f1795b72919b97095a33aca16bb9515bd83a259fed4344",
+                "cost_hash": "sha256:a03c75da0a90a9cecf965d7c1e2d698f71b0313aba4d64e82bd0215afa20ceef",
+                "optimizer": "deterministic_coordinate_minimum_variance/v1",
+                "objective_value": 3.009472944277858e-7,
+                "annualized_volatility": 0.008708542828499038,
+                "turnover": 0.1103159851301116,
+                "weights": {
+                  "251a03ef-88ee-4bf1-9c41-8f2b5b45f2af": 0.011399999999999993,
+                  "4d24c31c-a851-4e53-8469-ec03725c5977": 0.038599999999999995,
+                  "__cash__": 0.9500000000000002
+                },
+                "traded_notional": "15431.000000000003893760",
+                "estimated_cost": "15.43100000000000389376"
+              },
+              "failure_hash": null,
+              "reason_code": null,
+              "reason": null
+            },
+            {
+              "scenario": "limited_turnover",
+              "request_hash": "sha256:cd20d8f92b35f12d281e92e861ee5204dc87c91ec0bb721a74078ab9088b4210",
+              "constraints": [
+                {
+                  "code": "asset:251a03ef-88ee-4bf1-9c41-8f2b5b45f2af",
+                  "label": "资产权重边界：251a03ef-88ee-4bf1-9c41-8f2b5b45f2af",
+                  "value": 0.1,
+                  "minimum": 0,
+                  "maximum": 0.1,
+                  "passed": true
+                },
+                {
+                  "code": "asset:4d24c31c-a851-4e53-8469-ec03725c5977",
+                  "label": "资产权重边界：4d24c31c-a851-4e53-8469-ec03725c5977",
+                  "value": 0.1,
+                  "minimum": 0,
+                  "maximum": 0.1,
+                  "passed": true
+                },
+                {
+                  "code": "budget",
+                  "label": "组合权重合计",
+                  "value": 1,
+                  "minimum": 1,
+                  "maximum": 1,
+                  "passed": true
+                },
+                {
+                  "code": "cash:__cash__",
+                  "label": "现金权重边界",
+                  "value": 0.8,
+                  "minimum": 0,
+                  "maximum": 0.95,
+                  "passed": true
+                },
+                {
+                  "code": "turnover",
+                  "label": "组合换手上限",
+                  "value": 0.07265513297111811,
+                  "minimum": 0,
+                  "maximum": 0.01,
+                  "passed": false
+                }
+              ],
+              "native": null,
+              "failure_hash": "sha256:f428a0c1873a6b9dee972ab72dd5cc52b5ff0b6e26a22c8626224f4c78446c5e",
+              "reason_code": "no_deterministic_feasible_start",
+              "reason": "确定性基线找不到满足全部约束的起点，请检查边界、换手和暴露限制。"
+            }
+          ]
+        },
+        "eligibility": "current",
+        "volatility_blocked": []
+      },
+      "research": null,
+      "quant": null,
+      "approvable_scenarios": [
+        "minimum_variance"
+      ]
+    },
+    "evidence_hash": "sha256:072369c5616b8e8feaa8879c656a3bf2817eb99201d809e7127976aa6b1020b6",
+    "reason": "等待下一次复核，保留原决定和证据。",
+    "replaced_by_id": null,
+    "retired_at": null,
+    "retired_by": null,
+    "withdrawal_reason": null
+  },
+  "withdrawn": {
+    "id": "4bfc9006-dd3f-4c16-b4b9-f2986de5fe2a",
+    "proposal_id": "5c3ad717-24f5-4ffe-91bb-3ccebe990a56",
+    "outcome": "deferred",
+    "scenario": null,
+    "lifecycle": "withdrawn",
+    "confirmed_at": "2026-11-25T04:35:22.268822+08:00",
+    "replaces_id": "0b66bc1d-6332-404d-b189-dc437ab6e6f2",
+    "confirmed_by": "d7927e37-a88a-4132-a8d1-495df260972c",
+    "evidence": {
+      "contract": "wealth-os.decision-evidence/v1",
+      "portfolio_id": "99e73972-f429-4ebd-97ea-468e89e35270",
+      "account_id": "d5723cf7-7c49-424b-a6e2-0196554a9f86",
+      "proposal": {
+        "id": "5c3ad717-24f5-4ffe-91bb-3ccebe990a56",
+        "risk_id": "1222c829-c15d-4a5b-825a-3383f508bef1",
+        "valuation_id": "08ad028f-15f5-4fdb-9ed4-9c823e78753d",
+        "run_id": "b726c9aa-93f6-41af-8589-9b625ca873cf",
+        "created_at": "2026-11-25T04:28:43.957894+08:00",
+        "evidence": {
+          "risk_id": "1222c829-c15d-4a5b-825a-3383f508bef1",
+          "risk_result_hash": "sha256:6bac1cfdcffb2ef7ea0a6e412769cc2243e7d8f7a7f3742538031fd39ca9af95",
+          "risk_run_id": "a2bce6d0-ec86-48e6-a658-89e1c6c0d69c",
+          "risk_run_input_hash": "sha256:29e306f5a360fd1f15f8de740df89ce6654b08ba263026164ffecff07f4b384f",
+          "risk_exception_id": "7d1c8e55-ce93-497d-9388-99240d8ed33b",
+          "risk_exception_expires_at": "2026-11-26T04:27:23.500269+08:00",
+          "valuation_id": "08ad028f-15f5-4fdb-9ed4-9c823e78753d",
+          "valuation_hash": "sha256:8ddf75660917a509a7089efa72b40c8f8a78b7a041b573c228c1ac0b2e3933fb",
+          "checkpoint_id": "89447603-0fa9-447c-a897-54bf1171283f",
+          "valued_at": "2026-01-05T23:59:59.999999+08:00",
+          "limits": {
+            "single_security_weight": "0.10",
+            "annualized_volatility": "0.20"
+          },
+          "total_equity": "139880",
+          "baseline_volatility": 0.02799594815967283,
+          "exposures": [
+            {
+              "instrument_id": "251a03ef-88ee-4bf1-9c41-8f2b5b45f2af",
+              "symbol": "SAMPLE-CN-ETF",
+              "weight": "0.02734486702888189877037460681",
+              "market_value": "3825"
+            },
+            {
+              "instrument_id": "4d24c31c-a851-4e53-8469-ec03725c5977",
+              "symbol": "SAMPLE-CN-STOCK",
+              "weight": "0.1329711181012296253931941664",
+              "market_value": "18600"
+            },
+            {
+              "instrument_id": "__cash__",
+              "symbol": "现金",
+              "weight": "0.8396840148698884758364312268",
+              "market_value": "117455"
+            }
+          ]
+        },
+        "policy": {
+          "cash_ceiling": "0.95",
+          "turnover_ceiling": "0.15",
+          "limited_turnover_ceiling": "0.01",
+          "linear_cost_bps": "10"
+        },
+        "input_hash": "sha256:38ca04d188745a3f0bc80e34004bfae80819b30cc3638d653c01227e32901e50",
+        "source_identity": "sha256:305cabafa65245f27294ef5750d059e782515df7a910d1f1bf611fa609f53986",
+        "run_status": "SUCCEEDED",
+        "result_hash": "sha256:2b606b5f4ca47ac945800f350a2d0360a6f03e839139d8e5d488f01f007a10ec",
+        "result": {
+          "contract": "wealth-os.adjustment-result/v1",
+          "input_hash": "sha256:38ca04d188745a3f0bc80e34004bfae80819b30cc3638d653c01227e32901e50",
+          "alternatives": [
+            {
+              "scenario": "minimum_variance",
+              "request_hash": "sha256:d55f36f5420ca84e3a442678ac5b21ada2bb6c767bc0905966f4ef2ceaf97077",
+              "constraints": [
+                {
+                  "code": "asset:251a03ef-88ee-4bf1-9c41-8f2b5b45f2af",
+                  "label": "资产权重边界：251a03ef-88ee-4bf1-9c41-8f2b5b45f2af",
+                  "value": 0.011399999999999993,
+                  "minimum": 0,
+                  "maximum": 0.1,
+                  "passed": true
+                },
+                {
+                  "code": "asset:4d24c31c-a851-4e53-8469-ec03725c5977",
+                  "label": "资产权重边界：4d24c31c-a851-4e53-8469-ec03725c5977",
+                  "value": 0.038599999999999995,
+                  "minimum": 0,
+                  "maximum": 0.1,
+                  "passed": true
+                },
+                {
+                  "code": "budget",
+                  "label": "组合权重合计",
+                  "value": 1.0000000000000002,
+                  "minimum": 1,
+                  "maximum": 1,
+                  "passed": true
+                },
+                {
+                  "code": "cash:__cash__",
+                  "label": "现金权重边界",
+                  "value": 0.9500000000000002,
+                  "minimum": 0,
+                  "maximum": 0.95,
+                  "passed": true
+                },
+                {
+                  "code": "turnover",
+                  "label": "组合换手上限",
+                  "value": 0.1103159851301116,
+                  "minimum": 0,
+                  "maximum": 0.15,
+                  "passed": true
+                }
+              ],
+              "native": {
+                "optimization_hash": "sha256:501133ef9e2e6ed509f1795b72919b97095a33aca16bb9515bd83a259fed4344",
+                "cost_hash": "sha256:a03c75da0a90a9cecf965d7c1e2d698f71b0313aba4d64e82bd0215afa20ceef",
+                "optimizer": "deterministic_coordinate_minimum_variance/v1",
+                "objective_value": 3.009472944277858e-7,
+                "annualized_volatility": 0.008708542828499038,
+                "turnover": 0.1103159851301116,
+                "weights": {
+                  "251a03ef-88ee-4bf1-9c41-8f2b5b45f2af": 0.011399999999999993,
+                  "4d24c31c-a851-4e53-8469-ec03725c5977": 0.038599999999999995,
+                  "__cash__": 0.9500000000000002
+                },
+                "traded_notional": "15431.000000000003893760",
+                "estimated_cost": "15.43100000000000389376"
+              },
+              "failure_hash": null,
+              "reason_code": null,
+              "reason": null
+            },
+            {
+              "scenario": "limited_turnover",
+              "request_hash": "sha256:cd20d8f92b35f12d281e92e861ee5204dc87c91ec0bb721a74078ab9088b4210",
+              "constraints": [
+                {
+                  "code": "asset:251a03ef-88ee-4bf1-9c41-8f2b5b45f2af",
+                  "label": "资产权重边界：251a03ef-88ee-4bf1-9c41-8f2b5b45f2af",
+                  "value": 0.1,
+                  "minimum": 0,
+                  "maximum": 0.1,
+                  "passed": true
+                },
+                {
+                  "code": "asset:4d24c31c-a851-4e53-8469-ec03725c5977",
+                  "label": "资产权重边界：4d24c31c-a851-4e53-8469-ec03725c5977",
+                  "value": 0.1,
+                  "minimum": 0,
+                  "maximum": 0.1,
+                  "passed": true
+                },
+                {
+                  "code": "budget",
+                  "label": "组合权重合计",
+                  "value": 1,
+                  "minimum": 1,
+                  "maximum": 1,
+                  "passed": true
+                },
+                {
+                  "code": "cash:__cash__",
+                  "label": "现金权重边界",
+                  "value": 0.8,
+                  "minimum": 0,
+                  "maximum": 0.95,
+                  "passed": true
+                },
+                {
+                  "code": "turnover",
+                  "label": "组合换手上限",
+                  "value": 0.07265513297111811,
+                  "minimum": 0,
+                  "maximum": 0.01,
+                  "passed": false
+                }
+              ],
+              "native": null,
+              "failure_hash": "sha256:f428a0c1873a6b9dee972ab72dd5cc52b5ff0b6e26a22c8626224f4c78446c5e",
+              "reason_code": "no_deterministic_feasible_start",
+              "reason": "确定性基线找不到满足全部约束的起点，请检查边界、换手和暴露限制。"
+            }
+          ]
+        },
+        "eligibility": "current",
+        "volatility_blocked": []
+      },
+      "research": null,
+      "quant": null,
+      "approvable_scenarios": [
+        "minimum_variance"
+      ]
+    },
+    "evidence_hash": "sha256:072369c5616b8e8feaa8879c656a3bf2817eb99201d809e7127976aa6b1020b6",
+    "reason": "等待下一次复核，保留原决定和证据。",
+    "replaced_by_id": null,
+    "retired_at": "2026-11-25T04:35:23.095137+08:00",
+    "retired_by": "d7927e37-a88a-4132-a8d1-495df260972c",
+    "withdrawal_reason": "本次机会结束，本人确认撤回。"
+  }
+}

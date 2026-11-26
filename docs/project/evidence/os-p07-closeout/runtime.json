@@ -1,0 +1,29 @@
+{
+  "alembic_head": "20261125_0156",
+  "review": {
+    "prior": "0cdbfe48-161c-47b0-a625-e9f7adc1cdfb",
+    "active": "2a85cc02-0367-481a-ae90-e0b81f30bb43",
+    "decision": "2f6bf07d-44a1-4694-80b0-2101fc15a4d5",
+    "evidence_hash": "sha256:8939eca7c3d103eaf334bed645727797bb2efb6c23230d085efb8d08d21df4ac",
+    "trade_posting": "745a435d-acc8-4412-a7c2-142fb15479d4",
+    "trade_row": 8
+  },
+  "retired_before_trade": true,
+  "completed_after_retirement_http": 409,
+  "review_audit_events": 2,
+  "current_trade_assignments": 1,
+  "program_runs": {
+    "risk": "38e0f735-1f16-43bf-b8ca-ad84a5cef858",
+    "adjustment": "343f16da-dd34-44ef-8cc0-c99ebd460171"
+  },
+  "worker_containers_reclaimed": true,
+  "orders_order_plans_trades": 0,
+  "account_balance": "118970.0000",
+  "cash_ledger_entries": [
+    "100000.0000",
+    "17455.0000",
+    "1515.0000"
+  ],
+  "review_extra_runs_and_cash_movements": 0,
+  "controlled_clock": "2026-11-26T00:01:00+08:00"
+}

@@ -1,0 +1,103 @@
+{
+  "synthetic": false,
+  "source": "tushare",
+  "source_identity": "sha256:36638bc225e5fb2082436f455cbf83ec31e7a57bbb1d13b87bf0d82dd72ffb3e",
+  "root": "/Users/dengcy/Code/wealth-atlas/wealth-os/var/data/wealth-quant/acceptance/os-p02-s04-20261024/input-group-a",
+  "started_at": "2026-10-24T14:48:17.752616+00:00",
+  "credential_values_recorded": false,
+  "network_budget": {
+    "maximum_attempts_per_request": 1,
+    "timeout_seconds": 10,
+    "requests_per_minute": 10,
+    "requested_assets": 4
+  },
+  "inputs": {
+    "daily_prices": {
+      "plan_id": "sha256:456704a1133a76ec1d44f0fea1262427c5fa715722ee8ba03f80595f34a490d5",
+      "version_id": "sha256:c9c72cd9b39c905046cad019dd043b04d14b3c98f6c38b4c3d6eb77b4afe0797",
+      "request": {
+        "data_name": "daily_prices",
+        "entities": [
+          "000001.SZ"
+        ],
+        "start": "2026-09-01",
+        "end": "2026-10-01"
+      },
+      "history_mode": "current_restated",
+      "standard_rows": 21,
+      "raw_observations": [
+        {
+          "snapshot_id": "sha256:5dd67a0eaeecb3abce987713349aef407def42115bf583a2a697d4d6326ec73d",
+          "retrieved_at": "2026-10-24T14:48:18.523648+00:00",
+          "rows": 21
+        }
+      ]
+    },
+    "adjustment_factors": {
+      "plan_id": "sha256:86679544e94cb8297d3738a0adce8edf7ca5784c58a9973a5c3c4ff1a375e966",
+      "version_id": "sha256:c0d4e00a00d0a3a2edac4eb53b3b9c13c989c9f3d84976737237585c262a73ee",
+      "request": {
+        "data_name": "adjustment_factors",
+        "entities": [
+          "000001.SZ"
+        ],
+        "start": "2026-09-01",
+        "end": "2026-10-01"
+      },
+      "history_mode": "current_restated",
+      "standard_rows": 21,
+      "raw_observations": [
+        {
+          "snapshot_id": "sha256:17cb0634d1cf5c1f724ca51a33d239de756b6bc055398d8ce716e753a45d8df8",
+          "retrieved_at": "2026-10-24T14:48:19.087759+00:00",
+          "rows": 21
+        }
+      ]
+    },
+    "daily_indicators": {
+      "plan_id": "sha256:432893a145824934a603f5b3521c7a81827d2487a8263077abbed8153c08e46f",
+      "version_id": "sha256:87e998763ee6376ba63cd4eb4b7cee22eb07a56f666b6fd5a2d111cc41a1f8a4",
+      "request": {
+        "data_name": "daily_indicators",
+        "entities": [
+          "000001.SZ"
+        ],
+        "start": "2026-09-01",
+        "end": "2026-10-01"
+      },
+      "history_mode": "current_restated",
+      "standard_rows": 21,
+      "raw_observations": [
+        {
+          "snapshot_id": "sha256:7ce1f4f4e5a2a730de90ec51276a5542b613c864624037ba3f8090bb91634ae7",
+          "retrieved_at": "2026-10-24T14:48:19.657138+00:00",
+          "rows": 21
+        }
+      ]
+    },
+    "trading_calendar": {
+      "plan_id": "sha256:2a512ec3e569eba538f3e3a1fe3672d1a021772dbee8fc2f5d05a99c64871e32",
+      "version_id": "sha256:732ab3d5d00b12164b3b6d2c591c0c077c36e90e787b2bed9fd47d5930f7491f",
+      "request": {
+        "data_name": "trading_calendar",
+        "entities": [
+          "SSE"
+        ],
+        "start": "2026-08-01",
+        "end": "2026-10-24"
+      },
+      "history_mode": "current_restated",
+      "standard_rows": 168,
+      "raw_observations": [
+        {
+          "snapshot_id": "sha256:dacdfdfa143a82db3b061ab2455ba38b10d9b615e99a256c8716ca9bb3bfaf6a",
+          "retrieved_at": "2026-10-24T14:48:20.199207+00:00",
+          "rows": 365
+        }
+      ]
+    }
+  },
+  "result": "acquired",
+  "within_existing_namespace_budget": true,
+  "finished_at": "2026-10-24T14:48:20.232292+00:00"
+}

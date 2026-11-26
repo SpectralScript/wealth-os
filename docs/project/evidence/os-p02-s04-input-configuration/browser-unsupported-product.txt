@@ -1,0 +1,16 @@
+Browser tab: 313130658, Title: "WealthOS", URL: "http://127.0.0.1:3114/data/assets?item=cn_a_trade_calendar&feature=inputs".
+1 AXWebArea WealthOS, URL: 127.0.0.1:3114/data/assets?item=cn_a_trade_calendar&feature=inputs
+	2 container
+		3 container Notifications alt+T
+		4 container 输入配置与冻结 · A 股交易日历, ID: radix-_r_l_
+			5 text 标准数据
+			6 heading 输入配置与冻结 · A 股交易日历, Value: 2, ID: radix-_r_m_
+				7 text 输入配置与冻结 · A 股交易日历
+			8 text 选择公共股票池、特征、标签和精确来源，冻结配置并核对使用边界。
+			9 heading 该产品尚未接入输入冻结, Value: 3
+				10 text 该产品尚未接入输入冻结
+			11 text 本轮输入配置只接入已授权的 A 股日行情。
+			12 button 查看已有固定版本
+			13 button 关闭
+
+The focused UI element is 4 container 输入配置与冻结 · A 股交易日历, ID: radix-_r_l_

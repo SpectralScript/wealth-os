@@ -1,0 +1,30 @@
+{
+  "browser": "158.0.8127.37",
+  "channel": "chrome",
+  "headless": true,
+  "path": "/quant/strategies",
+  "viewports": [
+    [
+      1440,
+      900
+    ],
+    [
+      390,
+      844
+    ]
+  ],
+  "checks": [
+    "桌面经站内通知进入本人运行控制台并修复投影；刷新不重复登记，同一原生结果通过验真。",
+    "窄屏检查加载、一次 503 的重试恢复、固定输入过期和核对入口；页面无横向溢出。",
+    "键盘定位原错过触发并显式补跑，保留原计划日，站内通知退出待处理状态且平台 Worker 返回原生结果。",
+    "其他账号无法查到通知、运行引用或来源信息。"
+  ],
+  "errors": [],
+  "original_result_run_id": "a442a9c5-4d87-4289-b639-4d938ee202a4",
+  "backfill_run_id": "d5d4d5a2-c11c-4507-9575-0d596bc79a6f",
+  "backend_facts": {
+    "notice": "result_unavailable:a442a9c5-4d87-4289-b639-4d938ee202a4",
+    "confirmed_projection_repaired": true,
+    "preserved_missed_event": "37ab9713-f794-49ac-a18c-e8f1965bc54d"
+  }
+}

@@ -1,0 +1,5114 @@
+{
+  "connectors": [
+    {
+      "code": "tushare",
+      "revision": 1,
+      "package_name": "TuShare",
+      "access_mode": "wealth_quant_adapter",
+      "package_documentation_url": "https://tushare.pro/document/2",
+      "connector_version": "1.4.29",
+      "version_label": "TuShare 1.4.29",
+      "version_source": "wealth-quant:0.2.0",
+      "lifecycle_status": "active",
+      "capability_schema": {
+        "authority": "wealth_quant",
+        "catalog_schema": "wealth-os.source-capabilities/v1",
+        "source_identity": "sha256:3c50993b35415bc42eb03d4fd0a675dffde13f6a5798da8eb568796474d6aeb4",
+        "standard_data_count": 35,
+        "native_method_count": 116,
+        "probe_supported": false
+      },
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "timeout_seconds": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 120
+          }
+        },
+        "additionalProperties": false
+      },
+      "credential_field_names": [
+        "access_token"
+      ],
+      "streams": [],
+      "api_count": 151,
+      "allowed_actions": [
+        "view",
+        "configure"
+      ],
+      "availability": {
+        "code": "not_configured",
+        "message": "尚未配置来源；当前只展示库公开能力，不代表账号已获授权。",
+        "dependency_installed": true,
+        "configuration_state": "not_configured",
+        "execution_admitted": false,
+        "health_status": "unknown"
+      }
+    },
+    {
+      "code": "akshare",
+      "revision": 1,
+      "package_name": "AKShare",
+      "access_mode": "wealth_quant_adapter",
+      "package_documentation_url": "https://akshare.akfamily.xyz/data/index.html",
+      "connector_version": "未安装或未提供版本",
+      "version_label": "AKShare 未安装或未提供版本",
+      "version_source": "wealth-quant:0.2.0",
+      "lifecycle_status": "active",
+      "capability_schema": {
+        "authority": "wealth_quant",
+        "catalog_schema": "wealth-os.source-capabilities/v1",
+        "source_identity": "sha256:3c50993b35415bc42eb03d4fd0a675dffde13f6a5798da8eb568796474d6aeb4",
+        "standard_data_count": 0,
+        "native_method_count": 3,
+        "probe_supported": false
+      },
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "timeout_seconds": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 120
+          }
+        },
+        "additionalProperties": false
+      },
+      "credential_field_names": [],
+      "streams": [],
+      "api_count": 3,
+      "allowed_actions": [
+        "view",
+        "configure"
+      ],
+      "availability": {
+        "code": "dependency_missing",
+        "message": "缺少来源可选依赖，请由管理员同步该环境对应的 WealthQuant extra。",
+        "dependency_installed": false,
+        "configuration_state": "not_configured",
+        "execution_admitted": false,
+        "health_status": "unknown"
+      }
+    }
+  ],
+  "catalogs": {
+    "tushare": {
+      "connector_code": "tushare",
+      "connector_revision": 1,
+      "package_name": "TuShare",
+      "package_version": "1.4.29",
+      "access_mode": "wealth_quant_adapter",
+      "package_documentation_url": "https://tushare.pro/document/2",
+      "groups": [
+        {
+          "code": "standard",
+          "title": "标准数据定义",
+          "documentation_url": null,
+          "apis": [
+            {
+              "api_name": "adjustment_factors",
+              "display_name": "adjustment_factors",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "symbol",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "trade_date",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "adjustment_factor",
+                  "type": "double",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "factor_method",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "represents_complete_action_ledger",
+                  "type": "bool",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "exchange",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:8bb53523ec4888f70039f5b047011780d32c80701000266703ece9f2b2ce2db7",
+              "history_mode": "current_restated"
+            },
+            {
+              "api_name": "audit_opinions",
+              "display_name": "audit_opinions",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "symbol",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "reporting_period_end",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "opinion",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "audit_fees",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "agency",
+                  "type": "string",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "signatories",
+                  "type": "string",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:1fb108253dd47775a60bd9a03964acbc80f93f73771c9339091c1e5a755281fa",
+              "history_mode": "current_restated"
+            },
+            {
+              "api_name": "balance_sheets",
+              "display_name": "balance_sheets",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "symbol",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "reporting_period_end",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "statement_type",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "revision_flag",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "total_assets",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "total_liabilities",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "accounts_receivable",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "inventories",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "equity",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "cash_and_bank_balances",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "current_assets",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "noncurrent_assets",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "fixed_assets",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "intangible_assets",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "goodwill",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "short_term_borrowings",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "long_term_borrowings",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "bonds_payable",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "accounts_payable",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "current_liabilities",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "noncurrent_liabilities",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "total_equity",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "noncontrolling_interests",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "currency",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:ce579fcfc7fc351431743b04a1f0e792e88033cf5a86135a95b1bf409ac2fb79",
+              "history_mode": "current_restated"
+            },
+            {
+              "api_name": "cash_flow_statements",
+              "display_name": "cash_flow_statements",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "symbol",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "reporting_period_end",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "statement_type",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "revision_flag",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "operating_cash_flow",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "investing_cash_flow",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "financing_cash_flow",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "operating_cash_inflow",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "operating_cash_outflow",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "investing_cash_inflow",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "investing_cash_outflow",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "financing_cash_inflow",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "financing_cash_outflow",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "capital_expenditure",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "cash_from_borrowings",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "debt_repayments",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "dividends_and_interest_paid",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "exchange_rate_effect_on_cash",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "net_change_in_cash",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "cash_at_period_start",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "cash_at_period_end",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "currency",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:f53f60770d88d6ac4b3ef46215794398f9339fa44bec1f75d4622d77bcd04baf",
+              "history_mode": "current_restated"
+            },
+            {
+              "api_name": "consumer_price_indices",
+              "display_name": "consumer_price_indices",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "period_end",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "national_index",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "index_point"
+                },
+                {
+                  "name": "national_growth_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "national_growth_mom",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "national_cumulative_index",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "index_point"
+                },
+                {
+                  "name": "urban_index",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "index_point"
+                },
+                {
+                  "name": "urban_growth_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "urban_growth_mom",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "urban_cumulative_index",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "index_point"
+                },
+                {
+                  "name": "rural_index",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "index_point"
+                },
+                {
+                  "name": "rural_growth_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "rural_growth_mom",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "rural_cumulative_index",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "index_point"
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:6b047fc2ab014d1dd81bf37b4b4ae7f21a1f249948b84540007fdf1e40dc2105",
+              "history_mode": "current_restated"
+            },
+            {
+              "api_name": "convertible_bond_prices",
+              "display_name": "convertible_bond_prices",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "symbol",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "trade_date",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "open",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY/bond"
+                },
+                {
+                  "name": "high",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY/bond"
+                },
+                {
+                  "name": "low",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY/bond"
+                },
+                {
+                  "name": "close",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY/bond"
+                },
+                {
+                  "name": "previous_close",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY/bond"
+                },
+                {
+                  "name": "volume_lots",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "lot"
+                },
+                {
+                  "name": "turnover",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:f5cba8be27b4c19d9be3c8a2b2646f9bd398f7eb48c80473eb0c2318af443fb0",
+              "history_mode": "current_restated"
+            },
+            {
+              "api_name": "corporate_actions",
+              "display_name": "corporate_actions",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "event_id",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "business_identity",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "symbol",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "action_type",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "effective_date",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "announcement_date",
+                  "type": "date32[day]",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "record_date",
+                  "type": "date32[day]",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "ex_date",
+                  "type": "date32[day]",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "payment_date",
+                  "type": "date32[day]",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "settlement_date",
+                  "type": "date32[day]",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "gross_cash_per_share",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "share_change_ratio",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "terminal_cash_per_share",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "currency",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "reason",
+                  "type": "string",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:9739cb22198751d6d646b9591cad6779e99af0681ed413e356796f9511282ec0",
+              "history_mode": "current_restated"
+            },
+            {
+              "api_name": "daily_indicators",
+              "display_name": "daily_indicators",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "symbol",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "trade_date",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "turnover_rate",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "free_float_turnover_rate",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "volume_to_5d_mean_ratio",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "price_to_earnings",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "price_to_earnings_ttm",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "price_to_book",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "price_to_sales",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "price_to_sales_ttm",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "dividend_yield",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "dividend_yield_ttm",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "total_shares",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "float_shares",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "free_float_shares",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "total_market_value",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "float_market_value",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:1f81f673c3991d010f894b5a3c3e94863e949c3775888eb0adfa05d677920f56",
+              "history_mode": "current_restated"
+            },
+            {
+              "api_name": "daily_prices",
+              "display_name": "daily_prices",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "symbol",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "trade_date",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "open",
+                  "type": "double",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "high",
+                  "type": "double",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "low",
+                  "type": "double",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "close",
+                  "type": "double",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "previous_close",
+                  "type": "double",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "volume",
+                  "type": "double",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "turnover",
+                  "type": "double",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "exchange",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "currency",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:1a2dc0b7174fc13cf72accc04267f6014061a5b71b7fe5c1fb8bcf9fbf6c9858",
+              "history_mode": "current_restated"
+            },
+            {
+              "api_name": "earnings_express",
+              "display_name": "earnings_express",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "symbol",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "reporting_period_end",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "revenue",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "operating_profit",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "total_profit",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "net_income",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "total_assets",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "equity",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "express_revenue_growth_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "express_operating_profit_growth_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "express_total_profit_growth_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "express_net_profit_excluding_nonrecurring_growth_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "is_audited",
+                  "type": "bool",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:d830ede3360f3ad4c1dcc02dd414d6f2f5bf29a6e40ad04854a12f11c764b09b",
+              "history_mode": "current_restated"
+            },
+            {
+              "api_name": "earnings_forecasts",
+              "display_name": "earnings_forecasts",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "symbol",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "reporting_period_end",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "forecast_type",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "forecast_profit_growth_lower_bound",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "forecast_profit_growth_upper_bound",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "forecast_net_profit_lower_bound",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "forecast_net_profit_upper_bound",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "prior_net_profit",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "first_announced_on",
+                  "type": "date32[day]",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:050e1cc2034fd2babecc550e4d8e6e13e443d8d8f46c06a55f0dab049ef4c86f",
+              "history_mode": "current_restated"
+            },
+            {
+              "api_name": "fund_adjustment_factors",
+              "display_name": "fund_adjustment_factors",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "symbol",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "trade_date",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "adjustment_factor",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:32eafc48e32896cd65dfdc646b47a9d5f5bd363b84626d1d2c3dc3083b7bb4fb",
+              "history_mode": "current_restated"
+            },
+            {
+              "api_name": "fund_net_asset_values",
+              "display_name": "fund_net_asset_values",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "symbol",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "valuation_date",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "unit_net_asset_value",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY/unit"
+                },
+                {
+                  "name": "accumulated_net_asset_value",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY/unit"
+                },
+                {
+                  "name": "accumulated_dividend",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY/unit"
+                },
+                {
+                  "name": "net_assets",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "adjusted_net_asset_value",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY/unit"
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:972b3ad6b73799eba714f08ad5ec48a6acd19d158ba83a72e188f27bece4039e",
+              "history_mode": "current_restated"
+            },
+            {
+              "api_name": "fund_prices",
+              "display_name": "fund_prices",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "symbol",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "trade_date",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "open",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY/unit"
+                },
+                {
+                  "name": "high",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY/unit"
+                },
+                {
+                  "name": "low",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY/unit"
+                },
+                {
+                  "name": "close",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY/unit"
+                },
+                {
+                  "name": "previous_close",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY/unit"
+                },
+                {
+                  "name": "volume",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "unit"
+                },
+                {
+                  "name": "turnover",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:9717f465812f90c9bfa73dcf67771b6d64534027d3014f16de668662aff066e6",
+              "history_mode": "current_restated"
+            },
+            {
+              "api_name": "fund_shares",
+              "display_name": "fund_shares",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "symbol",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "trade_date",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "outstanding_units",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "unit"
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:f1331694e28324bbcf9c9606a4c2babd62bbab9eaf127c2871efe7c88c8d3084",
+              "history_mode": "current_restated"
+            },
+            {
+              "api_name": "fundamental_metrics",
+              "display_name": "fundamental_metrics",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "symbol",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "reporting_period_end",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "revision_flag",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "return_on_invested_capital",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "net_profit_margin",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "current_ratio",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "quick_ratio",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "operating_cash_flow_to_debt_ratio",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "total_asset_turnover",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "total_assets_growth_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "return_on_equity_change_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "quarterly_sales_growth_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "quarterly_return_on_equity",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "return_on_equity",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "return_on_assets",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "gross_profit_margin",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "operating_cash_flow_to_revenue_ratio",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "operating_cash_flow_to_operating_profit_ratio",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "debt_to_assets_ratio",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "ebit",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "interest_bearing_debt",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "total_revenue_growth_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "net_profit_growth_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "net_profit_excluding_nonrecurring_growth_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "operating_cash_flow_growth_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "free_cash_flow_to_firm",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "accounts_receivable_turnover",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "inventory_turnover",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:0139f5d04b12df41d2763c7ea330d5e5820c2e63ce949c2d8d46d1524784c46a",
+              "history_mode": "current_restated"
+            },
+            {
+              "api_name": "futures_prices",
+              "display_name": "futures_prices",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "symbol",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "trade_date",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "open",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "contract_quote"
+                },
+                {
+                  "name": "high",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "contract_quote"
+                },
+                {
+                  "name": "low",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "contract_quote"
+                },
+                {
+                  "name": "close",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "contract_quote"
+                },
+                {
+                  "name": "previous_close",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "contract_quote"
+                },
+                {
+                  "name": "volume_contracts",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "contract"
+                },
+                {
+                  "name": "turnover",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "settlement_price",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "contract_quote"
+                },
+                {
+                  "name": "previous_settlement_price",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "contract_quote"
+                },
+                {
+                  "name": "open_interest_contracts",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "contract"
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:dc508eb641ac59e06f26a9bd9fcfecea7a861373f2c82a53cb5d348bacb2bdf4",
+              "history_mode": "current_restated"
+            },
+            {
+              "api_name": "gross_domestic_product",
+              "display_name": "gross_domestic_product",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "period_end",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "gdp_year_to_date",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "gdp_growth_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "primary_sector_year_to_date",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "primary_sector_growth_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "secondary_sector_year_to_date",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "secondary_sector_growth_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "tertiary_sector_year_to_date",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "tertiary_sector_growth_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:23b202cce8e4153250ce3f75301e0a1a516b4344b4ff36e6e04a4b3cd1e9db3b",
+              "history_mode": "current_restated"
+            },
+            {
+              "api_name": "income_statements",
+              "display_name": "income_statements",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "symbol",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "reporting_period_end",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "statement_type",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "revision_flag",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "total_revenue",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "revenue",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "attributable_net_income",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "net_profit",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "finance_expense",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "total_operating_cost",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "operating_cost",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "selling_expense",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "administrative_expense",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "research_and_development_expense",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "operating_profit",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "total_profit",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "income_tax_expense",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "ebit",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "ebitda",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "currency",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:f2618b9182a6f0464330f7bc9706540e00a8b39258dffcf893b576d48285f88e",
+              "history_mode": "current_restated"
+            },
+            {
+              "api_name": "index_indicators",
+              "display_name": "index_indicators",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "symbol",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "trade_date",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "total_market_value",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "float_market_value",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "total_shares",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "share"
+                },
+                {
+                  "name": "float_shares",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "share"
+                },
+                {
+                  "name": "free_float_shares",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "share"
+                },
+                {
+                  "name": "turnover_rate",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "free_float_turnover_rate",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "price_to_earnings",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "price_to_earnings_ttm",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "price_to_book",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:0dcd39484b00b00385e7663775713bd249075be46f794b5586fd2bd7c1f177a1",
+              "history_mode": "current_restated"
+            },
+            {
+              "api_name": "index_memberships",
+              "display_name": "index_memberships",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "business_identity",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "symbol",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "index_id",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "weight_percent",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "effective_from",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "effective_to",
+                  "type": "date32[day]",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:8d0b6fe2c0fb14479e67eee9734606c30987361b2b5a5e8195fa9539ece86abe",
+              "history_mode": "current_restated"
+            },
+            {
+              "api_name": "index_prices",
+              "display_name": "index_prices",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "symbol",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "trade_date",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "open",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "index_point"
+                },
+                {
+                  "name": "high",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "index_point"
+                },
+                {
+                  "name": "low",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "index_point"
+                },
+                {
+                  "name": "close",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "index_point"
+                },
+                {
+                  "name": "previous_close",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "index_point"
+                },
+                {
+                  "name": "volume",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "share"
+                },
+                {
+                  "name": "turnover",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:b9e73a7b3b352b0d01da2cb1733e92bb6973c735c4d9551ecdc5020abc3ddece",
+              "history_mode": "current_restated"
+            },
+            {
+              "api_name": "industry_memberships",
+              "display_name": "industry_memberships",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "business_identity",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "symbol",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "taxonomy_id",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "taxonomy_version",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "level_1_code",
+                  "type": "string",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "level_1_name",
+                  "type": "string",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "level_2_code",
+                  "type": "string",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "level_2_name",
+                  "type": "string",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "level_3_code",
+                  "type": "string",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "level_3_name",
+                  "type": "string",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "effective_from",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "effective_to",
+                  "type": "date32[day]",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:51187f580127795f7bd0145b44afec328463c8c7fb67aa5b66224af029f15dab",
+              "history_mode": "current_restated"
+            },
+            {
+              "api_name": "interbank_rates",
+              "display_name": "interbank_rates",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "observation_date",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "rate_overnight",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "rate_1w",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "rate_2w",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "rate_1m",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "rate_3m",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "rate_6m",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "rate_9m",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "rate_1y",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:b1609634b075f1cff77d439d27004449f9a361a359cf7c60d42335a2cb69289f",
+              "history_mode": "current_restated"
+            },
+            {
+              "api_name": "loan_prime_rates",
+              "display_name": "loan_prime_rates",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "observation_date",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "rate_1y",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "rate_5y",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:909e43b92728f46eae15c22e9f7f5bc0fdca1ac0547eb6c8023b988300856fd6",
+              "history_mode": "current_restated"
+            },
+            {
+              "api_name": "margin_balances",
+              "display_name": "margin_balances",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "symbol",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "trade_date",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "financing_balance",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "securities_lending_balance",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "financing_buy_amount",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "securities_lending_volume",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "financing_repayment_amount",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "securities_lending_repayment_volume",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "securities_lending_sell_volume",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "margin_balance",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:83ca61072488fc6b0fdc4fed6d31a56fc0f27070675a41adc57280cd39550f39",
+              "history_mode": "current_restated"
+            },
+            {
+              "api_name": "money_flows",
+              "display_name": "money_flows",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "symbol",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "trade_date",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "small_order_buy_volume",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "small_order_buy_amount",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "small_order_sell_volume",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "small_order_sell_amount",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "medium_order_buy_volume",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "medium_order_buy_amount",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "medium_order_sell_volume",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "medium_order_sell_amount",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "large_order_buy_volume",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "large_order_buy_amount",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "large_order_sell_volume",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "large_order_sell_amount",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "extra_large_order_buy_volume",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "extra_large_order_buy_amount",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "extra_large_order_sell_volume",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "extra_large_order_sell_amount",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "net_money_flow_volume",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "net_money_flow_amount",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:d5d52108c71965b8b936cde3f317a9a3b7399ebbfe870ece3a22ce3271e74c82",
+              "history_mode": "current_restated"
+            },
+            {
+              "api_name": "money_supply",
+              "display_name": "money_supply",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "period_end",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "m0",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "m0_growth_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "m0_growth_mom",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "m1",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "m1_growth_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "m1_growth_mom",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "m2",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "CNY"
+                },
+                {
+                  "name": "m2_growth_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "m2_growth_mom",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:0f04499561fed8df594cf0ba05312f2d072e4be54973f9b88de86ee4dabcc555",
+              "history_mode": "current_restated"
+            },
+            {
+              "api_name": "price_limits",
+              "display_name": "price_limits",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "symbol",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "trade_date",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "limit_up",
+                  "type": "double",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "limit_down",
+                  "type": "double",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:4cd17ec1971e6dd4aa5838a5e66e0c2d0dd9285b9a93b924b3793caa2cfbd9c8",
+              "history_mode": "current_restated"
+            },
+            {
+              "api_name": "producer_price_indices",
+              "display_name": "producer_price_indices",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "period_end",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "all_industries_growth_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "all_industries_growth_mom",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "all_industries_growth_ytd_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "production_materials_growth_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "production_materials_growth_mom",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "production_materials_growth_ytd_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "mining_growth_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "mining_growth_mom",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "mining_growth_ytd_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "raw_materials_growth_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "raw_materials_growth_mom",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "raw_materials_growth_ytd_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "processing_growth_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "processing_growth_mom",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "processing_growth_ytd_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "consumer_goods_growth_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "consumer_goods_growth_mom",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "consumer_goods_growth_ytd_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "food_growth_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "food_growth_mom",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "food_growth_ytd_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "clothing_growth_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "clothing_growth_mom",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "clothing_growth_ytd_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "daily_goods_growth_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "daily_goods_growth_mom",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "daily_goods_growth_ytd_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "durable_goods_growth_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "durable_goods_growth_mom",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "durable_goods_growth_ytd_yoy",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": "ratio"
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:7dc5de2cd3c826e14b5ea7484ac376fa3c5d8d51bcfeaf036a463cbd34572e5d",
+              "history_mode": "current_restated"
+            },
+            {
+              "api_name": "securities",
+              "display_name": "securities",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "business_identity",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "symbol",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "ticker",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "short_name",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "market",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "exchange",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "security_type",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "listing_board",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "currency",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "listing_status",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "listing_date",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "delisting_date",
+                  "type": "date32[day]",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "effective_from",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "effective_to",
+                  "type": "date32[day]",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:969995607e0e4165f1d2892898db0483c9321256261a44985f88b3ed713b6208",
+              "history_mode": "current_restated"
+            },
+            {
+              "api_name": "security_names",
+              "display_name": "security_names",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "symbol",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "effective_from",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "effective_to",
+                  "type": "date32[day]",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "short_name",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "risk_warning",
+                  "type": "bool",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:665989cb006ffaecd3b5af997c3530fa127d7584e1c3ea9facf1a82df8099fef",
+              "history_mode": "current_restated"
+            },
+            {
+              "api_name": "share_repurchases",
+              "display_name": "share_repurchases",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "symbol",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "announced_on",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "status",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "completed_on",
+                  "type": "date32[day]",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "expires_on",
+                  "type": "date32[day]",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "repurchase_volume",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "repurchase_amount",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "price_ceiling",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "price_floor",
+                  "type": "double",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "currency",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:80860ac765908b0d455dabacbb77f09cd0c5707aa42f1c5160ecd093564cecce",
+              "history_mode": "current_restated"
+            },
+            {
+              "api_name": "suspensions",
+              "display_name": "suspensions",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "symbol",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "trade_date",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "is_suspended",
+                  "type": "bool",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "reason",
+                  "type": "string",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:08cb40b923048995b4497ef750a9ec8dcfa60660c7b6e72478a328ab3285bf4d",
+              "history_mode": "current_restated"
+            },
+            {
+              "api_name": "trading_calendar",
+              "display_name": "trading_calendar",
+              "description": "库标准数据定义；版本浏览和准备尚未接入。",
+              "documentation_url": null,
+              "category_path": [
+                "标准数据"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [
+                {
+                  "name": "calendar_id",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "calendar_date",
+                  "type": "date32[day]",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "market",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "exchange",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "security_type",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "day_type",
+                  "type": "string",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "is_open",
+                  "type": "bool",
+                  "nullable": false,
+                  "unit": null
+                },
+                {
+                  "name": "previous_trading_date",
+                  "type": "date32[day]",
+                  "nullable": true,
+                  "unit": null
+                },
+                {
+                  "name": "known_at",
+                  "type": "timestamp[us, tz=UTC]",
+                  "nullable": false,
+                  "unit": null
+                }
+              ],
+              "schema_hash": "sha256:4cf529eb26a0d66918a10ef49a867e75119b9e784ebe812e1d18ce66e1ac2f51",
+              "history_mode": "current_restated"
+            }
+          ]
+        },
+        {
+          "code": "raw",
+          "title": "原始只读接口",
+          "documentation_url": null,
+          "apis": [
+            {
+              "api_name": "raw.adj_factor",
+              "display_name": "adj_factor",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.balancesheet",
+              "display_name": "balancesheet",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.balancesheet_vip",
+              "display_name": "balancesheet_vip",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.bc_bestotcqt",
+              "display_name": "bc_bestotcqt",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.bc_otcqt",
+              "display_name": "bc_otcqt",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.block_trade",
+              "display_name": "block_trade",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.bse_mapping",
+              "display_name": "bse_mapping",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.cashflow",
+              "display_name": "cashflow",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.cashflow_vip",
+              "display_name": "cashflow_vip",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.cb_basic",
+              "display_name": "cb_basic",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.cb_daily",
+              "display_name": "cb_daily",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.cb_issue",
+              "display_name": "cb_issue",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.cb_rating",
+              "display_name": "cb_rating",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.cb_share",
+              "display_name": "cb_share",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.cn_cpi",
+              "display_name": "cn_cpi",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.cn_gdp",
+              "display_name": "cn_gdp",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.cn_m",
+              "display_name": "cn_m",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.cn_ppi",
+              "display_name": "cn_ppi",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.cn_schedule",
+              "display_name": "cn_schedule",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.daily",
+              "display_name": "daily",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.daily_basic",
+              "display_name": "daily_basic",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.daily_info",
+              "display_name": "daily_info",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.disclosure_date",
+              "display_name": "disclosure_date",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.dividend",
+              "display_name": "dividend",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.eco_cal",
+              "display_name": "eco_cal",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.express",
+              "display_name": "express",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.fina_audit",
+              "display_name": "fina_audit",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.fina_indicator",
+              "display_name": "fina_indicator",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.fina_indicator_vip",
+              "display_name": "fina_indicator_vip",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.fina_mainbz",
+              "display_name": "fina_mainbz",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.forecast",
+              "display_name": "forecast",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.fund_adj",
+              "display_name": "fund_adj",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.fund_basic",
+              "display_name": "fund_basic",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.fund_company",
+              "display_name": "fund_company",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.fund_daily",
+              "display_name": "fund_daily",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.fund_div",
+              "display_name": "fund_div",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.fund_manager",
+              "display_name": "fund_manager",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.fund_nav",
+              "display_name": "fund_nav",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.fund_share",
+              "display_name": "fund_share",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.fut_basic",
+              "display_name": "fut_basic",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.fut_daily",
+              "display_name": "fut_daily",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.fut_holding",
+              "display_name": "fut_holding",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.fut_index_daily",
+              "display_name": "fut_index_daily",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.fut_mapping",
+              "display_name": "fut_mapping",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.fut_settle",
+              "display_name": "fut_settle",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.fut_trade_cal",
+              "display_name": "fut_trade_cal",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.fut_weekly_detail",
+              "display_name": "fut_weekly_detail",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.fut_weekly_monthly",
+              "display_name": "fut_weekly_monthly",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.fut_wsr",
+              "display_name": "fut_wsr",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.fx_daily",
+              "display_name": "fx_daily",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.fx_obasic",
+              "display_name": "fx_obasic",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.gz_index",
+              "display_name": "gz_index",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.hibor",
+              "display_name": "hibor",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.hk_basic",
+              "display_name": "hk_basic",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.hk_hold",
+              "display_name": "hk_hold",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.hk_tradecal",
+              "display_name": "hk_tradecal",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.hsgt_top10",
+              "display_name": "hsgt_top10",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.income",
+              "display_name": "income",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.income_vip",
+              "display_name": "income_vip",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.index_basic",
+              "display_name": "index_basic",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.index_classify",
+              "display_name": "index_classify",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.index_daily",
+              "display_name": "index_daily",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.index_dailybasic",
+              "display_name": "index_dailybasic",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.index_member_all",
+              "display_name": "index_member_all",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.index_monthly",
+              "display_name": "index_monthly",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.index_weekly",
+              "display_name": "index_weekly",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.index_weight",
+              "display_name": "index_weight",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.margin",
+              "display_name": "margin",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.margin_detail",
+              "display_name": "margin_detail",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.margin_secs",
+              "display_name": "margin_secs",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.moneyflow",
+              "display_name": "moneyflow",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.moneyflow_hsgt",
+              "display_name": "moneyflow_hsgt",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.monthly",
+              "display_name": "monthly",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.namechange",
+              "display_name": "namechange",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.new_share",
+              "display_name": "new_share",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.opt_basic",
+              "display_name": "opt_basic",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.opt_daily",
+              "display_name": "opt_daily",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.pledge_detail",
+              "display_name": "pledge_detail",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.pledge_stat",
+              "display_name": "pledge_stat",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.repo_daily",
+              "display_name": "repo_daily",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.report_rc",
+              "display_name": "report_rc",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.repurchase",
+              "display_name": "repurchase",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.sf_month",
+              "display_name": "sf_month",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.sge_daily",
+              "display_name": "sge_daily",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.share_float",
+              "display_name": "share_float",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.shibor",
+              "display_name": "shibor",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.shibor_lpr",
+              "display_name": "shibor_lpr",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.shibor_quote",
+              "display_name": "shibor_quote",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.slb_len",
+              "display_name": "slb_len",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.slb_len_mm",
+              "display_name": "slb_len_mm",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.slb_sec",
+              "display_name": "slb_sec",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.slb_sec_detail",
+              "display_name": "slb_sec_detail",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.stk_account",
+              "display_name": "stk_account",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.stk_holdernumber",
+              "display_name": "stk_holdernumber",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.stk_holdertrade",
+              "display_name": "stk_holdertrade",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.stk_limit",
+              "display_name": "stk_limit",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.stk_managers",
+              "display_name": "stk_managers",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.stk_rewards",
+              "display_name": "stk_rewards",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.stk_week_month_adj",
+              "display_name": "stk_week_month_adj",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.stk_weekly_monthly",
+              "display_name": "stk_weekly_monthly",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.stock_basic",
+              "display_name": "stock_basic",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.stock_company",
+              "display_name": "stock_company",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.suspend_d",
+              "display_name": "suspend_d",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.sz_daily_info",
+              "display_name": "sz_daily_info",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.top10_floatholders",
+              "display_name": "top10_floatholders",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.top10_holders",
+              "display_name": "top10_holders",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.top_inst",
+              "display_name": "top_inst",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.top_list",
+              "display_name": "top_list",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.trade_cal",
+              "display_name": "trade_cal",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.us_tbr",
+              "display_name": "us_tbr",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.us_tltr",
+              "display_name": "us_tltr",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.us_trltr",
+              "display_name": "us_trltr",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.us_trycr",
+              "display_name": "us_trycr",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.us_tycr",
+              "display_name": "us_tycr",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.weekly",
+              "display_name": "weekly",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.wz_index",
+              "display_name": "wz_index",
+              "description": "原始只读接口；未验证账号权限，字段与单位未声明。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            }
+          ]
+        }
+      ],
+      "source_identity": "sha256:3c50993b35415bc42eb03d4fd0a675dffde13f6a5798da8eb568796474d6aeb4"
+    },
+    "akshare": {
+      "connector_code": "akshare",
+      "connector_revision": 1,
+      "package_name": "AKShare",
+      "package_version": "未安装或未提供版本",
+      "access_mode": "wealth_quant_adapter",
+      "package_documentation_url": "https://akshare.akfamily.xyz/data/index.html",
+      "groups": [
+        {
+          "code": "raw",
+          "title": "原始只读接口",
+          "documentation_url": null,
+          "apis": [
+            {
+              "api_name": "raw.bond_china_yield",
+              "display_name": "bond_china_yield",
+              "description": "TuShare 缺口补充；字段与单位未声明，不自动切换。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.macro_china_hgjck",
+              "display_name": "macro_china_hgjck",
+              "description": "TuShare 缺口补充；字段与单位未声明，不自动切换。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            },
+            {
+              "api_name": "raw.macro_china_shrzgm",
+              "display_name": "macro_china_shrzgm",
+              "description": "TuShare 缺口补充；字段与单位未声明，不自动切换。",
+              "documentation_url": null,
+              "category_path": [
+                "原始接口"
+              ],
+              "parameters": [],
+              "referenced_by": [],
+              "source_replica_asset_keys": [],
+              "data_fields": [],
+              "schema_hash": null,
+              "history_mode": null
+            }
+          ]
+        }
+      ],
+      "source_identity": "sha256:3c50993b35415bc42eb03d4fd0a675dffde13f6a5798da8eb568796474d6aeb4"
+    }
+  }
+}

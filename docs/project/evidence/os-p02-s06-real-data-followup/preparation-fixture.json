@@ -1,0 +1,26 @@
+{
+  "workspace_key": "f0be0d1e1123e64dc7626a2423dcad309f253938de508a35762c2acb911a969a",
+  "plan_id": "sha256:5cd86daa11f907271fca93d33c4b60ba76b2617994c24abc92687efecb4daa70",
+  "fixture": "synthetic_tushare_wire",
+  "root": "<private-qa-workspace>",
+  "synthetic": true,
+  "implementation_entry": "app.infrastructure.wealth_quant.data_preparation_fixture:create_data_preparation_fixture",
+  "input": {
+    "connector_code": "tushare",
+    "data_name": "daily_prices",
+    "end": "2026-10-04",
+    "execution_environment_id": "sha256:3c50993b35415bc42eb03d4fd0a675dffde13f6a5798da8eb568796474d6aeb4",
+    "history_mode": "current_restated",
+    "item_code": "cn_a_daily_bars",
+    "mode": "cache_only",
+    "shared": false,
+    "source_id": "06b26ff6-b370-401e-9061-9d4443995b7d",
+    "source_revision": 1,
+    "start": "2026-10-01",
+    "symbols": [
+      "000001.SZ",
+      "600000.SH"
+    ],
+    "workspace_key": "f0be0d1e1123e64dc7626a2423dcad309f253938de508a35762c2acb911a969a"
+  }
+}

@@ -1,0 +1,195 @@
+{
+  "schema_version": "wealth-os.strategy-directory-acceptance/v1",
+  "round": "OS-P04-S01",
+  "date": "2026-11-24",
+  "scope": "source_development",
+  "status": "accepted",
+  "wealth_os": {
+    "branch": "feat/wealth-quant-integration",
+    "base_commit": "c46b61f24ed279c2cd3dc510edf2f62b5aa06bb1",
+    "base_worktree_changed_paths": 0
+  },
+  "wealth_quant_source": {
+    "version": "0.2.0",
+    "source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+    "source_file_count": 2358,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+    "source_dirty": true,
+    "branch": "feat/industry-steady-momentum",
+    "editable": true,
+    "worktree_changed_paths": 62,
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "execution_environment_id": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440"
+  },
+  "reverified_prerequisites": {
+    "OS-P03-S01": {
+      "evidence_sha256": "d207142c033e12a1b49b5fb3a634c7b00e6dc0305767c46826fe91e6bd67e2a2",
+      "verified_evidence_files": 14,
+      "verified_archive_files": 0
+    },
+    "OS-P03-S02": {
+      "evidence_sha256": "14dd85eeb93ee82bbb40ee261efa811694ff8abec1f0de0e59ea8b55515d8246",
+      "verified_evidence_files": 7,
+      "verified_archive_files": 212
+    },
+    "OS-P03-S03": {
+      "evidence_sha256": "513c7fb013bc04a580e1fcd40685ac3c0b09cdc3d2d39b9cf2775ad0fa9b4048",
+      "verified_evidence_files": 6,
+      "verified_archive_files": 63
+    },
+    "OS-P03-S04": {
+      "evidence_sha256": "7658606622aa18541b04531339df6cf7b232acbb133105df9d582a8671346f03",
+      "verified_evidence_files": 6,
+      "verified_archive_files": 63
+    },
+    "OS-P03-S05": {
+      "evidence_sha256": "b75e7d286e34dd3bdce61a2920f61c2185677be948241cdf34d5b8c63dca3b97",
+      "verified_evidence_files": 6,
+      "verified_archive_files": 12
+    },
+    "OS-P03-S06": {
+      "evidence_sha256": "8d4f931ec9325d774a154c112da72aef6371dc922b5c92d927970556e34d1a46",
+      "verified_evidence_files": 6,
+      "verified_archive_files": 111
+    },
+    "OS-P03-S07": {
+      "evidence_sha256": "5133ac7085e4b4b2eb9d8066dc3fd92d0125b8b791f0e8fe1fda7ce9df2020c1",
+      "verified_evidence_files": 7,
+      "verified_archive_files": 161
+    }
+  },
+  "golden": {
+    "fixture": "apps/api/tests/fixtures/wealth_os/strategy_package",
+    "package": "hold_demo",
+    "version": "1.0.0",
+    "entry": "decide",
+    "artifact_id": "sha256:ceb03eebefa36650ba214805b937851b9f83e12a2e073700986667d6833f95f8",
+    "source_hash": "sha256:44b0c820d0206f97df42d89c8646bf3daf3abab13f19c9d09a4cce4bc980de48",
+    "reference_hash": "sha256:543d5b1c2bdae63d2f7bd2ed41d1c5da3e9db3db09135e3a70bc8e4fb3d53891",
+    "receipt": "docs/project/evidence/os-p04-s01/install-receipt.json"
+  },
+  "verification": {
+    "development_gate": {
+      "tests": 12,
+      "passed": true
+    },
+    "api_focused": {
+      "tests": 78,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "api_auth_and_system": {
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "postgresql_strategy_regression": {
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "api_static": [
+      "Ruff",
+      "mypy",
+      "OpenAPI manifest",
+      "生成类型"
+    ],
+    "web": {
+      "tests": 271,
+      "files": 59,
+      "passed": true,
+      "lint": true,
+      "typecheck": true,
+      "build": true
+    },
+    "policy": true,
+    "gateway_inventory": {
+      "methods": 47,
+      "call_sites": 65,
+      "existing_worker_dispatch": 4
+    },
+    "chrome": {
+      "browser": "Google Chrome",
+      "version": "158.0.8127.37",
+      "headless": true,
+      "viewports": [
+        {
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "width": 390,
+          "height": 844
+        }
+      ],
+      "checks": [
+        "桌面通过量化工作区导航打开策略目录，完整显示空目录与本人空列表",
+        "真实 CLI 安装与复验；键盘选择、焦点回归、核对参数、登记成功、刷新回读固定版本",
+        "业务启停和可用性分离；真实移走文件触发部分不可用，恢复文件后可原地重试",
+        "通过受控 GET 503 验证加载、错误与手动重试",
+        "未登录 API 401；移动视口管理员与只读账号无横向溢出；只读账号无法登记、停用或看到他人版本"
+      ],
+      "unexpected": [],
+      "artifact": "sha256:ceb03eebefa36650ba214805b937851b9f83e12a2e073700986667d6833f95f8",
+      "source_hash": "sha256:44b0c820d0206f97df42d89c8646bf3daf3abab13f19c9d09a4cce4bc980de48",
+      "reference_hash": "sha256:543d5b1c2bdae63d2f7bd2ed41d1c5da3e9db3db09135e3a70bc8e4fb3d53891",
+      "environment": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440"
+    },
+    "postgresql": {
+      "database": "isolated PostgreSQL 16",
+      "alembic_head": "20261124_0139",
+      "strategy_versions": [
+        {
+          "name": "hold_demo",
+          "version": "1.0.0",
+          "enabled": true,
+          "revision": 3
+        }
+      ],
+      "audit_actions": {
+        "strategy_version.availability_changed": 2,
+        "strategy_version.registered": 1
+      },
+      "program_run_count": 0
+    },
+    "qa_cleanup": {
+      "removed_qa_services": [
+        "api",
+        "worker",
+        "beat",
+        "web"
+      ],
+      "removed_containers": [
+        "wealth-os-p04-s01-postgres",
+        "wealth-os-p04-s01-redis"
+      ],
+      "credentials_removed": true
+    },
+    "api_full": {
+      "completed": false,
+      "passed_before_stop": 295,
+      "collected": 850,
+      "failures_before_stop": 0,
+      "reason": "定向验收通过后结束额外的全量回归，无全量通过结论。"
+    }
+  },
+  "evidence_files": {
+    "evidence/os-p04-s01/browser-report.json": "8a758992bddef70b66cc5929a72f0cd1f7b145ced9801653aa9d09815bfe4cd4",
+    "evidence/os-p04-s01/desktop-artifact-preview.png": "6b23b012de374feba20986b5b16a8e717140e3835f24292192afa01cdcfb92c9",
+    "evidence/os-p04-s01/desktop-partial.png": "24a5d1d5dbae7e7e05932ea9b9cf1e475a2da327ff7e433792863f6a43b76a0b",
+    "evidence/os-p04-s01/desktop-registered.png": "200782996dc9436d44c790c994ed6345986397e9b13e5db620aaa8b71b3038a5",
+    "evidence/os-p04-s01/install-receipt.json": "5229480b1c08e723a9359c26d94956b6e110f8534cade4149410258e101bc3e3",
+    "evidence/os-p04-s01/mobile-registered.png": "4a925c951e07e607314fb783e516f03f2de0bf9ef180aafd937cf85b25523306",
+    "evidence/os-p04-s01/postgres-report.json": "77f8061af9175fb762dd150aee70474a52e008229fb5456e571cd6f557a29135"
+  },
+  "next_round": "OS-P04-S02",
+  "boundaries": [
+    "正式 Runner、平台 Worker 派发和策略结果由 S03 承接。",
+    "仅验收管理员预审的单模块制品。未验收外来代码隔离及容器部署挂载。",
+    "本轮为源码开发，未验收不可变发布 wheel、发布 hash 或非开发部署。"
+  ]
+}

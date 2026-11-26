@@ -1,0 +1,82 @@
+{
+  "browser": "Google Chrome 158.0.8127.37",
+  "headless": true,
+  "viewports": [
+    [
+      1440,
+      900
+    ],
+    [
+      390,
+      844
+    ]
+  ],
+  "checks": [
+    "键盘启动、空态、登记中禁用、预测缺失令验证独立失败",
+    "恢复原始制品后重新验证，公开切分、Rank IC 和证据不足并列展示",
+    "窄屏回访、跨账号拒绝、固定引用冲突与幂等"
+  ],
+  "errors": [],
+  "baseline": "1aa6f2b8-4f3e-456f-81a2-0678f6e91114",
+  "failed_run": "3a586111-16c1-45de-8d21-e701e8004d4c",
+  "validation_run": "32544b1f-04d8-40f5-96be-a6418ab81f42",
+  "result": {
+    "reference": {
+      "artifact_hash": "sha256:692697612c6ccb2e7b7190eb0fd8f747541f20cfdef36b070ef15653cd4651a7",
+      "manifest_hash": "sha256:c8d8dc32da381fa6f540cf0ddce009eefa92b14b8245da820b6fd023af809c55",
+      "kind": "diagnostics",
+      "media_type": "application/json",
+      "byte_count": 1513
+    },
+    "contract": "wealth-os.model-development-validation/v1",
+    "result": {
+      "baseline_artifact_hash": "sha256:cb8ddf0851096a0e135b053dfb0f4900532c53e47f0d79fe4b6ba0ad03d7058f",
+      "baseline_run_id": "1aa6f2b8-4f3e-456f-81a2-0678f6e91114",
+      "contract": "wealth-os.model-development-validation/v1",
+      "experiment_snapshot_hash": "sha256:5d4d6eebcad5fa7ce6f88fc97003a3fa27be9d9db75b8b33198d7eb3284e9747",
+      "feature_fields": [
+        "book_to_price"
+      ],
+      "history_mode": "current_restated",
+      "label": "forward_adjusted_return_1d",
+      "labeled_validation_dataset_id": "sha256:af8decfde8fcaab38ef2b3c89595eb39707fb0369865ab0b5591eaf33d801f65",
+      "leakage_audit": {
+        "maximum_training_label_end": "2026-09-04",
+        "maximum_training_label_known": "2026-09-04",
+        "maximum_validation_label_known": "2026-09-07",
+        "overlapping_label_count": 0,
+        "purged_training_samples": 0,
+        "separation_sessions": 2,
+        "unavailable_label_count": 0
+      },
+      "locked_test": {
+        "end": "2026-09-08",
+        "sample_count": 2,
+        "start": "2026-09-08"
+      },
+      "model_hash": "sha256:5b608b1cb85f2ef820d9e4ad3c8f9053ba4ac6abc40da884e5c06d175f2ebb11",
+      "prediction_dataset_id": "sha256:23ad12d40dbb5251e3952304e1c1844f53f94b41ef756d17951308621bfd1b00",
+      "prediction_hash": "sha256:2813f8e93df64f01119957b63d72dac9ae6b47ed0ee9b79d27ac39c39fe1fa4f",
+      "reliability_status": "insufficient_evidence",
+      "session_metrics": [
+        {
+          "paired_rows": 2,
+          "rank_ic": 1,
+          "session": "2026-09-06",
+          "unavailable_reason": null
+        }
+      ],
+      "split_plan_hash": "sha256:134122d7de9711ba1f2e3feb8fcc107f96c634738d79aecad37fd51e7f633db6",
+      "training": {
+        "end": "2026-09-03",
+        "sample_count": 4,
+        "start": "2026-09-02"
+      },
+      "validation": {
+        "end": "2026-09-06",
+        "sample_count": 2,
+        "start": "2026-09-06"
+      }
+    }
+  }
+}

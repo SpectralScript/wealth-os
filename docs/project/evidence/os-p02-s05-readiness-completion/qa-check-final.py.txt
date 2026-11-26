@@ -1,0 +1,4 @@
+from pathlib import Path
+p=Path('/private/tmp/wealth-os-p02-s05-completion-20261103/qa-check.py')
+s=p.read_text().replace('s05-real-readiness-check','s05-final-readiness-check').replace('s05-real-readiness-concurrent','s05-final-readiness-concurrent').replace('check-submitted.json','check-final-code-submitted.json').replace('check-final.json','check-final-code.json').replace('check-byte-preservation.json','check-final-code-byte-preservation.json')
+exec(compile(s,str(p),'exec'))

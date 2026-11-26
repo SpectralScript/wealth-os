@@ -54,7 +54,7 @@ run_cli() {
       FAKE_POSTGRES_CONTAINER="${FAKE_POSTGRES_CONTAINER}" \
       FAKE_COMPOSE_PROJECT="${FAKE_COMPOSE_PROJECT:-}" \
       FAKE_COMPOSE_SERVICE="${FAKE_COMPOSE_SERVICE:-}" \
-      DRY_RUN=1 \
+      DRY_RUN="${FAKE_DRY_RUN:-1}" \
       BACKUP_ROOT="${TMP_DIR}/backups" \
       "${CLI}" "$@"
   } 2>&1)"
@@ -109,13 +109,6 @@ assert_log_absent() {
   local unexpected="$1"
   if grep -F -- "${unexpected}" "${DOCKER_LOG}" >/dev/null; then
     fail "Docker 调用不应包含“${unexpected}”：$(cat "${DOCKER_LOG}")"
-  fi
-}
-
-assert_log_absent_regex() {
-  local unexpected_regex="$1"
-  if grep -E -- "${unexpected_regex}" "${DOCKER_LOG}" >/dev/null; then
-    fail "Docker 调用不应匹配“${unexpected_regex}”：$(cat "${DOCKER_LOG}")"
   fi
 }
 
@@ -278,32 +271,160 @@ printf '\nSTRATEGY_HEALTH_ALERT_ENABLED=true\n' >>"${TMP_DIR}/missing-alert.env"
 run_cli production config --env-file "${TMP_DIR}/missing-alert.env"
 assert_failure_contains "启用策略健康外部告警时 webhook 必须使用 HTTPS"
 
-FAKE_POSTGRES_CONTAINER="postgres-container-id"
+FAKE_DRY_RUN=0
 run_cli production deploy --env-file "${TMP_DIR}/production.env"
-assert_success
-assert_log_order "config --quiet" "pull"
-assert_log_order "pull" "ps -q postgres"
-assert_log_order "ps -q postgres" "up -d --wait postgres redis"
-assert_log_order "up -d --wait postgres redis" "run --rm api uv run alembic upgrade head"
-assert_log_before_regex "run --rm api uv run alembic upgrade head" ' up -d --wait$'
-assert_log_contains "exec -T api"
-[[ "${LAST_OUTPUT}" == *"postgres backup dry run"* ]] || fail "部署未执行 PostgreSQL 备份"
+assert_failure_contains "G01"
+assert_log_empty
+
+run_cli production release-check --env-file "${TMP_DIR}/production.env"
+assert_failure_contains "发布清单 SHA-256"
+assert_log_empty
+
+run_cli production release-check --verify-image --env-file "${TMP_DIR}/production.env"
+assert_failure_contains "发布清单 SHA-256"
+assert_log_empty
+
+run_cli development ps --verify-image
+assert_failure_contains "--verify-image 仅适用于 release-check"
+assert_log_empty
+
+for command in up migrate; do
+  run_cli production "${command}" --env-file "${TMP_DIR}/production.env"
+  assert_failure_contains "通过 deploy 执行"
+  assert_log_empty
+done
 
 run_cli staging deploy --env-file "${TMP_DIR}/production.env" --local-build
 assert_failure_contains "APP_ENV 必须为 staging"
 
 sed 's/APP_ENV=production/APP_ENV=staging/' "${TMP_DIR}/production.env" >"${TMP_DIR}/staging.env"
 run_cli staging deploy --env-file "${TMP_DIR}/staging.env" --local-build
-assert_success
-assert_log_contains "build"
-assert_log_absent_regex ' pull$'
-assert_log_contains "--pull never"
+assert_failure_contains "已审定的镜像 digest"
+assert_log_empty
 
-FAKE_DOCKER_FAIL_PATTERN="exec -T api"
-run_cli production deploy --env-file "${TMP_DIR}/production.env"
-assert_failure_contains ""
-assert_log_absent "down"
-FAKE_DOCKER_FAIL_PATTERN=""
-FAKE_POSTGRES_CONTAINER=""
+mkdir "${TMP_DIR}/incomplete-release"
+{
+  printf 'WEALTH_QUANT_RELEASE_BUNDLE=%s\n' "${TMP_DIR}/incomplete-release"
+  printf 'WEALTH_QUANT_RELEASE_VERSION=0.2.0\n'
+  printf 'WEALTH_QUANT_RELEASE_WHEEL_SHA256=%064d\n' 0
+  printf 'WEALTH_QUANT_RELEASE_MANIFEST_SHA256=%064d\n' 0
+} >>"${TMP_DIR}/staging.env"
+run_cli staging deploy --env-file "${TMP_DIR}/staging.env"
+assert_failure_contains "发布包核验阻断"
+assert_log_empty
+
+FAKE_DRY_RUN=1
+run_cli staging deploy --env-file "${TMP_DIR}/staging.env"
+assert_failure_contains "deploy 需要正式备份"
+assert_log_empty
+
+sed '$d' "${CLI}" >"${TMP_DIR}/deploy-functions.sh"
+run_release_check_flow() {
+  bash -s "${TMP_DIR}/deploy-functions.sh" "$1" <<'EOF'
+source "$1"
+ENVIRONMENT=staging
+COMMAND=release-check
+preflight_deploy() { echo preflight; }
+read_env_value() {
+  case "$1" in
+    API_IMAGE) echo ghcr.io/spectral-script/wealth-os-api@sha256:abcdef ;;
+    WEALTH_QUANT_RELEASE_VERSION) echo 0.2.0 ;;
+    WEALTH_QUANT_RELEASE_WHEEL_SHA256) printf '%064d\n' 0 ;;
+  esac
+}
+docker() {
+  [[ "$*" == 'run --rm --pull never --network none --read-only --tmpfs /tmp --entrypoint '* ]] ||
+    return 1
+  echo runtime
+  [[ "${scenario}" != mismatch ]]
+}
+scenario="$2"
+if [[ "${scenario}" != static ]]; then
+  parse_options --verify-image
+fi
+dispatch_command
+EOF
+}
+
+[[ "$(run_release_check_flow static)" == preflight ]] ||
+  fail "静态发布预检启动了镜像"
+[[ "$(run_release_check_flow approved)" == $'preflight\nruntime' ]] ||
+  fail "镜像核验必须在发布预检后，以禁网、只读、禁止拉取的方式运行"
+if run_release_check_flow mismatch >/dev/null; then
+  fail "镜像运行时不兼容时应返回失败"
+fi
+
+run_deploy_flow() {
+  bash -s "${TMP_DIR}/deploy-functions.sh" "$1" <<'EOF'
+# 仅桩替换外部制品、Docker 和数据库，保留实际编排顺序与停写门禁。
+source "$1"
+ENVIRONMENT=staging
+COMPOSE_COMMAND=(fake_compose)
+preflight_deploy() { echo preflight; }
+prepare_images() { echo pull; }
+verify_release_runtime() { echo runtime; [[ "${scenario}" != mismatch ]]; }
+backup_existing_database() { echo backup; }
+start_dependencies() { echo dependencies; }
+start_application() { echo start; }
+run_healthcheck() { echo health; }
+print_deploy_summary() { echo summary; }
+fake_compose() {
+  case "$*" in
+    *'ps --status paused --services')
+      if [[ "${scenario}" == paused ]]; then echo research-worker; fi ;;
+    *'alembic upgrade head') echo upgrade ;;
+    *'alembic current --check-heads') echo schema; [[ "${scenario}" != incompatible ]] ;;
+  esac
+}
+scenario="$2"
+deploy_environment
+EOF
+}
+
+flow=$(run_deploy_flow approved)
+[[ "${flow}" == $'preflight\npull\nruntime\nbackup\ndependencies\nupgrade\nschema\nstart\nhealth\nsummary' ]] ||
+  fail "部署编排没有先验证身份并在核对 Schema 后启动应用"
+for scenario in mismatch paused incompatible; do
+  if flow=$(run_deploy_flow "${scenario}" 2>&1); then
+    fail "${scenario} 应阻断部署"
+  fi
+  [[ "${flow}" != *$'\nstart' ]] || fail "${scenario} 继续启动了应用"
+  if [[ "${scenario}" != incompatible ]]; then
+    [[ "${flow}" != *$'\nbackup' ]] || fail "${scenario} 继续执行了备份"
+  fi
+done
+
+run_health_fixture() {
+  bash -s "${TMP_DIR}/deploy-functions.sh" "$1" <<'EOF'
+source "$1"
+ENVIRONMENT=staging
+COMPOSE_COMMAND=(fake_compose)
+read_env_value() { echo 1.2.3; }
+fake_compose() {
+  if [[ "$*" == "exec -T api "* ]]; then
+    python3 - "$6" "$7" "$8" "${health_status}" <<'PY'
+import io
+import json
+import sys
+from unittest.mock import patch
+
+source, environment, version, status = sys.argv[1:]
+sys.argv = ["-c", environment, version]
+payload = {"status": status, "environment": environment, "version": version}
+with patch("urllib.request.urlopen", return_value=io.StringIO(json.dumps(payload))):
+    exec(source)
+PY
+  fi
+}
+health_status="$2"
+run_healthcheck
+EOF
+}
+
+run_health_fixture OK
+if flow=$(run_health_fixture DEGRADED 2>&1); then
+  fail "HTTP 200 的 DEGRADED 应阻断发布晋升"
+fi
+[[ "${flow}" == *"健康状态、环境或版本不符合准入条件"* ]] || fail "未执行严格发布健康校验"
 
 echo "CLI 测试通过"

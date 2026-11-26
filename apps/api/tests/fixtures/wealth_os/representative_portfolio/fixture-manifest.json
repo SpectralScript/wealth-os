@@ -8,7 +8,7 @@
   "current_parser_contract": "wealthquant-broker-history-csv-v1",
   "target_contract_status": "REFERENCE_OS_P01_P04",
   "files": {
-    "README.md": "0811e794d6d0e25d999e7893ddda2f536b8f7faea5cdac1504285cdca5a5788b",
+    "README.md": "86e12a42ba0c893c311b978e4ba6240200000cf9e9dd712e247d7b7b0a353e94",
     "anomalies/duplicate-row.csv": "376a9d1dadcbc88a2890d244b94f24787a8bdef3a6f474a9f21f926ee5d6ba86",
     "anomalies/missing-columns.csv": "99e40998afc71e45c34d6bbd76d88cb83402f95ec5713da9fed69b50cba37c7e",
     "anomalies/missing-fx-rate.csv": "2d96b5cf3d739be24f589d6a6bea1c735c169b73fac304f02240db15cd10e40c",

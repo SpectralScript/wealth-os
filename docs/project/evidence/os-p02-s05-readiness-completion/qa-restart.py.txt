@@ -1,0 +1,19 @@
+from pathlib import Path
+import json,os,signal,subprocess,time
+repo=Path('/Users/dengcy/Code/wealth-atlas/wealth-os');qa=Path('/private/tmp/wealth-os-p02-s05-qa-20261103')
+pids=json.loads((qa/'pids.json').read_text());env=json.loads((qa/'runtime.json').read_text())
+for name in ('api','worker','beat'):
+ command=subprocess.check_output(['ps','-p',str(pids[name]),'-o','command='],text=True)
+ assert str(repo/'infra/quant-development/.venv/bin/python') in command,command
+ os.killpg(pids[name],signal.SIGTERM)
+time.sleep(1)
+for folder in ('artifacts','results'):(qa/folder).mkdir(exist_ok=True,mode=0o700)
+env['ARTIFACT_LOCAL_ROOT']=str(qa/'artifacts');(qa/'runtime.json').write_text(json.dumps(env));os.chmod(qa/'runtime.json',0o600)
+python=str(repo/'infra/quant-development/.venv/bin/python');commands={
+'api':[python,'-m','uvicorn','app.main:app','--host','127.0.0.1','--port','8114'],
+'worker':[python,'-m','celery','-A','app.workers.celery_app:celery_app','worker','--pool=solo','--concurrency=1','-Q','p02-s05-research','--hostname','p02-s05-qa@%h','--loglevel=info'],
+'beat':[python,'-m','celery','-A','app.workers.celery_app:celery_app','beat','--schedule',str(qa/'beat-schedule'),'--loglevel=info']}
+for name,cmd in commands.items():
+ p=subprocess.Popen(cmd,cwd=repo/'apps/api',env=env,stdout=(qa/f'{name}-final.log').open('w'),stderr=subprocess.STDOUT,start_new_session=True);pids[name]=p.pid
+p=subprocess.Popen(['npm','run','dev','--workspace','web'],cwd=repo,env={**os.environ,'PORT':'3114','API_INTERNAL_BASE_URL':'http://127.0.0.1:8114'},stdout=(qa/'web-final.log').open('w'),stderr=subprocess.STDOUT,start_new_session=True);pids['web']=p.pid
+(qa/'pids.json').write_text(json.dumps(pids));print('本轮 QA 已按最终代码重启；保留数据库、输入和已有终态，Web 仍为 3114。')

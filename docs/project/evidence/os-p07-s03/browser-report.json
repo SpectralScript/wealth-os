@@ -1,0 +1,61 @@
+{
+  "browser": "158.0.8127.37",
+  "channel": "chrome",
+  "headless": true,
+  "viewports": [
+    [
+      1440,
+      900
+    ],
+    [
+      390,
+      844
+    ]
+  ],
+  "checks": [
+    "桌面 Chrome 从本人项目进入结论和事件空状态。",
+    "结论登记拒绝缺少反证的请求，保留表单以修正。反方来源失效时停用批准，恢复来源后可人工批准。",
+    "固定结论可回链反证及假设版本。后继草案保留旧版批准，后继获批才取代，人工失效保留批准历史。",
+    "窄屏从侧栏项目入口登记事件，排除推论作为事实。日期可原地修正，键盘取消返回焦点，候选经显式批准后保留事实与研判。",
+    "只读的第二账号无法回读其他人的项目、结论和候选。"
+  ],
+  "errors": [],
+  "expectedStatuses": [
+    422,
+    422
+  ],
+  "project_id": "390b4964-8bdc-4432-bdbf-34cc0a127dfc",
+  "conclusions": [
+    {
+      "id": "00ef461c-756f-4891-8e2d-7f4225dce45d",
+      "version": 1,
+      "status": "superseded",
+      "predecessor_id": null,
+      "hypothesis_id": "fbce9173-c084-46ac-b157-47cd19544328",
+      "evidence_ids": [
+        "93ff25cb-4f44-47b0-a117-c4fb9f466eba",
+        "fb00fa11-10c8-44a7-a720-a89418131f00"
+      ]
+    },
+    {
+      "id": "e73f52fc-e322-4e4f-b2ca-d80d40b59ff4",
+      "version": 2,
+      "status": "invalidated",
+      "predecessor_id": "00ef461c-756f-4891-8e2d-7f4225dce45d",
+      "hypothesis_id": "fbce9173-c084-46ac-b157-47cd19544328",
+      "evidence_ids": [
+        "93ff25cb-4f44-47b0-a117-c4fb9f466eba",
+        "fb00fa11-10c8-44a7-a720-a89418131f00"
+      ]
+    }
+  ],
+  "event": {
+    "id": "b733de65-71bc-406a-9f7f-f8c73bb1918c",
+    "status": "approved",
+    "published_on": "2026-11-21",
+    "available_at": "2026-11-21T18:14:41.975267Z",
+    "fact_ids": [
+      "93ff25cb-4f44-47b0-a117-c4fb9f466eba"
+    ]
+  }
+}

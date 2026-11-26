@@ -1,0 +1,133 @@
+{
+  "round": "OS-P03-S01",
+  "date": "2026-11-24",
+  "status": "COMPLETE_DEVELOPMENT_SCOPE",
+  "whole_round_complete": true,
+  "phase_complete": false,
+  "next_round": "OS-P03-S02",
+  "worktree_at_start": {
+    "branch": "feat/wealth-quant-integration",
+    "head": "79efe801a41ed778827ab2c166af87fbd868676e",
+    "entries": 462
+  },
+  "dependency": {
+    "mode": "source",
+    "editable_path": "../wealth-quant",
+    "wheel_used": false,
+    "source": {
+      "version": "0.2.0",
+      "source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+      "source_file_count": 2358,
+      "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+      "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+      "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+      "execution_environment_id": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440"
+    }
+  },
+  "predecessor": {
+    "path": "docs/project/wealth-os-p02-acceptance-evidence.json",
+    "sha256": "5ffaa8af410748d84005b9e95922fa5f220c7783c53b3d82a719632be6871d2d",
+    "artifact_checks": 38,
+    "archive_checks": 404
+  },
+  "gateway": {
+    "methods": [
+      "list_factors",
+      "describe_factor"
+    ],
+    "public_factor_availability_equal": true,
+    "market_or_provider_io": false,
+    "worker_submission": false
+  },
+  "declared_catalog": {
+    "total": 173,
+    "supported_automatic_daily": 133,
+    "limited": 40,
+    "sample": {
+      "factor": {
+        "name": "book_to_price",
+        "description": "市净率倒数。",
+        "definition_hash": "sha256:80d16839cc2a41d4c3c23e6b5e3f892ecf8a3acbec13d16286fe22843212f421",
+        "availability_reason": null
+      },
+      "source_identity": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+      "dependencies": [
+        {
+          "column": "price_to_book",
+          "sources": [
+            "daily_indicators"
+          ],
+          "frequency": "daily",
+          "observation_lag_sessions": 1
+        }
+      ]
+    }
+  },
+  "validation": {
+    "api": {
+      "tests": 43,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "api_ruff": true,
+    "api_mypy": true,
+    "web_tests": 259,
+    "web_lint": true,
+    "web_typecheck_and_build": true,
+    "openapi": true,
+    "policy": true,
+    "source_development_probe": true,
+    "headless_chrome": "158.0.8127.37",
+    "viewports": [
+      [
+        1440,
+        900
+      ],
+      [
+        390,
+        844
+      ]
+    ],
+    "expected_http_errors": [
+      401,
+      404,
+      503
+    ]
+  },
+  "gaps": [
+    {
+      "id": "INPUT-G03",
+      "owner": "WealthQuant public evaluation / WealthOS fixed binding",
+      "round": "OS-P03-S02",
+      "required": "固定版本的实际评估输入及结果身份与回读契约"
+    },
+    {
+      "id": "FACTOR-G01",
+      "owner": "WealthQuant",
+      "rounds": [
+        "OS-P03-S03",
+        "OS-P03-S04",
+        "OS-P03-S05",
+        "OS-P03-S07"
+      ],
+      "required": "对待展示结果明确单位、数据适用范围与字段口径；未声明维持可见限制"
+    }
+  ],
+  "artifacts_sha256": {
+    "docs/project/evidence/os-p03-s01/api-tests.xml": "5915c1e416468c0a0b3103efd1c89e55a8bd0b838a155da4c65c1375b6e85dea",
+    "docs/project/evidence/os-p03-s01/browser-report.json": "ff8f7d9b50ac3fc53b78b26da21bf90192a0de505809a878d0d5f53009edd639",
+    "docs/project/evidence/os-p03-s01/browser.cjs.txt": "751afffd5b4607cbf76104c2fc210d22c3e15628c14316eceba65454e6c430e9",
+    "docs/project/evidence/os-p03-s01/chrome-final.log.txt": "afeed56d40d28d43ba8ed1fa996e00c2cf9fcd346a0087389536c61441cd332b",
+    "docs/project/evidence/os-p03-s01/desktop-catalog.png": "127289497a52f36011cb3be0ba7aea54cc8d442a200c187ec9b7853c946b1ee7",
+    "docs/project/evidence/os-p03-s01/desktop-detail.png": "556432d4a428e7cda1ff3b69ecc97fdaf4d68d0f8ca4a98e7a202603eb7a4a4c",
+    "docs/project/evidence/os-p03-s01/desktop-restricted.png": "c900c4bf0630ef9e96025669d2ea1d763638aedd38eda684e5f8ec301a3e25dd",
+    "docs/project/evidence/os-p03-s01/development.log.txt": "83928512a7024e99f4443d1a03993c201d12f15e5a0b1531361e14c81fb0665e",
+    "docs/project/evidence/os-p03-s01/headless-cleanup.json": "94e9d2d84ef971d10e79669b8060cdf83873fd1f7886c1e134b057331a586b87",
+    "docs/project/evidence/os-p03-s01/mobile-detail.png": "854678d64d67156f6fe769008ade49408034ac3f6f02741999c870fad125eb15",
+    "docs/project/evidence/os-p03-s01/policy.log.txt": "6afdee8667b1736960d7d94df75d19cbc1f59a2cecdc73fa72556d2ffae4c0e3",
+    "docs/project/evidence/os-p03-s01/web-build.log.txt": "0f873f660810afdba3c83a1b2b65e8d5feb5adee36db6d0ff8836ce8e488ad23",
+    "docs/project/evidence/os-p03-s01/web-lint.log.txt": "4a1a63c38cb8eed4fd662a00986fe760c6e6526ae9a86a6eb327571fb6599f6b",
+    "docs/project/evidence/os-p03-s01/web-tests.log.txt": "14e6c0df525214d2a4b12325b5c60b3e29a20f3bcfce3ab92ab461426153382d"
+  }
+}

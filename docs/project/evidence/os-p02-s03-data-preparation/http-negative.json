@@ -1,0 +1,52 @@
+[
+  {
+    "case": "viewer_submit",
+    "status": 403,
+    "expected": 403
+  },
+  {
+    "case": "unknown_path",
+    "status": 422,
+    "expected": 422
+  },
+  {
+    "case": "credential_in_body",
+    "status": 422,
+    "expected": 422
+  },
+  {
+    "case": "cross_month",
+    "status": 422,
+    "expected": 422
+  },
+  {
+    "case": "empty_symbols",
+    "status": 422,
+    "expected": 422
+  },
+  {
+    "case": "wrong_operation_profile",
+    "status": 503,
+    "expected": 503
+  },
+  {
+    "case": "private_reference_not_visible",
+    "status": 404,
+    "expected": 404
+  },
+  {
+    "case": "current_restated_rejects_pit",
+    "status": 422,
+    "expected": 422
+  },
+  {
+    "case": "sharing_not_implicitly_changed",
+    "status": "FAILED",
+    "code": "data_access_conflict"
+  },
+  {
+    "case": "missing_archive_no_online_fallback",
+    "status": "FAILED",
+    "code": "data_archive_missing"
+  }
+]

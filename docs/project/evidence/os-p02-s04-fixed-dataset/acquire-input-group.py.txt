@@ -1,0 +1,23 @@
+from pathlib import Path
+from datetime import UTC,date,datetime
+import json,sys
+r=Path('/Users/dengcy/Code/wealth-atlas/wealth-os');out=Path('/private/tmp/wealth-os-p02-s04-completion');sys.path.insert(0,str(r/'apps/api'))
+from wealth_quant import WorkspaceConfig,open_workspace
+from wealth_quant.data import RawDataRequest
+from wealth_quant.providers.tushare import TushareConfig
+from app.infrastructure.wealth_quant.source import verify_source_runtime
+from app.infrastructure.wealth_quant.data_preparation import preflight
+identity=verify_source_runtime()['execution_environment_id']
+root=r/'var/data/wealth-quant/acceptance/os-p02-s04-20261024/input-group-a';assert not root.exists()
+request_specs=[('daily_prices',('000001.SZ',),date(2026,9,1),date(2026,10,1)),('adjustment_factors',('000001.SZ',),date(2026,9,1),date(2026,10,1)),('daily_indicators',('000001.SZ',),date(2026,9,1),date(2026,10,1)),('trading_calendar',('SSE',),date(2026,8,1),date(2026,10,24))]
+receipt={'synthetic':False,'source':'tushare','source_identity':identity,'root':str(root),'started_at':datetime.now(UTC).isoformat(),'credential_values_recorded':False,'network_budget':{'maximum_attempts_per_request':1,'timeout_seconds':10,'requests_per_minute':10,'requested_assets':4},'inputs':{}}
+try:
+ with open_workspace(WorkspaceConfig(root=root,raw_maximum_age=None,tushare=TushareConfig(env_file=r.parent/'wealth-quant/.env',maximum_attempts=1,timeout_seconds=10,requests_per_minute=10),environment={'execution_environment_id':identity})) as ws:
+  for name,entities,start,end in request_specs:
+   plan=ws.raw.prepare(RawDataRequest(name,entities,start,end))
+   published=ws.raw.publish(plan);info=ws.data.describe(published.version.version_id)
+   receipt['inputs'][name]={'plan_id':str(plan.plan_id),'version_id':str(info.version.version_id),'request':plan.request.to_canonical_value(),'history_mode':info.lineage.history_mode.value,'standard_rows':info.physical_rows,'raw_observations':[{'snapshot_id':str(s.snapshot_id),'retrieved_at':s.retrieved_at.isoformat(),'rows':s.row_count} for s in info.lineage.sources]}
+ preflight(root);receipt['result']='acquired';receipt['within_existing_namespace_budget']=True
+except Exception as exc:
+ receipt.update(result='failed',error_type=type(exc).__name__,error_code=getattr(exc,'code',None),message='公共采集/发布失败；没有记录凭证、请求正文或底层异常内容。')
+receipt['finished_at']=datetime.now(UTC).isoformat();(out/'real-input-group.json').write_text(json.dumps(receipt,ensure_ascii=False,indent=2)+'\n');print(json.dumps({k:v for k,v in receipt.items() if k!='inputs'},ensure_ascii=False));raise SystemExit(0 if receipt['result']=='acquired' else 1)

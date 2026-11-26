@@ -1,0 +1,5 @@
+from pathlib import Path
+import os,json,subprocess
+repo=Path('/Users/dengcy/Code/wealth-atlas/wealth-os');qa=Path('/private/tmp/wealth-os-p02-s05-qa-20261103');pids=json.loads((qa/'pids.json').read_text())
+p=subprocess.Popen(['npm','run','dev','--workspace','web','--','--hostname','127.0.0.1'],cwd=repo,env={**os.environ,'PORT':'3114','API_INTERNAL_BASE_URL':'http://127.0.0.1:8114'},stdout=(qa/'web-chrome-ready.log').open('w'),stderr=subprocess.STDOUT,start_new_session=True)
+pids['web']=p.pid;(qa/'pids.json').write_text(json.dumps(pids));print('已恢复本轮 QA Web 3114，仅绑定本机回环地址，等待 Chrome 解锁验收。')

@@ -1,0 +1,1 @@
+{"schema_version": "wealth-os.strategy-package/v1", "name": "comparison_sample", "version": "1.0.0", "title": "固定策略比较样本", "entry": "decide", "source_hash": "sha256:1423917fb4caad00614bc52a143233f35fce93f3ffae731b5e630042cbf222ec", "parameter_defaults": {"target_shares": 0}, "dataset_names": ["market"]}

@@ -1,0 +1,35 @@
+{
+  "source": {
+    "root": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+    "version": "0.2.0",
+    "source_tree_sha256": "7f3d7b1d096c191d93ab9f07ff16f03a0ca916248c9d4b569bc55e94c77068de",
+    "source_file_count": 2346,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "ca38162e57ecd9d10bb69493542a149aa9c37198",
+    "source_dirty": true
+  },
+  "identity": {
+    "version": "0.2.0",
+    "source_tree_sha256": "7f3d7b1d096c191d93ab9f07ff16f03a0ca916248c9d4b569bc55e94c77068de",
+    "source_file_count": 2346,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "ca38162e57ecd9d10bb69493542a149aa9c37198",
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "execution_environment_id": "sha256:3c50993b35415bc42eb03d4fd0a675dffde13f6a5798da8eb568796474d6aeb4"
+  },
+  "retained_wheels": {
+    "apps/api/vendor/wealth_quant-0.1.0a6-py3-none-any.whl": "45c7ded1abb035e68e2690e39cd2f7339ae0217d7bd356e17dd84d30bd95f9eb"
+  },
+  "adjacent_wheels": {
+    "/Users/dengcy/Code/wealth-atlas/wealth-quant/dist/wealth_quant-0.2.0-py3-none-any.whl": "b9b1f422bcb3be2b56a7d216e7b840932f4cc812aa57a3b67486bf01ebf941e1"
+  },
+  "protected_unchanged_sha256": {
+    "apps/api/pyproject.toml": "d8c9df0c8401e3e28657e74aca2b51953aac80706b9cbae01f9dd198886e7959",
+    "apps/api/uv.lock": "ec0068d835c60ac599921b137e104a4f6b62cd01b65940659f06f0a299dd4553",
+    ".github/ci-policy.json": "a2bcdcd5e3bbdf29d5435885525ea4df6b31d781f37dddbe2f95aeabe531723e",
+    "infra/quant-development/pyproject.toml": "cfd93d5f07b3de3e4bc8f2c1bff268c1f9a0a9f924a91390aeae0d167d691633",
+    "infra/quant-development/uv.lock": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868"
+  },
+  "s10_evidence_sha256": "1c2e452ac10af8e5abb37190064ab26dceaae2f1d8cd6282b39417b3347475c4",
+  "status": "unchanged_and_verified"
+}

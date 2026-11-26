@@ -1,12 +1,195 @@
 # 当前代码状态
 
 类型：当前事实
-状态：维护中
-最后核验：2026-08-23
-权威范围：当前仓库已经实现的能力、可用入口、明确缺口和下一阶段位置
+状态：本期开发已结束，核心源码开发验收通过，非开发发布未验收
+最后核验：2026-11-25（OS-P01 至 OS-P08 开发结项）
+权威范围：当前仓库已经实现的能力、可用入口和明确缺口
 
-本文的总览、技术结构和领域章节描述当前代码。中间保留一段已关闭迁移摘要，仅用于链接机器证据；
-摘要中的阶段版本和当时状态不是当前运行事实。未来方向见[开发计划](wealth-os-development-plan.md)。
+43 个核心轮均有开发验收证据。20 个扩展轮中，P05 和 P07 的 18 轮已通过开发验收。P06-S03 连续模拟及 P08-S04 AI 延期。生产环境无法测试，S07 与 S08 的正式验收条件保留供将来发布。各阶段结论见[收尾总表](wealth-os-development-plan.md#44-全阶段收尾)和[复验与交接](wealth-os-development-plan.md#14-收尾交接与复验顺序)。
+
+## 阶段与轮次验收
+
+**OS-P08 本地收尾已完成。** 已对当前 WealthQuant 源码重建并验证内部发布包，修正部署入口和角色准入。正式交付仍需处理 WealthQuant 核心依赖契约、G01 及目标环境运行时。可选 AI 等待独立服务交付。[阶段收尾](wealth-os-p08-closeout.md)
+
+**OS-P08-S08 已复验核心源码环境并核对 42 个前置轮次。** Chrome 重新走通运行提交、因子与策略报告、权限及回测，并复验风险提交表单的键盘焦点修复。S07 准入仍是以后正式交付的前置。[核心交付验收](wealth-os-core-delivery.md)
+
+**OS-P08-S07 部署升级与回滚已通过本机 Schema 升级与隔离恢复演练。** 部署前置门禁已接入。非开发验收仍等待 G01、不可变镜像运行时接线及目标环境证据。[部署升级与回滚验收](wealth-os-release-rollback-acceptance.md)
+
+**OS-P08-S06 备份与恢复已通过本机源码开发验收。** PostgreSQL 与四个本地目录从同一停写窗口恢复。固定数据和结果回读一致，因子投影重建与平台 Worker 重跑通过。[备份与恢复验收](wealth-os-runtime-backup-acceptance.md)
+
+**OS-P08-S05 性能与资源已通过本机源码开发验收。** 固定预览、因子及回测明细满足本轮读取预算，四条混合运行在两槽限制内排队完成。[性能与资源验收](wealth-os-performance-acceptance.md)
+
+**OS-P08-S04 AI 候选闭环等待 WealthAgent release。** 已验收 AI 关闭时的固定策略执行和报告下载。[AI 准入复核](wealth-os-ai-candidate-admission.md)
+
+**OS-P08-S03 报告与授权导出已通过源码开发验收。** 固定因子、策略报告和 JSON 下载使用同一保存引用。下载重新核对当前来源权限。[报告与授权导出验收](wealth-os-run-reports.md)
+
+**OS-P08-S02 运行待办与检索已通过源码开发验收。** 本人失败可从待办进入原控制台重试，原失败仍可查阅。周期异常回到原计划，检索按来源权限投影运行和保存结果。[待办与检索验收](wealth-os-run-tasks.md)
+
+**OS-P08-S01 运行工作台已通过源码开发验收。** 首页汇总运行健康、授权因子与策略结果、近期失败和启用计划的周期异常，回链原记录。[工作台验收](wealth-os-run-workbench.md)
+
+**OS-P07 十二轮已完成源码开发收尾。** 同一合成 CNY 账户走通研究、估值、风险、建议、决定、核验及复盘。收尾复验覆盖并发追加复核、撤回后成交偏差、窄屏取消和历史回链。[阶段收尾](wealth-os-p07-closeout.md)
+
+**OS-P07-S11 结果核验与复盘已接入。** 本人可关联已确认成交、记录执行差异、复盘及改进行动，冲销后保留历史核验并允许追加复核。[结果核验与复盘](wealth-os-decision-outcomes.md)
+
+**OS-P07-S10 正式人工决定已接入。** 本人可冻结已核对证据，记录接受、拒绝或推迟的理由，回查取代链与撤回履历。[正式决定与复验](wealth-os-investment-decisions.md)
+
+**OS-P07-S09 调整建议已完成源码开发验收。** 从同一冻结组合生成两组换手约束候选，展示风险、估算成本及约束失败原因。[调整建议与复验](wealth-os-adjustment-proposals.md)
+
+**OS-P07-S08 风险解释与处置已完成源码开发验收。** 同一冻结估值可查询权重暴露、固定风险运行、业务阈值和人工例外。[风险解释与复验](wealth-os-portfolio-risk.md)
+
+**OS-P07-S07 绩效与归因已完成源码开发验收。** 组合工作区可按连续确认账单查询修正迪茨收益、同区间价格基准、证券损益、股息与费用。[区间绩效与复验](wealth-os-portfolio-performance.md)
+
+**OS-P07-S06 冻结组合输入与估值已完成源码开发验收。** 估值回执冻结已确认账本、精确日收盘价版本及同币种汇率口径，按固定时点展示并回链。[估值与复验](wealth-os-portfolio-valuation.md)
+
+**OS-P07-S05 外部事实与对账已完成源码开发验收。** 真实账户可上传本币离线账单，核对期初、费用和股息差异，确认后追加账本事实，冲销保留原回执并恢复原账本。[验收记录](wealth-os-external-facts.md)
+
+**OS-P07-S04 真实组合基线已完成源码开发验收。** 真实账户可按凭据登记期初余额、持仓及成本批次，修正时保留原版本和现金流水。模拟订单不能使用真实账户，保存研究目标不改实仓。S05 已使用其期初和开放批次做离线对账。[验收记录](wealth-os-portfolio-opening.md)
+
+**OS-P07-S03 研究结论与事件候选已完成源码开发验收。** 结论按版本固定关联正反证据和假设，支持人工批准、拒绝、取代和记录失效。事件候选区分来源事实与人工研判，须明确复核。S04 已独立接通真实账本基线。[验收记录](wealth-os-research-synthesis.md)
+
+**OS-P07-S02 证据与假设已完成源码开发验收。** 项目记录支持与反对证据，区分事实、推论和观点。假设有检验期限和证伪条件，证伪与取代保留原版本、依据和处置时间。S03 已沿用其证据与假设版本身份。[验收记录](wealth-os-research-judgments.md)
+
+**OS-P07-S01 研究项目与材料引用已完成源码开发验收。** 本人项目可登记关注对象、外部材料定位和固定因子、策略或回测结果。材料可得时间、授权失效和撤回保留原引用及历史。S02 已沿用项目与引用身份。[验收记录](wealth-os-research-projects.md)
+
+**OS-P06 核心轮次已完成源码开发收尾。** 已验收多计划日调度、通知及人工补跑。收尾修复了晚于时窗的休市证据掩盖错过的问题，并用 WealthQuant 公开发布的采集时点日历重放真实配置。S03 连续模拟仍受 SIM-G01 阻断。[收尾记录](wealth-os-p06-closeout.md)
+
+**OS-P06-S05 周期恢复演练通过源码开发验收。** 隔离环境验证了执行中切换配置、Worker 失联、制品损坏、投影故障和计划暂停。关联运行保留原快照与结果身份，重复投递和恢复操作未重复写入业务记录。[本轮验收](wealth-os-automation-recovery-rehearsal.md)
+
+**OS-P06-S04 周期异常与通知通过源码开发验收。** 运行计划内可查看固定输入过期、错过、连续失败和结果不可用，回链原触发和运行控制台。[本轮验收](wealth-os-automation-notices.md)
+
+**OS-P06-S03 连续模拟尚未准入。** WealthQuant 已验证同批输入的账户恢复，新增下一批信号或会话无法继承父账户状态。SIM-G01 仅阻断连续模拟。[准入复核](wealth-os-continuous-simulation.md)
+
+**OS-P06-S02 调度与补跑已完成源码开发验收。** 周期触发在同一计划与计划日下去重，沿用 ProgramRun 发件箱和平台 Worker。策略目录可查触发原因、显式补跑并回读原始结果。补跑保留原计划日与错过证据，运行采用实际逻辑时间。[本轮验收](wealth-os-automation-scheduling.md)
+
+**OS-P06-S01 运行计划已完成源码开发验收。** 可从固定策略申请登记计算计划，设定交易日历、时窗、资源预算及人工启停。就绪预检返回计算请求，休市或证据不足时停止。[本轮验收](wealth-os-automation-plans.md)
+
+**OS-P05 六轮已完成源码开发验收。** 原平台 Worker 验证了固定训练、预测、比较、人工采用、策略计算与回滚。阶段收尾补齐真实归档回放，修复两条 API 阻断和 npm 风险门禁。[阶段收尾](wealth-os-model-closeout.md)
+
+**OS-P05-S05 人工采用与回滚已通过源码开发验收。** 策略版本保存独立人工决定，固定申请可引用一份明确的模型和预测。同一平台 Worker 已验证回滚基线的固定预测消费。S06 已复验模型调用与回滚。[本轮验收](wealth-os-model-adoption.md)
+
+**OS-P05-S04 实验比较已通过源码开发验收。** 可比较本人两条固定开发验证，核对窗口、指标与技术证据。不同口径保留各自结果，比较历史独立保存。S05 已接入人工采用。[本轮验收](wealth-os-model-comparison.md)
+
+**OS-P05-S03 验证与可靠度展示已通过开发验收。** 可从固定基线发起独立验证，回读时间窗、公开标签隔离证据和逐会话 Rank IC。完整可靠度明确标记为证据不足。S04 已接入固定开发验证对照。[本轮验收](wealth-os-model-validation.md)
+
+**OS-P05-S02 基线训练与预测已通过开发验收。** 原 ProgramRun 和平台 Worker 按冻结实验拟合 Ridge，保存模型和验证期预测制品。控制台可回读、取消重试和修复展示。S03 已接入独立开发验证。[本轮验收](wealth-os-model-baseline.md)
+
+**OS-P05-S01 实验与训练规格已完成。** 「实验与回测」可选择本人固定 Dataset，使用 WealthQuant 内置 Ridge 预检训练、验证和锁定测试区间，保存和回读实验规格。S02 已接入基线训练与预测。[本轮验收](wealth-os-model-experiments.md)
+
+**OS-P04 八轮已通过开发验收。** S08 使用已授权的固定未复权行情，走通策略执行、模拟回测、比较、人工复核及取消重试。[阶段验收](wealth-os-strategy-mvp-acceptance.md)
+
+**OS-P04-S07 策略比较与人工复核已完成。** 程序运行页核对两份固定回测的条件与原生指标，保存人工结论和审计。[本轮验收](wealth-os-strategy-comparison.md)
+
+**OS-P04-S06 回测明细与解释已完成。** 原生持仓、现金、模拟成交、费用、规则和账本证据支持分页与逐行回链。[本轮验收](wealth-os-backtest-details.md)
+
+**OS-P04-S05 回测总览图表已完成。** 运行控制台从同一原生制品回读净值、回撤和收益风险摘要，支持会话区间查看。[本轮验收](wealth-os-backtest-overview.md)
+
+**OS-P04-S04 发起固定回测已完成。** 本人策略信号可用固定合成行情发起模拟回测，回读同一原生制品保存的成交、成本和期末持仓。[本轮验收](wealth-os-fixed-backtest.md)
+
+**OS-P04-S03 策略执行结果已完成。** 已登记的固定申请可进入原 ProgramRun 和平台 Worker，在运行控制台读回 WealthQuant 技术状态、信号、目标值和保存证据。[本轮验收](wealth-os-strategy-runs.md)
+
+**OS-P04-S02 执行配置与申请已完成。** 策略目录可从本人固定版本和 Dataset 预检参数、时点、种子和只读组合上下文，保存申请并按同一摘要回读。[本轮验收](wealth-os-strategy-applications.md)
+
+**OS-P04-S01 策略目录与版本已完成。** 可登记已验真的受管 Python 策略制品，回读固定入口、参数和 Dataset 槽位，管理本人版本的启停。[本轮验收](wealth-os-strategy-directory.md)
+
+**OS-P03 因子工作台已完成开发验收。** S07 用真实 1 日双因子和合成 5 日黄金验证从目录、冻结输入、固定评估、诊断和比较到授权 JSON 下载。[阶段验收](wealth-os-factor-workbench-acceptance.md)
+
+**OS-P03-S06 因子比较与筛选已完成。** 两条固定评估经授权与验真后逐项检查可比性。已验证同一真实 Dataset 的两因子比较、筛选与研究判断回读，以及 S05 历史反例。S07 已验证筛选后的授权下载。[本轮验收](wealth-os-factor-comparison.md)
+
+**OS-P03-S05 分组收益与局限已完成。** 固定评估与历史运行可读取同一制品的分组毛收益、多空差、单调性和缺失明细，显示样本和费用边界。真实 1 日与合成 5 日制品通过验收。S06 已沿用同一制品开展比较。[本轮验收](wealth-os-factor-group-returns.md)
+
+**OS-P03-S04 预测有效性展示已完成。** 因子详情和历史运行可按单次已保存评估查看 IC、Rank IC、ICIR、日期切片以及库侧排除原因。真实 1 日和合成 5 日制品验收通过，保留数值零与空值。S05 已在同一制品上接入分组收益展示。[本轮验收](wealth-os-factor-predictive-diagnostics.md)
+
+**OS-P03-S03 因子值与覆盖展示已完成。** 因子详情读取已有固定 Dataset，展示原值分布、日期与证券切片、可知时间、缺失明细和公共覆盖。已用 S02 同一真实 Dataset 及独立缺失区间验收。S04 已复用该样本及覆盖证据。[本轮验收](wealth-os-factor-values.md)
+
+**OS-P03-S02 固定因子评估已完成。** 因子详情从本人保存的 Dataset 发起评估，由平台 Worker 核验固定来源后调用 WealthQuant。已验证真实二证券、1 日复权收益、受管保存与授权回读。S03 已承接同一 Dataset 的因子值与覆盖展示。[本轮验收](wealth-os-fixed-factor-evaluation.md)
+
+**OS-P03-S01 因子目录与详情已完成。** 「量化分析 → 因子目录」读取当前源码公开元数据，支持搜索、筛选、分页和详情深链，显示参数、频率、单位及依赖。目录中的自动评估能力声明与指定输入的实际就绪分别核验。S02 已承接固定输入的评估提交。[本轮验收](wealth-os-factor-catalog.md)
+
+OS-P02-S04 已[补全固定 Dataset 消费闭环](wealth-os-fixed-dataset-completion.md)：在用户授权下补齐 WealthQuant 固定版本/跨目录搬移/历史公共契约；WealthOS 冻结实际依赖组，通过唯一 Gateway、同一 ProgramRun/Worker/沙箱创建、选择、保存和恢复 Dataset。0136 只增加宿主引用，旧配置不改写。真实日行情、复权、每日指标和日历组成 explicit/三特征/一标签样本；公共 Python 与 Worker 身份及数值一致。验证与精确限制见[机器记录](wealth-os-fixed-dataset-completion-evidence.json)。**S04 消费范围完成；S05 补全及未验边界见下文**，research/deployable 的额外依赖和因子输入仍独立准入。
+
+OS-P02-S05 已[补齐公共就绪与实际输入验证](wealth-os-input-readiness-completion.md)：v3 冻结公共策略，唯一 Gateway 原样投影逐年逐特征质量、排除、阻断和完整有界来源链；同一 Worker 以只读 Dataset 执行 `dataset.check`，API/Worker 双重门禁，0137 只为本人实际消费索引增加查询索引。真实三特征标准策略通过，完整历史策略拒绝，新输入恢复与旧身份分离。最终自动化、Chrome 结果和轮次完成状态见[机器记录](wealth-os-input-readiness-completion-evidence.json)；**S05 已完成。** 无头 Chrome 已通过双视口、真实 Worker、历史阻断、归档恢复和权限切换。
+
+**OS-P02 的 S01 至 S06 均已通过开发验收。** S06 用 TuShare 真实复权因子修订验证相同主行情下的独立授权引用、精确依赖绑定、同一 Worker 构建与就绪、无头 Chrome 双视口及故障恢复。早先同值报价的记录保留其原验收用途。[阶段验收](wealth-os-p02-acceptance.md) [机器证据](wealth-os-p02-acceptance-evidence.json)
+
+OS-P02-S03 已完成[有限离线数据准备](wealth-os-data-preparation.md)：标准数据页选择 TuShare 已归档 daily_prices、少量证券与单月日期，由同一 ProgramRun/平台 Worker/无网络沙箱调用公共 RawReadPlan/publish，冻结计划可恢复，结果与授权引用同事务登记并在 S02 页面回读。0134 仅补受管 workspace_key；来源、权限与共享意图受控，不复制算法或技术 writer。验证与未验证边界见[本轮机器证据](wealth-os-data-preparation-evidence.json)。S04 已通过明确计划组成依赖组并补全 Dataset 闭环。在线采集、真实账号、PIT 数据桥接与非开发发布未验收。
+
+OS-P02-S01 已完成[来源与能力目录](wealth-os-source-capability-catalog.md)：唯一 Gateway 消费当前
+provider/标准 schema 元数据，展示 TuShare 的 35 类标准数据、116 个原始接口及 AKShare 的 3 个补充接口，
+按公共声明显示字段与单位。依赖、配置、执行准入和健康分别表达；只读权限、未接通调用失败关闭及
+真实 Chrome 双视口/错误恢复/键盘验收见[本轮机器记录](wealth-os-source-capability-catalog-evidence.json)。
+S03 至 S06 已完成有限归档准备、固定 Dataset、就绪和真实修订恢复。[P02 阶段验收](wealth-os-p02-acceptance.md)
+本轮未开放真实来源采集、在线探测或 DataVersion 准备，不改 S10 历史证据或 wheel 发布依赖。
+
+OS-P01-S10 已完成开发范围的[源码运行时验收](wealth-os-source-runtime.md)：唯一 Gateway、ProgramRun/Worker
+已迁到相邻 WealthQuant editable 源码身份，M6.15/M6.17 与关联 M6.18A/B 旧断言完成迁移；
+真实 Chrome 提交、执行、读取、取消/重试和投影修复通过。当前证据见[机器记录](wealth-os-source-runtime-evidence.json)。
+其后来源目录已由 P02-S01 承接。既有 wheel 及此前部分完成记录保留为历史，以下同名轮次旧描述以当前轮次和源码验收为准。
+正式发布的当前状态见[开发计划](wealth-os-development-plan.md#14-收尾交接与复验顺序)。
+
+## 新版开发基线
+
+开发依赖策略已按用户更正为[直接消费 WealthQuant 源码](../development/local-development.md)。
+`infra/quant-development` 从 API 声明生成依赖并独立锁定，editable 加载相邻 `src/wealth_quant`；
+development 的 API/Worker/Scheduler 统一使用该装配与只读源码挂载。实际导入和黄金风险样本见[源码开发证据](wealth-os-source-development-evidence.json)。
+缺少发布包不再阻断开发，G01 移到首次非开发发布；旧 wheel 证据保留历史身份。
+ProgramRun 目录、隔离入口与 Worker 已迁到源码身份；源码环境中的 Gateway 类型检查通过，
+旧端口以明确不可用处置，不要求库恢复旧接口。M6.15/M6.17 及关联数据/来源断言完成迁移。
+当前风险运行闭环、资源故障、中断恢复和 Chrome 验收见 S10 新证据；此前仅模块导入/单样本的装配记录保留历史身份。
+`apps/api` a6 vendor/锁仅作既有发布基线，当前 test 镜像与 API 门禁使用源码开发锁。
+不可变发布交付和 npm audit 风险仍单独约束首次非开发发布，不阻断 P02 开发。
+
+OS-P01-S09 已实现[基本运行控制台](wealth-os-run-console.md)：`/tasks/runs` 接本人有界列表、深链详情、
+冻结输入/环境、真实阶段与耗时、关联 attempt 的脱敏宿主事件，以及提交、取消、新建重试和原引用读取/投影修复。
+列表和事件通过同一 ProgramRun 仓储分页，沿用唯一 Gateway 与平台 Worker；新增 `20261024_0132` 索引迁移只在临时库验收。
+S09 当时未切换默认依赖或迁移现有库；后续 S10 已按源码身份重验，非开发发布仍单独受准入约束。
+
+OS-P01-S08 已实现[重试与中断恢复](wealth-os-run-recovery.md)：在既有平台 Worker 上处理失联接管、
+重复投递、有限重跑、本人终态新建重试与原引用投影修复。S07 固定字节可经公共 reader 验真后关联，
+没有持久结果时按冻结输入、新 attempt 与预算重跑；不声称算法断点续算，不改写终态。
+新增迁移只在临时数据库验证；默认依赖与现有开发服务未切换，S09 已接通基本运行页面。
+
+OS-P01-S07 已实现[结果保存与有界访问](wealth-os-result-storage.md)：可选长期保存、公共制品引用、
+受控 I/O 容器、本人有界读取和固定黄金样本均保留；其原始证据和字节供 S08 恢复验收，不覆写历史快照。
+
+OS-P01-S06 已实现[进程隔离与资源控制](wealth-os-process-isolation.md)：现有风险 Worker 使用固定 Linux arm64
+受限容器，提供独立 tmpfs、只读挂载、无网络、CPU/内存/进程/输出上限及同 daemon 两槽位并发。
+新增本人取消接口，取消请求与确认退出分开记录；Worker 丢失后仍有容器内期限并由租约维护回收。
+真实资源故障矩阵和 HTTP/Worker/容器黄金样本通过。没有生产装配、依赖切换或真实数据库迁移；后续结果保存与恢复已分别由 S07/S08 补齐。
+
+OS-P01-S05 已接通[队列与 Worker 调用](wealth-os-worker-execution.md)：复用平台 Celery/dispatcher，
+事务发件箱登记与重投、CAS 认领、lease 心跳/过期、固定候选子进程、结果投影和审计已实现。
+真实 HTTP/Redis/Worker 黄金风险闭环通过；默认部署启用开关仍关闭，未切换 a6 依赖或迁移实际数据库。
+S06 已补进程树、目录、CPU/内存等强制边界；S05 时点证据不代表生产发布准入。
+
+OS-P01-S04 已完成[宿主执行规格](wealth-os-execution-specification.md)：`risk.calculate` 可认证登记和本人查询，
+固定输入/候选环境、ProgramRun/attempt、数据库并发幂等、状态 CAS 与同事务审计已实现。
+SQLite 与独立 PostgreSQL 的权限、并发、事务和迁移测试通过。S04 时点仅登记未派发，S05 已建立候选 Worker 闭环；
+迁移未应用到实际开发/生产库，依赖未切换。该历史开工卡已由 S05—S10 的后续验收承接。
+
+OS-P01-S03 已完成[风险调用适配](wealth-quant-gateway-contract.md)：唯一 Gateway 延迟加载量化接口，
+候选风险调用要求固定 S02 环境身份；值、参数和错误映射已在 macOS/Linux arm64 与直接调用对比通过。
+其余 26 个公共方法在候选中明确阻断；纯计算不创建 Workspace 或持久结果，旧 I/O 上下文成功/失败均关闭。
+现行 a6 依赖和 Worker 派发保持不变，不接受固定候选身份的请求回退到旧版执行。
+
+OS-P01-S02 已完成[隔离候选环境装配](wealth-quant-execution-environment.md)：CPython 3.12.11、
+候选 wheel 和两个核心依赖均锁定版本/hash；macOS arm64 离线重建与 Linux arm64 固定镜像的同一风险样本通过。
+环境身份、操作白名单、依赖完整性与目录就绪检查已实现，错误版本/缺依赖等真实负例被阻断。
+S01 的 filelock 环境缺口已在独立环境补齐；现有 API 环境保持旧版。S02 时点未接入新版 Gateway/Worker，
+正式发布准入保持关闭；Linux amd64 仅锁定输入，未实际验收。
+
+OS-P01-S01 已完成[消费盘点](wealth-quant-consumption-inventory.md)：26 个公共端口方法、1 个 adapter
+兼容守卫、41 处命名调用与 4 条 Worker 派发均登记 owner、去向和阻断轮次。指定候选 wheel 的两资产风险、
+非法输入、公共制品幂等写入与重新打开回读已实测通过；尚无风险 Worker 派发，当前环境缺 filelock，
+未验收完整候选环境、Gateway 或浏览器。S02 的隔离环境输入已固定；该历史 wheel 结论不替代后续 S10 源码验收，发布证据只约束非开发发布。
+
+既有不可变发布基线仍固定 `wealth-quant==0.1.0a6`，当前开发和测试使用源码锁。相邻 `0.2.0` 源码的 Workspace、领域 API 与旧 Gateway
+存在破坏性差异；源码风险运行链已验收，其余领域调用在 P02 及后续对应轮次迁移。
+源码可直接用于开发；未提交研究 Portal 不会因此自动成为公共接口或已发布能力。
+
+2026-09-12 已重订[唯一开发计划](wealth-os-development-plan.md)，采用 8 个大阶段和每次 Codex
+开发对应一个 `Sxx` 轮次。当前计划将宿主运行时、执行调用和可视化作为核心主线，模型、完整投资业务、
+连续模拟和 AI 按需扩展；完整投资业务不作为运行平台首次发布的前置。以下已有功能均按实际固定版本理解，
+不能自动算作新计划轮次完成，运行时和领域消费链均须按对应轮次重新验收。
 
 ## 总览
 
@@ -14,16 +197,15 @@
 | --- | --- | --- |
 | 工程运行 | 可验证 | FastAPI、Next.js、PostgreSQL、Redis、Worker、对象存储、Compose、CI 和备份脚本已经建立 |
 | 运维身份 | development 已清理 | PostgreSQL/SQLite/CI/备份等平台身份统一为 `wealth_os`；WealthQuant runtime/artifact 技术身份继续保留，staging/production 首次部署前重验 |
-| 数据平台 | WealthQuant L1—L4 权威已接入 | 外部来源配置、secret、健康与标准目录留在 WealthOS；manifest、Parquet、质量、lineage 和构建/读取只走 WealthQuant，旧 L1/L2 writer 已从 API/Web/Worker/CLI 断开 |
-| 量化 | WealthQuant 权威接入已建立 | `/quant/projects` 等项目、实验、模型评估、制品页面已建立；结构化量化请求由 WealthOS 自有 QuantGateway/Quant Worker 在进程内导入 WealthQuant，任意 Python 策略仅在独立本地项目运行 |
-| 量化决策支持闭环 | 尚未形成 | 完整闭环尚未形成：PIT Universe/Feature、环境 Context、多周期 Alpha 与独立风险、可靠度/OOD、结构化事件、HumanInsight、建议分类和 PaperPortfolio 尚未作为统一版本化链路上线 |
-| 投资研究 | 部分可用 | 证券、行情、自选股、新闻和研究运行可用；ResearchProject、材料、证据、假设和结论尚未形成正式事实模型 |
-| 组合管理 | 部分可用 | 组合、账户、持仓、成本批次、现金、账单导入、账本、估值和对账已有实现，首次使用流程仍需按实际需求整理 |
-| 风险与建议 | 平台治理与历史投影可用 | RiskBudget、RiskCheck、历史风险/优化候选与再平衡仍在平台；新风险估计和优化只走 WealthQuant，尚需把 WQ 引用正式接入业务 RiskSnapshot/Decision |
-| 投资决策 | 壳层与相邻事实可用 | `/decisions/proposals` 等具体工作区已存在，但正式 Decision 聚合、版本和人工决定流程尚未落地 |
-| 复盘 | 部分可用 | 日度、交易、月度、绩效和归因能力已有实现，尚未与正式 Decision 形成完整关系 |
-| Task/ProgramRun | 契约与页面框架完成 | `/tasks/attention`、`/tasks/runs`、notifications、search 页面已建立；仍没有目标 ORM、repository 和 API |
-| 搜索、通知、AI | 尚未正式实现 | 独立 WealthAgent 已有 development 进程与协议基线，但 WealthOS 全局 AI 仍是关闭入口；Agent client、搜索、通知和 AI 产品治理尚未形成正式能力 |
+| 数据平台 | 有限固定数据链路已验收 | 来源目录、归档准备、DataVersion、Dataset 冻结、公共就绪、质量与血缘通过真实修订样本验收 |
+| 量化 | 因子、策略、回测与 Ridge 开发流程已验收 | 受管 ProgramRun 复用唯一 Gateway 与平台 Worker，结果由原生量化制品回读，页面支持比较和授权报告 |
+| 投资研究 | 研究证据链已验收 | 本人项目关联外部材料或固定量化制品，可登记正反证据、假设、结论和人工处置的事件候选 |
+| 组合管理 | 单 CNY 账户闭环已验收 | 期初、离线账单确认与冲销、固定估值和单份连续账单的区间绩效均可回读 |
+| 风险与建议 | 固定结果及人工处置已验收 | 同一 Gateway 消费 WealthQuant 风险和优化结果，平台记录业务阈值、限期例外和两组调整候选 |
+| 投资决策 | 正式人工决定已验收 | 接受、拒绝或推迟时冻结证据，支持撤回、取代和历史回链 |
+| 复盘 | 决定与外部事实已关联 | 支持确认成交核验、追加复核、执行偏差、可选归因和人工改进行动 |
+| Task/ProgramRun | 核心运行控制台、待办与周期补跑已验收 | 本人运行可查状态及原制品，支持取消重试和投影恢复；运行待办能回链原失败及计划。跨业务通用 Task 持久化仍待独立需求 |
+| 搜索、通知、AI | 核心运行检索与周期通知可用，AI 关闭 | 运行检索按本人及来源权限投影。AI 候选闭环等待 WealthAgent 发布与结构化能力。[AI 准入复核](wealth-os-ai-candidate-admission.md) |
 | 外部自动交易 | 永久排除 | 券商登录、券商写 connector、自动下单和 PaperBroker 不属于产品，现有门禁阻止重新装配 |
 
 ## 当前技术结构
@@ -42,8 +224,11 @@ apps/web
   TanStack Query
   shadcn/ui + Radix UI + Tailwind CSS
 
+infra/quant-development
+  开发依赖独立锁及相邻 WealthQuant editable 装配
+
 apps/api/vendor/wealth_quant-0.1.0a6-py3-none-any.whl
-  经验证的独立 WealthQuant 发布制品；WealthOS 只通过唯一 QuantGateway 使用
+  现有非开发镜像构建的历史制品
 
 infra / compose*.yml / scripts
   PostgreSQL、Redis、S3 兼容存储
@@ -53,8 +238,8 @@ infra / compose*.yml / scripts
 
 数据库事实仍有部分历史模型与目标模型并存。不能因为名称相近就直接合表或删表；每轮开发应先确认事实 owner、真实数据和未来用途。
 
-后端已通过版本化 wheel 建立唯一 `QuantGateway`、兼容预检 API 和风险/优化/回测映射；旧
-`wealth_os` 进程内门面、`wealth_quant_data` client 及 Python 研究/回测执行链已移出工程。平台继续
+当前开发基线用唯一 `QuantGateway` 消费 WealthQuant 公共 Python API。旧
+`wealth_os` 进程内门面、`wealth_quant_data` client 及旧 Python 研究/回测执行链已移出工程。平台继续
 保留数据目录、历史研究/回测读取、风险业务语义和治理事实，不得把这些平台职责误删或反向迁入 WQ。详见
 [集成架构](../overview/wealth-quant-integration.md)、[兼容矩阵](wealth-quant-compatibility-matrix.md)与
 [迁移关闭记录](wealth-quant-migration-plan.md)。
@@ -194,7 +379,7 @@ M6.22 已完成 development 发布准入固化：所有架构与 production 显�
 - 工作台：`/home`。
 - 数据：`/data/sources`（外部数据源）与 `/data/assets`（标准数据）；其它旧数据页面已删除。
 - 研究：`/research/projects`、materials、evidence、hypotheses、events、watchlists、instruments；证券详情位于 `/research/instruments/[marketCode]/[symbol]`。
-- 量化：`/quant/projects`、experiments、models、artifacts；项目创建入口为 `/quant/projects/new`。
+- 量化：`/quant/factors`、`/quant/strategies`、`/quant/experiments`、`/quant/models`、`/quant/projects` 和 `/quant/artifacts`；项目创建入口为 `/quant/projects/new`。
 - 组合：`/portfolio/accounts`、positions、targets、performance。
 - 风险：`/risk/issues`、alerts、exposures、exceptions。
 - 决策：`/decisions/proposals`、records、external-facts、reconciliation。
@@ -221,11 +406,17 @@ M6.22 已完成 development 发布准入固化：所有架构与 production 显�
 DataContract、Parquet、manifest、质量、lineage、PIT、DatasetSnapshot 和 QueryReceipt 的核心实现与
 技术事实均归 WealthQuant；它们不再由 WealthOS ORM、旧 Data Worker 或平台第三方来源包直接实现。
 
-当前主要问题不是在 WealthOS 内继续扩建数据平台，而是把已冻结的现有时间/数据契约接入 WealthQuant，并证明直接 Python 与平台 adapter 能生成相同的历史 Universe、Feature 与 DatasetSnapshot。WealthQuant M3 已用完全合成样本证明历史 PIT、L3 Universe/Feature/Label、L4 精确血缘和泄漏门禁；WealthOS 的 `cn_a_universe` 仍只有平台代码侧定义，尚未通过 QuantGateway 使用该能力，也未完成真实数据的 L3 分区持久化、生产物化或 Release 切换。
+OS-P02 已验证有限归档的公共读写、固定 Dataset 和输入血缘。直接 Python 与平台 Worker 在固定样本上对齐身份与数值；真实修订先后版本分别保持授权并可精确重放。样本覆盖已授权的历史范围。在线供应商采集和全市场 PIT 生产物化仍待独立范围与目标环境验收。[数据阶段验收](wealth-os-p02-acceptance.md)
 
 ## 量化与研究能力
 
-已经实现的量化底座包括：
+开发环境的量化主线如下。
+
+- 因子目录和固定评估支持数值、覆盖、IC、分组收益、比较与授权报告。[因子工作台验收](wealth-os-factor-workbench-acceptance.md)
+- 受管策略版本与固定申请可直接由平台 Worker 执行，保存原生结果，并以固定行情执行回测、比较与人工复核。[策略平台验收](wealth-os-strategy-mvp-acceptance.md)
+- Ridge 基线、固定预测、模型比较及人工采用回滚复用同一执行链。正式锁定测试与完整可靠度需独立研究证据。[模型收尾](wealth-os-model-closeout.md)
+
+历史制品和已有技术能力包括：
 
 - Strategy、StrategyVersion、StrategyRun 和 Signal 历史只读/治理投影；不再是新技术事实 writer。
 - BacktestRun、净值点、成交和报告历史投影；新回测结果只归 WealthQuant。
@@ -236,16 +427,14 @@ DataContract、Parquet、manifest、质量、lineage、PIT、DatasetSnapshot 和
 
 旧研究页面中的内部恢复链接已经改到正式量化模块，后续按已确定的中低频目标链路把仍有价值的能力接入 `/quant/projects` 等具体工作区。
 
-兄弟工程 WealthQuant 已完成固定 L4 上的 Experiment/Run、失败记录、安全内容寻址 Artifact、Ridge、参数扰动、Validation、append-only Model Registry、Qlib 受控端口与回测闭环，并已通过唯一 QuantGateway/Quant Worker 接入平台。现有 WealthOS ResearchRun/RunArtifact 只承担历史读取与业务治理，旧 writer 失败关闭。
+历史 a6 制品曾用于验收固定 L4 上的 Experiment/Run、安全制品、Ridge、Validation、模型登记和 Qlib 受控端口。WealthOS ResearchRun/RunArtifact 保留历史读取与业务治理，旧 writer 继续失败关闭。
 
-OS-P01 首个纵向切片已经形成：WealthQuant `0.1.0a6` 可从固定 L2 STANDARD 历史执行 PIT，生成
+旧计划下的首个纵向切片已经形成：WealthQuant `0.1.0a6` 可从固定 L2 STANDARD 历史执行 PIT，生成
 UniverseSnapshot、简单动量 FeatureSnapshot 和 inference DatasetSnapshot，再生成研究信号并在下一
 交易日进入事件回测。WealthOS 只通过 QuantGateway 映射这一公共能力；直连与 Gateway 的三个 manifest、
 信号、回测和 workflow hash 已由同一黄金样本证明一致，重复运行复用 manifest，同日执行失败关闭。
 
-当前代码中的 walk-forward、Qlib、风险预算、优化和再平衡可作为新量化蓝图的实现起点，但不能据此声称已经具备完整决策支持链。特别是 5/20/40 日横截面与独立下侧风险、环境路由/模型可靠度/OOD、结构化事件/HumanInsight、建议状态和 PaperPortfolio 仍需按 OS-P01—OS-P04 分轮设计、实现和验收。
-
-研究方面已经具备证券、自选股、行情、新闻和运行结果，但尚无正式的项目—材料—证据—假设—结论事实链。代表性 fixture 只用于验证目标语义，不代表这些产品能力已经上线。
+P07 已接入本人项目、材料与固定结果、证据、假设和结论。研究判断由用户登记并复核，正式决定引用已核对的研究和量化证据。[阶段收尾](wealth-os-p07-closeout.md)
 
 ## 组合、风险、决定与复盘
 
@@ -262,32 +451,19 @@ UniverseSnapshot、简单动量 FeatureSnapshot 和 inference DatasetSnapshot，
 
 ## 任务与运行
 
-当前 `app/domain/task.py` 和 `app/domain/program_run.py` 已定义 Task 与 ProgramRun 的独立状态和证据边界；列表、普通详情和高级详情的纯 read model 也已存在。
+ProgramRun 保存数据准备、固定因子、策略、回测和风险等已接入动作的运行状态、尝试及制品引用。`/tasks/runs` 提供授权的运行详情、结果与恢复。固定策略计划和人工补跑走同一宿主队列；`/tasks/attention`、`/tasks/notifications` 和 `/tasks/search` 分别展示本人运行待办、周期通知和授权检索。[周期运行收尾](wealth-os-p06-closeout.md) · [待办与检索验收](wealth-os-run-tasks.md)
 
-尚未实现：
-
-- 目标持久化模型和 Alembic migration。
-- repository、事务命令和 HTTP API。
-- 真实业务事件到 Task 的生成规则。
-- Task/ProgramRun 页面所需的真实投影、通知和搜索能力。
-
-现有 JobRun、DataRun 和 ResearchRun 继续承担当前执行。Task 产品化位于开发计划 OS-P06，具体设计到对应开发轮次再确认。
+Task 领域保留独立状态定义。跨业务 Task 持久化、业务事实生成 Task 和全域活动投影需按新增范围独立验收。
 
 ## 当前主要缺口
 
-按当前开发顺序：
+- 核心发布仍需 WealthQuant G01、宿主不可变运行时及目标环境复验。已核对内部包完整性，本机源码演练覆盖升级和恢复。[P08 收尾](wealth-os-p08-closeout.md)
+- 连续模拟等待 SIM-G01 支持父账户状态承接后续固定信号及会话。AI 候选等待 WealthAgent 独立服务与结构化解释契约。[连续模拟准入](wealth-os-continuous-simulation.md) · [AI 准入](wealth-os-ai-candidate-admission.md)
+- 模型验收覆盖固定 Ridge 开发样本；投资扩展覆盖代表性单 CNY 账户。完整模型可靠度、跨币种、任意多账单区间和改进行动调度需独立样本及范围。[模型收尾](wealth-os-model-closeout.md) · [投资收尾](wealth-os-p07-closeout.md)
 
-1. OS-P01：首个 PIT → UniverseSnapshot → DatasetSnapshot → 简单信号 → T+1 回测纵向切片已完成；下一步接入 A 股真实契约、复权/财务/证券历史、质量阻断和恢复演练，再形成平台查询回执与页面回读。
-2. OS-P02：在现有量化页面框架中接入可复现运行、比较、复核和采用方式。
-3. OS-P03：在现有研究页面框架中接入研究项目、材料、证据、假设和人工结论。
-4. OS-P04：在组合、风险和决策页面框架中接入可信事实与人工决定流程。
-5. OS-P05：在复盘与工作台框架中接入决定、结果和改进行动。
-6. OS-P06：在任务页面框架中实现 Task、ProgramRun、通知和搜索。
-7. OS-P07：最后实现受控 AI、完整导出恢复和发布验收。
+以后启动发布或按需扩展时，按[交接条件](wealth-os-development-plan.md#14-收尾交接与复验顺序)重新核验。
 
-每一阶段的具体字段、API、页面、迁移和生产参数由用户在开发轮次开始时确认；中低频蓝图的核心链路和永久边界不再作为可任意删除的候选。
-
-## 开始下一轮开发
+## 维护接手
 
 从仓库根目录执行：
 

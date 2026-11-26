@@ -1,0 +1,73 @@
+{
+  "status": "passed",
+  "tool": "Playwright + Google Chrome headless",
+  "chrome": "157.0.8103.79",
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "base": "http://127.0.0.1:3115",
+  "entry": "/data/assets?item=cn_a_daily_bars&feature=inputs",
+  "checkCount": 9,
+  "checks": [
+    {
+      "name": "检查加载态隐藏旧质量结论"
+    },
+    {
+      "name": "桌面真实 Dataset 三项质量 3/3，血缘边可展开",
+      "url": "http://127.0.0.1:3115/data/assets?item=cn_a_daily_bars&feature=inputs",
+      "title": "WealthOS"
+    },
+    {
+      "name": "严格历史策略阻断执行，HTTP 409"
+    },
+    {
+      "name": "未构建配置显示未评估，无验证入口"
+    },
+    {
+      "name": "归档缺失隐藏就绪结论，恢复原字节后同一 Dataset 通过",
+      "datasetId": "sha256:d0ad7357923aee357797f6d89c345ef97fc406b3887f5131c7cd395eaf0afd1d",
+      "files": 54
+    },
+    {
+      "name": "消费运行按独立游标分页和返回",
+      "first": 10,
+      "second": 1,
+      "total": 11
+    },
+    {
+      "name": "键盘提交验证，禁用态生效，既有 Worker 成功并回读固定输入回执",
+      "runId": "d7bce486-cd5e-44fb-9637-d114006fc3cf"
+    },
+    {
+      "name": "同一浏览器切换只读账号后仅显示本人配置，实际越权请求被拒绝",
+      "statuses": [
+        404,
+        404,
+        403
+      ]
+    },
+    {
+      "name": "移动宽度 390，文档无横向溢出且质量表局部可滚动",
+      "viewport": 390,
+      "document": 390,
+      "table": 672,
+      "scroll": 248,
+      "maxTableOffset": 424
+    }
+  ],
+  "expectedErrors": [
+    {
+      "phase": "归档故障",
+      "code": 409
+    }
+  ],
+  "consoleErrors": [],
+  "failedRequests": []
+}

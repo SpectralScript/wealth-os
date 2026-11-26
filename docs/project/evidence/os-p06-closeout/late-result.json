@@ -1,0 +1,42 @@
+{
+  "plan": {
+    "id": "7e96a4b9-fb5c-43dd-9049-3cd8cd1f3d30",
+    "name": "截止后方可知的真实休市"
+  },
+  "calendar_observation": {
+    "is_open": false,
+    "previous_trading_date": "2026-10-30",
+    "known_at": "2026-11-03T04:30:12.457278+00:00"
+  },
+  "calendar_version": "sha256:84156605f7b95fa618c2be73fa5ee210f19ad3ac9222f6741eb4cc257b15bc9b",
+  "deadline": "2026-10-31T20:00:00+08:00",
+  "scan_time": "2026-11-03T13:00:00+08:00",
+  "occurrence": {
+    "id": "61689fd6-a09b-40ee-a222-5e38225d9e5e",
+    "plan_revision": 2,
+    "scheduled_date": "2026-10-31",
+    "scheduled_at": "2026-10-31T11:00:00Z",
+    "deadline_at": "2026-10-31T12:00:00Z",
+    "observed_at": "2026-11-03T05:00:00Z",
+    "phase": "missed",
+    "outcome": "calendar_unavailable",
+    "message": "截止前缺少已可知的开闭市证据。",
+    "calendar_query_hash": "sha256:372a478cdc7acb6d7cb8d42dabc354d874f826dae1b502c57781f17bc2a6cf28",
+    "missed_at": "2026-11-03T05:00:00Z",
+    "missed_outcome": "calendar_unavailable",
+    "submitted_at": null,
+    "execution_revision": null,
+    "mode": null,
+    "run_id": null
+  },
+  "notice": {
+    "id": "missed:61689fd6-a09b-40ee-a222-5e38225d9e5e",
+    "kind": "missed",
+    "reason_code": "calendar_unavailable",
+    "message": "未能在时窗内登记。当时可知的交易日历证据不足。",
+    "occurred_at": "2026-11-03T05:00:00Z",
+    "occurrence_id": "61689fd6-a09b-40ee-a222-5e38225d9e5e",
+    "scheduled_date": "2026-10-31",
+    "run_id": null
+  }
+}

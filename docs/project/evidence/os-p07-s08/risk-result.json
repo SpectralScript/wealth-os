@@ -1,0 +1,323 @@
+{
+  "partial": {
+    "id": "351c5dfe-a8c9-44e8-a0f3-b4244a00be91",
+    "created_at": "2026-11-25T03:55:16.381206+08:00",
+    "valuation_id": "d79e9e1c-5451-4e00-a30b-68547993b31f",
+    "valued_at": "2026-01-05T23:59:59.999999+08:00",
+    "inputs": {
+      "policy": "raw_close_20_sessions_v1",
+      "request": {
+        "portfolio_id": "54e5e378-a776-4aa3-956c-c1d0afb431c7",
+        "account_id": "f759d2a0-2077-4e76-bd90-ec601bd41c6b",
+        "valuation_id": "d79e9e1c-5451-4e00-a30b-68547993b31f",
+        "price_reference_id": "65feff56-6163-474c-ac66-27ebcf1a58de",
+        "calendar_reference_id": "f373d583-a9fb-4383-b145-8af38a024e98",
+        "limits": {
+          "single_security_weight": "0.100000",
+          "annualized_volatility": "0.200000"
+        }
+      },
+      "valued_at": "2026-01-05T23:59:59.999999+08:00",
+      "valuation_hash": "sha256:ec6ea28ddd48d91868fa4b8f26c8d6e3f764f5b1e633f56ae66a4aa571c7c113",
+      "checkpoint_id": "49bd2fd8-de69-4a35-ab55-1e892b3aeb62",
+      "exposures": [
+        {
+          "instrument_id": "127a57cd-1aeb-4c8f-a5ac-3a68165bb97e",
+          "symbol": "SAMPLE-CN-ETF",
+          "weight": "0.02734486702888189877037460681",
+          "market_value": "3825"
+        },
+        {
+          "instrument_id": "7763d4c8-e79d-4344-bef2-394ba8ed2613",
+          "symbol": "SAMPLE-CN-STOCK",
+          "weight": "0.1329711181012296253931941664",
+          "market_value": "18600"
+        },
+        {
+          "instrument_id": "__cash__",
+          "symbol": "现金",
+          "weight": "0.8396840148698884758364312268",
+          "market_value": "117455"
+        }
+      ],
+      "history": {
+        "calendar": {
+          "version_id": "sha256:f1cd07ea8bacdd3ee85637d00f0d3bf4a71a6205d3c2a977927ce1a2545f4a5b",
+          "query_hash": "sha256:7590ccf0a36b94e72b724f13d3ed97be2117f038d3d2cc7d988a7299f5c981bf"
+        },
+        "prices": {
+          "version_id": "sha256:7aa8c9433b0f4aa454e02ebc84ab225753b559bc6e07e65184439893d929ae07",
+          "query_hash": "sha256:b19501b9fa34aafb49e5a7fd99726085230fd36b76ee4bf1bb50f9b13507ec25"
+        },
+        "exchange": "SYN",
+        "sessions": [
+          "2025-12-08",
+          "2025-12-09",
+          "2025-12-10",
+          "2025-12-11",
+          "2025-12-12",
+          "2025-12-15",
+          "2025-12-16",
+          "2025-12-17",
+          "2025-12-18",
+          "2025-12-19",
+          "2025-12-22",
+          "2025-12-23",
+          "2025-12-24",
+          "2025-12-25",
+          "2025-12-26",
+          "2025-12-29",
+          "2025-12-30",
+          "2025-12-31",
+          "2026-01-01",
+          "2026-01-02",
+          "2026-01-05"
+        ],
+        "known_at_cutoff": "2026-01-05T23:59:59.999999+08:00",
+        "source_identity": "sha256:613089336d1c9bfa03b1b9a4064cd7eeb6e1bcaed8c313047eab4d1432212576"
+      },
+      "blocker": {
+        "code": "risk_price_missing",
+        "message": "SAMPLE-CN-ETF 缺少 2025-12-10 的收盘价。"
+      }
+    },
+    "run_id": null,
+    "run_status": null,
+    "coverage": "partial",
+    "decision": "blocked",
+    "is_current": true,
+    "result_hash": null,
+    "technical": null,
+    "breaches": [
+      {
+        "metric": "single_security_weight",
+        "observed": "0.1329711181012296253931941664",
+        "limit": "0.100000",
+        "instrument_id": "7763d4c8-e79d-4344-bef2-394ba8ed2613"
+      }
+    ],
+    "exception": null
+  },
+  "original": {
+    "id": "f70ef2dc-513c-4034-be0a-f3ae763d58c7",
+    "created_at": "2026-11-25T03:55:19.220911+08:00",
+    "valuation_id": "d79e9e1c-5451-4e00-a30b-68547993b31f",
+    "valued_at": "2026-01-05T23:59:59.999999+08:00",
+    "inputs": {
+      "policy": "raw_close_20_sessions_v1",
+      "request": {
+        "portfolio_id": "54e5e378-a776-4aa3-956c-c1d0afb431c7",
+        "account_id": "f759d2a0-2077-4e76-bd90-ec601bd41c6b",
+        "valuation_id": "d79e9e1c-5451-4e00-a30b-68547993b31f",
+        "price_reference_id": "02a4ff3d-43a7-4161-b6a4-b7c9d298477b",
+        "calendar_reference_id": "f373d583-a9fb-4383-b145-8af38a024e98",
+        "limits": {
+          "single_security_weight": "0.100000",
+          "annualized_volatility": "0.200000"
+        }
+      },
+      "valued_at": "2026-01-05T23:59:59.999999+08:00",
+      "valuation_hash": "sha256:ec6ea28ddd48d91868fa4b8f26c8d6e3f764f5b1e633f56ae66a4aa571c7c113",
+      "checkpoint_id": "49bd2fd8-de69-4a35-ab55-1e892b3aeb62",
+      "exposures": [
+        {
+          "instrument_id": "127a57cd-1aeb-4c8f-a5ac-3a68165bb97e",
+          "symbol": "SAMPLE-CN-ETF",
+          "weight": "0.02734486702888189877037460681",
+          "market_value": "3825"
+        },
+        {
+          "instrument_id": "7763d4c8-e79d-4344-bef2-394ba8ed2613",
+          "symbol": "SAMPLE-CN-STOCK",
+          "weight": "0.1329711181012296253931941664",
+          "market_value": "18600"
+        },
+        {
+          "instrument_id": "__cash__",
+          "symbol": "现金",
+          "weight": "0.8396840148698884758364312268",
+          "market_value": "117455"
+        }
+      ],
+      "history": {
+        "calendar": {
+          "version_id": "sha256:f1cd07ea8bacdd3ee85637d00f0d3bf4a71a6205d3c2a977927ce1a2545f4a5b",
+          "query_hash": "sha256:7590ccf0a36b94e72b724f13d3ed97be2117f038d3d2cc7d988a7299f5c981bf"
+        },
+        "prices": {
+          "version_id": "sha256:7fdb96412fcc361bf52755c9def75999015accda16df532e00f93e5cc33d68e4",
+          "query_hash": "sha256:6440f2e1aa3cc02720d6d1884d1efbabe4d72ea06aa8fd0fa80f6ecfe9b3de4c"
+        },
+        "exchange": "SYN",
+        "sessions": [
+          "2025-12-08",
+          "2025-12-09",
+          "2025-12-10",
+          "2025-12-11",
+          "2025-12-12",
+          "2025-12-15",
+          "2025-12-16",
+          "2025-12-17",
+          "2025-12-18",
+          "2025-12-19",
+          "2025-12-22",
+          "2025-12-23",
+          "2025-12-24",
+          "2025-12-25",
+          "2025-12-26",
+          "2025-12-29",
+          "2025-12-30",
+          "2025-12-31",
+          "2026-01-01",
+          "2026-01-02",
+          "2026-01-05"
+        ],
+        "known_at_cutoff": "2026-01-05T23:59:59.999999+08:00",
+        "source_identity": "sha256:613089336d1c9bfa03b1b9a4064cd7eeb6e1bcaed8c313047eab4d1432212576"
+      },
+      "blocker": null
+    },
+    "run_id": "932b5177-4475-41e9-b693-40b7d5af8bb0",
+    "run_status": "SUCCEEDED",
+    "coverage": "ready",
+    "decision": "review_required",
+    "is_current": true,
+    "result_hash": "sha256:6e5600af8020ef1ee6208f26e66d6e8a33c9fb3759b8398f2c19447e14fb32e6",
+    "technical": {
+      "daily_variance": 0.0000031102107672979706,
+      "annualized_volatility": 0.02799594815967283,
+      "daily_var_95": 0.00290082925769858,
+      "daily_expected_shortfall_95": 0.003637756919037788,
+      "concentration_hhi": 0.7234983048299335,
+      "variance_contributions": {
+        "127a57cd-1aeb-4c8f-a5ac-3a68165bb97e": 0.15798329864832186,
+        "7763d4c8-e79d-4344-bef2-394ba8ed2613": 0.842016701351678,
+        "__cash__": 0
+      }
+    },
+    "breaches": [
+      {
+        "metric": "single_security_weight",
+        "observed": "0.1329711181012296253931941664",
+        "limit": "0.100000",
+        "instrument_id": "7763d4c8-e79d-4344-bef2-394ba8ed2613"
+      }
+    ],
+    "exception": null
+  },
+  "approved": {
+    "id": "f70ef2dc-513c-4034-be0a-f3ae763d58c7",
+    "created_at": "2026-11-25T03:55:19.220911+08:00",
+    "valuation_id": "d79e9e1c-5451-4e00-a30b-68547993b31f",
+    "valued_at": "2026-01-05T23:59:59.999999+08:00",
+    "inputs": {
+      "policy": "raw_close_20_sessions_v1",
+      "request": {
+        "portfolio_id": "54e5e378-a776-4aa3-956c-c1d0afb431c7",
+        "account_id": "f759d2a0-2077-4e76-bd90-ec601bd41c6b",
+        "valuation_id": "d79e9e1c-5451-4e00-a30b-68547993b31f",
+        "price_reference_id": "02a4ff3d-43a7-4161-b6a4-b7c9d298477b",
+        "calendar_reference_id": "f373d583-a9fb-4383-b145-8af38a024e98",
+        "limits": {
+          "single_security_weight": "0.100000",
+          "annualized_volatility": "0.200000"
+        }
+      },
+      "valued_at": "2026-01-05T23:59:59.999999+08:00",
+      "valuation_hash": "sha256:ec6ea28ddd48d91868fa4b8f26c8d6e3f764f5b1e633f56ae66a4aa571c7c113",
+      "checkpoint_id": "49bd2fd8-de69-4a35-ab55-1e892b3aeb62",
+      "exposures": [
+        {
+          "instrument_id": "127a57cd-1aeb-4c8f-a5ac-3a68165bb97e",
+          "symbol": "SAMPLE-CN-ETF",
+          "weight": "0.02734486702888189877037460681",
+          "market_value": "3825"
+        },
+        {
+          "instrument_id": "7763d4c8-e79d-4344-bef2-394ba8ed2613",
+          "symbol": "SAMPLE-CN-STOCK",
+          "weight": "0.1329711181012296253931941664",
+          "market_value": "18600"
+        },
+        {
+          "instrument_id": "__cash__",
+          "symbol": "现金",
+          "weight": "0.8396840148698884758364312268",
+          "market_value": "117455"
+        }
+      ],
+      "history": {
+        "calendar": {
+          "version_id": "sha256:f1cd07ea8bacdd3ee85637d00f0d3bf4a71a6205d3c2a977927ce1a2545f4a5b",
+          "query_hash": "sha256:7590ccf0a36b94e72b724f13d3ed97be2117f038d3d2cc7d988a7299f5c981bf"
+        },
+        "prices": {
+          "version_id": "sha256:7fdb96412fcc361bf52755c9def75999015accda16df532e00f93e5cc33d68e4",
+          "query_hash": "sha256:6440f2e1aa3cc02720d6d1884d1efbabe4d72ea06aa8fd0fa80f6ecfe9b3de4c"
+        },
+        "exchange": "SYN",
+        "sessions": [
+          "2025-12-08",
+          "2025-12-09",
+          "2025-12-10",
+          "2025-12-11",
+          "2025-12-12",
+          "2025-12-15",
+          "2025-12-16",
+          "2025-12-17",
+          "2025-12-18",
+          "2025-12-19",
+          "2025-12-22",
+          "2025-12-23",
+          "2025-12-24",
+          "2025-12-25",
+          "2025-12-26",
+          "2025-12-29",
+          "2025-12-30",
+          "2025-12-31",
+          "2026-01-01",
+          "2026-01-02",
+          "2026-01-05"
+        ],
+        "known_at_cutoff": "2026-01-05T23:59:59.999999+08:00",
+        "source_identity": "sha256:613089336d1c9bfa03b1b9a4064cd7eeb6e1bcaed8c313047eab4d1432212576"
+      },
+      "blocker": null
+    },
+    "run_id": "932b5177-4475-41e9-b693-40b7d5af8bb0",
+    "run_status": "SUCCEEDED",
+    "coverage": "ready",
+    "decision": "exception_active",
+    "is_current": true,
+    "result_hash": "sha256:6e5600af8020ef1ee6208f26e66d6e8a33c9fb3759b8398f2c19447e14fb32e6",
+    "technical": {
+      "daily_variance": 0.0000031102107672979706,
+      "annualized_volatility": 0.02799594815967283,
+      "daily_var_95": 0.00290082925769858,
+      "daily_expected_shortfall_95": 0.003637756919037788,
+      "concentration_hhi": 0.7234983048299335,
+      "variance_contributions": {
+        "127a57cd-1aeb-4c8f-a5ac-3a68165bb97e": 0.15798329864832186,
+        "7763d4c8-e79d-4344-bef2-394ba8ed2613": 0.842016701351678,
+        "__cash__": 0
+      }
+    },
+    "breaches": [
+      {
+        "metric": "single_security_weight",
+        "observed": "0.1329711181012296253931941664",
+        "limit": "0.100000",
+        "instrument_id": "7763d4c8-e79d-4344-bef2-394ba8ed2613"
+      }
+    ],
+    "exception": {
+      "reason": "核对固定组合权重后，批准该结果一天业务例外。",
+      "duration_days": 1,
+      "result_hash": "sha256:6e5600af8020ef1ee6208f26e66d6e8a33c9fb3759b8398f2c19447e14fb32e6",
+      "id": "cb1d300c-891c-4a9b-9575-943198089e57",
+      "approved_by": "c12b0afa-18c1-4f3f-b7d2-e0c57f833c2d",
+      "approved_at": "2026-11-25T03:55:25.687229+08:00",
+      "expires_at": "2026-11-26T03:55:25.687229+08:00"
+    }
+  }
+}

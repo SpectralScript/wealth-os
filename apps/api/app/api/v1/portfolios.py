@@ -1,10 +1,25 @@
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.api.v1.auth import get_current_user
+from app.application.portfolio_opening import (
+    OpeningConflict,
+    OpeningForbidden,
+    OpeningLedger,
+    OpeningNotFound,
+)
 from app.db.session import get_db
+from app.domain.portfolio_opening import (
+    ExternalAccountCreate,
+    ExternalPortfolioCreate,
+    OpeningFactCreate,
+    OpeningFactRead,
+    OpeningHistory,
+)
 from app.models import Portfolio, User
 from app.schemas.portfolio import (
     PortfolioAccountCreate,
@@ -176,3 +191,97 @@ def require_portfolio(db: Session, *, user_id: str, portfolio_id: str) -> Portfo
     if portfolio is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到该组合。")
     return portfolio
+
+
+def opening_ledger(current_user: CurrentUser, db: DbSession) -> OpeningLedger:
+    return OpeningLedger(db, current_user.id, frozenset(role.code for role in current_user.roles))
+
+
+Opening = Annotated[OpeningLedger, Depends(opening_ledger)]
+
+
+@contextmanager
+def opening_errors() -> Iterator[None]:
+    try:
+        yield
+    except OpeningNotFound as error:
+        raise HTTPException(404, str(error)) from error
+    except OpeningForbidden as error:
+        raise HTTPException(403, str(error)) from error
+    except OpeningConflict as error:
+        raise HTTPException(409, str(error)) from error
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+
+
+@router.get("/actual", summary="列出本人的真实账本组合")
+def get_actual_portfolios(opening: Opening) -> list[PortfolioRead]:
+    return [PortfolioRead.model_validate(row) for row in opening.list_portfolios()]
+
+
+@router.post("/actual", status_code=201, summary="创建真实组合及首个内部账户")
+def create_actual_portfolio(
+    payload: ExternalPortfolioCreate, opening: Opening
+) -> PortfolioSetupRead:
+    with opening_errors():
+        portfolio, account = opening.create_portfolio(payload)
+        return PortfolioSetupRead(
+            portfolio=PortfolioRead.model_validate(portfolio),
+            account=PortfolioAccountRead.model_validate(account),
+        )
+
+
+@router.get("/{portfolio_id}/actual-accounts", summary="核对真实账户现金和可用余额")
+def get_actual_accounts(portfolio_id: str, opening: Opening) -> list[PortfolioAccountRead]:
+    with opening_errors():
+        return [
+            PortfolioAccountRead.model_validate(row) for row in opening.list_accounts(portfolio_id)
+        ]
+
+
+@router.post("/{portfolio_id}/actual-accounts", status_code=201, summary="新增同组合下的真实账户")
+def create_actual_account(
+    portfolio_id: str, payload: ExternalAccountCreate, opening: Opening
+) -> PortfolioAccountRead:
+    with opening_errors():
+        return PortfolioAccountRead.model_validate(opening.create_account(portfolio_id, payload))
+
+
+@router.get(
+    "/{portfolio_id}/actual-accounts/{account_id}/opening-facts", summary="分页回读期初与修正版本"
+)
+def list_opening_facts(
+    portfolio_id: str,
+    account_id: str,
+    opening: Opening,
+    before: Annotated[int | None, Query(ge=1)] = None,
+) -> OpeningHistory:
+    with opening_errors():
+        return opening.history(portfolio_id, account_id, before)
+
+
+@router.get(
+    "/{portfolio_id}/actual-accounts/{account_id}/opening-facts/{version}",
+    summary="回读指定期初版本",
+)
+def get_opening_fact(
+    portfolio_id: str, account_id: str, version: int, opening: Opening
+) -> OpeningFactRead:
+    with opening_errors():
+        return opening.read(portfolio_id, account_id, version)
+
+
+@router.post(
+    "/{portfolio_id}/actual-accounts/{account_id}/opening-facts",
+    status_code=201,
+    summary="确认期初或在未发生后续事实时登记修正",
+)
+def confirm_opening_fact(
+    portfolio_id: str,
+    account_id: str,
+    payload: OpeningFactCreate,
+    opening: Opening,
+    key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=128)],
+) -> OpeningFactRead:
+    with opening_errors():
+        return opening.confirm(portfolio_id, account_id, payload, key)

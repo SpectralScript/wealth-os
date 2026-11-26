@@ -1,0 +1,18 @@
+{
+  "run_id": "f40097e6-5064-4e31-8de3-cee1f3619725",
+  "source_id": "59c5b745-3ad5-405a-b6f0-aedb582cda34",
+  "result": {
+    "contract": "wealth-os.fixed-backtest-result/v1",
+    "result_hash": "sha256:46dc9440d1eca0b21abef97f61b64d541ed2c5cde28dc8c390c539e661fc5d8b",
+    "request_hash": "sha256:6e6b5c2c8543707667ed4f58cebe1e07f83b62d3afc937981adf1a3759d12e0d",
+    "source_run_id": "59c5b745-3ad5-405a-b6f0-aedb582cda34",
+    "signal_id": "sha256:17a8416b399271890c2a9ddc0b55520363d575c7421a0534788505236581cc50",
+    "market_snapshot_hash": "sha256:ed8d9b48ee7f39b19030b25de46a5d1fc160951be01432b447aad1ec9e91f642",
+    "additional_delay_sessions": 1,
+    "initial_cash": "10000",
+    "final_cash": "10000",
+    "final_equity": "10000",
+    "final_positions": {},
+    "fills": []
+  }
+}

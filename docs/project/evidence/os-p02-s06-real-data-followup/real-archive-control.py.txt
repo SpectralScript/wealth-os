@@ -1,0 +1,13 @@
+from pathlib import Path
+import json,os,sys,hashlib
+r=Path('/Users/dengcy/Code/wealth-atlas/wealth-os');q=Path('/private/tmp/wealth-os-p02-s06-resume-qa');o=Path('/private/tmp/wealth-os-p02-s06-resume');sys.path.insert(0,str(r/'apps/api'))
+from app.infrastructure.wealth_quant.data_preparation import workspace_root,preflight
+values=json.loads((o/'real-source-configuration.json').read_text())['input'];root=workspace_root(q/'quant-data',values['workspace_key']);parked=q/'parked-real-archive';mode=sys.argv[1]
+if mode=='hide':
+ assert root.is_dir() and not parked.exists();preflight(root)
+ manifest={str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()};(o/'real-archive-before-failure.json').write_text(json.dumps(manifest,indent=2)+'\n');root.rename(parked)
+elif mode=='restore':
+ assert parked.is_dir() and not root.exists();parked.rename(root);preflight(root)
+ manifest={str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()};assert manifest==json.loads((o/'real-archive-before-failure.json').read_text())
+else:raise SystemExit('模式无效')
+print(json.dumps({'mode':mode,'archive_unavailable':not root.exists(),'original_bytes_preserved':True},ensure_ascii=False))

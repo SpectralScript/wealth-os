@@ -1,0 +1,98 @@
+{
+  "browser": "Chrome",
+  "control": "Use Computer / Chrome extension",
+  "base_url": "http://127.0.0.1:3113",
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "cases": [
+    {
+      "id": "C01",
+      "result": "PASS",
+      "flow": "重复证券校验失败后修正并提交",
+      "evidence": "browser-validation.txt"
+    },
+    {
+      "id": "C02",
+      "result": "PASS",
+      "flow": "准备登记显示排队及禁用态",
+      "evidence": "browser-queued.txt"
+    },
+    {
+      "id": "C03",
+      "result": "PASS",
+      "flow": "控制台取消排队运行",
+      "evidence": "browser-cancelled.txt"
+    },
+    {
+      "id": "C04",
+      "result": "PASS",
+      "flow": "按同一冻结输入新建重试，Worker 执行成功",
+      "evidence": "browser-retry-success.txt"
+    },
+    {
+      "id": "C05",
+      "result": "PASS",
+      "flow": "成功版本的公共字段、当前重述、未声明单位及六行有界预览",
+      "evidence": "browser-readback.txt"
+    },
+    {
+      "id": "C06",
+      "result": "PASS",
+      "flow": "移动表单日期与键盘顺序，归档缺失显示恢复入口",
+      "evidence": "browser-mobile-missing.txt"
+    },
+    {
+      "id": "C07",
+      "result": "PASS",
+      "flow": "移动端修改为有归档范围后成功",
+      "evidence": "browser-mobile-recovery.txt"
+    },
+    {
+      "id": "C08",
+      "result": "PASS",
+      "flow": "关闭弹窗焦点返回准备按钮",
+      "evidence": "browser-focus.json"
+    },
+    {
+      "id": "C09",
+      "result": "PASS",
+      "flow": "只读账号无提交表单且私有版本为空",
+      "evidence": [
+        "browser-viewer.txt",
+        "browser-viewer-empty.txt"
+      ]
+    },
+    {
+      "id": "C10",
+      "result": "PASS",
+      "flow": "未准入产品深链不提供日行情准备",
+      "evidence": "browser-unsupported-product.txt"
+    },
+    {
+      "id": "C11",
+      "result": "PASS",
+      "flow": "最终构建和最终宿主代码再次提交成功",
+      "run_id": "9a6ee937-7ae4-42b4-8c75-fd7183c20a3e",
+      "evidence": "browser-final-recheck.json"
+    },
+    {
+      "id": "C12",
+      "result": "PASS",
+      "flow": "最终桌面/移动布局无页面横向溢出，无空白页或框架报错，浏览器控制台无错误或警告",
+      "evidence": [
+        "browser-final-console.json",
+        "browser-final-mobile-geometry.json",
+        "chrome-final-desktop.jpg",
+        "chrome-final-mobile.jpg"
+      ]
+    }
+  ]
+}

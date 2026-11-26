@@ -1,0 +1,553 @@
+{
+  "baseline": {
+    "application": {
+      "plan": {
+        "strategy_version_id": "ff1bf7e3-b547-4f05-bfb6-09ef48885aed",
+        "strategy_revision": 1,
+        "datasets": {
+          "market": {
+            "configuration_id": "e3b5caa0-2f84-5911-9438-3f5f6c50fe24",
+            "dataset_id": "sha256:659bf6ef5bdcc5cd1b68f239293900420cd19f4e263b2f88a32de7f213961d91"
+          }
+        },
+        "parameter_overrides": {},
+        "random_seed": 0,
+        "logical_time": "2026-09-22T04:00:00Z",
+        "portfolio": null
+      },
+      "snapshot": {
+        "contract": "wealth-os.strategy-execution/v1",
+        "artifact_id": "sha256:3f900f9487d423e78c2208b0936da8d66b0e05dda801527290f3c91afdeba0a7",
+        "receipt": {
+          "package": {
+            "schema_version": "wealth-os.strategy-package/v1",
+            "name": "ridge_research",
+            "version": "1.0",
+            "title": "闭环固定预测策略",
+            "entry": "decide",
+            "source_hash": "sha256:1af85b85cd237fd53bec2c2eb6034e2117338491755094187717391a4d3367c5",
+            "parameter_defaults": {},
+            "dataset_names": [
+              "market"
+            ]
+          },
+          "reference": {
+            "schema_version": "wealth-quant.strategy-ref/v1",
+            "name": "ridge_research",
+            "version": "1.0",
+            "identity_hash": "sha256:7facce6c71f6263521b16b0b9555ce48220379248a0d4827e5d93eab01eba2dd",
+            "implementation_hash": "sha256:3960c11091445ad47da44d3838d06bac30a802c6ac68281859ca5f40cf0c0899",
+            "configuration_hash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+            "package_hash": null,
+            "reference_hash": "sha256:52be335cb60f8690bf1c524d35350a40e115af1660a51f557a2426ff09ae9d83"
+          },
+          "source_identity": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440"
+        },
+        "dataset_mode": "single",
+        "datasets": {
+          "market": {
+            "configuration_id": "e3b5caa0-2f84-5911-9438-3f5f6c50fe24",
+            "configuration_hash": "sha256:fa1ce57bfc949ba26768f85b4a30d09f6134cc8f4263c59fd8a1e2323b546db0",
+            "dataset_id": "sha256:659bf6ef5bdcc5cd1b68f239293900420cd19f4e263b2f88a32de7f213961d91",
+            "workspace_key": "2bdc951c3a4152c772511687c5c3174b89a7b6400478d6a8ea3f8075df67ac2e",
+            "snapshot_id": "sha256:d5c37c384ea8ef4a2733c7a8ed3ebd6f78868a79b711c56cb6f02d1a9e43c517",
+            "name": "ridge_fixture",
+            "as_of": "2026-09-21T00:00:00Z",
+            "start": "2026-09-02",
+            "end": "2026-09-09",
+            "source_versions": [
+              "sha256:07013a884487331e9f46a19271d333c3b15f715fc86fc422e828be4ef4f7eab0",
+              "sha256:0a372deb3efbaebf30ce0b4f5a81063fd5a63e60ad4b8047b9dfcb981905e00c",
+              "sha256:17c49dc9a45ace9480af4665e69741f35c615778234e7c760a99e1f2e1f46b20",
+              "sha256:30d0e61af5a322eb9feaa496af5176b93491ba62b6f86e0de32194a5c8907614",
+              "sha256:5b964b36f6c8c94b48272420839eae799f5582e1e357ca420e0c2d193c32bac1",
+              "sha256:68bdb5f16c35836ff05153c1a0a9af4ce0009c62b047263a0b517d108caff515",
+              "sha256:86ae5ff61f5709fbfeb719acacbb5d6fc6c68cf9588ff4d90b9b755e00b828ee",
+              "sha256:8795e9843d82ada0c2b80a0918bb63ee3d7edc6ea67a1cedbcd776788689cef1",
+              "sha256:8c657b062a0ec1a3869d673b62f1cba7c2eb0e99cfd00d294f24521d5f78193f",
+              "sha256:b85077913d548b2ce6c57c49d47366008653681f377c30ced35c7cad7decdb5b",
+              "sha256:bb34b73e808ebb3d98e48e0934d4b82cb7fdceae7ac65d66bebf97916a978de0",
+              "sha256:d9f36a4ac4a5c159cf411a26850d7f34f9b6e6aa26fbabb468c46866d2581773",
+              "sha256:deb4728a7a292dbb49208972bf63dd17c53fd011fdc9de65030d566046585b1d",
+              "sha256:e7fccced498d161a5f904d3c30b3c4967fc713b572d46a5b30ccee083136e002",
+              "sha256:f8a23b19d76dcffc4072bcf8363f57cb3b8cc716713689381ffb811eb97bdff2"
+            ],
+            "input_versions": [
+              {
+                "data_name": "adjustment_factors",
+                "version_id": "sha256:30d0e61af5a322eb9feaa496af5176b93491ba62b6f86e0de32194a5c8907614",
+                "reference_id": "d6e36d3d-3ccb-57c3-97d4-5cc71a5de099"
+              },
+              {
+                "data_name": "daily_indicators",
+                "version_id": "sha256:b85077913d548b2ce6c57c49d47366008653681f377c30ced35c7cad7decdb5b",
+                "reference_id": "d6e36d3d-3ccb-57c3-97d4-5cc71a5de099"
+              },
+              {
+                "data_name": "daily_prices",
+                "version_id": "sha256:8c657b062a0ec1a3869d673b62f1cba7c2eb0e99cfd00d294f24521d5f78193f",
+                "reference_id": "d6e36d3d-3ccb-57c3-97d4-5cc71a5de099"
+              },
+              {
+                "data_name": "trading_calendar",
+                "version_id": "sha256:f8a23b19d76dcffc4072bcf8363f57cb3b8cc716713689381ffb811eb97bdff2",
+                "reference_id": "d6e36d3d-3ccb-57c3-97d4-5cc71a5de099"
+              }
+            ]
+          }
+        },
+        "parameters": {},
+        "policy": {
+          "profile": "research",
+          "random_seed": 0,
+          "maximum_observed_steps": 10000,
+          "cooperative_timeout_seconds": null
+        },
+        "logical_time": "2026-09-22T04:00:00Z",
+        "portfolio": null,
+        "model_binding": {
+          "decision_id": "c1d095d5-4ff4-4cf5-b690-ed19a5b8ee96",
+          "adoption_id": "c1d095d5-4ff4-4cf5-b690-ed19a5b8ee96",
+          "comparison_id": "74f95cc5-ca98-46dc-964a-7f698639e46e",
+          "side": "baseline",
+          "validation_run_id": "01e714b2-bd63-4b08-9832-01af439c9f05",
+          "validation_artifact_hash": "sha256:ea24675064afae6da2579a73013dcc6d5d7b01140877178d1faadd6d214417e1",
+          "baseline_run_id": "4df0c534-e0c9-4e0b-b52e-9659054ce839",
+          "baseline_reference": {
+            "artifact_hash": "sha256:7144562e824ae4217368256683c85fa0363143688b953f69477b06ac94b963fd",
+            "manifest_hash": "sha256:8d7c4b84db1cc57453d7e30d0070981f892630f5d14e9830a4ee003c1684c45d",
+            "byte_count": 1623,
+            "kind": "diagnostics",
+            "media_type": "application/json",
+            "locator": "file:artifacts/sha256/71/7144562e824ae4217368256683c85fa0363143688b953f69477b06ac94b963fd.json"
+          },
+          "source_identity": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+          "source_dataset_id": "sha256:659bf6ef5bdcc5cd1b68f239293900420cd19f4e263b2f88a32de7f213961d91",
+          "model_hash": "sha256:5b608b1cb85f2ef820d9e4ad3c8f9053ba4ac6abc40da884e5c06d175f2ebb11",
+          "prediction_hash": "sha256:2813f8e93df64f01119957b63d72dac9ae6b47ed0ee9b79d27ac39c39fe1fa4f",
+          "reliability_status": "insufficient_evidence"
+        }
+      },
+      "snapshot_hash": "sha256:02249bb5da46cadb2a964e224b82363a63ae0c61a7c90f285b604a3e052ab183",
+      "id": "f744b7d9-c52d-4d55-8684-b8603edd2ef5",
+      "created_at": "2026-11-24T14:53:43.835446Z",
+      "status": "submitted",
+      "reused": false
+    },
+    "run_id": "9e90d432-9180-4be7-8c91-e147b52cf059",
+    "response": {
+      "reference": {
+        "artifact_hash": "sha256:972df00851525d4be9c4ea3e998ee100890b4af3e8489533aa142add0597f697",
+        "manifest_hash": "sha256:1b319fe84d3959829781fdfdfc1487e8faeba18b0e3c66ed3f6aa35105bc5384",
+        "kind": "strategy_run_result",
+        "media_type": "application/json",
+        "byte_count": 2141
+      },
+      "contract": "wealth-os.strategy-result/v1",
+      "result": {
+        "contract": "wealth-os.strategy-result/v1",
+        "technical_status": "succeeded",
+        "technical_run_id": "sha256:70fddb47e0b9bcb51e8c3343112cd4b5c7258c03a2637f9647f9c0c116cc34bf",
+        "record_hash": "sha256:955b2ce613b35726d399ad161d4fefa9043c989edc2edf2930be3bdc69a3f2f1",
+        "decision_hash": "sha256:d8cd72192c9b11a7dbb1945a0578ab07902412eab242f91e2a80a24d4c54d5fa",
+        "strategy_hash": "sha256:3960c11091445ad47da44d3838d06bac30a802c6ac68281859ca5f40cf0c0899",
+        "logical_time": "2026-09-22T04:00:00.000000Z",
+        "fingerprint": {
+          "configuration_hash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+          "environment_hash": "sha256:c8f8a2566e2749d14bfe3f6f9fb879f96ec4463aa1ecca16ebb0686b5ae9dbae",
+          "implementation_hash": "sha256:3960c11091445ad47da44d3838d06bac30a802c6ac68281859ca5f40cf0c0899",
+          "input_bindings_hash": "sha256:7d494c3c63cf35aa026be294b019269bd5a29230d06ce6194ba39364d208d329",
+          "policy_hash": "sha256:23a8bff6fd928fddece53ddd8398df3cb289f40dcd68aef01412a7e6b0b6b37c",
+          "portfolio_view_hash": "sha256:74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "schema_version": "wealth-quant.strategy-run-fingerprint/v2",
+          "state_hash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        },
+        "elapsed_seconds": 0.00011737499994524114,
+        "steps": 0,
+        "signals": [
+          {
+            "signal_id": "sha256:2affed24745c47537ae8dd907a21f6ae584799153f93d0ea951f6cb2273955e8",
+            "decision_index": 0,
+            "kind": "hold",
+            "reason": "sha256:5b608b1cb85f2ef820d9e4ad3c8f9053ba4ac6abc40da884e5c06d175f2ebb11",
+            "effective_at": "2026-09-22T04:00:00.000000Z",
+            "targets": {},
+            "dataset_inputs": {
+              "ridge_fixture": "sha256:659bf6ef5bdcc5cd1b68f239293900420cd19f4e263b2f88a32de7f213961d91"
+            }
+          }
+        ],
+        "failure": null
+      }
+    }
+  },
+  "candidate": {
+    "application": {
+      "plan": {
+        "strategy_version_id": "ff1bf7e3-b547-4f05-bfb6-09ef48885aed",
+        "strategy_revision": 1,
+        "datasets": {
+          "market": {
+            "configuration_id": "e3b5caa0-2f84-5911-9438-3f5f6c50fe24",
+            "dataset_id": "sha256:659bf6ef5bdcc5cd1b68f239293900420cd19f4e263b2f88a32de7f213961d91"
+          }
+        },
+        "parameter_overrides": {},
+        "random_seed": 0,
+        "logical_time": "2026-09-22T04:00:00Z",
+        "portfolio": null
+      },
+      "snapshot": {
+        "contract": "wealth-os.strategy-execution/v1",
+        "artifact_id": "sha256:3f900f9487d423e78c2208b0936da8d66b0e05dda801527290f3c91afdeba0a7",
+        "receipt": {
+          "package": {
+            "schema_version": "wealth-os.strategy-package/v1",
+            "name": "ridge_research",
+            "version": "1.0",
+            "title": "闭环固定预测策略",
+            "entry": "decide",
+            "source_hash": "sha256:1af85b85cd237fd53bec2c2eb6034e2117338491755094187717391a4d3367c5",
+            "parameter_defaults": {},
+            "dataset_names": [
+              "market"
+            ]
+          },
+          "reference": {
+            "schema_version": "wealth-quant.strategy-ref/v1",
+            "name": "ridge_research",
+            "version": "1.0",
+            "identity_hash": "sha256:7facce6c71f6263521b16b0b9555ce48220379248a0d4827e5d93eab01eba2dd",
+            "implementation_hash": "sha256:3960c11091445ad47da44d3838d06bac30a802c6ac68281859ca5f40cf0c0899",
+            "configuration_hash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+            "package_hash": null,
+            "reference_hash": "sha256:52be335cb60f8690bf1c524d35350a40e115af1660a51f557a2426ff09ae9d83"
+          },
+          "source_identity": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440"
+        },
+        "dataset_mode": "single",
+        "datasets": {
+          "market": {
+            "configuration_id": "e3b5caa0-2f84-5911-9438-3f5f6c50fe24",
+            "configuration_hash": "sha256:fa1ce57bfc949ba26768f85b4a30d09f6134cc8f4263c59fd8a1e2323b546db0",
+            "dataset_id": "sha256:659bf6ef5bdcc5cd1b68f239293900420cd19f4e263b2f88a32de7f213961d91",
+            "workspace_key": "2bdc951c3a4152c772511687c5c3174b89a7b6400478d6a8ea3f8075df67ac2e",
+            "snapshot_id": "sha256:d5c37c384ea8ef4a2733c7a8ed3ebd6f78868a79b711c56cb6f02d1a9e43c517",
+            "name": "ridge_fixture",
+            "as_of": "2026-09-21T00:00:00Z",
+            "start": "2026-09-02",
+            "end": "2026-09-09",
+            "source_versions": [
+              "sha256:07013a884487331e9f46a19271d333c3b15f715fc86fc422e828be4ef4f7eab0",
+              "sha256:0a372deb3efbaebf30ce0b4f5a81063fd5a63e60ad4b8047b9dfcb981905e00c",
+              "sha256:17c49dc9a45ace9480af4665e69741f35c615778234e7c760a99e1f2e1f46b20",
+              "sha256:30d0e61af5a322eb9feaa496af5176b93491ba62b6f86e0de32194a5c8907614",
+              "sha256:5b964b36f6c8c94b48272420839eae799f5582e1e357ca420e0c2d193c32bac1",
+              "sha256:68bdb5f16c35836ff05153c1a0a9af4ce0009c62b047263a0b517d108caff515",
+              "sha256:86ae5ff61f5709fbfeb719acacbb5d6fc6c68cf9588ff4d90b9b755e00b828ee",
+              "sha256:8795e9843d82ada0c2b80a0918bb63ee3d7edc6ea67a1cedbcd776788689cef1",
+              "sha256:8c657b062a0ec1a3869d673b62f1cba7c2eb0e99cfd00d294f24521d5f78193f",
+              "sha256:b85077913d548b2ce6c57c49d47366008653681f377c30ced35c7cad7decdb5b",
+              "sha256:bb34b73e808ebb3d98e48e0934d4b82cb7fdceae7ac65d66bebf97916a978de0",
+              "sha256:d9f36a4ac4a5c159cf411a26850d7f34f9b6e6aa26fbabb468c46866d2581773",
+              "sha256:deb4728a7a292dbb49208972bf63dd17c53fd011fdc9de65030d566046585b1d",
+              "sha256:e7fccced498d161a5f904d3c30b3c4967fc713b572d46a5b30ccee083136e002",
+              "sha256:f8a23b19d76dcffc4072bcf8363f57cb3b8cc716713689381ffb811eb97bdff2"
+            ],
+            "input_versions": [
+              {
+                "data_name": "adjustment_factors",
+                "version_id": "sha256:30d0e61af5a322eb9feaa496af5176b93491ba62b6f86e0de32194a5c8907614",
+                "reference_id": "d6e36d3d-3ccb-57c3-97d4-5cc71a5de099"
+              },
+              {
+                "data_name": "daily_indicators",
+                "version_id": "sha256:b85077913d548b2ce6c57c49d47366008653681f377c30ced35c7cad7decdb5b",
+                "reference_id": "d6e36d3d-3ccb-57c3-97d4-5cc71a5de099"
+              },
+              {
+                "data_name": "daily_prices",
+                "version_id": "sha256:8c657b062a0ec1a3869d673b62f1cba7c2eb0e99cfd00d294f24521d5f78193f",
+                "reference_id": "d6e36d3d-3ccb-57c3-97d4-5cc71a5de099"
+              },
+              {
+                "data_name": "trading_calendar",
+                "version_id": "sha256:f8a23b19d76dcffc4072bcf8363f57cb3b8cc716713689381ffb811eb97bdff2",
+                "reference_id": "d6e36d3d-3ccb-57c3-97d4-5cc71a5de099"
+              }
+            ]
+          }
+        },
+        "parameters": {},
+        "policy": {
+          "profile": "research",
+          "random_seed": 0,
+          "maximum_observed_steps": 10000,
+          "cooperative_timeout_seconds": null
+        },
+        "logical_time": "2026-09-22T04:00:00Z",
+        "portfolio": null,
+        "model_binding": {
+          "decision_id": "60e3cb56-1e7d-4112-87dd-7c4bdfd04914",
+          "adoption_id": "60e3cb56-1e7d-4112-87dd-7c4bdfd04914",
+          "comparison_id": "74f95cc5-ca98-46dc-964a-7f698639e46e",
+          "side": "candidate",
+          "validation_run_id": "c0980cbe-88ce-437c-b9fb-2d521408ddc2",
+          "validation_artifact_hash": "sha256:d2544ff077b5d01819a1faf5d9c0147aeccd02cadbddba54933ac916164651d9",
+          "baseline_run_id": "15ab313a-0160-404c-a1ef-08789854d91f",
+          "baseline_reference": {
+            "artifact_hash": "sha256:89a3bfd57e901c2af35ebddf53829a89c9eb8fc39b9c7f4b5a7794b11cc9de89",
+            "manifest_hash": "sha256:634550a508bfc848458de588f2d39b9565b199e42b6bbc30a70ecd043aa5dcd8",
+            "byte_count": 1623,
+            "kind": "diagnostics",
+            "media_type": "application/json",
+            "locator": "file:artifacts/sha256/89/89a3bfd57e901c2af35ebddf53829a89c9eb8fc39b9c7f4b5a7794b11cc9de89.json"
+          },
+          "source_identity": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+          "source_dataset_id": "sha256:659bf6ef5bdcc5cd1b68f239293900420cd19f4e263b2f88a32de7f213961d91",
+          "model_hash": "sha256:43776273bd5cbc9e3d46ce49e63d480ac6d47b25958fbce1304e40946a07e634",
+          "prediction_hash": "sha256:5a8cbca827626ba6d0ff92065d6d43fa467b990beb9164805f2916081a36c59a",
+          "reliability_status": "insufficient_evidence"
+        }
+      },
+      "snapshot_hash": "sha256:4e685832ffbffcc9540f4676adcba18958b1d45ea82d500c085fc74c461026d3",
+      "id": "e0c9b786-21b2-46df-9169-d8e99e834442",
+      "created_at": "2026-11-24T14:55:47.340296Z",
+      "status": "submitted",
+      "reused": false
+    },
+    "run_id": "bb9beb0d-ad83-4f26-9221-56b10c63582c",
+    "response": {
+      "reference": {
+        "artifact_hash": "sha256:1974f2cdcd8d265693e22ec7b1dcb087a0b1b931f3f74b8e65053b79d8edd036",
+        "manifest_hash": "sha256:bd54c9bbf2e44bad5f212e3554b78c0ec55eaffc5fd696901d9df41e3497730c",
+        "kind": "strategy_run_result",
+        "media_type": "application/json",
+        "byte_count": 2141
+      },
+      "contract": "wealth-os.strategy-result/v1",
+      "result": {
+        "contract": "wealth-os.strategy-result/v1",
+        "technical_status": "succeeded",
+        "technical_run_id": "sha256:d3686c80e0541388ac61dcd7c68e089db67601e93df774704fa63936fd42a122",
+        "record_hash": "sha256:8f969c567271c161c724d140ebac96d3146ffd15483f5a88293fc3e622104229",
+        "decision_hash": "sha256:51fee6b40895b1b890f1b88023e193da85bda9a99e92d4c933afd2879ce86eac",
+        "strategy_hash": "sha256:3960c11091445ad47da44d3838d06bac30a802c6ac68281859ca5f40cf0c0899",
+        "logical_time": "2026-09-22T04:00:00.000000Z",
+        "fingerprint": {
+          "configuration_hash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+          "environment_hash": "sha256:c8f8a2566e2749d14bfe3f6f9fb879f96ec4463aa1ecca16ebb0686b5ae9dbae",
+          "implementation_hash": "sha256:3960c11091445ad47da44d3838d06bac30a802c6ac68281859ca5f40cf0c0899",
+          "input_bindings_hash": "sha256:8fa39c8503b1232c4cd8003d0c245f33f716b2079d165700d9eb49e14d5b99dd",
+          "policy_hash": "sha256:23a8bff6fd928fddece53ddd8398df3cb289f40dcd68aef01412a7e6b0b6b37c",
+          "portfolio_view_hash": "sha256:74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "schema_version": "wealth-quant.strategy-run-fingerprint/v2",
+          "state_hash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        },
+        "elapsed_seconds": 0.00011408399996071239,
+        "steps": 0,
+        "signals": [
+          {
+            "signal_id": "sha256:2e23de47ec664e5ddadd3f64155325fd8a13f986a8b69a828f4afa5d8520b661",
+            "decision_index": 0,
+            "kind": "hold",
+            "reason": "sha256:43776273bd5cbc9e3d46ce49e63d480ac6d47b25958fbce1304e40946a07e634",
+            "effective_at": "2026-09-22T04:00:00.000000Z",
+            "targets": {},
+            "dataset_inputs": {
+              "ridge_fixture": "sha256:659bf6ef5bdcc5cd1b68f239293900420cd19f4e263b2f88a32de7f213961d91"
+            }
+          }
+        ],
+        "failure": null
+      }
+    }
+  },
+  "rollback": {
+    "application": {
+      "plan": {
+        "strategy_version_id": "ff1bf7e3-b547-4f05-bfb6-09ef48885aed",
+        "strategy_revision": 1,
+        "datasets": {
+          "market": {
+            "configuration_id": "e3b5caa0-2f84-5911-9438-3f5f6c50fe24",
+            "dataset_id": "sha256:659bf6ef5bdcc5cd1b68f239293900420cd19f4e263b2f88a32de7f213961d91"
+          }
+        },
+        "parameter_overrides": {},
+        "random_seed": 0,
+        "logical_time": "2026-09-22T04:00:00Z",
+        "portfolio": null
+      },
+      "snapshot": {
+        "contract": "wealth-os.strategy-execution/v1",
+        "artifact_id": "sha256:3f900f9487d423e78c2208b0936da8d66b0e05dda801527290f3c91afdeba0a7",
+        "receipt": {
+          "package": {
+            "schema_version": "wealth-os.strategy-package/v1",
+            "name": "ridge_research",
+            "version": "1.0",
+            "title": "闭环固定预测策略",
+            "entry": "decide",
+            "source_hash": "sha256:1af85b85cd237fd53bec2c2eb6034e2117338491755094187717391a4d3367c5",
+            "parameter_defaults": {},
+            "dataset_names": [
+              "market"
+            ]
+          },
+          "reference": {
+            "schema_version": "wealth-quant.strategy-ref/v1",
+            "name": "ridge_research",
+            "version": "1.0",
+            "identity_hash": "sha256:7facce6c71f6263521b16b0b9555ce48220379248a0d4827e5d93eab01eba2dd",
+            "implementation_hash": "sha256:3960c11091445ad47da44d3838d06bac30a802c6ac68281859ca5f40cf0c0899",
+            "configuration_hash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+            "package_hash": null,
+            "reference_hash": "sha256:52be335cb60f8690bf1c524d35350a40e115af1660a51f557a2426ff09ae9d83"
+          },
+          "source_identity": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440"
+        },
+        "dataset_mode": "single",
+        "datasets": {
+          "market": {
+            "configuration_id": "e3b5caa0-2f84-5911-9438-3f5f6c50fe24",
+            "configuration_hash": "sha256:fa1ce57bfc949ba26768f85b4a30d09f6134cc8f4263c59fd8a1e2323b546db0",
+            "dataset_id": "sha256:659bf6ef5bdcc5cd1b68f239293900420cd19f4e263b2f88a32de7f213961d91",
+            "workspace_key": "2bdc951c3a4152c772511687c5c3174b89a7b6400478d6a8ea3f8075df67ac2e",
+            "snapshot_id": "sha256:d5c37c384ea8ef4a2733c7a8ed3ebd6f78868a79b711c56cb6f02d1a9e43c517",
+            "name": "ridge_fixture",
+            "as_of": "2026-09-21T00:00:00Z",
+            "start": "2026-09-02",
+            "end": "2026-09-09",
+            "source_versions": [
+              "sha256:07013a884487331e9f46a19271d333c3b15f715fc86fc422e828be4ef4f7eab0",
+              "sha256:0a372deb3efbaebf30ce0b4f5a81063fd5a63e60ad4b8047b9dfcb981905e00c",
+              "sha256:17c49dc9a45ace9480af4665e69741f35c615778234e7c760a99e1f2e1f46b20",
+              "sha256:30d0e61af5a322eb9feaa496af5176b93491ba62b6f86e0de32194a5c8907614",
+              "sha256:5b964b36f6c8c94b48272420839eae799f5582e1e357ca420e0c2d193c32bac1",
+              "sha256:68bdb5f16c35836ff05153c1a0a9af4ce0009c62b047263a0b517d108caff515",
+              "sha256:86ae5ff61f5709fbfeb719acacbb5d6fc6c68cf9588ff4d90b9b755e00b828ee",
+              "sha256:8795e9843d82ada0c2b80a0918bb63ee3d7edc6ea67a1cedbcd776788689cef1",
+              "sha256:8c657b062a0ec1a3869d673b62f1cba7c2eb0e99cfd00d294f24521d5f78193f",
+              "sha256:b85077913d548b2ce6c57c49d47366008653681f377c30ced35c7cad7decdb5b",
+              "sha256:bb34b73e808ebb3d98e48e0934d4b82cb7fdceae7ac65d66bebf97916a978de0",
+              "sha256:d9f36a4ac4a5c159cf411a26850d7f34f9b6e6aa26fbabb468c46866d2581773",
+              "sha256:deb4728a7a292dbb49208972bf63dd17c53fd011fdc9de65030d566046585b1d",
+              "sha256:e7fccced498d161a5f904d3c30b3c4967fc713b572d46a5b30ccee083136e002",
+              "sha256:f8a23b19d76dcffc4072bcf8363f57cb3b8cc716713689381ffb811eb97bdff2"
+            ],
+            "input_versions": [
+              {
+                "data_name": "adjustment_factors",
+                "version_id": "sha256:30d0e61af5a322eb9feaa496af5176b93491ba62b6f86e0de32194a5c8907614",
+                "reference_id": "d6e36d3d-3ccb-57c3-97d4-5cc71a5de099"
+              },
+              {
+                "data_name": "daily_indicators",
+                "version_id": "sha256:b85077913d548b2ce6c57c49d47366008653681f377c30ced35c7cad7decdb5b",
+                "reference_id": "d6e36d3d-3ccb-57c3-97d4-5cc71a5de099"
+              },
+              {
+                "data_name": "daily_prices",
+                "version_id": "sha256:8c657b062a0ec1a3869d673b62f1cba7c2eb0e99cfd00d294f24521d5f78193f",
+                "reference_id": "d6e36d3d-3ccb-57c3-97d4-5cc71a5de099"
+              },
+              {
+                "data_name": "trading_calendar",
+                "version_id": "sha256:f8a23b19d76dcffc4072bcf8363f57cb3b8cc716713689381ffb811eb97bdff2",
+                "reference_id": "d6e36d3d-3ccb-57c3-97d4-5cc71a5de099"
+              }
+            ]
+          }
+        },
+        "parameters": {},
+        "policy": {
+          "profile": "research",
+          "random_seed": 0,
+          "maximum_observed_steps": 10000,
+          "cooperative_timeout_seconds": null
+        },
+        "logical_time": "2026-09-22T04:00:00Z",
+        "portfolio": null,
+        "model_binding": {
+          "decision_id": "b852135a-eb4c-4eb0-ae0b-010edd8daa10",
+          "adoption_id": "c1d095d5-4ff4-4cf5-b690-ed19a5b8ee96",
+          "comparison_id": "74f95cc5-ca98-46dc-964a-7f698639e46e",
+          "side": "baseline",
+          "validation_run_id": "01e714b2-bd63-4b08-9832-01af439c9f05",
+          "validation_artifact_hash": "sha256:ea24675064afae6da2579a73013dcc6d5d7b01140877178d1faadd6d214417e1",
+          "baseline_run_id": "4df0c534-e0c9-4e0b-b52e-9659054ce839",
+          "baseline_reference": {
+            "artifact_hash": "sha256:7144562e824ae4217368256683c85fa0363143688b953f69477b06ac94b963fd",
+            "manifest_hash": "sha256:8d7c4b84db1cc57453d7e30d0070981f892630f5d14e9830a4ee003c1684c45d",
+            "byte_count": 1623,
+            "kind": "diagnostics",
+            "media_type": "application/json",
+            "locator": "file:artifacts/sha256/71/7144562e824ae4217368256683c85fa0363143688b953f69477b06ac94b963fd.json"
+          },
+          "source_identity": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+          "source_dataset_id": "sha256:659bf6ef5bdcc5cd1b68f239293900420cd19f4e263b2f88a32de7f213961d91",
+          "model_hash": "sha256:5b608b1cb85f2ef820d9e4ad3c8f9053ba4ac6abc40da884e5c06d175f2ebb11",
+          "prediction_hash": "sha256:2813f8e93df64f01119957b63d72dac9ae6b47ed0ee9b79d27ac39c39fe1fa4f",
+          "reliability_status": "insufficient_evidence"
+        }
+      },
+      "snapshot_hash": "sha256:e56108ba2d0bff2d0c912e40a8a2148aa0231f790dced35a16559f0d163b0162",
+      "id": "2200b183-23fa-4aeb-b49c-b24554ac672b",
+      "created_at": "2026-11-24T15:00:36.054245Z",
+      "status": "submitted",
+      "reused": false
+    },
+    "run_id": "e0c5336a-e0ad-4c39-8045-a710f705db89",
+    "response": {
+      "reference": {
+        "artifact_hash": "sha256:da7e7673aa46d95199e2f4a3547d64c722a0357dfdb420255403bd79d4ba8328",
+        "manifest_hash": "sha256:e1632b0760773d029c9b522b3cf74b03a9bd76f2ff7f7e2f91034ee3b31714b9",
+        "kind": "strategy_run_result",
+        "media_type": "application/json",
+        "byte_count": 2141
+      },
+      "contract": "wealth-os.strategy-result/v1",
+      "result": {
+        "contract": "wealth-os.strategy-result/v1",
+        "technical_status": "succeeded",
+        "technical_run_id": "sha256:70fddb47e0b9bcb51e8c3343112cd4b5c7258c03a2637f9647f9c0c116cc34bf",
+        "record_hash": "sha256:2986f6c9fe02d9c528547c2d72d02cbf80d7ff77b4b895db4b41acecb47a241a",
+        "decision_hash": "sha256:d8cd72192c9b11a7dbb1945a0578ab07902412eab242f91e2a80a24d4c54d5fa",
+        "strategy_hash": "sha256:3960c11091445ad47da44d3838d06bac30a802c6ac68281859ca5f40cf0c0899",
+        "logical_time": "2026-09-22T04:00:00.000000Z",
+        "fingerprint": {
+          "configuration_hash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+          "environment_hash": "sha256:c8f8a2566e2749d14bfe3f6f9fb879f96ec4463aa1ecca16ebb0686b5ae9dbae",
+          "implementation_hash": "sha256:3960c11091445ad47da44d3838d06bac30a802c6ac68281859ca5f40cf0c0899",
+          "input_bindings_hash": "sha256:7d494c3c63cf35aa026be294b019269bd5a29230d06ce6194ba39364d208d329",
+          "policy_hash": "sha256:23a8bff6fd928fddece53ddd8398df3cb289f40dcd68aef01412a7e6b0b6b37c",
+          "portfolio_view_hash": "sha256:74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "schema_version": "wealth-quant.strategy-run-fingerprint/v2",
+          "state_hash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        },
+        "elapsed_seconds": 0.00012595799989867373,
+        "steps": 0,
+        "signals": [
+          {
+            "signal_id": "sha256:2affed24745c47537ae8dd907a21f6ae584799153f93d0ea951f6cb2273955e8",
+            "decision_index": 0,
+            "kind": "hold",
+            "reason": "sha256:5b608b1cb85f2ef820d9e4ad3c8f9053ba4ac6abc40da884e5c06d175f2ebb11",
+            "effective_at": "2026-09-22T04:00:00.000000Z",
+            "targets": {},
+            "dataset_inputs": {
+              "ridge_fixture": "sha256:659bf6ef5bdcc5cd1b68f239293900420cd19f4e263b2f88a32de7f213961d91"
+            }
+          }
+        ],
+        "failure": null
+      }
+    }
+  },
+  "failed_candidate": {
+    "run_id": "31e1da4d-1334-4d48-8989-d282f7d8f264",
+    "code": "artifact_invalid",
+    "application_id": "e0c9b786-21b2-46df-9169-d8e99e834442"
+  }
+}

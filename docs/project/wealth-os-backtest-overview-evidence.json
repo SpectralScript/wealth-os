@@ -1,0 +1,82 @@
+{
+  "schema_version": "wealth-os.fixed-backtest-overview-acceptance/v1",
+  "round": "OS-P04-S05",
+  "date": "2026-11-24",
+  "scope": "source_development",
+  "status": "accepted",
+  "wealth_os": {
+    "branch": "feat/wealth-quant-integration",
+    "base_commit": "c46b61f24ed279c2cd3dc510edf2f62b5aa06bb1",
+    "initial_changed_paths": 135,
+    "initial_status_sha256": "419491db28bac0436b0b5738853b06b6afa4c44b18a51d61672bf2e18501f822"
+  },
+  "wealth_quant_source": {
+    "version": "0.2.0",
+    "source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+    "source_file_count": 2358,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+    "source_dirty": true,
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "editable": true,
+    "worktree_changed_paths": 62,
+    "worktree_status_sha256": "c3d1dc264b4065a768cc300720dc00813d11240974cd3b67004f1039294ad248",
+    "release_admitted": false
+  },
+  "prerequisite": {
+    "manifest_sha256": "38c1563bce2f16e45666326b52b726827343ea81aa0c62ee8c3d936a77748b54",
+    "file_count": 15,
+    "artifact_hash": "sha256:ebc7bfd1a2abee1416cbb77a46334c2c6ad48a49858cff663407fd4ee857a86f",
+    "request_hash": "sha256:b7ae2872a8e1055e141bcf7e9df347ee736311f43dc018c3edb4afc488cf1ff9",
+    "result_hash": "sha256:ff62c20ff825de0c9b6ba637e04338e7ad5e4afdba4759b342c4fd87ab75eccb",
+    "performance_hash": "sha256:3178341ba44ed20edcdb48a11d84b30e02b4de1c708968ad82c71ddd51f92357",
+    "independent_python_matches": true,
+    "annualized_volatility": "0.050512374721",
+    "maximum_drawdown": "0E-12",
+    "report_hash": "sha256:5a00adba155aba4a174dec2c029d074a7dc9542ebbbd4b917983e59e9260d1d5"
+  },
+  "samples": {
+    "golden": {
+      "run_id": "fb6a0500-5a5d-4da6-b5c6-eb662e82f113",
+      "artifact_hash": "sha256:e1d0673637f5a2d1154b2f45c71856a35f6c8dd4c88959e4d293b0522a1799ef",
+      "result_hash": "sha256:6791cc2a55aea990acd4898aadac9a00d2ebd4cf0e80caf73a1cf5e0bbae7fbd",
+      "performance_hash": "sha256:3178341ba44ed20edcdb48a11d84b30e02b4de1c708968ad82c71ddd51f92357",
+      "observations": 2
+    },
+    "drawdown": {
+      "run_id": "e2f9e3f4-2d1d-427a-bfa6-588121b4a00b",
+      "artifact_hash": "sha256:5ef2c440cd93e8d03ca1c666f1e12b337563ba0acd8502d29a3ab515141dff73",
+      "result_hash": "sha256:77f70d87752b23f36d3bc7f5deb7d0cc8f18e91bd4129a79de90ec2daaca0483",
+      "performance_hash": "sha256:c33e841f3b314be1419b7daa86f5b074fdfdbfeed9f830b935e358d05f515e6e",
+      "observations": 3
+    },
+    "short": {
+      "run_id": "4950298e-ab42-4c29-a592-77cd11666851",
+      "artifact_hash": "sha256:8da992e12a6050c08f71bfacb1f58f80c19b34fb136af370e6f821f0855ed8f3",
+      "result_hash": "sha256:4acdeb9611c81c61fe76e2d854d9127f4d4ad8e3f505cda85945c7c2b428f6a3",
+      "performance_hash": "sha256:d0037fd3d58ce3ebf220e2e84c0410b37a64d6a351916818c564848ed1f47547",
+      "observations": 1
+    }
+  },
+  "verification": {
+    "native_equity_and_metrics_match_api": true,
+    "api_focused": 187,
+    "web_vitest": 278,
+    "postgresql_fresh_upgrade_head": "20261124_0140",
+    "policy_passed": true,
+    "frontend_build_passed": true,
+    "qa_resources_reclaimed": true,
+    "live_browser": "Google Chrome (headless)"
+  },
+  "evidence_files": {
+    "evidence/os-p04-s05/chrome.json": "81ad00d5e2be3fedc99fd6795228193d6fbb77657b750c9af8c17a5f27ec8f94",
+    "evidence/os-p04-s05/desktop-overview.png": "b1bb9d76fd92decd3acfcff7fb40c7056dfb3563be18749d7a9c43f80be2319a",
+    "evidence/os-p04-s05/drawdown-overview.json": "43f942308a6453f7085fdd990d40dd0f55926c3d0ee5b395d868d3a2641a30f1",
+    "evidence/os-p04-s05/golden-overview.json": "d71f3902ac2b0911728ec0c686e88b4b0cf468673a5d33b6d760c050d445b5ac",
+    "evidence/os-p04-s05/mobile-overview.png": "084cfa61bdae32f8c2aff090617fca66cd196757ea3c6b36ccbc8edd9169312c",
+    "evidence/os-p04-s05/native/drawdown/reference.json": "72f021152fbaf2ad42bfa26ffcc17517155eb47039bd4895c17c302ce2de6e97",
+    "evidence/os-p04-s05/native/drawdown/store/artifacts/sha256/5e/5ef2c440cd93e8d03ca1c666f1e12b337563ba0acd8502d29a3ab515141dff73.json": "5ef2c440cd93e8d03ca1c666f1e12b337563ba0acd8502d29a3ab515141dff73",
+    "evidence/os-p04-s05/native/drawdown/store/manifests/artifacts/sha256/c2/c2d6ce482e013376fa20f0104818b2560f90fc5dbf48395ecefe39960ffbe946.json": "250250ec97b874f19168b80ffabdf6cba9327aa80d096388595685a04d71093a",
+    "evidence/os-p04-s05/short-overview.json": "0d36e123a7f7b50e485b6829832de56422c1f9cf04ef7b307242c1df5e496ac5"
+  }
+}

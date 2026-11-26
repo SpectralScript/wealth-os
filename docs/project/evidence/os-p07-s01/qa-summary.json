@@ -1,0 +1,19 @@
+{
+  "alembic_head": "20261125_0147",
+  "projects": 1,
+  "references": {
+    "obsidian": "withdrawn",
+    "quant": "available",
+    "zotero": "available"
+  },
+  "research_audit_events": 8,
+  "original_worker_runs": {
+    "data.prepare": "SUCCEEDED",
+    "dataset.create": "SUCCEEDED",
+    "strategy.run": "SUCCEEDED"
+  },
+  "no_additional_run_for_attachment": true,
+  "fixed_source_access_restored": true,
+  "run_id": "fb2d4740-eac4-4a3d-8244-08ee37966600",
+  "artifact_hash": "sha256:622326195ca61fa2e345ed42bd4d4002c156e0e9b92a3d05219bb8775a768159"
+}

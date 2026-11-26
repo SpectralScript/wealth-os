@@ -194,6 +194,13 @@ extract_service_block \
 
 assert_contains "${TMP_DIR}/development.yml" "target: development"
 assert_contains "${TMP_DIR}/development.yml" "source: ${ROOT_DIR}/apps/api"
+assert_contains "${TMP_DIR}/development.yml" "UV_PROJECT: /app/infra/quant-development"
+assert_contains "${TMP_DIR}/development.yml" 'UV_NO_SYNC: "true"'
+assert_contains "${TMP_DIR}/development.yml" "api_source_venv:"
+assert_contains "${TMP_DIR}/development.yml" "additional_contexts:"
+assert_contains "${TMP_DIR}/development.yml" "target: /wealth-quant"
+assert_absent "${TMP_DIR}/production.yml" "target: /wealth-quant"
+assert_absent "${TMP_DIR}/production.yml" "UV_PROJECT: /app/infra/quant-development"
 assert_contains "${TMP_DIR}/development.yml" "research-worker:"
 assert_contains "${TMP_DIR}/development.yml" "research-scheduler:"
 assert_contains "${TMP_DIR}/development.yml" "data-worker:"

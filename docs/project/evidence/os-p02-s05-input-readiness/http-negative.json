@@ -1,0 +1,22 @@
+[
+  {
+    "case": "viewer_configuration",
+    "status": 404
+  },
+  {
+    "case": "invalid_cursor",
+    "status": 422
+  },
+  {
+    "case": "unbounded_impact",
+    "status": 422
+  },
+  {
+    "case": "no_quality_override",
+    "status": 405
+  },
+  {
+    "case": "materialization_blocked",
+    "status": 409
+  }
+]

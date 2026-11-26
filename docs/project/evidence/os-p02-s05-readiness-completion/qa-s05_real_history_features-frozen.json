@@ -1,0 +1,419 @@
+{
+  "id": "89bd7ce6-ac01-55d8-9025-132024b8a806",
+  "name": "s05_real_history_features",
+  "configuration_hash": "sha256:70f2e5fcbee6f465c2679ae88c6f2dd3a439afbf4110a0f13ccddbd73aec9dff",
+  "created_at": "2026-11-03T04:47:34.283218Z",
+  "reused": false,
+  "snapshot": {
+    "contract": "wealth-os.input-configuration/v3",
+    "name": "s05_real_history_features",
+    "reference_id": "8f7b8ffc-1818-53c3-9def-f849486d84e9",
+    "item_code": "cn_a_daily_bars",
+    "version_id": "sha256:76e6d70c6bb0b97fcb4ae341d3a4bdd858dfff0f858cbf52ff660bc06f0616fd",
+    "data_name": "daily_prices",
+    "schema_hash": "sha256:1a2dc0b7174fc13cf72accc04267f6014061a5b71b7fe5c1fb8bcf9fbf6c9858",
+    "recipe_hash": "sha256:1749f0afa10cc50a31bed55a661dde8d9cd2c7f81195956d1c8662363fdaa52b",
+    "history_mode": "current_restated",
+    "source_names": [
+      "tushare"
+    ],
+    "source_binding": {
+      "preparation_run_id": "dab0f3ba-decc-4e0b-9abb-fef314943dca",
+      "source_id": "fae5b7e8-5ce1-4bb4-8b5e-9c5b0602a2af",
+      "source_revision": 1
+    },
+    "fields": [
+      {
+        "name": "symbol",
+        "type": "string",
+        "nullable": false,
+        "unit": null
+      },
+      {
+        "name": "trade_date",
+        "type": "date32[day]",
+        "nullable": false,
+        "unit": null
+      },
+      {
+        "name": "open",
+        "type": "double",
+        "nullable": false,
+        "unit": null
+      },
+      {
+        "name": "high",
+        "type": "double",
+        "nullable": false,
+        "unit": null
+      },
+      {
+        "name": "low",
+        "type": "double",
+        "nullable": false,
+        "unit": null
+      },
+      {
+        "name": "close",
+        "type": "double",
+        "nullable": false,
+        "unit": null
+      },
+      {
+        "name": "previous_close",
+        "type": "double",
+        "nullable": false,
+        "unit": null
+      },
+      {
+        "name": "volume",
+        "type": "double",
+        "nullable": false,
+        "unit": null
+      },
+      {
+        "name": "turnover",
+        "type": "double",
+        "nullable": false,
+        "unit": null
+      },
+      {
+        "name": "exchange",
+        "type": "string",
+        "nullable": false,
+        "unit": null
+      },
+      {
+        "name": "currency",
+        "type": "string",
+        "nullable": false,
+        "unit": null
+      },
+      {
+        "name": "known_at",
+        "type": "timestamp[us, tz=UTC]",
+        "nullable": false,
+        "unit": null
+      }
+    ],
+    "selection": {
+      "name": "s05_real_history_features",
+      "reference_id": "8f7b8ffc-1818-53c3-9def-f849486d84e9",
+      "symbols": [
+        "000001.SZ"
+      ],
+      "start": "2026-09-21",
+      "end": "2026-09-24",
+      "universe": "explicit",
+      "features": [
+        "book_to_price",
+        "close_to_moving_average_5d",
+        "total_return_1d"
+      ],
+      "labels": [],
+      "required_history_mode": "current_restated",
+      "revision_view": "latest_within_version",
+      "as_of": null,
+      "dependency_references": {},
+      "readiness_profile": "complete_history"
+    },
+    "definitions": [
+      {
+        "kind": "universes",
+        "name": "explicit",
+        "definition_hash": "sha256:814e5e4d7c9cc567bf605c0ec038450ea4cffb22bb57cf6e4c1fb9ebce3b89a9",
+        "description": "调用方明确指定的固定候选集合，不判断证券质量。",
+        "fields": [
+          {
+            "name": "sample_date",
+            "type": "date32[day]",
+            "nullable": false,
+            "unit": null
+          },
+          {
+            "name": "entity_id",
+            "type": "string",
+            "nullable": false,
+            "unit": null
+          },
+          {
+            "name": "eligible",
+            "type": "bool",
+            "nullable": false,
+            "unit": null
+          },
+          {
+            "name": "exclusion_reasons",
+            "type": "list<item: string>",
+            "nullable": false,
+            "unit": null
+          },
+          {
+            "name": "listing_sessions",
+            "type": "int32",
+            "nullable": false,
+            "unit": null
+          },
+          {
+            "name": "risk_status",
+            "type": "string",
+            "nullable": false,
+            "unit": null
+          },
+          {
+            "name": "tradable_status",
+            "type": "string",
+            "nullable": false,
+            "unit": null
+          },
+          {
+            "name": "liquidity_status",
+            "type": "string",
+            "nullable": false,
+            "unit": null
+          },
+          {
+            "name": "market_cap_yuan",
+            "type": "decimal128(24, 4)",
+            "nullable": true,
+            "unit": null
+          },
+          {
+            "name": "adv_yuan",
+            "type": "decimal128(24, 4)",
+            "nullable": true,
+            "unit": null
+          },
+          {
+            "name": "tradeability_rate",
+            "type": "decimal128(12, 8)",
+            "nullable": true,
+            "unit": null
+          },
+          {
+            "name": "expected_order_value_yuan",
+            "type": "decimal128(24, 4)",
+            "nullable": true,
+            "unit": null
+          },
+          {
+            "name": "estimated_participation_rate",
+            "type": "decimal128(12, 8)",
+            "nullable": true,
+            "unit": null
+          },
+          {
+            "name": "known_at",
+            "type": "timestamp[us, tz=UTC]",
+            "nullable": false,
+            "unit": null
+          }
+        ],
+        "declaration_reason": null,
+        "input_assets": [
+          "trading_calendar"
+        ]
+      },
+      {
+        "kind": "features",
+        "name": "book_to_price",
+        "definition_hash": "sha256:80d16839cc2a41d4c3c23e6b5e3f892ecf8a3acbec13d16286fe22843212f421",
+        "description": "市净率倒数。",
+        "fields": [
+          {
+            "name": "sample_date",
+            "type": "date32[day]",
+            "nullable": false,
+            "unit": null
+          },
+          {
+            "name": "entity_id",
+            "type": "string",
+            "nullable": false,
+            "unit": null
+          },
+          {
+            "name": "book_to_price",
+            "type": "double",
+            "nullable": true,
+            "unit": null
+          },
+          {
+            "name": "feature_status",
+            "type": "string",
+            "nullable": false,
+            "unit": null
+          },
+          {
+            "name": "known_at",
+            "type": "timestamp[us, tz=UTC]",
+            "nullable": false,
+            "unit": null
+          }
+        ],
+        "declaration_reason": null,
+        "input_assets": [
+          "daily_indicators"
+        ]
+      },
+      {
+        "kind": "features",
+        "name": "close_to_moving_average_5d",
+        "definition_hash": "sha256:f2623e30524a77c3fbb5e6e4011875b227defb8b15409fe661c2412d4ba133cf",
+        "description": "由标准输入确定性计算的 close_to_moving_average_5d 特征。",
+        "fields": [
+          {
+            "name": "sample_date",
+            "type": "date32[day]",
+            "nullable": false,
+            "unit": null
+          },
+          {
+            "name": "entity_id",
+            "type": "string",
+            "nullable": false,
+            "unit": null
+          },
+          {
+            "name": "close_to_moving_average_5d",
+            "type": "double",
+            "nullable": true,
+            "unit": null
+          },
+          {
+            "name": "feature_status",
+            "type": "string",
+            "nullable": false,
+            "unit": null
+          },
+          {
+            "name": "known_at",
+            "type": "timestamp[us, tz=UTC]",
+            "nullable": false,
+            "unit": null
+          }
+        ],
+        "declaration_reason": null,
+        "input_assets": [
+          "adjustment_factors",
+          "daily_prices"
+        ]
+      },
+      {
+        "kind": "features",
+        "name": "total_return_1d",
+        "definition_hash": "sha256:b358d9dc1d2479e1de7d49ab10e98aacfb6a6f0a202bef5aaa6c222546fecb8a",
+        "description": "由标准输入确定性计算的 total_return_1d 特征。",
+        "fields": [
+          {
+            "name": "sample_date",
+            "type": "date32[day]",
+            "nullable": false,
+            "unit": null
+          },
+          {
+            "name": "entity_id",
+            "type": "string",
+            "nullable": false,
+            "unit": null
+          },
+          {
+            "name": "total_return_1d",
+            "type": "double",
+            "nullable": true,
+            "unit": null
+          },
+          {
+            "name": "feature_status",
+            "type": "string",
+            "nullable": false,
+            "unit": null
+          },
+          {
+            "name": "known_at",
+            "type": "timestamp[us, tz=UTC]",
+            "nullable": false,
+            "unit": null
+          }
+        ],
+        "declaration_reason": null,
+        "input_assets": [
+          "adjustment_factors",
+          "daily_prices"
+        ]
+      }
+    ],
+    "query_hash": "sha256:73b7b8fe21ff964c3804cb383db744dbce956dde8adf4d413ad73df1a99ecd79",
+    "source_identity": "sha256:55bf04c86f49d42a3aaf45c7bcfd1ac52fa88309002ecebf3bfaf5dfabb839b6",
+    "input_bindings": [
+      {
+        "data_name": "adjustment_factors",
+        "plan_id": "sha256:86679544e94cb8297d3738a0adce8edf7ca5784c58a9973a5c3c4ff1a375e966",
+        "reference_id": "8f7b8ffc-1818-53c3-9def-f849486d84e9",
+        "source_binding": {
+          "preparation_run_id": "dab0f3ba-decc-4e0b-9abb-fef314943dca",
+          "source_id": "fae5b7e8-5ce1-4bb4-8b5e-9c5b0602a2af",
+          "source_revision": 1
+        },
+        "version_id": "sha256:adb7ad5b21fea991890d8fd370198847e5b7a5b4bbaa37fe84ab35532e5d1211",
+        "workspace_key": "196d10c3bfa45a9b0c7c084e75f31666643b1c36fd6ec9d12106e19f8c8dd4da"
+      },
+      {
+        "data_name": "daily_indicators",
+        "plan_id": "sha256:432893a145824934a603f5b3521c7a81827d2487a8263077abbed8153c08e46f",
+        "reference_id": "8f7b8ffc-1818-53c3-9def-f849486d84e9",
+        "source_binding": {
+          "preparation_run_id": "dab0f3ba-decc-4e0b-9abb-fef314943dca",
+          "source_id": "fae5b7e8-5ce1-4bb4-8b5e-9c5b0602a2af",
+          "source_revision": 1
+        },
+        "version_id": "sha256:5a583cb0e1eb8e9673abd8ea932eb613aa9dc282b50d33c1ce302ea7209c6b01",
+        "workspace_key": "196d10c3bfa45a9b0c7c084e75f31666643b1c36fd6ec9d12106e19f8c8dd4da"
+      },
+      {
+        "data_name": "daily_prices",
+        "plan_id": "sha256:456704a1133a76ec1d44f0fea1262427c5fa715722ee8ba03f80595f34a490d5",
+        "reference_id": "8f7b8ffc-1818-53c3-9def-f849486d84e9",
+        "source_binding": {
+          "preparation_run_id": "dab0f3ba-decc-4e0b-9abb-fef314943dca",
+          "source_id": "fae5b7e8-5ce1-4bb4-8b5e-9c5b0602a2af",
+          "source_revision": 1
+        },
+        "version_id": "sha256:76e6d70c6bb0b97fcb4ae341d3a4bdd858dfff0f858cbf52ff660bc06f0616fd",
+        "workspace_key": "196d10c3bfa45a9b0c7c084e75f31666643b1c36fd6ec9d12106e19f8c8dd4da"
+      },
+      {
+        "data_name": "trading_calendar",
+        "plan_id": "sha256:2a512ec3e569eba538f3e3a1fe3672d1a021772dbee8fc2f5d05a99c64871e32",
+        "reference_id": "8f7b8ffc-1818-53c3-9def-f849486d84e9",
+        "source_binding": {
+          "preparation_run_id": "dab0f3ba-decc-4e0b-9abb-fef314943dca",
+          "source_id": "fae5b7e8-5ce1-4bb4-8b5e-9c5b0602a2af",
+          "source_revision": 1
+        },
+        "version_id": "sha256:988441e4ddb3f40dea0b28d74c1f372d4253ed19498300b78d28ff6f18b60811",
+        "workspace_key": "196d10c3bfa45a9b0c7c084e75f31666643b1c36fd6ec9d12106e19f8c8dd4da"
+      }
+    ],
+    "missing_inputs": [],
+    "assembly_start": "2026-09-01",
+    "assembly_end": "2026-10-01",
+    "dataset_as_of": "2026-11-03T04:45:08.061301+00:00",
+    "readiness_policy": {
+      "contract": "wealth-os.readiness-policy/v1",
+      "policy": {
+        "minimum_coverage": 0.95,
+        "minimum_eligible_samples_per_year": 1,
+        "require_complete_history": true
+      },
+      "policy_hash": "sha256:5b0b44c858ca5b549a5fc72734464048ebe7b9c877b7dcc8d23edda86c31cb59",
+      "profile": "complete_history",
+      "scope": "universe_features"
+    }
+  },
+  "dataset_id": null,
+  "dataset_run_id": null,
+  "dataset_status": "ready_to_build",
+  "dataset": null,
+  "blockers": []
+}

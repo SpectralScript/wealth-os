@@ -1,0 +1,262 @@
+{
+  "schema_version": "wealth-os.strategy-runs-acceptance/v1",
+  "round": "OS-P04-S03",
+  "date": "2026-11-24",
+  "scope": "source_development",
+  "status": "accepted",
+  "wealth_os": {
+    "branch": "feat/wealth-quant-integration",
+    "base_commit": "c46b61f24ed279c2cd3dc510edf2f62b5aa06bb1",
+    "initial_changed_paths": 65,
+    "initial_status_sha256": "7f118a14a61d11973d463e34c43a045f8bfd71bbae058ea2fe1342c0aa1caa03",
+    "uncommitted_s01_s02_continued": true
+  },
+  "wealth_quant_source": {
+    "version": "0.2.0",
+    "source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+    "source_file_count": 2358,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+    "source_dirty": true,
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "editable": true,
+    "branch": "feat/industry-steady-momentum",
+    "worktree_changed_paths": 62,
+    "worktree_preserved": true,
+    "execution_environment_id": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440"
+  },
+  "prerequisites": {
+    "OS-P04-S01": {
+      "evidence_sha256": "503d3c13bc736e6bdf0fafe4e8ffdf914725adfc19986a8cffd189a7f0ed1fc0",
+      "evidence_files": 7
+    },
+    "OS-P04-S02": {
+      "evidence_sha256": "83bbf0f09e847bd602c9b927ac4201aa0ff2bf8e63767f76a282b5c353cead8c",
+      "evidence_files": 6
+    },
+    "OS-P03-S02": {
+      "manifest_sha256": "efd752b2791089932035d29c1de949efcd2924a3957daa1ceddbb0accad4078c",
+      "archive_files": 212,
+      "dataset_id": "sha256:79f78bbcec20f6697b932406656297376cd7b8f58077caa4cd045fa300454d3b"
+    }
+  },
+  "runner_isolation": {
+    "image": "sha256:fd1450e55576d38425190953ebbb21a2ee69c4f7ce35e550dda9bd08f0e0fc3b",
+    "policy": {
+      "cpu_seconds": 10,
+      "cpus": 1,
+      "engine": "docker",
+      "file_bytes": 8388608,
+      "image": "sha256:fd1450e55576d38425190953ebbb21a2ee69c4f7ce35e550dda9bd08f0e0fc3b",
+      "memory_mb": 256,
+      "output_bytes": 32768,
+      "pids": 32,
+      "scratch_mb": 32,
+      "slots": 2,
+      "wall_seconds": 60
+    },
+    "profile_id": "sha256:8c489021e2fc58726745691650a7de7df8141bd3b61407c880eb76d8df53e3c6",
+    "platform": "linux-aarch64",
+    "python": "3.12.13",
+    "installation_reference_retained": true,
+    "technically_rebound_on_linux": true
+  },
+  "golden_runs": {
+    "hold": {
+      "program_run_id": "3971607b-4636-4f68-a046-2ffbca1696c7",
+      "application_id": "54d87eed-4824-43de-8701-bf5dc0053752",
+      "application_hash": "sha256:bbf42c6a5bbd2a1aa41f335dadc1e811a0056624bb8fd5f2cbc061b2680d095a",
+      "strategy_artifact_id": "sha256:ceb03eebefa36650ba214805b937851b9f83e12a2e073700986667d6833f95f8",
+      "dataset_id": "sha256:79f78bbcec20f6697b932406656297376cd7b8f58077caa4cd045fa300454d3b",
+      "persist_result": true,
+      "host_status": "SUCCEEDED",
+      "technical_status": "succeeded",
+      "result_reference": {
+        "artifact_hash": "sha256:890d9b0a07ee2e3db99d3091160ba39a06c95cc0b4b8d3794a6d9c4b560f8208",
+        "manifest_hash": "sha256:bc31be58cc97ece6e79e5d311b40221decbd6128a3ac1742b79b4e323fa95c05",
+        "kind": "strategy_run_result",
+        "media_type": "application/json",
+        "byte_count": 2164
+      },
+      "independent_linux": {
+        "status": "succeeded",
+        "technical_run_id": "sha256:6fc6e950035782b8df5e7f45fb9b84eb8db4c77ef435c1ff258a4891760aeb69",
+        "decision_hash": "sha256:1ca301820ce5ade4a54595c5f009d1a35225f0743562a8e4f66ea1ccd6791bcb",
+        "signal_ids": [
+          "sha256:83aad015484ebd5f9653d50fbcf82b5d91205b260fe6de24c7338ae7687eef6c"
+        ],
+        "fixed_fingerprint_equal": true,
+        "worker_record_hash": "sha256:422c7a17c2a56888adf306b4fb3142548828e8b8f736fbc48cd9c9206b52d066",
+        "direct_record_hash": "sha256:0012ffba2a0b56f7a3333b1469bfd88f7e5b200b1867f331088a1c7b9e7410aa",
+        "artifact_hash": "sha256:890d9b0a07ee2e3db99d3091160ba39a06c95cc0b4b8d3794a6d9c4b560f8208"
+      },
+      "archive_reference": "evidence/os-p04-s03/native/hold/reference.json"
+    },
+    "targets": {
+      "program_run_id": "58142f46-b763-42e9-aec5-8a6b468155c5",
+      "application_id": "1daf7169-3ebc-4bf7-b555-6e5d8c99c85f",
+      "application_hash": "sha256:b4849ccde6f6301c45776c29f734b8f95a6af472bf4d6c0067682ed228af72e3",
+      "strategy_artifact_id": "sha256:e6b895fbcca61066540284a37b716d994bdcd8d10fa51a55df38ec205a638ecc",
+      "dataset_id": "sha256:79f78bbcec20f6697b932406656297376cd7b8f58077caa4cd045fa300454d3b",
+      "persist_result": true,
+      "host_status": "SUCCEEDED",
+      "technical_status": "succeeded",
+      "result_reference": {
+        "artifact_hash": "sha256:b16262fc540cc344836ad906ac4000e1673485b4284621b8a9b24b2201c77d13",
+        "manifest_hash": "sha256:1ab7c816db3c225732bd6306c937ced1643de3d4ec04f29f2da84f513dbe6aa9",
+        "kind": "strategy_run_result",
+        "media_type": "application/json",
+        "byte_count": 2973
+      },
+      "independent_linux": {
+        "status": "succeeded",
+        "technical_run_id": "sha256:b1d3dd409368c653388897d5edf6254814fb0e2442ca13087ca9f6de8031d11e",
+        "decision_hash": "sha256:bc6aa06fef09ae356a6c7644dbb6b836e35d1e7cb59956677674c2e1ab38aef5",
+        "signal_ids": [
+          "sha256:667408f6384befda58d099a36d84e9f4c7c1b25ce5664fbf794a678c538af192",
+          "sha256:0d655822c19a16e59d4c38b254f2e65ee07f833d557f7f8feddb1e3fcc5a2a91"
+        ],
+        "fixed_fingerprint_equal": true,
+        "worker_record_hash": "sha256:516f7ffd220d1ffc72a20dc41293acf27346fe0222279e17ab61d963914c99fb",
+        "direct_record_hash": "sha256:844b49f7b04f44ebbce110bfd79fcd4967314bde60d730e62de936735864b8d3",
+        "artifact_hash": "sha256:b16262fc540cc344836ad906ac4000e1673485b4284621b8a9b24b2201c77d13"
+      },
+      "archive_reference": "evidence/os-p04-s03/native/targets/reference.json"
+    },
+    "failure": {
+      "program_run_id": "91065360-7932-418e-9678-8aec3165ecaf",
+      "application_id": "5269a946-809d-43cb-8ade-7ca552528145",
+      "application_hash": "sha256:3ac3824c88332f9d9fe226f31dcb64f41d73675a46e00b12e6c80a4fd63c02f0",
+      "strategy_artifact_id": "sha256:e6b895fbcca61066540284a37b716d994bdcd8d10fa51a55df38ec205a638ecc",
+      "dataset_id": "sha256:79f78bbcec20f6697b932406656297376cd7b8f58077caa4cd045fa300454d3b",
+      "persist_result": true,
+      "host_status": "SUCCEEDED",
+      "technical_status": "failed",
+      "result_reference": {
+        "artifact_hash": "sha256:04b8b689b4587c2eeae4db6910ce334b98affda30d26310de282ab1f39e80af2",
+        "manifest_hash": "sha256:2ba5a59b172b1c8ac27ec096f2803df639513039f5d40e1f38b439a2fd1faaec",
+        "kind": "strategy_run_result",
+        "media_type": "application/json",
+        "byte_count": 1554
+      },
+      "independent_linux": {
+        "status": "failed",
+        "technical_run_id": "sha256:d294985113f17bcc1a1e7933fb3a76802af1d7b9e32baf34290d5710a075c491",
+        "decision_hash": null,
+        "signal_ids": [],
+        "fixed_fingerprint_equal": true,
+        "worker_record_hash": "sha256:f31db5354d52f95ca28394f8a88e0ce185bc65dd97dee593a3e1613ed5453059",
+        "direct_record_hash": "sha256:f2ae3ff1227e522a7b4a63565e84b0759722e58f946e9ee39fca77b4bdb73f2c",
+        "artifact_hash": "sha256:04b8b689b4587c2eeae4db6910ce334b98affda30d26310de282ab1f39e80af2"
+      }
+    }
+  },
+  "verification": {
+    "development_gate": {
+      "tests": 12,
+      "passed": true
+    },
+    "api_focused": {
+      "tests": 150,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "postgresql_strategy_regression": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "static": [
+      "Ruff",
+      "mypy",
+      "OpenAPI",
+      "TypeScript",
+      "ESLint"
+    ],
+    "policy": true,
+    "gateway_inventory": {
+      "methods": 51,
+      "call_sites": 68,
+      "existing_worker_dispatch": 4
+    },
+    "web": {
+      "tests": 275,
+      "files": 61,
+      "build": true
+    },
+    "chrome": {
+      "browser": "Google Chrome",
+      "version": "158.0.8127.37",
+      "headless": true,
+      "viewports": [
+        {
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "width": 390,
+          "height": 844
+        }
+      ],
+      "checks": [
+        "键盘从固定申请派发，宿主排队后自动读到技术成功；同一幂等键回到原运行",
+        "公开结果 503 时保留已接收状态，可原地再验真；技术 Run、指纹和目标信号与重放一致",
+        "移动端可读原值与证据，匿名及跨账号无法读取，超预算读取拒绝",
+        "有效的技术失败作为已接收证据展示，无信号、无原始异常内容"
+      ],
+      "unexpected_errors": [],
+      "replayed_program_run_id": "9d7389a4-7027-48e5-9edd-aab623d1c652",
+      "technical_run_id": "sha256:b1d3dd409368c653388897d5edf6254814fb0e2442ca13087ca9f6de8031d11e"
+    },
+    "authorized_read_and_recovery": {
+      "restored_native_reference": "sha256:2b865c15bdfa660e6c9b11ed4504aea85c651bf91aa5523cce7f9c83f9c63a7c",
+      "corrupted_result_status": 410,
+      "after_restore_status": 200,
+      "restored_projection_same_result": true,
+      "projection_restore_version": 2,
+      "revoked_source_result_status": 403,
+      "revoked_source_dispatch_status": 409,
+      "historical_application_after_revoke": 200
+    },
+    "qa_cleanup": {
+      "removed_qa_services": [
+        "api",
+        "worker",
+        "beat",
+        "web"
+      ],
+      "removed_containers": [
+        "wealth-os-p04-s03-postgres",
+        "wealth-os-p04-s03-redis"
+      ],
+      "credentials_removed": true
+    }
+  },
+  "evidence_files": {
+    "evidence/os-p04-s03/access-report.json": "1b2d6709c4e914127d0a82c8156c9f04e3e99f4c2b82909f5878dac6fd6793b9",
+    "evidence/os-p04-s03/browser-report.json": "d2ff103e7526b3b3009802553dee45e0720258784b67b358c3278e1d3518024c",
+    "evidence/os-p04-s03/browser-saved.json": "9936053559f027ad007c1efb8e65869c5dd04d50fdf36861f740b7e6cef5f209",
+    "evidence/os-p04-s03/desktop-strategy-evidence.png": "38ef1ed865dc3a146c14da3cd614687eb5acad7fd5e8538ad7051943bf8056dc",
+    "evidence/os-p04-s03/desktop-strategy-failure.png": "2dd13f5f3d03100d759b20ea7c3950c3d4a17d64e3a3c618199bef374e2285be",
+    "evidence/os-p04-s03/failure-saved.json": "c1149c7d2804398991e71c106a3fa239360dd514e4ef0da6d5a6d27330798ec4",
+    "evidence/os-p04-s03/hold-saved.json": "1c2ad1a2e1f918d0ba73df5d5096fc92a11f14df7e8b0d38ca474ef28ce7c850",
+    "evidence/os-p04-s03/mobile-strategy-evidence.png": "0c64ff80bd3e473b28d551326c6e91b3cfaaf35c2800f1ca10d5a4f56fbee2b9",
+    "evidence/os-p04-s03/native/hold/reference.json": "a33976c81a5eb1ef0c2a86bbb082394da2659b0d2adeecae550b81c424c48201",
+    "evidence/os-p04-s03/native/hold/store/artifacts/sha256/89/890d9b0a07ee2e3db99d3091160ba39a06c95cc0b4b8d3794a6d9c4b560f8208.json": "890d9b0a07ee2e3db99d3091160ba39a06c95cc0b4b8d3794a6d9c4b560f8208",
+    "evidence/os-p04-s03/native/hold/store/manifests/artifacts/sha256/bc/bc31be58cc97ece6e79e5d311b40221decbd6128a3ac1742b79b4e323fa95c05.json": "72703281532d7b6bbc34e4dd1ee7c8df9b0864216224f182f47c0f0ad67c98a1",
+    "evidence/os-p04-s03/native/targets/reference.json": "32c6eb7b93c11d35f05b5e7b66635e1c600673c1f820954f2fa57e9b8d090584",
+    "evidence/os-p04-s03/native/targets/store/artifacts/sha256/b1/b16262fc540cc344836ad906ac4000e1673485b4284621b8a9b24b2201c77d13.json": "b16262fc540cc344836ad906ac4000e1673485b4284621b8a9b24b2201c77d13",
+    "evidence/os-p04-s03/native/targets/store/manifests/artifacts/sha256/1a/1ab7c816db3c225732bd6306c937ced1643de3d4ec04f29f2da84f513dbe6aa9.json": "c56174de7c4d6a5264001e7861728a560e7d0b10b93dc07b690bea6d473bb027",
+    "evidence/os-p04-s03/public-check.json": "711683581762f2cb512dd8627a228edf5cd95802d0768ac79ca9f5c7372b6067",
+    "evidence/os-p04-s03/targets-saved.json": "a403a6b51e2098e1449519f9a8046d047059df669e8495638e10cc3f418007aa"
+  },
+  "next_round": "OS-P04-S04",
+  "unverified": [
+    "策略 Worker 多 Dataset 真实组合",
+    "策略专属取消与自动恢复真实故障矩阵",
+    "API 全量回归",
+    "非开发 wheel/hash 与部署"
+  ]
+}

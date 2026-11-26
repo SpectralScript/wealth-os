@@ -148,3 +148,7 @@ def test_wealth_quant_imports_are_confined_to_the_single_adapter() -> None:
 
     assert actual
     assert all(path.startswith("app/infrastructure/wealth_quant/") for path in actual)
+
+
+def test_wealth_agent_由独立服务进程提供能力() -> None:
+    assert _violations(APP_ROOT, ("wealth_agent",)) == []

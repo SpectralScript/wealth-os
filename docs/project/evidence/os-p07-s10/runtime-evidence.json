@@ -1,0 +1,32 @@
+{
+  "alembic_head": "20261125_0155",
+  "synthetic_account_and_research": true,
+  "strategy": {
+    "run_id": "1d05f83f-ec4b-4d02-b4d8-ba04720d1cde",
+    "artifact_hash": "sha256:a74e4d69facb6b4413484dbe7ac3fdc0d5fedc4b5c1573f680bfade99b0b43f6",
+    "strategy_hash": "sha256:75ada8e02a17ff35a3556355ba00b8e1c007d4b6fce2cd1174f48e8b8baa651b",
+    "operation": "strategy.run"
+  },
+  "proposal": {
+    "id": "5c3ad717-24f5-4ffe-91bb-3ccebe990a56",
+    "run_id": "b726c9aa-93f6-41af-8589-9b625ca873cf",
+    "result_hash": "sha256:2b606b5f4ca47ac945800f350a2d0360a6f03e839139d8e5d488f01f007a10ec"
+  },
+  "decision_id": "0b66bc1d-6332-404d-b189-dc437ab6e6f2",
+  "decision_evidence_hash": "sha256:6dde201f52e0ad059a8c59e6d6a886a96a6b8c8ef7ad945219d23dbc31ee541d",
+  "successor_id": "4bfc9006-dd3f-4c16-b4b9-f2986de5fe2a",
+  "successor_evidence_hash": "sha256:072369c5616b8e8feaa8879c656a3bf2817eb99201d809e7127976aa6b1020b6",
+  "account_cash_before_reversal": "117455.0000",
+  "audits": {
+    "investment_decision.confirmed": 2,
+    "investment_decision.superseded": 1,
+    "investment_decision.withdrawn": 1
+  },
+  "new_runs_from_decision": 0,
+  "order_and_cash_side_effects": false,
+  "source_revocation_preserves_frozen_decision": true,
+  "reversal_blocks_new_acceptance": true,
+  "platform_worker_containers_reclaimed": true,
+  "synthetic_statement_sha256": "3228e1d5e85fc443128f8d76c5673b0bb2d5c3341c30cea4ef32fb86dd76e845",
+  "valid_replay_after_revocation_with_original_key": true
+}

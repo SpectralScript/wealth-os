@@ -219,10 +219,10 @@ def test_dispatcher_routes_native_jobs_to_isolated_quant_task(monkeypatch) -> No
 
     monkeypatch.setattr("app.workers.dispatcher.celery_app.send_task", send_task)
 
-    task_id = CeleryJobDispatcher().dispatch(
-        "job-m6-7",
-        JobType.QUANT_MODEL_TRAIN,
-    )
+    import pytest
 
-    assert task_id == "celery-m6-7"
-    assert calls == [("wealth_os.quant.execute", ["job-m6-7"])]
+    from app.application.quant_authority import QuantAuthorityBlockedError
+
+    with pytest.raises(QuantAuthorityBlockedError):
+        CeleryJobDispatcher().dispatch("job-m6-7", JobType.QUANT_MODEL_TRAIN)
+    assert calls == []

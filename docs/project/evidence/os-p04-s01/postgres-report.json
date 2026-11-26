@@ -1,0 +1,17 @@
+{
+  "database": "isolated PostgreSQL 16",
+  "alembic_head": "20261124_0139",
+  "strategy_versions": [
+    {
+      "name": "hold_demo",
+      "version": "1.0.0",
+      "enabled": true,
+      "revision": 3
+    }
+  ],
+  "audit_actions": {
+    "strategy_version.availability_changed": 2,
+    "strategy_version.registered": 1
+  },
+  "program_run_count": 0
+}

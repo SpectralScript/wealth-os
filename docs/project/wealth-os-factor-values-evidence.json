@@ -1,0 +1,152 @@
+{
+  "schema_version": "wealth-os.factor-values-acceptance/v1",
+  "round": "OS-P03-S03",
+  "date": "2026-11-24",
+  "scope": "source_development",
+  "wealth_os": {
+    "branch": "feat/wealth-quant-integration",
+    "head": "79efe801a41ed778827ab2c166af87fbd868676e",
+    "existing_changed_paths": 513
+  },
+  "wealth_quant_source": {
+    "version": "0.2.0",
+    "source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+    "source_file_count": 2358,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "execution_environment_id": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440"
+  },
+  "wealth_quant_worktree_changed_paths": 47,
+  "prerequisites": {
+    "OS-P03-S02": {
+      "evidence_sha256": "14dd85eeb93ee82bbb40ee261efa811694ff8abec1f0de0e59ea8b55515d8246",
+      "verified_files": 7,
+      "verified_archive_files": 212
+    },
+    "OS-P03-S01": {
+      "evidence_sha256": "d207142c033e12a1b49b5fb3a634c7b00e6dc0305767c46826fe91e6bd67e2a2"
+    },
+    "OS-P02": {
+      "evidence_sha256": "5ffaa8af410748d84005b9e95922fa5f220c7783c53b3d82a719632be6871d2d"
+    }
+  },
+  "samples": {
+    "values": {
+      "dataset_id": "sha256:79f78bbcec20f6697b932406656297376cd7b8f58077caa4cd045fa300454d3b",
+      "snapshot_id": "sha256:40a016510ce089dc6562e03105c7eb0bf7ac42e45be9c883918a39eff45d219d",
+      "configuration_id": "2bcbf960-f7c7-5ba0-a5af-06824a04c89e",
+      "configuration_hash": "sha256:f456aeb42e92d6b86680a291061cd64823626be0848496443c3866acec87e445",
+      "build_run_id": "055b8e59-09de-4bed-b9b3-951a4ee15d89",
+      "feature_versions": [
+        "sha256:37b3f5e9c0604451583740e2bfc4f28dd4cfa3e98e8ffcb511a73150c264ce16"
+      ],
+      "policy_hash": "sha256:acb6fc9bb3a8a0486d33b7746d596b71aedda633aadad4374117fd50a6247cdd",
+      "coverage": [
+        {
+          "year": 2026,
+          "feature": "book_to_price",
+          "expected": 4,
+          "available": 4,
+          "missing": 0,
+          "not_known": 0,
+          "duplicate": 0,
+          "coverage": 1
+        }
+      ],
+      "aligned_rows": 4,
+      "null_rows": 0,
+      "unit": null,
+      "public_python_equal": true
+    },
+    "partial": {
+      "dataset_id": "sha256:426f1bd769e74d6e3fd385cbb1cd4b9d6092d019acc656399cfd73d2e9020eaa",
+      "snapshot_id": "sha256:6ec345db9e7cd25af37750fe2cadd6fc954c473208e13d4d469acb6de3728005",
+      "configuration_id": "d7cd2cb6-29e1-5ea0-b2be-26393a35d3b3",
+      "configuration_hash": "sha256:6625ad2c6b9c7ebe1bc203ddfaee67dfa8eeba00cf291f94d9d52fd67b3cbc49",
+      "build_run_id": "3b4848ae-f999-4425-a301-99ee7ccf7d47",
+      "feature_versions": [
+        "sha256:37b3f5e9c0604451583740e2bfc4f28dd4cfa3e98e8ffcb511a73150c264ce16"
+      ],
+      "policy_hash": "sha256:acb6fc9bb3a8a0486d33b7746d596b71aedda633aadad4374117fd50a6247cdd",
+      "coverage": [
+        {
+          "year": 2026,
+          "feature": "book_to_price",
+          "expected": 6,
+          "available": 4,
+          "missing": 2,
+          "not_known": 0,
+          "duplicate": 0,
+          "coverage": 0.6666666666666666
+        }
+      ],
+      "aligned_rows": 6,
+      "null_rows": 2,
+      "unit": null,
+      "public_python_equal": true
+    }
+  },
+  "partial_archive": "var/data/wealth-quant/acceptance/os-p03-s03-factor-values-20261124",
+  "partial_archive_file_count": 63,
+  "chrome": {
+    "status": "passed",
+    "chrome": "158.0.8127.37",
+    "headless": true,
+    "viewports": [
+      [
+        1440,
+        900
+      ],
+      [
+        390,
+        844
+      ]
+    ],
+    "checks": [
+      "同一 S02 公开 Dataset、快照、策略及定义真实回读，4 行明细与 API 原值一致，加载与一次 503 后恢复通过。",
+      "键盘切换交易日、证券及图表。切片行与图表同源，零条切片可恢复，冻结覆盖仍为 4/4。",
+      "真实扩展区间 6 行保留两条空值、可知时间和排除原因。缺因子及未构建配置显示明确处理提示。",
+      "390 px 移动视口实际绘制并回读原值，无整页横向溢出；只读账号无法读取他人输入。",
+      "共享选中的固定配置可切换回 S02，现有 Worker 仍能运行并回读固定评估。"
+    ],
+    "unexpectedConsole": [],
+    "factorRun": "bdcb60c2-7f96-41ad-8a73-adca278ee924"
+  },
+  "verification": {
+    "api_regression": {
+      "tests": 155,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "web_vitest": {
+      "tests": 260,
+      "files": 54,
+      "status": "passed"
+    },
+    "ruff": "passed",
+    "mypy": "passed",
+    "eslint": "passed",
+    "typescript": "passed",
+    "next_build": "passed",
+    "ci_policy": "passed",
+    "consumption_inventory": "passed",
+    "openapi_manifest_and_types": "passed"
+  },
+  "remaining": {
+    "FACTOR-G01": "公共单位与适用范围声明仍由 WealthQuant 补全。",
+    "history": "验收为当前重述二证券固定范围。完整历史 PIT 与实时数据另验。",
+    "release": "开发源码验收。非开发发布的 wheel/hash 和环境另验。"
+  },
+  "evidence_directory": "evidence/os-p03-s03",
+  "evidence_sha256": {
+    "browser-report.json": "8ac75e55f77c5efbc659265d4a6aa441c9ced35942d189c8063d94d608bed26c",
+    "cleanup.json": "12ba9e7ead8398059676d7b5162f82caf5d85ae63800318e838c5917556452b6",
+    "desktop-distribution.png": "e75f435e76d3977cb930ae28059cd4d707e0dc140466af359022f89cd4be6040",
+    "desktop-missing.png": "fcb6deb2e510209915e01a277963de95746e5b29a2dae39a4d0cb964df0cae32",
+    "mobile-distribution.png": "ec654d1f1592f222b79baf144816be4f20ce2d757951665793928a6ae5e6918a",
+    "public-check.json": "88ae07e98097bab1a384a5eb7045436baa670b892cc5a5819564a98e50871d3d"
+  },
+  "next_round": "OS-P03-S04"
+}

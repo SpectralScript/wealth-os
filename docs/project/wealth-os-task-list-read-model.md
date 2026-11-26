@@ -4,6 +4,7 @@
 状态：ACCEPTED
 作用范围：当前 Task/ProgramRun 统一列表纯读模型
 最后核验：2026-08-12
+计划引用更新：2026-09-12
 
 ## 结论
 
@@ -42,7 +43,7 @@
 不得只保留“最近一次”或把运行折叠进 Task；Task 自身使用 `task:<task_id>`。
 
 ProgramRun 的取消/恢复只生成 `PROGRAM_RUN_COMMAND` 摘要，`target=None`，避免提前创建
-不存在的 `/tasks` 深链或未授权命令。实际权限、幂等和并发命令在 OS-P06 具体开发轮次确认。Task
+不存在的 `/tasks` 深链或未授权命令。实际权限、幂等和并发命令按[开发计划](wealth-os-development-plan.md)在对应轮次设计实现。Task
 继续投影自身已经声明的下一动作/恢复动作，不从 UI 分组推断动作。
 
 ## 权限与信息泄露边界
@@ -91,4 +92,4 @@ ProgramRun 必须有冻结输入，但 `task_id` 在领域契约中可选；列�
 
 本卡不持久化 Task/ProgramRun、不查询旧 Job/Data/Research 表、不暴露 API、不创建页面，
 也不把纯内存查询误称为产品任务列表已上线。普通详情读模型在本列表契约之上组合单项详情，目标
-repository、API 与真实数据回填留到 OS-P06 的具体开发轮次确认和交付。
+repository、API 与真实数据回填按[开发计划](wealth-os-development-plan.md)在对应轮次交付。

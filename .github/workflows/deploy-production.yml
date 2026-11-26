@@ -9,13 +9,40 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: wealth-os-release-promotion
+  cancel-in-progress: false
+
 jobs:
   verify:
     name: Verify
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: wealth-os
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          path: wealth-os
+
+      - name: Checkout pinned WealthQuant development source
+        uses: actions/checkout@v4
+        with:
+          repository: SpectralScript/wealth-quant
+          ref: 076989e3343e639e9254438b731ea90c616749f4
+          path: wealth-quant
+          persist-credentials: false
+
+      - name: Set up Node for dependency audit
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Verify registered dependency audit
+        run: |
+          npm install --global npm@11.12.1
+          python3 scripts/verify_wealth_os_ci.py audit
 
       - name: Verify with Docker Compose
         run: ./scripts/wealth-os test verify
@@ -44,8 +71,11 @@ jobs:
         run: |
           version="$(sed -n 's/^APP_VERSION=//p' .env.staging | tail -1)"
           api_image="$(sed -n 's/^API_IMAGE=//p' .env.staging | tail -1)"
-          test -n "$version" && test -n "$api_image"
-          sha256="$(printf '%s\n%s\n%s' "$GITHUB_SHA" "$version" "$api_image" | sha256sum | cut -d' ' -f1)"
+          quant_version="$(sed -n 's/^WEALTH_QUANT_RELEASE_VERSION=//p' .env.staging | tail -1)"
+          wheel="$(sed -n 's/^WEALTH_QUANT_RELEASE_WHEEL_SHA256=//p' .env.staging | tail -1)"
+          manifest="$(sed -n 's/^WEALTH_QUANT_RELEASE_MANIFEST_SHA256=//p' .env.staging | tail -1)"
+          test -n "$version" && test -n "$api_image" && test -n "$quant_version" && test -n "$wheel" && test -n "$manifest"
+          sha256="$(printf '%s\n' "$GITHUB_SHA" "$version" "$api_image" "$quant_version" "$wheel" "$manifest" | sha256sum | cut -d' ' -f1)"
           echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
 
       - name: Deploy and verify staging
@@ -74,8 +104,11 @@ jobs:
         run: |
           version="$(sed -n 's/^APP_VERSION=//p' .env.production | tail -1)"
           api_image="$(sed -n 's/^API_IMAGE=//p' .env.production | tail -1)"
-          test -n "$version" && test -n "$api_image"
-          sha256="$(printf '%s\n%s\n%s' "$GITHUB_SHA" "$version" "$api_image" | sha256sum | cut -d' ' -f1)"
+          quant_version="$(sed -n 's/^WEALTH_QUANT_RELEASE_VERSION=//p' .env.production | tail -1)"
+          wheel="$(sed -n 's/^WEALTH_QUANT_RELEASE_WHEEL_SHA256=//p' .env.production | tail -1)"
+          manifest="$(sed -n 's/^WEALTH_QUANT_RELEASE_MANIFEST_SHA256=//p' .env.production | tail -1)"
+          test -n "$version" && test -n "$api_image" && test -n "$quant_version" && test -n "$wheel" && test -n "$manifest"
+          sha256="$(printf '%s\n' "$GITHUB_SHA" "$version" "$api_image" "$quant_version" "$wheel" "$manifest" | sha256sum | cut -d' ' -f1)"
           test "$sha256" = "$STAGING_CANDIDATE_SHA256"
 
       - name: Deploy and verify production

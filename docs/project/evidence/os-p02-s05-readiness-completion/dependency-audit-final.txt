@@ -1,0 +1,18 @@
+错误：npm audit 风险登记已于 2026-09-15 到期，必须复审。
+错误：发现未登记 npm vulnerability package：@eslint-community/eslint-utils。
+错误：发现未登记 npm vulnerability package：@eslint/config-array。
+错误：发现未登记 npm vulnerability package：@eslint/eslintrc。
+错误：发现未登记 npm vulnerability package：@typescript-eslint/eslint-plugin。
+错误：发现未登记 npm vulnerability package：@typescript-eslint/parser。
+错误：发现未登记 npm vulnerability package：@typescript-eslint/type-utils。
+错误：发现未登记 npm vulnerability package：@typescript-eslint/typescript-estree。
+错误：发现未登记 npm vulnerability package：@typescript-eslint/utils。
+错误：发现未登记 npm vulnerability package：eslint。
+错误：发现未登记 npm vulnerability package：eslint-config-next。
+错误：发现未登记 npm vulnerability package：eslint-plugin-import。
+错误：发现未登记 npm vulnerability package：eslint-plugin-jsx-a11y。
+错误：发现未登记 npm vulnerability package：eslint-plugin-react。
+错误：发现未登记 npm vulnerability package：minimatch。
+错误：发现未登记 npm advisory source：1244012。
+错误：npm audit moderate=15 超过登记上限 0。
+错误：npm audit total=16 超过登记上限 3。

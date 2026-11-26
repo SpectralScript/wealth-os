@@ -1,0 +1,528 @@
+{
+  "symbol": "000697.SZ",
+  "scope": {
+    "start": "2026-09-14",
+    "end": "2026-09-18"
+  },
+  "selection": {
+    "start": "2026-09-15",
+    "end": "2026-09-18"
+  },
+  "source_identity": {
+    "version": "0.2.0",
+    "source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+    "source_file_count": 2358,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "execution_environment_id": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440"
+  },
+  "a": {
+    "assets": {
+      "trading_calendar": {
+        "plan_id": "sha256:2a512ec3e569eba538f3e3a1fe3672d1a021772dbee8fc2f5d05a99c64871e32",
+        "version_id": "sha256:f452701d3c86bf5080431c92b0dd07bd40d2dd8c0c26f839ddec4da17137279a"
+      },
+      "daily_prices": {
+        "plan_id": "sha256:56491dda79e35357f9e1c8a8f488b94e5993dd01d7cdc7e2d32af94c8d8383bd",
+        "version_id": "sha256:b35278cb0b527ac234d116607aa8a849ded997afd1ac2614971ce3f1035b0a41",
+        "provenance": [
+          {
+            "trade_date": "2026-09-14",
+            "original_snapshot_id": "sha256:927d5ec0b19f5f744b92a913d6c2a676848ac6d0cf2c4456b1ebb2b2641a4888",
+            "original_raw_version_id": "sha256:22b40a2628f3b708ee98f16a87cf596d6c90449e823f176de3f353d6c1db718e",
+            "observed_at": "2026-09-24T17:21:02.149924+00:00",
+            "scoped_raw_version_id": "sha256:96b8b1ec30e10f78fa2d63a7036e9bd558231b8a058919829d64c811ee29c5c8"
+          },
+          {
+            "trade_date": "2026-09-15",
+            "original_snapshot_id": "sha256:c29fd08319d7be56684c673982bfaab017b59050acc7cadf29117cb6c721fc8d",
+            "original_raw_version_id": "sha256:fe1ff5ed24dce24a296205b0b7e4d1e152b2a8f8d1d2163ec3d046767945ea8f",
+            "observed_at": "2026-09-24T17:21:12.053092+00:00",
+            "scoped_raw_version_id": "sha256:eab750d374598c8720a77986b680ed577b3011703aaaad06c4c5acb672776dae"
+          },
+          {
+            "trade_date": "2026-09-16",
+            "original_snapshot_id": "sha256:ce30bc8b33e731180e254ad09b573aa2448fadfc3efb09376e344d64c8a74c64",
+            "original_raw_version_id": "sha256:6fdba783ec7ea4b376169df94bdabf418e59fdf49c69436bdf2cb5c6994a71a5",
+            "observed_at": "2026-09-24T17:21:24.432902+00:00",
+            "scoped_raw_version_id": "sha256:43eeaf1cc01a1faac097d6329bf0b7e74b6c918b2ad29ce4fff491bd97243ba3"
+          },
+          {
+            "trade_date": "2026-09-17",
+            "original_snapshot_id": "sha256:41dc620d3c49192007da466e1b1ddce78b7b0814b1c8a4a87c3d18ff4fd11a92",
+            "original_raw_version_id": "sha256:6eaff80c92f1ad85b6209a19beeba1270fbccc87a2da067b268af67be6753cb9",
+            "observed_at": "2026-09-24T17:21:37.253164+00:00",
+            "scoped_raw_version_id": "sha256:c40c1d9781806ae4a073e47b10748ed97e5690a5b10b9e127db8475c358f6524"
+          }
+        ]
+      },
+      "daily_indicators": {
+        "plan_id": "sha256:591be31152c720670390420e6bc651926023ef75839b4cb9c6a42e794ae6ed77",
+        "version_id": "sha256:244488bfce261a88afe0c29d3b78f2bab49066aedd6b76f2f7c6849a8ec4961d",
+        "provenance": [
+          {
+            "trade_date": "2026-09-14",
+            "original_snapshot_id": "sha256:75f4a2cc9ed72db7cfefc4453ec2759f9645e645489d92aab07ff613d3e5853f",
+            "original_raw_version_id": "sha256:759810d8a69e90f623f37dd01d07cefadcbefd4505dc0937a66187d5aa4e56a3",
+            "observed_at": "2026-09-24T17:21:06.721865+00:00",
+            "scoped_raw_version_id": "sha256:7882d60a5008ca4dc526ecd15beba5f20e40a388424db20eba609c337082eff4"
+          },
+          {
+            "trade_date": "2026-09-15",
+            "original_snapshot_id": "sha256:a683eb540fa9a4141c4b3801cd6189a3e5f4b40afd6a8bffb6cc46f26102e54b",
+            "original_raw_version_id": "sha256:f6f96f0ace191b0eb34860b814969a4c00be78a083a019d243a9e02fd07ee777",
+            "observed_at": "2026-09-24T17:21:18.914843+00:00",
+            "scoped_raw_version_id": "sha256:da329e8cd55c752755f3cdb7a11b508d6b28ab87249d5f17e9fd85a553e52507"
+          },
+          {
+            "trade_date": "2026-09-16",
+            "original_snapshot_id": "sha256:58f2464739914e67c4e2d59dd24e825762afd31baf5f1043a82922b61cfcf58a",
+            "original_raw_version_id": "sha256:745f1fa061d8cfcf8f08dd8b3bce1ae5d6f43ee298141231118cf0f4feffa8ae",
+            "observed_at": "2026-09-24T17:21:31.862124+00:00",
+            "scoped_raw_version_id": "sha256:032a4ec8f26a62ce84cd67fb18d96d2ce8fdf40b0e1b9a0c9f75df586f74dde6"
+          },
+          {
+            "trade_date": "2026-09-17",
+            "original_snapshot_id": "sha256:45fb2be1b66d292965e60ddf9a62a09f6a24137b8a047a6114a0e52199abbf5c",
+            "original_raw_version_id": "sha256:505e376fb6c75b0cce66c8f6fc3c98cbb9346adc08f3467d05fae902ff329295",
+            "observed_at": "2026-09-24T17:21:44.510236+00:00",
+            "scoped_raw_version_id": "sha256:2afdd9397df7ac710bc63e4344c5b4a8074eef0874f90454acf541514368ad21"
+          }
+        ]
+      },
+      "adjustment_factors": {
+        "plan_id": "sha256:dc1fb9025d1261025d54df036e558cf6e61bf0b7a4ee24f71bd9c7f0dec16d16",
+        "version_id": "sha256:53e1701dec56f972bd29c1a8e1db55377aef1be15e66b8854ed0fd5545dc2c42",
+        "provenance": [
+          {
+            "trade_date": "2026-09-14",
+            "original_snapshot_id": "sha256:d5a7bb245baa7452b5f6dc4a90b2f6766e5207bc78591412694ceedff3ae16ee",
+            "original_raw_version_id": "sha256:5bc5e3f334c9470133faab8959ea73397fec5b768b8fac99559e2aedbcb09025",
+            "observed_at": "2026-09-19T11:08:37.013029+00:00",
+            "scoped_raw_version_id": "sha256:3974dd9cdc49890bfa1a3cb3ed66452c50d6e140f941ae0927cedc2c5493df9c"
+          },
+          {
+            "trade_date": "2026-09-15",
+            "original_snapshot_id": "sha256:61801a6557aeaac6f50ae7b183ac7fc5e8a1e2149c7fed4faceb9225c3720a33",
+            "original_raw_version_id": "sha256:2f4fcb6a4cd48bfd970296181e2ee16c00bc6220056e26eb4ba5d2048cfbbda8",
+            "observed_at": "2026-09-19T11:08:40.036473+00:00",
+            "scoped_raw_version_id": "sha256:dfc8c2eeb5e57634d4e7183caee4501d5824f455b24ebb374a6a48d2e0d894a1"
+          },
+          {
+            "trade_date": "2026-09-16",
+            "original_snapshot_id": "sha256:fda9a1749bbec46816df3aa9bb27612635a5ca9bd35497d37608e796ca03d655",
+            "original_raw_version_id": "sha256:c936c8b38d077e946522862387604b0c3fb9c3ef517c76b366becd1a93e35eeb",
+            "observed_at": "2026-09-19T11:08:43.030856+00:00",
+            "scoped_raw_version_id": "sha256:e61370a962be45af4c7c34e232e7431ff98c31f98b1865db742365aebf61892d"
+          },
+          {
+            "trade_date": "2026-09-17",
+            "original_snapshot_id": "sha256:1e8297ef79ca8dab2d2306777c2f4dc54c6155d4e6d058a14cd14a477c7c4bf8",
+            "original_raw_version_id": "sha256:1007fe477e3a7e602f2ccc0541edad2d55a8df8b8fe756ab695568d87acfa6d5",
+            "observed_at": "2026-09-19T11:08:46.035121+00:00",
+            "scoped_raw_version_id": "sha256:1948efe284476265f8f916b8a7d8a8be08c0c05ec15b9c123eeae40eca4bf68a"
+          }
+        ]
+      }
+    },
+    "adjustment_query_hash": "sha256:e991c7c0aeba22bcb0bc4aca16b4a20782a68cccec6bdfd6a0ced1516b79b4eb",
+    "adjustment_rows": [
+      {
+        "symbol": "000697.SZ",
+        "trade_date": "2026-09-14",
+        "adjustment_factor": 3.8576
+      },
+      {
+        "symbol": "000697.SZ",
+        "trade_date": "2026-09-15",
+        "adjustment_factor": 3.8576
+      },
+      {
+        "symbol": "000697.SZ",
+        "trade_date": "2026-09-16",
+        "adjustment_factor": 3.8576
+      },
+      {
+        "symbol": "000697.SZ",
+        "trade_date": "2026-09-17",
+        "adjustment_factor": 3.8576
+      }
+    ],
+    "plan_id": "sha256:56491dda79e35357f9e1c8a8f488b94e5993dd01d7cdc7e2d32af94c8d8383bd",
+    "version_id": "sha256:b35278cb0b527ac234d116607aa8a849ded997afd1ac2614971ce3f1035b0a41",
+    "provenance": [
+      {
+        "trade_date": "2026-09-14",
+        "original_snapshot_id": "sha256:927d5ec0b19f5f744b92a913d6c2a676848ac6d0cf2c4456b1ebb2b2641a4888",
+        "original_raw_version_id": "sha256:22b40a2628f3b708ee98f16a87cf596d6c90449e823f176de3f353d6c1db718e",
+        "observed_at": "2026-09-24T17:21:02.149924+00:00",
+        "scoped_raw_version_id": "sha256:96b8b1ec30e10f78fa2d63a7036e9bd558231b8a058919829d64c811ee29c5c8"
+      },
+      {
+        "trade_date": "2026-09-15",
+        "original_snapshot_id": "sha256:c29fd08319d7be56684c673982bfaab017b59050acc7cadf29117cb6c721fc8d",
+        "original_raw_version_id": "sha256:fe1ff5ed24dce24a296205b0b7e4d1e152b2a8f8d1d2163ec3d046767945ea8f",
+        "observed_at": "2026-09-24T17:21:12.053092+00:00",
+        "scoped_raw_version_id": "sha256:eab750d374598c8720a77986b680ed577b3011703aaaad06c4c5acb672776dae"
+      },
+      {
+        "trade_date": "2026-09-16",
+        "original_snapshot_id": "sha256:ce30bc8b33e731180e254ad09b573aa2448fadfc3efb09376e344d64c8a74c64",
+        "original_raw_version_id": "sha256:6fdba783ec7ea4b376169df94bdabf418e59fdf49c69436bdf2cb5c6994a71a5",
+        "observed_at": "2026-09-24T17:21:24.432902+00:00",
+        "scoped_raw_version_id": "sha256:43eeaf1cc01a1faac097d6329bf0b7e74b6c918b2ad29ce4fff491bd97243ba3"
+      },
+      {
+        "trade_date": "2026-09-17",
+        "original_snapshot_id": "sha256:41dc620d3c49192007da466e1b1ddce78b7b0814b1c8a4a87c3d18ff4fd11a92",
+        "original_raw_version_id": "sha256:6eaff80c92f1ad85b6209a19beeba1270fbccc87a2da067b268af67be6753cb9",
+        "observed_at": "2026-09-24T17:21:37.253164+00:00",
+        "scoped_raw_version_id": "sha256:c40c1d9781806ae4a073e47b10748ed97e5690a5b10b9e127db8475c358f6524"
+      }
+    ]
+  },
+  "b": {
+    "assets": {
+      "trading_calendar": {
+        "plan_id": "sha256:2a512ec3e569eba538f3e3a1fe3672d1a021772dbee8fc2f5d05a99c64871e32",
+        "version_id": "sha256:f452701d3c86bf5080431c92b0dd07bd40d2dd8c0c26f839ddec4da17137279a"
+      },
+      "daily_prices": {
+        "plan_id": "sha256:56491dda79e35357f9e1c8a8f488b94e5993dd01d7cdc7e2d32af94c8d8383bd",
+        "version_id": "sha256:b35278cb0b527ac234d116607aa8a849ded997afd1ac2614971ce3f1035b0a41",
+        "provenance": [
+          {
+            "trade_date": "2026-09-14",
+            "original_snapshot_id": "sha256:927d5ec0b19f5f744b92a913d6c2a676848ac6d0cf2c4456b1ebb2b2641a4888",
+            "original_raw_version_id": "sha256:22b40a2628f3b708ee98f16a87cf596d6c90449e823f176de3f353d6c1db718e",
+            "observed_at": "2026-09-24T17:21:02.149924+00:00",
+            "scoped_raw_version_id": "sha256:96b8b1ec30e10f78fa2d63a7036e9bd558231b8a058919829d64c811ee29c5c8"
+          },
+          {
+            "trade_date": "2026-09-15",
+            "original_snapshot_id": "sha256:c29fd08319d7be56684c673982bfaab017b59050acc7cadf29117cb6c721fc8d",
+            "original_raw_version_id": "sha256:fe1ff5ed24dce24a296205b0b7e4d1e152b2a8f8d1d2163ec3d046767945ea8f",
+            "observed_at": "2026-09-24T17:21:12.053092+00:00",
+            "scoped_raw_version_id": "sha256:eab750d374598c8720a77986b680ed577b3011703aaaad06c4c5acb672776dae"
+          },
+          {
+            "trade_date": "2026-09-16",
+            "original_snapshot_id": "sha256:ce30bc8b33e731180e254ad09b573aa2448fadfc3efb09376e344d64c8a74c64",
+            "original_raw_version_id": "sha256:6fdba783ec7ea4b376169df94bdabf418e59fdf49c69436bdf2cb5c6994a71a5",
+            "observed_at": "2026-09-24T17:21:24.432902+00:00",
+            "scoped_raw_version_id": "sha256:43eeaf1cc01a1faac097d6329bf0b7e74b6c918b2ad29ce4fff491bd97243ba3"
+          },
+          {
+            "trade_date": "2026-09-17",
+            "original_snapshot_id": "sha256:41dc620d3c49192007da466e1b1ddce78b7b0814b1c8a4a87c3d18ff4fd11a92",
+            "original_raw_version_id": "sha256:6eaff80c92f1ad85b6209a19beeba1270fbccc87a2da067b268af67be6753cb9",
+            "observed_at": "2026-09-24T17:21:37.253164+00:00",
+            "scoped_raw_version_id": "sha256:c40c1d9781806ae4a073e47b10748ed97e5690a5b10b9e127db8475c358f6524"
+          }
+        ]
+      },
+      "daily_indicators": {
+        "plan_id": "sha256:591be31152c720670390420e6bc651926023ef75839b4cb9c6a42e794ae6ed77",
+        "version_id": "sha256:244488bfce261a88afe0c29d3b78f2bab49066aedd6b76f2f7c6849a8ec4961d",
+        "provenance": [
+          {
+            "trade_date": "2026-09-14",
+            "original_snapshot_id": "sha256:75f4a2cc9ed72db7cfefc4453ec2759f9645e645489d92aab07ff613d3e5853f",
+            "original_raw_version_id": "sha256:759810d8a69e90f623f37dd01d07cefadcbefd4505dc0937a66187d5aa4e56a3",
+            "observed_at": "2026-09-24T17:21:06.721865+00:00",
+            "scoped_raw_version_id": "sha256:7882d60a5008ca4dc526ecd15beba5f20e40a388424db20eba609c337082eff4"
+          },
+          {
+            "trade_date": "2026-09-15",
+            "original_snapshot_id": "sha256:a683eb540fa9a4141c4b3801cd6189a3e5f4b40afd6a8bffb6cc46f26102e54b",
+            "original_raw_version_id": "sha256:f6f96f0ace191b0eb34860b814969a4c00be78a083a019d243a9e02fd07ee777",
+            "observed_at": "2026-09-24T17:21:18.914843+00:00",
+            "scoped_raw_version_id": "sha256:da329e8cd55c752755f3cdb7a11b508d6b28ab87249d5f17e9fd85a553e52507"
+          },
+          {
+            "trade_date": "2026-09-16",
+            "original_snapshot_id": "sha256:58f2464739914e67c4e2d59dd24e825762afd31baf5f1043a82922b61cfcf58a",
+            "original_raw_version_id": "sha256:745f1fa061d8cfcf8f08dd8b3bce1ae5d6f43ee298141231118cf0f4feffa8ae",
+            "observed_at": "2026-09-24T17:21:31.862124+00:00",
+            "scoped_raw_version_id": "sha256:032a4ec8f26a62ce84cd67fb18d96d2ce8fdf40b0e1b9a0c9f75df586f74dde6"
+          },
+          {
+            "trade_date": "2026-09-17",
+            "original_snapshot_id": "sha256:45fb2be1b66d292965e60ddf9a62a09f6a24137b8a047a6114a0e52199abbf5c",
+            "original_raw_version_id": "sha256:505e376fb6c75b0cce66c8f6fc3c98cbb9346adc08f3467d05fae902ff329295",
+            "observed_at": "2026-09-24T17:21:44.510236+00:00",
+            "scoped_raw_version_id": "sha256:2afdd9397df7ac710bc63e4344c5b4a8074eef0874f90454acf541514368ad21"
+          }
+        ]
+      },
+      "adjustment_factors": {
+        "plan_id": "sha256:83bf98e078aa2735b72f9e2f99b0f96569f18d0659c07749716d72bcfdc294b8",
+        "version_id": "sha256:029a8dd430d9c3b6d72c906bb3e5b754cf085aa28f33f2763024d927de7e895f",
+        "provenance": [
+          {
+            "trade_date": "2026-09-14",
+            "original_snapshot_id": "sha256:1f8a75b5a41c70eb680dc2292bfa44f4d668802cb6f3bf200ecb8eb4d83ad7a1",
+            "original_raw_version_id": "sha256:59a0f555c4ac8d3ea3346036784c585403e9db83afbc310348ba836dc074ba41",
+            "observed_at": "2026-09-24T17:21:04.301607+00:00",
+            "scoped_raw_version_id": "sha256:52b31cd787096dfcc800b2ec10b0e5594c3bd1cd0496230e5d410849ad9809bc"
+          },
+          {
+            "trade_date": "2026-09-15",
+            "original_snapshot_id": "sha256:41b11e01c4072522e0f2f69d66a3da4d5186d0d3c2d024bd48de6917aae55e47",
+            "original_raw_version_id": "sha256:17e72f5917ec644b6a45edc614f2eb4adb2d34b54137a4da90c2a3e1776601cc",
+            "observed_at": "2026-09-24T17:21:16.471501+00:00",
+            "scoped_raw_version_id": "sha256:68e5c2a0d2c5a62a88b66824ac733736d2f469239bd30263da790986ba25bb1e"
+          },
+          {
+            "trade_date": "2026-09-16",
+            "original_snapshot_id": "sha256:1b289beef8191c23a0a8c67fb9a5ced391a6d44ba494509fddb7b6d30bc543d9",
+            "original_raw_version_id": "sha256:bda9133228a6ff56bc08249136656a1d95415a48d5795a4c96538f6c081954e0",
+            "observed_at": "2026-09-24T17:21:29.530098+00:00",
+            "scoped_raw_version_id": "sha256:4e40b3beb6d140495a4fbd515a560954172e6b45d0973ac5b47be9c92af843f9"
+          },
+          {
+            "trade_date": "2026-09-17",
+            "original_snapshot_id": "sha256:8ddd627d52b08047160dad406d61e4cd3c96f18980564a95e1f4cae4ee76ba84",
+            "original_raw_version_id": "sha256:0862a365dac5da46f83324a85cb3e7ccbd749f4dc863db5772c4766df40f379d",
+            "observed_at": "2026-09-24T17:21:42.154244+00:00",
+            "scoped_raw_version_id": "sha256:031f7754d5107e043207654123f68faca567c7f235fb422a086153b415f13954"
+          }
+        ]
+      }
+    },
+    "adjustment_query_hash": "sha256:0392b6f2cbe743822e85be36a228fe700045ff13c2c3b8a8cf0c3b20f4fb3525",
+    "adjustment_rows": [
+      {
+        "symbol": "000697.SZ",
+        "trade_date": "2026-09-14",
+        "adjustment_factor": 3.8896
+      },
+      {
+        "symbol": "000697.SZ",
+        "trade_date": "2026-09-15",
+        "adjustment_factor": 3.8896
+      },
+      {
+        "symbol": "000697.SZ",
+        "trade_date": "2026-09-16",
+        "adjustment_factor": 3.8896
+      },
+      {
+        "symbol": "000697.SZ",
+        "trade_date": "2026-09-17",
+        "adjustment_factor": 3.8896
+      }
+    ],
+    "plan_id": "sha256:56491dda79e35357f9e1c8a8f488b94e5993dd01d7cdc7e2d32af94c8d8383bd",
+    "version_id": "sha256:b35278cb0b527ac234d116607aa8a849ded997afd1ac2614971ce3f1035b0a41",
+    "provenance": [
+      {
+        "trade_date": "2026-09-14",
+        "original_snapshot_id": "sha256:927d5ec0b19f5f744b92a913d6c2a676848ac6d0cf2c4456b1ebb2b2641a4888",
+        "original_raw_version_id": "sha256:22b40a2628f3b708ee98f16a87cf596d6c90449e823f176de3f353d6c1db718e",
+        "observed_at": "2026-09-24T17:21:02.149924+00:00",
+        "scoped_raw_version_id": "sha256:96b8b1ec30e10f78fa2d63a7036e9bd558231b8a058919829d64c811ee29c5c8"
+      },
+      {
+        "trade_date": "2026-09-15",
+        "original_snapshot_id": "sha256:c29fd08319d7be56684c673982bfaab017b59050acc7cadf29117cb6c721fc8d",
+        "original_raw_version_id": "sha256:fe1ff5ed24dce24a296205b0b7e4d1e152b2a8f8d1d2163ec3d046767945ea8f",
+        "observed_at": "2026-09-24T17:21:12.053092+00:00",
+        "scoped_raw_version_id": "sha256:eab750d374598c8720a77986b680ed577b3011703aaaad06c4c5acb672776dae"
+      },
+      {
+        "trade_date": "2026-09-16",
+        "original_snapshot_id": "sha256:ce30bc8b33e731180e254ad09b573aa2448fadfc3efb09376e344d64c8a74c64",
+        "original_raw_version_id": "sha256:6fdba783ec7ea4b376169df94bdabf418e59fdf49c69436bdf2cb5c6994a71a5",
+        "observed_at": "2026-09-24T17:21:24.432902+00:00",
+        "scoped_raw_version_id": "sha256:43eeaf1cc01a1faac097d6329bf0b7e74b6c918b2ad29ce4fff491bd97243ba3"
+      },
+      {
+        "trade_date": "2026-09-17",
+        "original_snapshot_id": "sha256:41dc620d3c49192007da466e1b1ddce78b7b0814b1c8a4a87c3d18ff4fd11a92",
+        "original_raw_version_id": "sha256:6eaff80c92f1ad85b6209a19beeba1270fbccc87a2da067b268af67be6753cb9",
+        "observed_at": "2026-09-24T17:21:37.253164+00:00",
+        "scoped_raw_version_id": "sha256:c40c1d9781806ae4a073e47b10748ed97e5690a5b10b9e127db8475c358f6524"
+      }
+    ]
+  },
+  "original_captures": [
+    {
+      "day": "20260914",
+      "symbol": "000697.SZ",
+      "fields": {
+        "adj_factor": [
+          3.8576,
+          3.8896
+        ]
+      },
+      "a": {
+        "manifest": "industry-concentration-tail.json",
+        "manifest_sha256": "8bec8c64200c11c6d39a9fd509c9cc3a66081dbb0a1318fc1cd0de9534857a06",
+        "version_id": "sha256:5bc5e3f334c9470133faab8959ea73397fec5b768b8fac99559e2aedbcb09025",
+        "snapshot_id": "sha256:d5a7bb245baa7452b5f6dc4a90b2f6766e5207bc78591412694ceedff3ae16ee",
+        "retrieved_at": "2026-09-19T11:08:37.013029+00:00",
+        "parameters": {
+          "trade_date": "20260914",
+          "limit": 4000,
+          "offset": 0
+        },
+        "returned_fields": [
+          "ts_code",
+          "trade_date",
+          "adj_factor"
+        ]
+      },
+      "b": {
+        "manifest": "technical-rank/tail-20260914.json",
+        "manifest_sha256": "5610988cccd0561108d788f727441a55a9a4b63f90548d6c24da7aab2c7f66ae",
+        "version_id": "sha256:59a0f555c4ac8d3ea3346036784c585403e9db83afbc310348ba836dc074ba41",
+        "snapshot_id": "sha256:1f8a75b5a41c70eb680dc2292bfa44f4d668802cb6f3bf200ecb8eb4d83ad7a1",
+        "retrieved_at": "2026-09-24T17:21:04.301607+00:00",
+        "parameters": {
+          "trade_date": "20260914",
+          "limit": 4000,
+          "offset": 0
+        },
+        "returned_fields": [
+          "ts_code",
+          "trade_date",
+          "adj_factor"
+        ]
+      }
+    },
+    {
+      "day": "20260915",
+      "symbol": "000697.SZ",
+      "fields": {
+        "adj_factor": [
+          3.8576,
+          3.8896
+        ]
+      },
+      "a": {
+        "manifest": "industry-concentration-tail.json",
+        "manifest_sha256": "8bec8c64200c11c6d39a9fd509c9cc3a66081dbb0a1318fc1cd0de9534857a06",
+        "version_id": "sha256:2f4fcb6a4cd48bfd970296181e2ee16c00bc6220056e26eb4ba5d2048cfbbda8",
+        "snapshot_id": "sha256:61801a6557aeaac6f50ae7b183ac7fc5e8a1e2149c7fed4faceb9225c3720a33",
+        "retrieved_at": "2026-09-19T11:08:40.036473+00:00",
+        "parameters": {
+          "trade_date": "20260915",
+          "limit": 4000,
+          "offset": 0
+        },
+        "returned_fields": [
+          "ts_code",
+          "trade_date",
+          "adj_factor"
+        ]
+      },
+      "b": {
+        "manifest": "technical-rank/tail-20260915.json",
+        "manifest_sha256": "38d01ded5e696891c095c39322e8304587661dccff3a559a0b3a6e046ca2dc90",
+        "version_id": "sha256:17e72f5917ec644b6a45edc614f2eb4adb2d34b54137a4da90c2a3e1776601cc",
+        "snapshot_id": "sha256:41b11e01c4072522e0f2f69d66a3da4d5186d0d3c2d024bd48de6917aae55e47",
+        "retrieved_at": "2026-09-24T17:21:16.471501+00:00",
+        "parameters": {
+          "trade_date": "20260915",
+          "limit": 4000,
+          "offset": 0
+        },
+        "returned_fields": [
+          "ts_code",
+          "trade_date",
+          "adj_factor"
+        ]
+      }
+    },
+    {
+      "day": "20260916",
+      "symbol": "000697.SZ",
+      "fields": {
+        "adj_factor": [
+          3.8576,
+          3.8896
+        ]
+      },
+      "a": {
+        "manifest": "industry-concentration-tail.json",
+        "manifest_sha256": "8bec8c64200c11c6d39a9fd509c9cc3a66081dbb0a1318fc1cd0de9534857a06",
+        "version_id": "sha256:c936c8b38d077e946522862387604b0c3fb9c3ef517c76b366becd1a93e35eeb",
+        "snapshot_id": "sha256:fda9a1749bbec46816df3aa9bb27612635a5ca9bd35497d37608e796ca03d655",
+        "retrieved_at": "2026-09-19T11:08:43.030856+00:00",
+        "parameters": {
+          "trade_date": "20260916",
+          "limit": 4000,
+          "offset": 0
+        },
+        "returned_fields": [
+          "ts_code",
+          "trade_date",
+          "adj_factor"
+        ]
+      },
+      "b": {
+        "manifest": "technical-rank/tail-20260916.json",
+        "manifest_sha256": "6b22e5428a2fff5c42804213615fb5c70c17d3e553312848a02d19fcc7aec4a9",
+        "version_id": "sha256:bda9133228a6ff56bc08249136656a1d95415a48d5795a4c96538f6c081954e0",
+        "snapshot_id": "sha256:1b289beef8191c23a0a8c67fb9a5ced391a6d44ba494509fddb7b6d30bc543d9",
+        "retrieved_at": "2026-09-24T17:21:29.530098+00:00",
+        "parameters": {
+          "trade_date": "20260916",
+          "limit": 4000,
+          "offset": 0
+        },
+        "returned_fields": [
+          "ts_code",
+          "trade_date",
+          "adj_factor"
+        ]
+      }
+    },
+    {
+      "day": "20260917",
+      "symbol": "000697.SZ",
+      "fields": {
+        "adj_factor": [
+          3.8576,
+          3.8896
+        ]
+      },
+      "a": {
+        "manifest": "industry-concentration-tail.json",
+        "manifest_sha256": "8bec8c64200c11c6d39a9fd509c9cc3a66081dbb0a1318fc1cd0de9534857a06",
+        "version_id": "sha256:1007fe477e3a7e602f2ccc0541edad2d55a8df8b8fe756ab695568d87acfa6d5",
+        "snapshot_id": "sha256:1e8297ef79ca8dab2d2306777c2f4dc54c6155d4e6d058a14cd14a477c7c4bf8",
+        "retrieved_at": "2026-09-19T11:08:46.035121+00:00",
+        "parameters": {
+          "trade_date": "20260917",
+          "limit": 4000,
+          "offset": 0
+        },
+        "returned_fields": [
+          "ts_code",
+          "trade_date",
+          "adj_factor"
+        ]
+      },
+      "b": {
+        "manifest": "technical-rank/tail-20260917.json",
+        "manifest_sha256": "5094fea561e118b42a65cc3b01eec62e851553d3ac7d60454ba93e4c48fd6580",
+        "version_id": "sha256:0862a365dac5da46f83324a85cb3e7ccbd749f4dc863db5772c4766df40f379d",
+        "snapshot_id": "sha256:8ddd627d52b08047160dad406d61e4cd3c96f18980564a95e1f4cae4ee76ba84",
+        "retrieved_at": "2026-09-24T17:21:42.154244+00:00",
+        "parameters": {
+          "trade_date": "20260917",
+          "limit": 4000,
+          "offset": 0
+        },
+        "returned_fields": [
+          "ts_code",
+          "trade_date",
+          "adj_factor"
+        ]
+      }
+    }
+  ]
+}

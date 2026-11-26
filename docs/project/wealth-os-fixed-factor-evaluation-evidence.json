@@ -1,0 +1,176 @@
+{
+  "schema_version": "wealth-os.factor-evaluation-acceptance/v1",
+  "round": "OS-P03-S02",
+  "date": "2026-11-24",
+  "scope": "source_development",
+  "wealth_os": {
+    "branch": "feat/wealth-quant-integration",
+    "head": "79efe801a41ed778827ab2c166af87fbd868676e",
+    "existing_changed_paths": 492
+  },
+  "wealth_quant_source": {
+    "version": "0.2.0",
+    "source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+    "source_file_count": 2358,
+    "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+    "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "execution_environment_id": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440"
+  },
+  "prerequisites": {
+    "OS-P03-S01": {
+      "evidence_sha256": "d207142c033e12a1b49b5fb3a634c7b00e6dc0305767c46826fe91e6bd67e2a2",
+      "verified_files": 14
+    },
+    "OS-P02": {
+      "evidence_sha256": "5ffaa8af410748d84005b9e95922fa5f220c7783c53b3d82a719632be6871d2d",
+      "verified_files": 38,
+      "verified_archive_files": 404
+    }
+  },
+  "golden": {
+    "source": "TuShare",
+    "public_sample": {
+      "configuration_hash": "sha256:05dd21a6f939278243df02c8048c764a467b12a6f33ddfce5f4f0af772c46a1e",
+      "configuration_id": "f1aeeb7e-5fd7-5787-afe4-858efce1e68e",
+      "dataset_id": "sha256:79f78bbcec20f6697b932406656297376cd7b8f58077caa4cd045fa300454d3b",
+      "factor": "book_to_price",
+      "feature_definition_hash": "sha256:80d16839cc2a41d4c3c23e6b5e3f892ecf8a3acbec13d16286fe22843212f421",
+      "history_mode": "current_restated",
+      "label": "forward_adjusted_return_1d",
+      "label_definition_hash": "sha256:4adfd5ea9e054204badf8c2da85c193f8a0e7609b85372a68d6923931156a5ac",
+      "parameters": {
+        "direction": 1,
+        "groups": 2,
+        "horizon": 1
+      },
+      "policy_hash": "sha256:acb6fc9bb3a8a0486d33b7746d596b71aedda633aadad4374117fd50a6247cdd",
+      "selection": {
+        "end": "2026-09-17",
+        "start": "2026-09-15",
+        "symbols": [
+          "000001.SZ",
+          "000697.SZ"
+        ],
+        "universe": "explicit"
+      },
+      "snapshot_id": "sha256:40a016510ce089dc6562e03105c7eb0bf7ac42e45be9c883918a39eff45d219d",
+      "source_identity": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+      "standard_inputs": [
+        {
+          "data_name": "adjustment_factors",
+          "plan_id": "sha256:67a50c1bcfa15cf635ec5832b018e1e26748cf0a0a2297ccb8cea693f7398d9e",
+          "version_id": "sha256:dd939c60ec819c3cbc9f8b9427751a04c8e3a26bc1007150c0ab43c0f8da6905"
+        },
+        {
+          "data_name": "daily_indicators",
+          "plan_id": "sha256:85337e83823d08579438291dc54950fe3d786c0480be9fc23fb176a00715f71b",
+          "version_id": "sha256:5f553cf5834d38ff6f69630120f27eb9f575d2c260b4e5d109ea803880390139"
+        },
+        {
+          "data_name": "daily_prices",
+          "plan_id": "sha256:f743740455dcb3da7ff584ca575cc6d37eb1a009fd64d0dd8f6230854cafaa47",
+          "version_id": "sha256:4edd1047776b5065bf2d56ca815a1be7c6f2e91fc0e3709173ed5ad0de4cbc49"
+        },
+        {
+          "data_name": "trading_calendar",
+          "plan_id": "sha256:2a512ec3e569eba538f3e3a1fe3672d1a021772dbee8fc2f5d05a99c64871e32",
+          "version_id": "sha256:f452701d3c86bf5080431c92b0dd07bd40d2dd8c0c26f839ddec4da17137279a"
+        }
+      ]
+    },
+    "summary": {
+      "group_section_count": 2,
+      "horizon": 1,
+      "ic": -1,
+      "ic_observation_count": 4,
+      "ic_section_count": 2,
+      "icir": null,
+      "long_short_return": -0.01179497030267651,
+      "monotonicity": -1,
+      "monotonicity_section_count": 2,
+      "paired_count": 4,
+      "rank_ic": -1,
+      "rank_icir": null,
+      "total_count": 4
+    },
+    "runs": {
+      "desktop": "4a99c13c-b1f9-46d3-b607-35a5b273a247",
+      "mobile": "92ab7d48-51f3-4fc6-9a5e-cf4d6ea6f328",
+      "missing_samples": "87ce380d-a001-43fc-9727-0e4c1b79d37e"
+    },
+    "dataset_run": "4cb93283-9204-46b7-b71b-6e227ea5d93a",
+    "dataset_check": "4fc39502-4ea9-4011-9d04-572c8da051e4",
+    "archive": "var/data/wealth-quant/acceptance/os-p03-s02-fixed-factor-20261124",
+    "archive_file_count": 212,
+    "independent_public_readback": true
+  },
+  "chrome": {
+    "status": "passed",
+    "chrome": "158.0.8127.37",
+    "headless": true,
+    "viewports": [
+      [
+        1440,
+        900
+      ],
+      [
+        390,
+        844
+      ]
+    ],
+    "checks": [
+      "键盘切换固定输入与收益周期。缺标签阻止提交；API 拒绝非法周期及外部结果路径字段。",
+      "实际 Worker 计算和公共制品回读通过。模拟 503 后恢复读取；重复提交复用原运行，容量与跨账号访问正确拒绝。",
+      "真实归档的未成熟区间经过 Worker 返回可操作错误，未登记长期结果。",
+      "390 px 的实际反向评估可提交并回读，无横向溢出；实际只读账号页面和 API 均无提交权限。"
+    ],
+    "unexpected": []
+  },
+  "evidence_directory": "evidence/os-p03-s02",
+  "evidence_sha256": {
+    "browser-report.json": "c5bad3c266ada2c5061e1e90ebac73c020caed781c1418e42de8cecf0e1a8e8b",
+    "cleanup.json": "2739c075125c79996389a3ac7ca6300c1cb1ba32f3787a1daa12a53829e2ac2d",
+    "desktop-no-samples.png": "e21267510bb7c9a784273500e0480720dbed9f0cda2fe3b37cf07ee33c9007cf",
+    "desktop-result.png": "bd95ab833551a107f8f370b6b554c7b5582c83a5ffca840443a5c9aad692a9f7",
+    "mobile-form.png": "ca2c1ef4833aba7594b5a91384d218f37fb5b4b1969a4735c34e3030451cfb42",
+    "observation.json": "474574caf8ee3e155deb800e2a89386c85a5bb0ef1ce1f9220ef06adb3c1cf4f",
+    "verified-archive.json": "efd752b2791089932035d29c1de949efcd2924a3957daa1ceddbb0accad4078c"
+  },
+  "remaining": {
+    "FACTOR-G01": "WealthQuant 补齐输出单位与适用范围。S03 核对实际展示字段。",
+    "automatic_evaluation": "Workspace 自动评估固定 Dataset 的来源绑定独立准入。",
+    "non_development": "发布 wheel/hash 与生产隔离另行验收。",
+    "five_day_real_sample": "真实离线扩展遇到 P02 准备目录预算；5 日合成固定表已用于契约测试。"
+  },
+  "next_round": "OS-P03-S03",
+  "wealth_quant_worktree_changed_paths": 47,
+  "verification": {
+    "scoped_api": {
+      "tests": 189,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "updated_source_goldens": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "web_vitest": {
+      "tests": 259,
+      "files": 53,
+      "status": "passed"
+    },
+    "ruff": "passed",
+    "mypy": "passed",
+    "eslint": "passed",
+    "typescript": "passed",
+    "next_build": "passed",
+    "ci_policy": "passed",
+    "consumption_inventory": "passed",
+    "openapi_manifest_and_types": "passed",
+    "full_api": "initial_run_superseded_after_source_identity_fixture_corrections"
+  }
+}

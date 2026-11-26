@@ -1,109 +1,255 @@
 # WealthQuant 集成架构
 
-类型：稳定技术架构
-状态：M6.17 单一量化权威已收口；首次非开发部署执行环境准入门禁
-最后核验：2026-08-23
-权威范围：WealthOS 与 WealthQuant 的依赖、调用、事实、运行和兼容边界
+API 与平台 Worker 通过唯一 Gateway 消费相邻 editable 源码。当前开发验收覆盖固定数据与 Dataset、因子、策略、回测、Ridge 和周期运行。精确样本范围与各阶段结论见[开发计划](../project/wealth-os-development-plan.md#44-全阶段收尾)。
 
-## 核心结论
 
-WealthOS 与 WealthQuant 是独立工程，依赖方向固定为：
+类型：目标技术架构
+状态：开发直接依赖源码，核心开发链路已验收，非开发发布待准入
+最后核验：2026-11-25
+权威范围：WealthOS 与 WealthQuant 的分工、公共调用、事实所有权、策略执行和可视化边界
+
+## 当前基线与目标
+
+WealthQuant 是独立 Python 量化基础库，在调用方进程内提供量化语义、算法、类型和技术制品公共契约。
+WealthOS 是宿主运行平台，提供执行环境、作业装配、调度与恢复、存储运营、因子与策略可视化以及
+用户工作流。用户通过 WealthOS 组织和执行研究，底层计算由 WealthQuant 完成。依赖方向固定为：
 
 ```text
 wealth-os -> wealth-quant
 wealth-quant -X-> wealth-os
 ```
 
-WealthQuant 提供可脱离 Web 独立运行的量化 L1—L4、特征、实验、模型、验证、回测、组合和风险研究能力。WealthOS 提供 Next.js/FastAPI 产品、用户和权限、Task/ProgramRun、审计、AI、研究、真实组合、投资决定及整个 WealthAtlas 的数字化运行。
+开发与发布分别绑定以下证据。
 
-旧 `apps/api/wealth_os` 与 `packages/wealth_quant_data` 已在 M6 移出代码工程；M6.18C 又物理删除了平台内 `app/domain|application|infrastructure/data` 第二套 L1—L4 内核。WealthOS 只保留 Web 用例编排、权限、平台业务 ORM、平台自有 Worker、审计投影、来源控制面和 QuantGateway 映射；Worker 只在自身进程内导入 WealthQuant，后者不拥有服务或 Worker。当前从未部署 staging/production，非开发 writer 与清理仍须重新验收。
+| 基线 | 当前状态 | 使用规则 |
+| --- | --- | --- |
+| 既有发布/测试基线 | `0.1.0a6` wheel、发布清单与锁文件 | 保留历史验收，不能作为 development 默认；精确身份见[兼容矩阵](../project/wealth-quant-compatibility-matrix.md) |
+| 内部候选制品 | P08 重建的 `0.2.0` wheel 和 release/v2 清单，通过完整性检查 | 留存精确 hash、依赖诊断与内部用途。正式制品待发布方交付。[P08 阶段收尾](../project/wealth-os-p08-closeout.md) |
+| 相邻 WealthQuant 源码 | development 默认依赖，可包含未提交修改 | 通过 editable 装配及公开 API 调用。逐项核对模块位置、commit、工作树摘要、开发依赖锁和实际调用。 |
 
-## 事实所有权
+新版目标使用 `open_workspace`、`WorkspaceConfig` 和各领域公开 Python API。历史
+`wealth-quant.public/v1`、runtime、Snapshot 等接口仅描述当前旧制品，不作为新版必须保留的设计。
+新公共 API、持久化 Schema 和能力是否可用，必须在确定的源码摘要与执行环境中逐项验证；非开发发布再绑定实际制品。
 
-| 事实 | 唯一 owner | 另一方怎样使用 |
-|---|---|---|
-| L1—L4 契约、载荷、Snapshot、质量和血缘 | WealthQuant | WealthOS 保存稳定引用、权限投影和用户可见摘要 |
-| Experiment、QuantRun、Metric、Artifact、模型技术制品、Backtest、PaperPortfolio | WealthQuant | WealthOS 发起、展示、比较并关联业务对象 |
-| source adapter 能力和 capability manifest | WealthQuant | WealthOS 保存 secret 引用、启停和平台健康投影 |
-| User、Role、Session、Task、ProgramRun、Notification、Audit | WealthOS | WealthQuant 不感知平台用户或权限模型 |
-| ResearchConclusion、真实 Portfolio/Ledger、RiskDisposition、Decision | WealthOS | 引用 WealthQuant 的不可变结果，不复制算法事实 |
-| 模型采用 | WealthOS/Human 的业务记录 | WealthQuant Registry 可保存外部 HumanApproval 的技术 registration，但不拥有平台采用决定、不替人采用 |
+正式交付等待 G01 和宿主目标环境复验。接续条件见[开发计划](../project/wealth-os-development-plan.md#14-收尾交接与复验顺序)。
 
-WealthQuant Run 与 WealthOS ProgramRun 是关联而非同一状态机：前者记录量化执行事实，后者记录平台编排、权限、用户可见进度和恢复。两者使用 correlation ID 与 artifact reference 连接。
+## 分工与事实所有权
 
-## 调用方式
+| 领域 | WealthQuant 唯一负责 | WealthOS 负责 |
+| --- | --- | --- |
+| 数据 | 来源 adapter、标准与派生数据、清洗、质量、PIT、固定版本和血缘 | 来源配置与凭证注入、存储供给、访问权限、准备调度、目录和质量展示 |
+| 因子与研究输入 | 特征、标签、股票池、固定 Dataset、准备与就绪检查、因子统计 | 研究范围与参数配置、运行管理、因子发现、结果对比和可视化 |
+| 模型 | 训练、预测、技术验证、模型技术登记与不可变制品契约 | 计算环境与 provider 装配、训练任务、结果展示、候选关联和人工采用记录 |
+| 策略 | 作者调用协议、Runner、决策与信号、计算身份和技术运行结果 | 策略目录、受控制品登记与加载、参数方案、固定版本、调度和运行实例 |
+| 组合、风险与回测 | 研究组合状态、约束、优化、风险算法、事件模拟、绩效及归因计算 | 量化公共调用的顺序与输入输出装配、参数与假设配置、展示、真实组合及业务处置 |
+| 研究证据 | 可选研究规格、技术运行、试验与锁定样本证据、技术评价和重放结果 | 作业步骤及依赖、研究问题、结论、业务关系、人工处置和投资决定 |
+| 平台运行 | 同步计算、领域错误及已有协作取消契约；不拥有平台服务、Worker 或调度器 | 环境部署、队列、进程隔离、资源限额、Task、ProgramRun、attempt、观测与恢复 |
+| 制品与存储 | 技术 Schema、内容身份、编解码、公共 writer/reader 和存储端口 | 存储供给与挂载、资源注入、写入调用、权限、容量、保留期、备份恢复及展示投影 |
+| 用户与治理 | 不依赖平台用户、权限或业务状态机 | User、Role、Session、通知、用户预算与业务审计 |
+| AI | 可供外部智能体消费的量化公共能力 | AIRequest、AICandidate、HumanDisposition、用户预算、隐私与权限政策 |
 
-| 方式 | 场景 | 约束 |
-|---|---|---|
-| 进程内 Python | 目录、短查询、轻量计算 | adapter 显式创建/关闭 runtime；请求不得等待长训练 |
-| WealthOS 隔离 Worker | 数据构建、训练、回测和批量计算 | 进程由 WealthOS 拥有，内部导入 WealthQuant；消息只传稳定请求和引用，不传 ORM/session/JWT |
-| CLI/子进程 | 本地运维和迁移过渡 | 固定退出码、JSON 事件和 manifest，日志不是契约 |
-| 制品交换 | 多设备与离线研究 | 校验和、Schema、包版本、环境与采用记录齐全 |
+技术制品的格式、内容身份、序列化和 writer 实现属于 WealthQuant；存储运行所需的磁盘、对象存储、
+挂载、权限、容量和备份恢复由 WealthOS 提供和运营。需要留存时，宿主通过 Gateway 调用库的公共
+序列化与 writer/reader，保存稳定引用并关联业务。已有库入口自动持久化时直接消费其结果。
+WealthOS 不复制 writer，不自定替代技术 Schema，不绕过公共契约修改内部 SQLite、Parquet 或技术注册表。
+维护、迁移与保留期清理须使用已验收的公共工具或完整备份恢复方式，不能因拥有存储而直接改写技术事实。
 
-M6.7 已将同步平台端口扩展到数据 catalog/有界读取、Experiment/Run 和安全 Artifact，并将
-Snapshot 构建、模型训练、Qlib workflow 隔离到 WealthOS 专用 Worker。API 与 Worker 共享显式
-`WEALTH_QUANT_RUNTIME_ROOT` 持久卷；任务只保存稳定请求、结果投影和内容检查点。具体版本、错误映射
-与恢复语义见[M6.7 状态](../project/wealth-quant-m6-7-gateway-worker.md)。
+纯计算可以只返回内存结果，不要求每次调用都打开 Workspace、生成技术 Run 或写入制品。需要跨任务
+重用、历史回读和审计重放的结果才按对应领域的公共持久化契约留存；缺少契约时登记具体缺口，不能
+伪造制品引用。平台业务记录和可重建展示投影由 WealthOS 写入，展示缓存不能成为第二份量化事实来源。
 
-M6.8 已在 development 环境启用内容哈希绑定的能力权威清单。平台量化调用通过 `/api/v1/quant`
-或既有组合优化用例进入唯一 Gateway/Worker；公共能力或 optional dependency 不满足时失败关闭，不回退
-旧计算。旧事件回测和 Qlib 创建入口停止接受新运行，历史结果仍可读取。外部数据源控制面、任意 Python
-源码沙箱和平台业务事实不属于该量化核心切换。详见
-[M6.8 状态](../project/wealth-quant-m6-8-development-authority.md)。
+同名概念必须区分语义：WealthQuant `Decision` 是策略研究决策，WealthOS 的业务投资决定是人工治理
+记录；WealthQuant 研究预算约束试验方法，WealthOS 用户预算约束平台资源与业务授权。技术运行成功、
+研究通过、模型登记或 `paper_only` 均不表示业务采用或人工批准。
+研究试验、holdout 和技术治理按业务需要选择，不是普通量化调用或平台任务的统一前置。
 
-M6.13 后，`/quant` 同步面还包括原生组合优化与 Model Registry 当前状态、事件链和人工批准迁移；
-风险、优化、模型与 Artifact 结果不再回写 WealthOS 量化 ORM。平台只保存 Job/checkpoint/稳定引用，
-或修改严格列入白名单的人工治理字段。历史 ORM 处置见
-[M6.13 收口](../project/wealth-quant-m6-13-risk-model-artifact-orm-closure.md)。
+## 策略执行的两层职责
 
-M6.15 已对以上边界进行聚合关闭审计，并把 `CLOSED_DEVELOPMENT_SCOPE`、精确 wheel/契约 hash、
-15 项控制和未验证边界冻结为机器记录。后续新量化能力直接按本架构演进，不再恢复迁移期旧实现；
-首次 staging/production 部署必须另取环境证据。详见
-[M6.15 关闭审计](../project/wealth-quant-m6-15-migration-closure-audit.md)。
-
-M6.16 进一步删除前端对旧 Strategy、Signal、Backtest、FactorModelRelease 与
-PortfolioOptimization ORM API 的残余消费，并以 OpenAPI 路径门禁约束所有生产前端源码。新的量化
-Web 交互必须消费 `/api/v1/quant` Gateway/Worker 或明确的平台业务 API，不得恢复历史技术路由。详见
-[M6.16 前端消费面收口](../project/wealth-quant-m6-16-frontend-consumer-closure.md)。
-
-M6.17 删除 WealthOS 的 legacy/shadow 执行路由与后端选择配置，`/api/v1/quant/authority` v2 恒定声明
-`authority=wealth_quant`。版本、能力或运行时依赖不满足时失败关闭，不得调用平台旧算法。详见
-[M6.17 单一量化权威](../project/wealth-quant-m6-17-single-authority.md)。
-
-## FastAPI adapter
-
-标准调用路径：
+用户在 WealthOS 发起策略执行，由 WealthOS 管理这次工作的完整生命周期；Worker 内部通过
+WealthQuant 的唯一 `Runner.run()` 计算策略。平台运行管理与库内计算分别使用自己的身份与状态。
 
 ```text
-router
-  -> WealthOS application use case
-  -> QuantGateway port
-  -> WealthQuant adapter
-  -> wealth_quant public API
+用户选择策略发布版本、参数、数据范围与运行方式
+  -> WealthOS 校验权限、能力、预算和运行请求
+  -> WealthOS 固定策略制品、数据引用、逻辑时间和执行环境
+  -> WealthOS Task / ProgramRun / 执行尝试
+  -> WealthOS Worker -> QuantGateway -> WealthQuant Runner.run()
+  -> WealthQuant RunResult / StrategySignal
+  -> 需要留存时调用 WealthQuant 公共 writer，取得 ArtifactRef
+  -> WealthOS 校验身份、结果和错误，保存引用并更新运行视图
+  -> 用户查看、比较并形成独立人工处置
 ```
 
-路由负责 HTTP 鉴权、DTO、状态码和错误体；application use case 负责平台事务、权限、Task/ProgramRun 和业务关联；adapter 负责把稳定请求转换为 WealthQuant 类型并把结果/错误转回。页面、路由和用例均不得导入 WealthQuant `_internal`、repository 或第三方 adapter 内部对象。
+WealthOS 定义平台作业步骤和依赖，装配固定输入、公共领域调用、结果读取与归档，并拥有环境、调度、
+排队、并发、租约、重试、取消、进程隔离、硬超时、运行通知和业务审计。因子准备、策略、组合与回测
+可组成一个产品工作流，各步骤仍通过 Gateway 调用库的公共能力。
+WealthQuant 拥有固定输入上的策略调用、决策校验、信号生成、算法状态、计算失败与可重现身份，以及
+回测内部的事件步进和交易规则。WealthOS 不重写因子、信号生成、组合、风险或回测算法。
 
-## 版本与兼容
+一个 WealthOS ProgramRun 可关联 0..N 个 WealthQuant 技术 Run：纯计算不必生成技术 Run，多步骤作业
+可产生多个技术 Run；两者不是同一状态机。平台关联 ID、执行尝试、策略版本、数据版本、库版本、
+逻辑时间、随机性，以及实际存在的技术 run_id 和制品引用需要完整留存；库的技术
+身份不能直接当作平台权限或业务任务幂等键。失败和重试不能覆盖原运行事实，也不能重复采用结果。
 
-- WealthOS 在锁文件中固定经过验证的 WealthQuant 兼容范围，不使用路径穿透导入。
-- `package_version`、`api_version`、`schema_version` 和 `artifact_version` 分开管理。
-- 升级 PR 必须通过公开 API 契约、artifact 回读、黄金样本、数值容差、错误映射和 Web 端到端测试。
-- WealthQuant 版本不兼容时启动预检失败，不做静默格式转换；已有制品保持可读。
-- 生产回滚先判断新制品是否仍向后可读，不能仅回滚容器而忽略数据/manifest 兼容。
-- 当前固定版本、wheel hash 和必需能力见[兼容矩阵](../project/wealth-quant-compatibility-matrix.md)。
+平台恢复处理 lease、attempt、未完成步骤和结果写出后的关联/投影失败；算法 checkpoint 是库提供的
+状态或编码契约。保存 checkpoint 引用不证明任意 Python 可从中断位置续跑，只有公开 API 明确支持并
+通过中断实验验证时才提供该动作。否则按固定输入重跑或复用已完成结果，并保留新的 attempt。
 
-## 失败和安全降级
+库内取消与计算预算按实际公共契约接入；协作取消不等于强制终止任意 Python。硬资源边界由宿主
+进程或容器保证。进度只能展示已发生的阶段和库提供的进度，不虚构实时百分比。
 
-- 短调用超时或失败：保存结构化原因，显示最后成功结果、截止时间、影响和恢复动作。
-- 长运行失败：ProgramRun 关联 WealthQuant Run 的错误、checkpoint 和 artifact；重试不得重复写业务事实。
-- WealthQuant 不可用：量化新运行停止，研究、组合、决定等非量化平台功能继续使用已有事实和人工路径。
-- secret 由 WealthOS 管理并以最小授权注入来源 adapter；不得写入请求日志、artifact 或 manifest。
-- 两边均永久禁止券商写接口和自动下单。
+### 策略代码的接入边界
 
-## 架构门禁
+策略作者在外部受控工程中开发、测试和发布策略，策略通过 WealthQuant 的普通 callable 或
+`run(context)` 公共作者协议实现计算。WealthOS 拥有策略发布登记和宿主加载契约，装配审核过的
+策略制品与计算环境；策略制品和 WealthQuant 基础库分别固定版本和内容摘要。库的作者协议不要求
+平台包管理、注册表或调度器，也不负责下载和部署策略包。
 
-- WealthQuant 仓库扫描不得出现 `wealth_os`、FastAPI DTO 或 WealthOS `app` 导入。
-- WealthOS 量化调用只能经过 `QuantGateway` 和指定 adapter；禁止散落直接导入，也禁止把 adapter 暴露成 WealthQuant 网络服务。
-- 跨工程 DTO 必须来自 WealthQuant 公共包或版本化 JSON/Arrow Schema，不共享源码文件。
-- 当前跨仓交付顺序和职责边界见[WealthOS 开发计划](../project/wealth-os-development-plan.md)；已完成的迁移和首次非开发部署取证见[迁移关闭记录](../project/wealth-quant-migration-plan.md)。
+- 接入记录包含发布标识、制品摘要、入口声明、参数规格、依赖、兼容范围和来源证据；具体格式先在
+  WealthOS 接入契约中确定，兼容性由实际库制品验证。
+- 允许执行的入口由受控发布记录和 Worker 环境决定，HTTP 请求不能传入任意模块、源码路径或
+  import 表达式。WealthOS 不托管策略 Git 工作区，也不在网页中接收并执行任意 Python 源码。
+- 执行前核验制品、依赖和配置；策略调用只接收固定 Dataset、固定预测、参数、状态和可选只读
+  `PortfolioView`，不接收平台 ORM、数据库会话、用户令牌或券商连接。
+- 策略发布登记是技术准入，不代表用户已经采用、启用调度或批准投资。发布版本失效时停止新派发，
+  保留历史运行和制品引用。
+
+### 决策、回测与业务处置
+
+```text
+固定 Dataset / 固定预测 / 只读 PortfolioView
+  -> Runner -> Decision / StrategySignal
+  -> 显式调用组合与风险能力 -> 研究 TargetPortfolio
+  -> 显式 mapper -> 模拟 OrderIntent
+  -> EventBacktester -> 模拟成交、账本、净值和回测结果
+```
+
+上述组合和回测计算均调用 WealthQuant 公共能力，WealthOS 负责装配用途、固定成本和交易假设并展示
+结果。信号不是目标组合，目标组合不是订单，模拟成交不是实际成交。真实组合账本与人工业务处置
+由 WealthOS 拥有；当前范围继续禁止券商写接口和自动下单。
+
+## 因子与策略可视化
+
+WealthOS 提供面向投资工作流的网页体验，WealthQuant 提供指标定义、数值、诊断和来源身份。
+WealthOS 拥有授权查询、分页、筛选、排序、单位显示、绘图数据投影与展示降采样；这些操作消费已验收
+结果，不在浏览器或平台后端重算量化指标。降采样只减少绘制点，保留完整结果引用和可查看的原始明细，
+说明采样方式，不据此重新生成区间收益、波动、回撤或其他金融统计。
+
+| 页面能力 | 权威输入 | WealthOS 展示职责 |
+| --- | --- | --- |
+| 因子目录与说明 | 公开的因子/特征定义、可用性、字段与单位 | 搜索、分类、定义、适用范围与数据需求 |
+| 因子评估 | `FactorEvaluationResult` 的汇总、序列、诊断与上下文 | IC、Rank IC、ICIR、分组收益、单调性、覆盖和缺失原因 |
+| 策略运行 | 固定策略版本、`RunResult`、信号与检查点 | 参数、状态、步骤、错误、信号和重放入口 |
+| 回测与策略比较 | 回测、组合、风险与研究证据中的固定结果 | 净值、回撤、持仓、调仓、成交、成本、风险暴露与评价；仅展示制品实际提供的指标 |
+| 证据与明细 | 公开制品读取接口及稳定引用 | 有界查询、分页、筛选、原值查看、下载和来源追溯 |
+
+图表必须保留截止时间、样本范围、证券范围、数据版本、期限、费用与成交假设。缺失值、样本排除和
+不可计算原因原样传达，不填零、不隐藏失败样本，也不把收益相关性等同于可执行收益。
+
+不同策略或情景只有在本金、价格与收益口径、费用、股票池和观察区间满足可比条件时才展示直接
+对比；共同区间统计或新增指标需要 WealthQuant 的公共结果支持。平台可以筛选和呈现已有数据，
+不能自行生成另一套净值、回撤、年化收益或归因结果。
+
+当前源码的自动因子评估对市场、标签、财报期日频对齐和中性化装配有明确限制。能力目录必须由
+实际安装制品和运行环境验证；不支持的参数在提交前提示，运行入口仍应阻断。详细限制在对应
+能力接入轮次中记录，不从研究脚本的单个案例推导通用能力已可用。
+
+WealthQuant 可保留独立离线研究报告能力；这不改变 WealthOS 的产品界面职责。相邻源码中的综合
+研究 Portal 尚不能作为已交付依赖，WealthOS 不复制其技术 writer 或把未发布的 HTML/目录格式
+当作稳定集成接口。需要报告投影能力时，先确定公开结果与制品读取契约，再开发网页消费层。
+
+## 唯一调用路径与资源生命周期
+
+```text
+WealthOS 前端
+  -> WealthOS /api/v1/quant 或明确的平台业务 API
+  -> router -> application use case -> QuantGateway port
+  -> WealthQuant adapter -> 已固定制品的公开 Python API
+
+长任务：application use case -> WealthOS 队列/Worker -> 同一 QuantGateway/adapter
+```
+
+路由负责鉴权、HTTP DTO、状态码和错误体；用例负责平台事务、权限、任务、作业步骤及业务关联；Gateway
+adapter 将平台执行规格装配成库的公开类型和调用，负责资源注入、结果引用和结构化错误的转换。
+宿主的作业编排和资源装配不要求 WealthQuant 增加平台接口。HTTP 是 WealthOS 的产品协议，不能把该路径
+包装成 WealthQuant 后端服务。前端、路由和用例不得直接导入 WealthQuant。
+
+| 调用方式 | 场景 | 约束 |
+| --- | --- | --- |
+| API 进程内短调用 | 能力发现、目录、有界只读查询和轻量纯计算 | 明确时间与容量限制，不等待长训练或全市场计算 |
+| WealthOS Worker | 输入准备、因子评估、策略、训练和回测 | 消息只传固定请求和引用；不传 ORM、session、JWT 或任意代码 |
+| 离线制品交换 | 外部策略、研究结果与多设备消费 | 校验制品摘要、Schema、版本和来源，不能静默采用结果 |
+| 运维 CLI | 显式检查、维护和升级 | 稳定退出码与结构化结果；不能发展成第二条业务执行通路 |
+
+纯计算直接使用对应领域公开 API；需要库的 I/O 组合入口时才通过 `with open_workspace(...)` 显式
+装配并释放资源。Workspace 不统一封装策略、模型、风险和回测，不启动 HTTP、常驻 Worker 或服务发现。
+宿主直接借入的资源由宿主关闭，Workspace 经公共资源工厂创建的资源按库契约关闭。
+
+WealthOS 固定 Python、库与策略制品、可选模型依赖和环境摘要，配置 provider、存储位置、挂载和受控
+临时目录；运行前验证依赖、存储可用性和配额。首次 Worker 闭环即验证进程终止、CPU/内存/磁盘限额、
+输出容量、取消后资源回收和凭证范围，后续再做容量扩展。平台负责队列延迟、attempt/lease、心跳、
+耗时、资源用量和日志关联；技术指标与量化诊断继续引用库结果。
+
+`LocalResearchRunner` 仅在需要其研究证据语义时使用，它是同步进程内操作，不替代 WealthOS 的队列、
+调度器或作业恢复机制。平台周期触发决定何时派发一次任务；回测事件循环和交易日规则计算仍归库。
+
+来源凭证由 WealthOS 管理引用并按最小范围注入所需运行环境，不进入任务正文、日志、制品或清单。
+库版本、能力或可选运行依赖不满足时阻断新运行，不恢复旧计算、不启用 legacy/shadow 双轨或自动
+切换后端。历史只读投影与业务人工工作流仍可继续使用已有事实。
+
+## WealthAgent 边界
+
+WealthAgent 是独立智能体服务，WealthOS 只通过版本化 HTTP/队列协议调用，不能导入
+`wealth_agent` 内部模块、源码路径或进程私有类型。WealthAgent 可通过自身的窄工具 adapter 消费
+WealthQuant 公共库，但不反向成为 WealthOS 的量化计算基础设施。
+
+WealthOS 唯一拥有 AIRequest、AICandidate、HumanDisposition、用户权限、预算/隐私政策、
+Task/ProgramRun 和业务审计。Agent 输出经 Schema、来源和权限校验后才能成为候选，并始终经过
+人工处置；不得直接写入采用状态、策略调度、组合账本或交易状态。
+
+## 版本、兼容与验收
+
+- 开发通过 `infra/quant-development` editable 装配相邻源码；实际模块位置、源码 commit/工作树摘要和依赖锁都须可核对。业务代码仍只导入 `wealth_quant` 公共 API，不拼接路径导入私有实现。非开发发布另固定不可变制品。
+- Python API 兼容性遵循实际包版本与导出声明；持久化 Schema 和制品格式单独核验，不把旧
+  `api_version` 字段强行要求到新版，也不因包版本相同假定所有内容一致。
+- 每项能力先核验实际导入、签名、结果、错误及可选依赖，再开放 Web 入口。不能以静态探测通过
+  代替可运行性结论。
+- 升级须通过公开 API 契约、旧制品回读、黄金样本、数值口径、结构化错误和直接 Python/Gateway
+  等价验收；平台的取消、重试与权限另做宿主验收。
+- 发布回滚同时核对新旧制品可读性、Schema 与运行引用；保留已有技术事实，禁止恢复平台旧算法。
+- 图形化验收遵循[测试规范](../development/testing.md)，使用 Chrome 与规定的图形化工具。
+
+### 新版制品接入预检
+
+源码开发先执行 `./scripts/wealth-os-ci development`，不等待 wheel 或发布清单。
+源码安装成功不代表所有旧接口兼容；完整 Gateway/Worker/控制台仍按同一源码身份逐项验收。
+
+非开发发布升级前，对独立工程交付的候选 wheel 执行离线导入检查：
+
+```bash
+python3 scripts/probe_wealth_quant_candidate.py \
+  --wheel /path/to/wealth_quant-0.2.0-py3-none-any.whl \
+  --output /tmp/wealth-quant-candidate-imports.json
+```
+
+脚本扫描唯一 adapter 目录，报告候选版本、wheel SHA-256、消费方文件 SHA-256、导入位置及
+`missing_module`、`missing_symbol`、`unresolved`。它不安装或执行候选包，也不修改运行依赖。
+退出码 `0` 仅表示所有静态导入均有声明；`1` 表示存在缺失或尚不能确认的导入；`2` 表示输入或
+报告写入失败。缺失项须按新版公共 API 迁移，动态项须做实际导入与契约验证，不得通过恢复旧算法消除阻断。
+
+静态导入通过不能证明函数签名、错误映射、数值或制品格式兼容。非开发发布仍须完成发布及事实所有权
+校验、Gateway/Worker 迁移、直接 Python 与平台黄金样本等价测试，才能更新 vendor 和锁文件。
+候选包与源码工作树可能不同，发布验收必须绑定实际 wheel；开发验收绑定实际源码，二者互不冒充。
+
+## 架构门禁与历史记录
+
+自动门禁持续约束唯一 Gateway、独立包单向依赖、技术事实唯一 writer、稳定引用、禁止旧算法回退
+和人工业务处置。新增模型、因子、策略或图表需求不能绕开这些边界；确有量化能力缺口时交由
+WealthQuant 增加公共能力，WealthOS 负责能力准入与产品接入。
+
+M6 的迁移、旧 ORM/路由退役与 development 环境关闭结论只作历史证据，不代表新版公共 API 已接入。
+历史说明见[迁移关闭记录](../project/wealth-quant-migration-plan.md)、
+[M6.15 关闭审计](../project/wealth-quant-m6-15-migration-closure-audit.md)、
+[M6.16 前端消费面收口](../project/wealth-quant-m6-16-frontend-consumer-closure.md)和
+[M6.17 单一量化权威](../project/wealth-quant-m6-17-single-authority.md)。首次非开发环境部署仍需取得
+对应版本、配置、存储、权限与恢复的实际环境证据。

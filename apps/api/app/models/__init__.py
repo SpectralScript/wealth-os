@@ -1,4 +1,6 @@
+from app.models.adjustment_proposal import AdjustmentProposal
 from app.models.auth import AuditLog, LoginSession, Role, User, UserRole
+from app.models.automation_plan import AutomationOccurrence, AutomationPlan
 from app.models.broker import (
     BrokerAccountBinding,
     BrokerConnection,
@@ -18,12 +20,18 @@ from app.models.corporate_action import (
     CorporateActionLotAllocation,
     InstrumentLifecycleEventApplication,
 )
+from app.models.decision_outcome import DecisionOutcome, DecisionOutcomeTrade
+from app.models.external_fact import ExternalFactImport, ExternalLedgerPosting
+from app.models.factor_comparison import FactorComparisonView
+from app.models.fixed_data import FixedDataAccessReference
 from app.models.fx_conversion import (
     FxConversionBrokerEvent,
     FxConversionExecution,
     FxConversionPlan,
     FxConversionSubmission,
 )
+from app.models.input_configuration import InputConfiguration
+from app.models.investment_decision import Decision
 from app.models.job import JobRun, JobStep
 from app.models.ledger import (
     AccountLedgerSnapshot,
@@ -44,6 +52,8 @@ from app.models.market import (
     MarketRule,
     MarketSession,
 )
+from app.models.model_comparison import ModelComparison
+from app.models.model_experiment import ModelExperiment
 from app.models.news import (
     NewsArticle,
     NewsInstrumentLink,
@@ -62,6 +72,10 @@ from app.models.portfolio import (
     RiskRule,
     TradeLotAllocation,
 )
+from app.models.portfolio_opening import PortfolioOpeningFact
+from app.models.portfolio_risk import PortfolioRiskAssessment, PortfolioRiskException
+from app.models.portfolio_valuation import PortfolioValuationRecord
+from app.models.program_run import ProgramRunRecord
 from app.models.rebalance import (
     RebalanceAdjustment,
     RebalanceFxRequirement,
@@ -71,6 +85,9 @@ from app.models.rebalance import (
     TargetPosition,
     TargetPositionFactorExposure,
 )
+from app.models.research_judgment import ResearchEvidence, ResearchHypothesis
+from app.models.research_project import ResearchProject, ResearchReference
+from app.models.research_synthesis import ResearchConclusion, ResearchEventCandidate
 from app.models.review import (
     DailyReview,
     DrawdownReview,
@@ -85,6 +102,10 @@ from app.models.source_control import (
     SourceControlConnection,
     SourceControlHealthObservation,
 )
+from app.models.strategy_application import StrategyExecutionApplication
+from app.models.strategy_comparison import StrategyComparisonReview
+from app.models.strategy_model_decision import StrategyModelDecision
+from app.models.strategy_version import StrategyVersion
 from app.models.watchlist import Watchlist, WatchlistItem
 from app.models.workflow import (
     WorkflowApproval,
@@ -94,7 +115,23 @@ from app.models.workflow import (
 )
 
 __all__ = [
+    "ResearchConclusion",
+    "ResearchEventCandidate",
+    "ResearchEvidence",
+    "ResearchHypothesis",
+    "ResearchProject",
+    "ResearchReference",
+    "InputConfiguration",
+    "ModelComparison",
+    "ModelExperiment",
+    "ExternalFactImport",
+    "ExternalLedgerPosting",
+    "FactorComparisonView",
+    "FixedDataAccessReference",
+    "ProgramRunRecord",
     "AuditLog",
+    "AutomationOccurrence",
+    "AutomationPlan",
     "Account",
     "AccountLedgerSnapshot",
     "BrokerAccountBinding",
@@ -145,6 +182,14 @@ __all__ = [
     "OrderPlan",
     "PerformanceDaily",
     "Portfolio",
+    "PortfolioOpeningFact",
+    "PortfolioValuationRecord",
+    "AdjustmentProposal",
+    "Decision",
+    "DecisionOutcome",
+    "DecisionOutcomeTrade",
+    "PortfolioRiskAssessment",
+    "PortfolioRiskException",
     "PortfolioLedgerSnapshot",
     "Position",
     "PositionLedgerSnapshot",
@@ -161,6 +206,10 @@ __all__ = [
     "SourceControlAuditEvent",
     "SourceControlConnection",
     "SourceControlHealthObservation",
+    "StrategyComparisonReview",
+    "StrategyExecutionApplication",
+    "StrategyModelDecision",
+    "StrategyVersion",
     "TargetPortfolio",
     "TargetPosition",
     "TargetPositionFactorExposure",

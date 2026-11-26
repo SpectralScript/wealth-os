@@ -1,0 +1,45 @@
+{
+  "reference": {
+    "artifact_hash": "sha256:890d9b0a07ee2e3db99d3091160ba39a06c95cc0b4b8d3794a6d9c4b560f8208",
+    "manifest_hash": "sha256:bc31be58cc97ece6e79e5d311b40221decbd6128a3ac1742b79b4e323fa95c05",
+    "kind": "strategy_run_result",
+    "media_type": "application/json",
+    "byte_count": 2164
+  },
+  "contract": "wealth-os.strategy-result/v1",
+  "result": {
+    "contract": "wealth-os.strategy-result/v1",
+    "technical_status": "succeeded",
+    "technical_run_id": "sha256:6fc6e950035782b8df5e7f45fb9b84eb8db4c77ef435c1ff258a4891760aeb69",
+    "record_hash": "sha256:422c7a17c2a56888adf306b4fb3142548828e8b8f736fbc48cd9c9206b52d066",
+    "decision_hash": "sha256:1ca301820ce5ade4a54595c5f009d1a35225f0743562a8e4f66ea1ccd6791bcb",
+    "strategy_hash": "sha256:8422fe6691f9ece46c6518d5061f8afdb8969e47e14ca62b68aeb00d3ce03e53",
+    "logical_time": "2026-11-25T12:00:00.000000Z",
+    "fingerprint": {
+      "configuration_hash": "sha256:2008893eecbd623342308c3118d3a0e65cb93cb2e779448eea36e641d419310e",
+      "environment_hash": "sha256:c8f8a2566e2749d14bfe3f6f9fb879f96ec4463aa1ecca16ebb0686b5ae9dbae",
+      "implementation_hash": "sha256:8422fe6691f9ece46c6518d5061f8afdb8969e47e14ca62b68aeb00d3ce03e53",
+      "input_bindings_hash": "sha256:58e5fa51135bae4ae87b0ad23037512664dbb123434811d486e5902bcdee6e2b",
+      "policy_hash": "sha256:d4ba2959a41f3eebba1872e97391b0fb32daaef3ea58213aaec9e8afd1a2b812",
+      "portfolio_view_hash": "sha256:c406d3e10f2b4d73c687dad0858d5f0a66793085067718808e1f27011c80d1c6",
+      "schema_version": "wealth-quant.strategy-run-fingerprint/v2",
+      "state_hash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    "elapsed_seconds": 0.00011454199557192624,
+    "steps": 0,
+    "signals": [
+      {
+        "signal_id": "sha256:83aad015484ebd5f9653d50fbcf82b5d91205b260fe6de24c7338ae7687eef6c",
+        "decision_index": 0,
+        "kind": "hold",
+        "reason": "策略目录验收样本",
+        "effective_at": "2026-11-25T12:00:00.000000Z",
+        "targets": {},
+        "dataset_inputs": {
+          "s02_fixed_eval": "sha256:79f78bbcec20f6697b932406656297376cd7b8f58077caa4cd045fa300454d3b"
+        }
+      }
+    ],
+    "failure": null
+  }
+}

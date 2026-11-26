@@ -1,0 +1,24 @@
+from pathlib import Path
+from datetime import date,datetime,UTC
+import json,sys,signal
+r=Path('/Users/dengcy/Code/wealth-atlas/wealth-os');q=Path('/private/tmp/wealth-os-p02-s06-resume-qa');o=Path('/private/tmp/wealth-os-p02-s06-resume');sys.path.insert(0,str(r/'apps/api'))
+from wealth_quant import WorkspaceConfig,open_workspace
+from wealth_quant.data import RawDataRequest
+from wealth_quant.providers.tushare import TushareConfig
+from app.infrastructure.wealth_quant.source import verify_source_runtime
+from app.infrastructure.wealth_quant.data_preparation import preflight
+identity=verify_source_runtime()['execution_environment_id']
+root=q/'real-observation-a';assert not root.exists()
+request=RawDataRequest('daily_prices',('000001.SZ',),date(2026,9,1),date(2026,9,4))
+result={'started_at':datetime.now(UTC).isoformat(),'source':'tushare','synthetic':False,'authorized_by':'用户明确要求没有归档时拉取','request':request.to_canonical_value(),'credential_values_recorded':False,'source_identity':identity,'network_budget':{'logical_requests':1,'maximum_attempts':1,'timeout_seconds':10,'requests_per_minute':10}}
+try:
+ with open_workspace(WorkspaceConfig(root=root,raw_maximum_age=None,tushare=TushareConfig(env_file=r.parent/'wealth-quant/.env',maximum_attempts=1,timeout_seconds=10,requests_per_minute=10),environment={'execution_environment_id':identity})) as ws:
+  plan=ws.raw.prepare(request)
+  published=ws.raw.publish(plan)
+  detail=ws.data.describe(published.version.version_id)
+  result.update(status='acquired',plan_id=str(plan.plan_id),version_id=str(published.version.version_id),history_mode=detail.lineage.history_mode.value,physical_rows=detail.physical_rows,source_names=sorted({s.source_name for s in detail.lineage.sources}),source_snapshots=[{'snapshot_id':str(s.snapshot_id),'retrieved_at':s.retrieved_at.isoformat(),'rows':s.row_count} for s in detail.lineage.sources])
+ preflight(root)
+ result['within_existing_namespace_budget']=True
+except Exception as exc:
+ result.update(status='failed',error_type=type(exc).__name__,error_code=getattr(exc,'code',None),message='公共采集未成功；未记录凭证或底层请求正文。')
+result['finished_at']=datetime.now(UTC).isoformat();(o/'real-acquisition.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n');print(json.dumps(result,ensure_ascii=False));raise SystemExit(0 if result['status']=='acquired' else 1)

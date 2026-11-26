@@ -1,0 +1,67 @@
+{
+  "postgres_alembic": "20261125_0156",
+  "fixed_preview_version": "sha256:aedf373e7227868160f3f4f0d333a974b1b71fb949bfa8954e73a81c26fde6aa",
+  "fixed_preview_rows": 8,
+  "backtest_fill_count": 1,
+  "program_runs": {
+    "risk": {
+      "run_id": "fd795292-9dc8-42d2-af68-712e11606731",
+      "status": "SUCCEEDED",
+      "artifact": {
+        "artifact_hash": "sha256:2efb4d3d51a5aeb4b3bcb23509dbd38bcdf4a320756419f8bf0e52a7abe3f91d",
+        "manifest_hash": "sha256:3adc81488caa681d33a789a1078764143ab4986376366c314d82afeee8ac3184",
+        "kind": "risk_report",
+        "media_type": "application/json",
+        "byte_count": 237
+      },
+      "execution_environment_id": "sha256:08d37a577f69d7c5de5940dbc75d22bee3dd93caa5a98c40b733352c4dccee02",
+      "reclaimed": true
+    },
+    "factor": {
+      "run_id": "c0a5e5d8-bfe2-4997-a337-552b4659789d",
+      "status": "SUCCEEDED",
+      "artifact": {
+        "artifact_hash": "sha256:96247f09e15c8b14b049c894d10bf495e1364921f75971ce09147f6c43495ef9",
+        "manifest_hash": "sha256:8798f8bd30e3c80e4520bb01d5985421707c33789e70f7fcca9cf07522c9a4d5",
+        "kind": "diagnostics",
+        "media_type": "application/json",
+        "byte_count": 3023
+      },
+      "execution_environment_id": "sha256:08d37a577f69d7c5de5940dbc75d22bee3dd93caa5a98c40b733352c4dccee02",
+      "reclaimed": true
+    },
+    "strategy": {
+      "run_id": "b48c7a10-e5f9-4402-8deb-07b9cdc272e9",
+      "status": "SUCCEEDED",
+      "artifact": {
+        "artifact_hash": "sha256:55d9facac411e89d23c26d86ebc1bbc869005f4ef9d556c138c3509efb429dd2",
+        "manifest_hash": "sha256:1c0e7c15ebdb47c8e401c84711ec7bb524ac7f7492e89e4c9ad85fa02d530baa",
+        "kind": "strategy_run_result",
+        "media_type": "application/json",
+        "byte_count": 2110
+      },
+      "execution_environment_id": "sha256:08d37a577f69d7c5de5940dbc75d22bee3dd93caa5a98c40b733352c4dccee02",
+      "reclaimed": true
+    },
+    "backtest": {
+      "run_id": "a2ff1b10-239f-4aa0-aeff-3ce0ccf415eb",
+      "status": "SUCCEEDED",
+      "artifact": {
+        "artifact_hash": "sha256:8af111a1c03333dcbe8fb86635afce5f15d9d93a4d562471aedfea716dce18ca",
+        "manifest_hash": "sha256:dec85962926857ddc84f13c08527dc0d7cb893597dd9c87c3ca9e621dde33a1e",
+        "kind": "backtest_report",
+        "media_type": "application/json",
+        "byte_count": 13917
+      },
+      "execution_environment_id": "sha256:08d37a577f69d7c5de5940dbc75d22bee3dd93caa5a98c40b733352c4dccee02",
+      "reclaimed": true
+    }
+  },
+  "risk_projection_restored_once": true,
+  "cross_account_status": 404,
+  "anonymous_result_status": 401,
+  "unknown_field_status": 422,
+  "portfolios": 0,
+  "gateway_path": "existing",
+  "platform_worker_path": "existing"
+}

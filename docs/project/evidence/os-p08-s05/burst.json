@@ -1,0 +1,174 @@
+{
+  "submitted": 4,
+  "terminal_within_seconds": 54.9,
+  "container_peak_slots": 2,
+  "queued_with_full_slots": true,
+  "samples": 182,
+  "worker_tree_peak_sampled_rss_bytes": 810762240,
+  "container_runtime": [
+    {
+      "run_id": "2221e1e2-d451-4b4a-8da7-8ca513952878",
+      "outcome": "succeeded",
+      "isolation": {
+        "container_id": "403b5e2bab33d5d664211e4917d3bf9453c00cb336022af717f73d94ebb55c18",
+        "exit_confirmed": true,
+        "reclaimed": true
+      },
+      "runtime": {
+        "elapsed_seconds": 4.30953912699988,
+        "cpu_seconds": 2.2944229999999997,
+        "peak_rss_bytes": 160514048
+      }
+    },
+    {
+      "run_id": "7f8adfb8-8b34-4c9c-b00c-af7cc1bae5e9",
+      "outcome": "succeeded",
+      "isolation": {
+        "container_id": "c0b9f49f51d29de8590bcdd811e8b1243ab638c899c6297302fb73e66b2371ce",
+        "exit_confirmed": true,
+        "reclaimed": true
+      },
+      "runtime": {
+        "elapsed_seconds": 4.606415919000028,
+        "cpu_seconds": 2.344294,
+        "peak_rss_bytes": 160727040
+      }
+    },
+    {
+      "run_id": "b43fa027-e84f-46e1-bd93-5f1e8d940e37",
+      "outcome": "succeeded",
+      "isolation": {
+        "container_id": "0a693d8683be9d9e2ca87d83d20cccfb1e59d4a003a2d7957c1553e444d3ab9d",
+        "exit_confirmed": true,
+        "reclaimed": true
+      },
+      "runtime": {
+        "elapsed_seconds": 4.983296420000443,
+        "cpu_seconds": 2.7412729999999996,
+        "peak_rss_bytes": 164487168
+      }
+    },
+    {
+      "run_id": "fd53f50e-28ba-4b5d-8601-ef3f5b6c6cf6",
+      "outcome": "succeeded",
+      "isolation": {
+        "container_id": "bbc1903daeb5dbbb2050aa2b0352c51ad929f4540991b2cd716a17e74e2db6e7",
+        "exit_confirmed": true,
+        "reclaimed": true
+      },
+      "runtime": {
+        "elapsed_seconds": 5.044834419000381,
+        "cpu_seconds": 2.405881,
+        "peak_rss_bytes": 157396992
+      }
+    }
+  ],
+  "run_summaries": [
+    {
+      "run_id": "7f8adfb8-8b34-4c9c-b00c-af7cc1bae5e9",
+      "operation": "factor.evaluate",
+      "factor_evaluation": {
+        "factor": "book_to_price",
+        "horizon": 1,
+        "direction": 1
+      },
+      "fixed_strategy": null,
+      "status": "SUCCEEDED",
+      "phase": "succeeded",
+      "attempt_number": 1,
+      "max_attempts": 2,
+      "created_at": "2026-11-25T08:49:17.552576+08:00",
+      "updated_at": "2026-11-25T08:49:42.991813+08:00",
+      "finished_at": "2026-11-25T08:49:42.991813+08:00",
+      "queue_ms": 14726,
+      "execution_ms": 10712,
+      "retry_not_before": null,
+      "persist_result": true,
+      "has_result": true,
+      "retry_of_run_id": null,
+      "failure_code": null,
+      "can_cancel": false,
+      "can_retry": false,
+      "lock_version": 13
+    },
+    {
+      "run_id": "b43fa027-e84f-46e1-bd93-5f1e8d940e37",
+      "operation": "strategy.run",
+      "factor_evaluation": null,
+      "fixed_strategy": {
+        "name": "comparison_sample",
+        "version": "1.0.0"
+      },
+      "status": "SUCCEEDED",
+      "phase": "succeeded",
+      "attempt_number": 1,
+      "max_attempts": 2,
+      "created_at": "2026-11-25T08:49:23.573502+08:00",
+      "updated_at": "2026-11-25T08:49:56.829674+08:00",
+      "finished_at": "2026-11-25T08:49:56.829674+08:00",
+      "queue_ms": 17222,
+      "execution_ms": 16034,
+      "retry_not_before": null,
+      "persist_result": true,
+      "has_result": true,
+      "retry_of_run_id": null,
+      "failure_code": null,
+      "can_cancel": false,
+      "can_retry": false,
+      "lock_version": 16
+    },
+    {
+      "run_id": "fd53f50e-28ba-4b5d-8601-ef3f5b6c6cf6",
+      "operation": "backtest.fixed",
+      "factor_evaluation": null,
+      "fixed_strategy": {
+        "name": "comparison_sample",
+        "version": "1.0.0"
+      },
+      "status": "SUCCEEDED",
+      "phase": "succeeded",
+      "attempt_number": 1,
+      "max_attempts": 2,
+      "created_at": "2026-11-25T08:49:28.550097+08:00",
+      "updated_at": "2026-11-25T08:49:59.841820+08:00",
+      "finished_at": "2026-11-25T08:49:59.841820+08:00",
+      "queue_ms": 15308,
+      "execution_ms": 15983,
+      "retry_not_before": null,
+      "persist_result": true,
+      "has_result": true,
+      "retry_of_run_id": null,
+      "failure_code": null,
+      "can_cancel": false,
+      "can_retry": false,
+      "lock_version": 15
+    },
+    {
+      "run_id": "2221e1e2-d451-4b4a-8da7-8ca513952878",
+      "operation": "factor.evaluate",
+      "factor_evaluation": {
+        "factor": "book_to_price",
+        "horizon": 1,
+        "direction": -1
+      },
+      "fixed_strategy": null,
+      "status": "SUCCEEDED",
+      "phase": "succeeded",
+      "attempt_number": 1,
+      "max_attempts": 2,
+      "created_at": "2026-11-25T08:49:20.498142+08:00",
+      "updated_at": "2026-11-25T08:49:42.985710+08:00",
+      "finished_at": "2026-11-25T08:49:42.985710+08:00",
+      "queue_ms": 12025,
+      "execution_ms": 10461,
+      "retry_not_before": null,
+      "persist_result": true,
+      "has_result": true,
+      "retry_of_run_id": null,
+      "failure_code": null,
+      "can_cancel": false,
+      "can_retry": false,
+      "lock_version": 14
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "stopped_processes": [
+    "api",
+    "worker",
+    "beat",
+    "web"
+  ],
+  "removed_containers": [
+    "wealth-os-p02-input-postgres",
+    "wealth-os-p02-input-redis"
+  ],
+  "open_qa_ports": [],
+  "remaining_qa_containers": [],
+  "private_qa_directory_removed": true,
+  "browser_signed_out": true,
+  "browser_viewport_restored": true,
+  "browser_qa_tab": "about:blank",
+  "persistent_user_database_modified": false
+}

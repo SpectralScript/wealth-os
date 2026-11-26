@@ -1,0 +1,20 @@
+{
+  "synthetic": true,
+  "alembic_head": "20261125_0154",
+  "program_run_id": "cc69d0b3-7631-4949-91f8-c4781ade65e9",
+  "proposal_id": "6eebd6c6-7fce-4468-b6b1-5c9e4f97fd81",
+  "risk_run_id": "dda5d377-de9d-4fff-bc0f-23a28ef054a9",
+  "valuation_id": "a57b793f-9aad-47f2-9a44-6cad7436ec75",
+  "direct_wealth_quant_match": true,
+  "container_exit_confirmed": true,
+  "container_reclaimed": true,
+  "profile_id": "sha256:d79a77b0f71e0946911e28bb2f1071c8a359da02549ea827643f0923a6507810",
+  "execution_environment_id": "sha256:305cabafa65245f27294ef5750d059e782515df7a910d1f1bf611fa609f53986",
+  "container_image": "sha256:fd1450e55576d38425190953ebbb21a2ee69c4f7ce35e550dda9bd08f0e0fc3b",
+  "seed_cash_before_reversal": "117455.0000",
+  "suggestion_did_not_change_cash_or_orders": true,
+  "retains_result_after_book_reversal": true,
+  "blocks_new_request_after_reversal": true,
+  "business_audit_count": 1,
+  "fixture_statement_sha256": "3228e1d5e85fc443128f8d76c5673b0bb2d5c3341c30cea4ef32fb86dd76e845"
+}

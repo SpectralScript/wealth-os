@@ -1,0 +1,37 @@
+{
+  "synthetic_only": true,
+  "real_data_acceptance": false,
+  "configured_daily_version": "sha256:f7e3f8240f58a247fb9f0b6ff618e79d0c7387770f9f3a8df732dd0a25f09c0e",
+  "revised_daily_version": "sha256:82554272afc39d316d6d831b7cd92b544fe727b92952b74d60a4ed54db663652",
+  "actual_dataset_versions": [
+    "sha256:5d780eb6074aba16bdcb379e2a5c64dcb257dea6fdd99b29e09e7d773fbbb5d0",
+    "sha256:872f528a19db8870258825849744ae054a09a962a847c9f9c2ec614692ae6ac8",
+    "sha256:e4020c811c962ffdc4ca150490b17a04054cf7f5721c37b34397ed4d34ebcc25",
+    "sha256:f3029eeb01d50b8795fc8315e14b87c1fef2b0ca2268ed821eb82e6df6222cfc",
+    "sha256:ff85c0b598ea9e7a17c83820f96eb93e51f7ac2ed23fc8156e1c9164ba2072e2"
+  ],
+  "configured_a_sources": [
+    "sha256:3c40d734a0139acffa959f24c61239b28e6a5c1d4e1d5abe904807ee47729d45"
+  ],
+  "revised_b_sources": [
+    "sha256:b1580b68fd607151ce4d412ebcc9d6d3b798e04ea72ba4ab39aab2f20f6b17de"
+  ],
+  "actual_dataset_sources": [
+    "sha256:5ec0e9d92c6b5a023559250aee887c3c224df9a3dc2ef7945d75a6ae9567b2f5",
+    "sha256:b1580b68fd607151ce4d412ebcc9d6d3b798e04ea72ba4ab39aab2f20f6b17de"
+  ],
+  "direct_gateway_query_equal": true,
+  "fixed_a_preserved_after_revision": true,
+  "fixed_a_close": 11.0,
+  "automatic_dataset_close": 22.0,
+  "provider_calls_during_dataset": 0,
+  "dataset_id": "sha256:a60d62546cbc714ffa43f89313905987c36c1f13413e035001a42ad318f19f16",
+  "selected_dataset_id": "sha256:d44959a7e3f4e27d343909d3f9917e6180ac9b247b03c866d2ab4aea093692b0",
+  "source_identity": "sha256:3c50993b35415bc42eb03d4fd0a675dffde13f6a5798da8eb568796474d6aeb4",
+  "data_versions_constrains_automatic_inputs": false,
+  "blocked_rounds": [
+    "OS-P02-S04",
+    "OS-P02-S05",
+    "OS-P02-S06"
+  ]
+}

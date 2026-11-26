@@ -1,0 +1,52 @@
+{
+  "browser": "158.0.8127.37",
+  "channel": "chrome",
+  "headless": true,
+  "viewports": [
+    [
+      1440,
+      900
+    ],
+    [
+      390,
+      844
+    ]
+  ],
+  "checks": [
+    "桌面 Chrome 从空状态通过键盘创建私有研究项目。",
+    "材料表单拒绝非定位链接并可原地修正。Zotero 和 Obsidian 回链正确，人工可用状态可恢复。",
+    "项目回链已有 ProgramRun，原生结果经运行控制台有界验真。",
+    "撤去固定来源授权后隐藏量化回链，恢复授权后原引用重新可用。另一账号无法读取该项目和引用。",
+    "窄屏以键盘取消后焦点返回触发按钮，确认撤回后历史可查且原链接隐藏。"
+  ],
+  "errors": [],
+  "project_id": "f02b5719-212a-48f2-b171-39cf9b4565fd",
+  "run_id": "fb2d4740-eac4-4a3d-8244-08ee37966600",
+  "artifact_hash": "sha256:622326195ca61fa2e345ed42bd4d4002c156e0e9b92a3d05219bb8775a768159",
+  "references": [
+    {
+      "id": "164e97ef-5479-4550-9e83-d45782bfd8c3",
+      "kind": "obsidian",
+      "state": "withdrawn",
+      "known_at": "2026-11-24T17:40:00Z",
+      "run_id": null,
+      "artifact_hash": null
+    },
+    {
+      "id": "5a5a2409-c1e9-47f7-9ada-96730c8beb58",
+      "kind": "quant",
+      "state": "available",
+      "known_at": "2026-11-24T17:34:31.481778Z",
+      "run_id": "fb2d4740-eac4-4a3d-8244-08ee37966600",
+      "artifact_hash": "sha256:622326195ca61fa2e345ed42bd4d4002c156e0e9b92a3d05219bb8775a768159"
+    },
+    {
+      "id": "a88929fc-a83c-4a58-9535-773daefb6114",
+      "kind": "zotero",
+      "state": "available",
+      "known_at": "2026-11-24T17:40:00Z",
+      "run_id": null,
+      "artifact_hash": null
+    }
+  ]
+}

@@ -1,0 +1,140 @@
+"""以直接公共调用核对修订输入、Gateway 与实际 Worker。"""
+from dataclasses import asdict
+from datetime import date, datetime
+from hashlib import sha256
+import json
+from pathlib import Path
+import shutil
+import sys
+
+import httpx
+import pyarrow as pa
+from wealth_quant import WorkspaceConfig, open_workspace
+from wealth_quant.data import DataVersionId, Query
+from wealth_quant.datasets import ReadinessPolicy
+
+repo=Path.cwd()
+qa=Path(__file__).parent
+sys.path.insert(0,str(repo/'apps/api'))
+from app.application.quant_gateway import QuantFixedDataQuery
+from app.infrastructure.wealth_quant.gateway import WealthQuantGateway
+from app.infrastructure.wealth_quant.source import verify_source_runtime
+
+def read(stem):
+    return json.loads((qa/f'{stem}.json').read_text())
+
+def hashes(root):
+    return {str(p.relative_to(root)):sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
+
+def values(rows):
+    return [{k:v.isoformat() if isinstance(v,date|datetime) else v for k,v in row.items()} for row in rows]
+
+sample=read('real-observation')
+assert verify_source_runtime()==sample['source_identity']
+start,end=(date.fromisoformat(sample['scope'][key]) for key in ('start','end'))
+refs=read('page-inputs')
+root=qa/'quant'
+gateway=WealthQuantGateway(runtime_root=root)
+env={'execution_environment_id':sample['source_identity']['execution_environment_id']}
+bundles={'a':read('a-before-b'),'b':read('b-browser-result')}
+same_environment=read('same-environment-direct')
+
+def equal_query(workspace, ref, asset, columns):
+    identifier=ref['prepared_inputs'][asset]['version_id']
+    kwargs={'range_field':'trade_date','range_start':start,'range_end':end,'columns':columns}
+    projected=gateway.query_data_version(QuantFixedDataQuery(version_id=identifier,
+        workspace_key=ref['workspace_key'],**kwargs))
+    spec=workspace.data.repository.get(DataVersionId(identifier)).spec
+    order=tuple(dict.fromkeys((*spec.primary_key,spec.known_at_field)))
+    source=workspace.data.query(Query(data_version_id=DataVersionId(identifier),**{
+        **kwargs,'columns':tuple(dict.fromkeys((*columns,*order)))},
+        revision_view='latest_within_version',streaming=True,batch_rows=256,maximum_rows=2000),
+        maximum_scan_bytes=8*1024*1024)
+    with source.batches as batches:
+        direct=values(pa.Table.from_batches(list(batches),schema=source.schema).sort_by(
+            [(field,'ascending') for field in order]).select(columns).to_pylist())
+    assert len(direct)==4 and direct==list(projected.rows) and str(source.query_hash)==projected.query_hash
+    return direct, projected.query_hash
+
+chains={}
+with httpx.Client(base_url='http://127.0.0.1:8117/api/v1',timeout=60,
+        headers={'Authorization':'Bearer '+read('accounts')['admin']['token']}) as http:
+    for side,bundle in bundles.items():
+        ref=refs[side]
+        frozen=bundle['frozen']
+        source=root/'preparations'/ref['workspace_key']
+        adjustment_id=ref['prepared_inputs']['adjustment_factors']['version_id']
+        adj_columns=('symbol','trade_date','adjustment_factor')
+        daily_cols=('symbol','trade_date','open','high','low','close','previous_close','volume','turnover')
+        with open_workspace(WorkspaceConfig(root=source)) as ws:
+            for name, asset in sample[side]['assets'].items():
+                assert str(ws.raw.read_plan(asset['plan_id']).plan_id)==ref['prepared_inputs'][name]['plan_id']
+            adj, adj_hash=equal_query(ws,ref,'adjustment_factors',adj_columns)
+            daily,daily_hash=equal_query(ws,ref,'daily_prices',daily_cols)
+            assert adj==sample[side]['adjustment_rows']
+            projection=http.post(f'/data/versions/{ref["reference_id"]}/preview',json={
+                'range_field':'trade_date','range_start':start.isoformat(),'range_end':end.isoformat(),
+                'columns':daily_cols,'revision_view':'latest_within_version'})
+            projection.raise_for_status()
+            payload=projection.json()
+            assert payload['rows']==daily and payload['query_hash']==daily_hash and payload['version_id']==ref['version_id']
+            selected=frozen['snapshot']['selection']
+            bound={v['data_name']:DataVersionId(v['version_id']) for v in frozen['snapshot']['input_bindings']}
+            assert str(bound['adjustment_factors'])==adjustment_id
+            with open_workspace(WorkspaceConfig(root=qa/f'independent-dataset-{side}',data_versions=bound,environment=env)) as direct:
+                direct.data.import_versions(ws.data,tuple(bound.values()),maximum_bytes=16*1024*1024)
+                assembled=direct.datasets.create(frozen['name'],symbols=tuple(selected['symbols']),
+                    start=frozen['snapshot']['assembly_start'],end=frozen['snapshot']['assembly_end'],
+                    features=tuple(selected['features']),labels=tuple(selected['labels']),
+                    universe=selected['universe'],data=('daily_prices',),
+                    as_of=datetime.fromisoformat(frozen['snapshot']['dataset_as_of']))
+                replay=assembled.select(start=selected['start'],end=selected['end'],symbols=tuple(selected['symbols']))
+                replay.verify()
+                direct_rows=values(replay.table(include_excluded=True).to_pylist())
+                direct_id=str(replay.dataset_id)
+                direct_python=replay.manifest.environment['python']
+            assert direct_rows==frozen['dataset']['rows']
+            assert same_environment['datasets'][side]['dataset_id']==frozen['dataset_id']
+        assert {bundle[key]['run']['status'] for key in ('build','check')}=={'SUCCEEDED'}
+        assert frozen['dataset_id']==bundle['check']['result_projection']['dataset_id']
+        inspected=http.get(f'/data/input-configurations/{frozen["id"]}/inspection')
+        inspected.raise_for_status()
+        payload=inspected.json()
+        assert any(item['version_id']==adjustment_id for item in payload['dependencies'])
+        policy=ReadinessPolicy(**frozen['snapshot']['readiness_policy']['policy'])
+        dataset_root=root/'datasets'/bundle['build']['input_snapshot']['workspace_key']
+        with open_workspace(WorkspaceConfig(root=dataset_root)) as ws:
+            loaded=ws.datasets.load(frozen['dataset_id'])
+            loaded.verify()
+            public=loaded.readiness(policy)
+            public.require_ready()
+            assert [{**asdict(c),'coverage':c.coverage} for c in public.checks]==payload['readiness']['checks']
+            adjustment_versions={str(v.version_id) for v in loaded.manifest.versions
+                                 if v.data_name=='adjustment_factors' and str(v.spec.kind)=='standard'}
+            assert adjustment_versions=={adjustment_id}
+        chains[side]={
+            'daily_version_id':ref['version_id'],'daily_query_hash':daily_hash,
+            'adjustment_version_id':adjustment_id,'adjustment_query_hash':adj_hash,
+            'adjustment_rows':adj,'adjustment_plan_id':ref['prepared_inputs']['adjustment_factors']['plan_id'],
+            'reference_id':ref['reference_id'],'configuration_hash':frozen['configuration_hash'],
+            'dataset_id':frozen['dataset_id'],'app_readiness_matches_public':True,
+            'independent_dataset_matches_worker':True,
+            'host_public_dataset_id':direct_id,'host_public_rows_match':True,'host_python':direct_python,
+            'worker_python':same_environment['python'],'prepare_run_id':read('prepare-'+side)['result']['run']['run_id'],
+            'build_run_id':bundle['build']['run']['run_id'],'readiness_run_id':bundle['check']['run']['run_id'],
+        }
+assert chains['a']['daily_query_hash']==chains['b']['daily_query_hash']
+assert chains['a']['adjustment_query_hash']!=chains['b']['adjustment_query_hash']
+assert chains['a']['adjustment_rows']!=chains['b']['adjustment_rows']
+assert chains['a']['dataset_id']!=chains['b']['dataset_id']
+archive=repo/'var/data/wealth-quant/acceptance/os-p02-exit-20261123'
+archive.mkdir(mode=0o700)
+for side,bundle in bundles.items():
+    for name,key in [('preparations',refs[side]['workspace_key']),('datasets',bundle['build']['input_snapshot']['workspace_key'])]:
+        source=root/name/key
+        target=archive/name/key
+        shutil.copytree(source,target)
+        assert hashes(target)==hashes(source)
+(qa/'verified-chain.json').write_text(json.dumps({'source':sample['source_identity'],'chains':chains,
+    'archive':str(archive.relative_to(repo)),'sha256':hashes(archive)},ensure_ascii=False,indent=2)+'\n')
+print('原日行情保持同一身份，AB 采用各自复权版本，直接公共 Dataset 构建和 Worker 结果一致。')

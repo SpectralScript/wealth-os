@@ -1,0 +1,217 @@
+{
+  "body": {
+    "source_id": "0791373d-2c63-469c-ab01-66c3280b7610",
+    "environment_profile_id": "sha256:11ec92913ae7d386d7c9f2d7a8818018dc91b0e5b2f81a38104441d4306c4389",
+    "symbols": [
+      "000001.SZ"
+    ],
+    "start": "2026-09-01",
+    "end": "2026-10-01",
+    "shared": false,
+    "plan_ids": {
+      "daily_prices": "sha256:451dda907befee4907cb4b81064e5e473a209220ff677213371541f734b77d99",
+      "adjustment_factors": "sha256:86679544e94cb8297d3738a0adce8edf7ca5784c58a9973a5c3c4ff1a375e966",
+      "daily_indicators": "sha256:432893a145824934a603f5b3521c7a81827d2487a8263077abbed8153c08e46f",
+      "trading_calendar": "sha256:2a512ec3e569eba538f3e3a1fe3672d1a021772dbee8fc2f5d05a99c64871e32"
+    }
+  },
+  "result": {
+    "operation": "data.prepare",
+    "dispatch_status": "published",
+    "persist_result": false,
+    "result_reference": null,
+    "recovery_attempts": 0,
+    "projection_version": 1,
+    "result_projection": {
+      "contract": "wealth-os.data-preparation/v2",
+      "workspace_key": "e86f13c38cf98345fc29214defdbc2962b0908e5d226bd7adede6f17496ab937",
+      "plan_id": "sha256:451dda907befee4907cb4b81064e5e473a209220ff677213371541f734b77d99",
+      "version_id": "sha256:dc741d44a61ddfcf935d6f747a2178d4e431c74de9aea5b5716b077335d11fa2",
+      "data_name": "daily_prices",
+      "history_mode": "current_restated",
+      "source_identity": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+      "physical_rows": 21,
+      "prepared_inputs": {
+        "adjustment_factors": {
+          "version_id": "sha256:4f92f93ea17bc5973d57a001b1e11326f08cc8f6c8e6327b037ed0711a4cafa8",
+          "plan_id": "sha256:86679544e94cb8297d3738a0adce8edf7ca5784c58a9973a5c3c4ff1a375e966"
+        },
+        "daily_indicators": {
+          "version_id": "sha256:f9a7cf1901fd3de29925247010c082d3c0b41a5fc85c55deed19442d21c6288f",
+          "plan_id": "sha256:432893a145824934a603f5b3521c7a81827d2487a8263077abbed8153c08e46f"
+        },
+        "daily_prices": {
+          "version_id": "sha256:dc741d44a61ddfcf935d6f747a2178d4e431c74de9aea5b5716b077335d11fa2",
+          "plan_id": "sha256:451dda907befee4907cb4b81064e5e473a209220ff677213371541f734b77d99"
+        },
+        "trading_calendar": {
+          "version_id": "sha256:f452701d3c86bf5080431c92b0dd07bd40d2dd8c0c26f839ddec4da17137279a",
+          "plan_id": "sha256:2a512ec3e569eba538f3e3a1fe3672d1a021772dbee8fc2f5d05a99c64871e32"
+        }
+      },
+      "reference_id": "c645df8d-bbb5-58ff-8010-bdf58e498f66"
+    },
+    "reused": false,
+    "run": {
+      "run_id": "57a166ff-8d8b-40a3-9d41-9c1c9d9c5743",
+      "owner_ref": "35af57f1-ca67-4881-a7fd-8d2c227133db",
+      "task_id": null,
+      "domain_run_ref": null,
+      "runner": {
+        "runner_type": "PROGRAM",
+        "name": "data.prepare",
+        "version": "660b6995f99886368b391e432189bc4da677340c3e770c75f66d1a9b28a119e1"
+      },
+      "input_snapshots": [
+        {
+          "owner": "wealth-os",
+          "object_type": "data_preparation_input",
+          "object_id": "fff7289ec98c74aa183b672b9ca720e27ff0894b85e30f337c6aef2e6af5ae32",
+          "version": "v1",
+          "content_hash": "fff7289ec98c74aa183b672b9ca720e27ff0894b85e30f337c6aef2e6af5ae32"
+        }
+      ],
+      "configuration_hash": "9d2cef0dc5781f8644467f7dd8a8bb6f1d431f9eed5e739dce9b98be97fbd0a1",
+      "environment_hash": "5bb223a31a11f6f80b8abd6ace70c1c4fb7d0d23813a24609ef856ea61fb4cbe",
+      "fingerprint": "df752df307a69d26c44752acf54a8c9b8be548c02e3c07398be86f7bbc1c7c3f",
+      "queue": {
+        "name": "s06-headless-research",
+        "priority": 50,
+        "scheduled_at": "2026-11-23T09:25:35.786534+08:00"
+      },
+      "idempotency_namespace": "data.prepare:35af57f1-ca67-4881-a7fd-8d2c227133db",
+      "idempotency_key": "s06-prepare-b",
+      "correlation_id": "4d162bde-c2d4-4c18-a1bf-dbf1d7598376",
+      "automation_plan_ref": null,
+      "retry_of_run_id": null,
+      "max_attempts": 2,
+      "required_artifact_kinds": [],
+      "status": "SUCCEEDED",
+      "progress": {
+        "percent": 100,
+        "phase": "completed",
+        "message": "程序运行已完成。",
+        "updated_at": "2026-11-23T09:25:46.909275+08:00"
+      },
+      "logs": [],
+      "artifacts": [],
+      "findings": [],
+      "attempts": [
+        {
+          "retry_not_before": null,
+          "number": 1,
+          "status": "SUCCEEDED",
+          "queue": {
+            "name": "s06-headless-research",
+            "priority": 50,
+            "scheduled_at": "2026-11-23T09:25:35.786534+08:00"
+          },
+          "queued_at": "2026-11-23T09:25:35.786534+08:00",
+          "lease": {
+            "worker_ref": "MacBook-Pro",
+            "token_hash": "357bec6d0380a46bbb1259b083e91355ee7678615839d354668ffa28a87ac732",
+            "acquired_at": "2026-11-23T09:25:43.590691+08:00",
+            "expires_at": "2026-11-23T09:26:15.870962+08:00",
+            "heartbeat_at": "2026-11-23T09:25:45.870962+08:00"
+          },
+          "started_at": "2026-11-23T09:25:43.590691+08:00",
+          "finished_at": "2026-11-23T09:25:46.909275+08:00",
+          "failure": null
+        }
+      ],
+      "failures": [],
+      "checkpoint": null,
+      "cancel_request": null,
+      "created_at": "2026-11-23T09:25:35.786534+08:00",
+      "started_at": "2026-11-23T09:25:43.590691+08:00",
+      "finished_at": "2026-11-23T09:25:46.909275+08:00",
+      "updated_at": "2026-11-23T09:25:46.909275+08:00",
+      "lock_version": 7
+    },
+    "input_snapshot": {
+      "connector_code": "tushare",
+      "data_name": "daily_prices",
+      "end": "2026-10-01",
+      "execution_environment_id": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+      "history_mode": "current_restated",
+      "item_code": "cn_a_daily_bars",
+      "mode": "cache_only",
+      "plan_ids": {
+        "adjustment_factors": "sha256:86679544e94cb8297d3738a0adce8edf7ca5784c58a9973a5c3c4ff1a375e966",
+        "daily_indicators": "sha256:432893a145824934a603f5b3521c7a81827d2487a8263077abbed8153c08e46f",
+        "daily_prices": "sha256:451dda907befee4907cb4b81064e5e473a209220ff677213371541f734b77d99",
+        "trading_calendar": "sha256:2a512ec3e569eba538f3e3a1fe3672d1a021772dbee8fc2f5d05a99c64871e32"
+      },
+      "shared": false,
+      "source_id": "0791373d-2c63-469c-ab01-66c3280b7610",
+      "source_revision": 1,
+      "start": "2026-09-01",
+      "symbols": [
+        "000001.SZ"
+      ],
+      "workspace_key": "e86f13c38cf98345fc29214defdbc2962b0908e5d226bd7adede6f17496ab937"
+    },
+    "environment_snapshot": {
+      "adapter_hash": "660b6995f99886368b391e432189bc4da677340c3e770c75f66d1a9b28a119e1",
+      "code_sha256": {
+        "app/__init__.py": "340b4c27800e63b497c96cd621cc6cf58b0491d5dd138e9192a4e492857dc4e7",
+        "app/application/__init__.py": "811f41408fd8615cc5c9ada69a1ecc0b32f13e438ee64b8b1cecd5296923ad63",
+        "app/application/data_preparation.py": "737a225ccd3d77ffdeac39588a5fd1299461fc7c0e7efcd41dea538e3c645aa2",
+        "app/application/quant_gateway.py": "c6e27f5d10677e03d6a119b1040be1374a2e978a980640f589259f67152fdb7d",
+        "app/domain/data_preparation.py": "526063755f5768719c11af25b6ff3fb6604684df50229bdfaba8bc45bb0ea21b",
+        "app/domain/risk_execution.py": "cb0668dd96691a9877bd16f78eda51f06da3e322a5afef769c364396765e0e76",
+        "app/infrastructure/__init__.py": "02bc0a9144a4d2c9fc491246dd7bd2b0eb6893abb39459116b5cd03971697099",
+        "app/infrastructure/program_runs/child.py": "27dbd02b12f72ef25c04c5134e7946b51ae5e4177ee48622988fd3495d071da3",
+        "app/infrastructure/program_runs/isolation.py": "2a8cc264aeae6510a7660d6bc3c051a37041d686306bfd23eaa41c59446b2e41",
+        "app/infrastructure/program_runs/preparation.py": "d8e4c385a0b247ed3d572952983ca480a1e7a5ac28aecec0fbe11013961e90b6",
+        "app/infrastructure/program_runs/process.py": "bc961964b6226e9e0d9e3c2970ce342b19e211b558154a7e5d83d2b93619b736",
+        "app/infrastructure/program_runs/worker.py": "2846e0a2fc4004c308ebcf7299f0828765f932bcbdf44a49b0c625699f4fc125",
+        "app/infrastructure/wealth_quant/__init__.py": "def34553c68d89b4fd6a4f3ceb21288bc534d7299530f38f566deb7da88a7453",
+        "app/infrastructure/wealth_quant/data_preparation.py": "f6015864de6b14a16c01dcf14a1beee877aca5bec6023d90070339a4a25529dd",
+        "app/infrastructure/wealth_quant/fixed_data.py": "dbe170787c9f7f0b6d9191100c9d9f61f8e0e14f37f6a497d5ed7ff289e2aece",
+        "app/infrastructure/wealth_quant/gateway.py": "99f38c1567852fda4aee27a5090d821c169d5dcb1200051fdf1db21b06e04370",
+        "app/infrastructure/wealth_quant/source.py": "5d0a01f3fc7cc9dc965536a0edd1066206093bc164949ec14d6e85501c99423c"
+      },
+      "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+      "dependency_mode": "source",
+      "dispatch_enabled": true,
+      "execution_environment_id": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+      "execution_policy": {
+        "backoff_seconds": 5,
+        "max_attempts": 2,
+        "recovery_reads": 2,
+        "retry_codes": [
+          "worker_lease_expired",
+          "execution_timeout",
+          "capacity_unavailable"
+        ]
+      },
+      "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+      "git_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+      "isolation": {
+        "cpu_seconds": 10,
+        "cpus": 1,
+        "engine": "docker",
+        "file_bytes": 8388608,
+        "image": "sha256:fd1450e55576d38425190953ebbb21a2ee69c4f7ce35e550dda9bd08f0e0fc3b",
+        "memory_mb": 256,
+        "output_bytes": 32768,
+        "pids": 32,
+        "scratch_mb": 32,
+        "slots": 2,
+        "wall_seconds": 60
+      },
+      "isolation_entry_sha256": "6f1b023c87b085252cb18fae068766d6ed5830787453c09a75689d4d84a42c6f",
+      "operation": "data.prepare",
+      "platform": "linux-aarch64",
+      "profile_id": "sha256:11ec92913ae7d386d7c9f2d7a8818018dc91b0e5b2f81a38104441d4306c4389",
+      "python": "3.12.13",
+      "scope": "source_development",
+      "source_commit": "5bb0d25a77b575b91a6316d698c1b6b94fd97293",
+      "source_file_count": 2358,
+      "source_tree_sha256": "d7c6d2268087248d9a74420c8ee04d8d52c4adc1682052837debac0131748f05",
+      "version": "0.2.0",
+      "wealth_quant_version": "0.2.0"
+    }
+  }
+}

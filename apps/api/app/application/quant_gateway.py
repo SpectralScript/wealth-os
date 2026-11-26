@@ -7,19 +7,68 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
+from pathlib import Path
 from typing import Protocol
+
+from app.domain.adjustment_proposals import AdjustmentInput, AdjustmentResult
+from app.domain.fixed_backtest import (
+    FixedBacktestCreate,
+    FixedBacktestInput,
+    FixedBacktestOverview,
+    RealMarketSnapshot,
+    RealMarketSource,
+)
+from app.domain.model_baseline import ModelBaselineInput
+from app.domain.model_experiments import ModelExperimentPlan, ModelExperimentReceipt
+from app.domain.model_validation import ModelValidationInput
+from app.domain.portfolio_performance import PerformanceBenchmark, PerformanceFacts
+from app.domain.portfolio_valuation import ValuationNative
+from app.domain.strategy_applications import (
+    PortfolioInput,
+    StrategyPolicySnapshot,
+    StrategyPortfolioSnapshot,
+)
+from app.domain.strategy_runs import StrategyRunInput
 
 
 class QuantGatewayError(RuntimeError):
     """WealthQuant 调用失败，且已在平台边界完成错误收敛。"""
 
+    code = "quant_execution_failed"
+
 
 class QuantGatewayIncompatibleError(QuantGatewayError):
     """已安装的 WealthQuant 版本、API 或能力与平台不兼容。"""
 
+    code = "quant_operation_unavailable"
+
 
 class QuantGatewayDependencyError(QuantGatewayError):
     """请求的可选量化运行时在当前部署中不可用。"""
+
+    code = "quant_dependency_unavailable"
+
+
+class QuantGatewayArtifactError(QuantGatewayError):
+    """制品保存或回读失败，原始存储详情已在平台边界隐藏。"""
+
+    code = "quant_artifact_invalid"
+
+
+class QuantGatewayInputError(QuantGatewayError):
+    """量化输入不满足已准入操作的公共契约。"""
+
+    code = "quant_input_invalid"
+
+
+class QuantDatasetNotReadyError(QuantGatewayInputError):
+    """公共 Dataset 就绪门禁未通过，不允许派发依赖它的操作。"""
+
+    code = "quant_dataset_not_ready"
+
+
+class QuantFactorNoSamplesError(QuantGatewayInputError):
+    """固定评估没有可用的完整样本或有效截面。"""
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,6 +82,247 @@ class QuantCompatibilityReport:
     missing_capabilities: tuple[str, ...]
     broker_write_capability: bool
     automatic_model_adoption: bool
+
+
+@dataclass(frozen=True, slots=True)
+class QuantSourceField:
+    name: str
+    type: str
+    nullable: bool
+    unit: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class QuantFactorSummary:
+    name: str
+    description: str
+    definition_hash: str
+    availability_reason: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class QuantFactorCatalog:
+    source_identity: str
+    items: tuple[QuantFactorSummary, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class QuantFactorDependency:
+    column: str
+    sources: tuple[str, ...]
+    frequency: str | None
+    observation_lag_sessions: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class QuantFactorDetail:
+    source_identity: str
+    factor: QuantFactorSummary
+    version: int
+    calculation_id: str
+    parameters: Mapping[str, object]
+    output_column: str
+    fields: tuple[QuantSourceField, ...]
+    dependencies: tuple[QuantFactorDependency, ...]
+    dependency_reason: str | None
+    evaluation_frequency: str | None
+    window_length: int
+    window_unit: str
+    minimum_observations: int
+    window_end_lag: int
+    calendar_id: str | None
+    knowledge_time_field: str
+    eligibility_lag_sessions: int
+    adjustment: str
+    hypothesis: str | None
+    assumptions: tuple[str, ...]
+    invalidation_conditions: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class QuantInputDefinition:
+    kind: str
+    name: str
+    definition_hash: str
+    description: str
+    fields: tuple[QuantSourceField, ...]
+    declaration_reason: str | None
+    input_assets: tuple[str, ...]
+    evaluation_reason: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class QuantInputDefinitions:
+    source_identity: str
+    items: tuple[QuantInputDefinition, ...]
+    readiness_policies: Mapping[str, Mapping[str, float | int | bool]] = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
+class QuantSourceDataCapability:
+    name: str
+    schema_hash: str
+    history_mode: str
+    fields: tuple[QuantSourceField, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class QuantSourceCapability:
+    connector_code: str
+    dependency_installed: bool
+    dependency_version: str | None
+    data_types: tuple[QuantSourceDataCapability, ...]
+    native_methods: tuple[str, ...]
+    source_identity: str
+    probe_supported: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class QuantFixedDataVersion:
+    version_id: str
+    data_name: str
+    kind: str
+    schema_hash: str
+    history_mode: str
+    fields: tuple[QuantSourceField, ...]
+    primary_key: tuple[str, ...]
+    business_time_fields: tuple[str, ...]
+    known_at_field: str
+    business_time_start: str | None
+    business_time_end: str | None
+    physical_rows: int
+    encoded_bytes: int
+    partition_count: int
+    upstream_versions: tuple[str, ...]
+    source_names: tuple[str, ...]
+    recipe_hash: str
+    source_identity: str
+
+
+@dataclass(frozen=True, slots=True)
+class QuantLineageVersion:
+    version_id: str
+    data_name: str
+    kind: str
+    declared_history_mode: str
+    recipe_hash: str
+    upstream_versions: tuple[str, ...]
+    source_snapshot_ids: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class QuantLineageSource:
+    snapshot_id: str
+    source_name: str
+    data_name: str
+    raw_version_id: str
+    retrieved_at: str
+    row_count: int
+
+
+@dataclass(frozen=True, slots=True)
+class QuantFixedDataInspection:
+    version_id: str
+    history_mode: str
+    versions: tuple[QuantLineageVersion, ...]
+    sources: tuple[QuantLineageSource, ...]
+    verified_rows: int
+    verification_query_hash: str
+    source_identity: str
+
+
+@dataclass(frozen=True, slots=True)
+class QuantFixedDataQuery:
+    version_id: str
+    range_field: str
+    range_start: date
+    range_end: date
+    columns: tuple[str, ...]
+    revision_view: str = "latest_within_version"
+    symbol_field: str | None = None
+    symbols: tuple[str, ...] = ()
+    as_of: datetime | None = None
+    workspace_key: str = ""
+    expanded: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class QuantDataPreparationRequest:
+    input_json: str
+
+
+@dataclass(frozen=True, slots=True)
+class QuantDatasetRequest:
+    input_json: str
+
+
+@dataclass(frozen=True, slots=True)
+class QuantFactorEvaluationRequest:
+    input_json: str
+
+
+@dataclass(frozen=True, slots=True)
+class QuantDatasetInspectionRequest:
+    dataset_id: str
+    workspace_key: str
+    policy_json: str
+
+
+@dataclass(frozen=True, slots=True)
+class QuantFactorPage:
+    """已认证请求的显示范围与同一固定读取的续页位置。"""
+
+    start: date | None = None
+    end: date | None = None
+    symbols: tuple[str, ...] = ()
+    cursor: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class QuantFactorValuesRequest:
+    dataset: QuantDatasetInspectionRequest
+    factor: str
+    definition_hash: str
+    page: QuantFactorPage | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class QuantFixedDataResult:
+    version_id: str
+    query_hash: str
+    columns: tuple[str, ...]
+    rows: tuple[Mapping[str, str | int | float | bool | None], ...]
+    scanned_rows: int
+    scanned_partitions: int
+    source_identity: str
+
+
+@dataclass(frozen=True, slots=True)
+class QuantPortfolioValuationRequest:
+    account_id: str
+    valued_at: datetime
+    base_currency: str
+    price_version_id: str
+    positions: Mapping[str, Decimal]
+    cash: Mapping[str, Decimal]
+    prices: Mapping[str, Decimal]
+    business_input_hash: str
+    source_identity: str
+
+
+@dataclass(frozen=True, slots=True)
+class QuantPortfolioValuationResult:
+    state: dict[str, object]
+    valuation: dict[str, object]
+
+
+@dataclass(frozen=True, slots=True)
+class QuantPortfolioPerformanceRequest:
+    start: ValuationNative
+    end: ValuationNative
+    facts: PerformanceFacts
+    benchmark: PerformanceBenchmark
+    source_identity: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -290,6 +580,7 @@ class QuantQlibWorkflowResult:
 class QuantRiskRequest:
     covariance: Mapping[str, Mapping[str, float]]
     weights: Mapping[str, float]
+    annualization_factor: int = 252
 
 
 @dataclass(frozen=True, slots=True)
@@ -547,7 +838,172 @@ class QuantPITSignalBacktestResult:
 
 
 class QuantGateway(Protocol):
+    def propose_adjustments(self, inputs: AdjustmentInput) -> AdjustmentResult: ...
+
+    def describe_fixed_backtest(self, payload: Mapping[str, object]) -> FixedBacktestOverview: ...
+
+    def read_fixed_backtest(
+        self, reference: Mapping[str, object], *, store_root: Path
+    ) -> Mapping[str, object]: ...
+
+    def save_fixed_backtest(
+        self,
+        payload: Mapping[str, object],
+        *,
+        store_root: Path,
+        created_at: datetime,
+        metadata: Mapping[str, object],
+    ) -> Mapping[str, object]: ...
+
+    def run_fixed_backtest(
+        self, inputs: FixedBacktestInput, *, source_store: Path, scratch: Path
+    ) -> Mapping[str, object]: ...
+
+    def run_model_validation(
+        self, inputs: ModelValidationInput, *, source_store: Path, scratch: Path
+    ) -> Mapping[str, object]: ...
+
+    def save_model_validation(
+        self,
+        payload: Mapping[str, object],
+        *,
+        store_root: Path,
+        created_at: datetime,
+        metadata: Mapping[str, object],
+    ) -> Mapping[str, object]: ...
+
+    def read_model_validation(
+        self, reference: Mapping[str, object], *, store_root: Path
+    ) -> Mapping[str, object]: ...
+
+    def run_model_baseline(
+        self, inputs: ModelBaselineInput, *, scratch: Path
+    ) -> Mapping[str, object]: ...
+
+    def save_model_baseline(
+        self,
+        payload: Mapping[str, object],
+        *,
+        store_root: Path,
+        created_at: datetime,
+        metadata: Mapping[str, object],
+    ) -> Mapping[str, object]: ...
+
+    def read_model_baseline(
+        self, reference: Mapping[str, object], *, store_root: Path
+    ) -> Mapping[str, object]: ...
+
+    def describe_model_experiment(
+        self, plan: ModelExperimentPlan, *, workspace_key: str
+    ) -> ModelExperimentReceipt: ...
+
+    def prepare_fixed_backtest(
+        self,
+        native: Mapping[str, object],
+        setup: FixedBacktestCreate,
+        *,
+        source_run_id: str,
+        artifact_hash: str,
+        strategy_name: str,
+        strategy_version: str,
+        market: RealMarketSnapshot | None = None,
+    ) -> str: ...
+
+    def freeze_backtest_market(
+        self, source: RealMarketSource, *, workspace_key: str = ""
+    ) -> RealMarketSnapshot: ...
+
+    def run_strategy(
+        self,
+        entry: object,
+        inputs: StrategyRunInput,
+        *,
+        scratch: Path,
+        source_store: Path | None = None,
+    ) -> Mapping[str, object]: ...
+
+    def save_strategy_result(
+        self,
+        payload: Mapping[str, object],
+        *,
+        store_root: Path,
+        created_at: datetime,
+        metadata: Mapping[str, object],
+    ) -> Mapping[str, object]: ...
+
+    def read_strategy_result(
+        self, reference: Mapping[str, object], *, store_root: Path
+    ) -> Mapping[str, object]: ...
+
+    def prepare_strategy_context(
+        self, random_seed: int, logical_time: datetime, portfolio: PortfolioInput | None
+    ) -> tuple[StrategyPolicySnapshot, StrategyPortfolioSnapshot | None]: ...
+
+    def bind_strategy_entry(
+        self,
+        entry: object,
+        *,
+        name: str,
+        version: str,
+        parameters: Mapping[str, object],
+        package_hash: str,
+    ) -> tuple[str, Mapping[str, object]]: ...
+
+    def list_factors(self) -> QuantFactorCatalog: ...
+
+    def describe_factor(self, name: str) -> QuantFactorDetail | None: ...
+
+    def describe_input_definitions(self) -> QuantInputDefinitions: ...
+
+    def prepare_data(self, request: QuantDataPreparationRequest) -> Mapping[str, object]: ...
+
+    def create_dataset(self, request: QuantDatasetRequest) -> Mapping[str, object]: ...
+
+    def read_dataset(
+        self,
+        dataset_id: str,
+        *,
+        workspace_key: str,
+        include_rows: bool = True,
+        expanded: bool = False,
+    ) -> Mapping[str, object]: ...
+
+    def describe_prepared_dataset(
+        self, dataset_id: str, *, workspace_key: str
+    ) -> tuple[QuantInputDefinition, ...]: ...
+
+    def inspect_dataset(self, request: QuantDatasetInspectionRequest) -> Mapping[str, object]: ...
+
+    def read_factor_values(self, request: QuantFactorValuesRequest) -> Mapping[str, object]: ...
+
+    def evaluate_factor(self, request: QuantFactorEvaluationRequest) -> Mapping[str, object]: ...
+
+    def require_dataset_ready(
+        self, request: QuantDatasetInspectionRequest
+    ) -> Mapping[str, object]: ...
+    def catalog_data_versions(self, data_name: str) -> tuple[str, ...]: ...
+
+    def describe_data_version(
+        self, version_id: str, *, workspace_key: str = "", expanded: bool = False
+    ) -> QuantFixedDataVersion: ...
+
+    def inspect_data_version(
+        self, version_id: str, *, workspace_key: str = ""
+    ) -> QuantFixedDataInspection: ...
+
+    def query_data_version(self, request: QuantFixedDataQuery) -> QuantFixedDataResult: ...
+
+    def value_portfolio(
+        self, request: QuantPortfolioValuationRequest
+    ) -> QuantPortfolioValuationResult: ...
+
+    def evaluate_portfolio_performance(
+        self, request: QuantPortfolioPerformanceRequest
+    ) -> Mapping[str, object]: ...
+
     def compatibility(self) -> QuantCompatibilityReport: ...
+
+    def describe_sources(self) -> tuple[QuantSourceCapability, ...]: ...
 
     def list_data_snapshots(
         self, request: QuantDataCatalogRequest
@@ -584,9 +1040,7 @@ class QuantGateway(Protocol):
         self, reference: QuantArtifactReference
     ) -> QuantArtifactManifestResult: ...
 
-    def read_artifact_json(
-        self, reference: QuantArtifactReference
-    ) -> QuantArtifactReadResult: ...
+    def read_artifact_json(self, reference: QuantArtifactReference) -> QuantArtifactReadResult: ...
 
     def train_model(self, request: QuantModelTrainingRequest) -> QuantModelTrainingResult: ...
 
@@ -604,9 +1058,44 @@ class QuantGateway(Protocol):
 
     def run_qlib_workflow(self, request: QuantQlibWorkflowRequest) -> QuantQlibWorkflowResult: ...
 
+    def estimate_close_covariance(
+        self,
+        closes: Mapping[str, tuple[float, ...]],
+        *,
+        cash_asset_id: str,
+        minimum_observations: int,
+        source_identity: str,
+    ) -> Mapping[str, Mapping[str, float]]: ...
+
     def estimate_covariance(self, request: QuantCovarianceRequest) -> QuantCovarianceResult: ...
 
     def calculate_risk(self, request: QuantRiskRequest) -> QuantRiskResult: ...
+
+    def save_risk_result(
+        self,
+        payload: Mapping[str, object],
+        *,
+        store_root: Path,
+        created_at: datetime,
+        metadata: Mapping[str, object],
+    ) -> Mapping[str, object]: ...
+
+    def read_risk_result(
+        self, reference: Mapping[str, object], *, store_root: Path
+    ) -> Mapping[str, object]: ...
+
+    def save_factor_result(
+        self,
+        payload: Mapping[str, object],
+        *,
+        store_root: Path,
+        created_at: datetime,
+        metadata: Mapping[str, object],
+    ) -> Mapping[str, object]: ...
+
+    def read_factor_result(
+        self, reference: Mapping[str, object], *, store_root: Path
+    ) -> Mapping[str, object]: ...
 
     def calculate_tail_risk(self, request: QuantTailRiskRequest) -> QuantTailRiskResult: ...
 
@@ -618,9 +1107,7 @@ class QuantGateway(Protocol):
 
     def estimate_factor_risk(self, request: QuantFactorRiskRequest) -> QuantFactorRiskResult: ...
 
-    def screen_vectorbt(
-        self, request: QuantVectorbtScreenRequest
-    ) -> QuantVectorbtScreenResult: ...
+    def screen_vectorbt(self, request: QuantVectorbtScreenRequest) -> QuantVectorbtScreenResult: ...
 
     def run_backtest(self, request: QuantBacktestRequest) -> QuantBacktestResult: ...
 

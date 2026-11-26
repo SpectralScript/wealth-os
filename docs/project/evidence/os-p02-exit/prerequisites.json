@@ -1,0 +1,44 @@
+{
+  "wealth-os-source-capability-catalog": {
+    "receipt_sha256": "f2acf885f01ba60e1aa51ffb3a317c96d287739bc85f5d342ef148adf8313dfc",
+    "status": "source_capability_catalog_complete",
+    "items": 35,
+    "mismatches": []
+  },
+  "wealth-os-fixed-data-browser": {
+    "receipt_sha256": "18e7376159948642e393f6decccf35d81ec65ab30dabb65589f057a13ce63f85",
+    "status": "COMPLETE_DEVELOPMENT_SCOPE",
+    "items": 44,
+    "mismatches": []
+  },
+  "wealth-os-data-preparation": {
+    "receipt_sha256": "b50a148117c2bf9a81628d2af2651be29d6671c8955da0212435ca76c9a3819e",
+    "status": "COMPLETE_DEVELOPMENT_SCOPE",
+    "items": 57,
+    "mismatches": []
+  },
+  "wealth-os-fixed-dataset-completion": {
+    "receipt_sha256": "a9fdaf5ad4bb749979b64f7725537e6b330218e7c876b9566cb2e9687b3540e3",
+    "status": "completed_bounded_source_development",
+    "items": 99,
+    "mismatches": []
+  },
+  "wealth-os-input-readiness-completion": {
+    "receipt_sha256": "8b2b16914f3b9f7fee1d871ee11eebaebfe1ee2995d1b674f888eada77f02ed3",
+    "status": "COMPLETED_WITH_HEADLESS_CHROME",
+    "items": 134,
+    "mismatches": []
+  },
+  "wealth-os-real-data-closure": {
+    "receipt_sha256": "f6f5cb8ac7bea57eb7225721c9abfdbb05c2986ae58efeb3265fe63919c66a4c",
+    "status": "REAL_OBSERVATION_CHAIN_VERIFIED_CORRECTION_PENDING",
+    "items": 27,
+    "mismatches": []
+  },
+  "wealth-os-real-correction-recheck": {
+    "receipt_sha256": "ef8be3bd6aab625ec1a190e94e9920d08f61340dd1ff8d460fbc79bd31dd3a23",
+    "status": "REAL_CORRECTION_SAMPLE_UNAVAILABLE",
+    "items": 9,
+    "mismatches": []
+  }
+}

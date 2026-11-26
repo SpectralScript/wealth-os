@@ -8,6 +8,9 @@ on:
     - cron: "20 4 * * 0"
   workflow_dispatch:
 
+env:
+  WEALTH_QUANT_CI_REF: ca38162e57ecd9d10bb69493542a149aa9c37198
+
 permissions:
   contents: read
 
@@ -68,9 +71,21 @@ jobs:
       POSTGRES_USER: wealth_os_test
       POSTGRES_PASSWORD: wealth_os_test
       REDIS_URL: redis://127.0.0.1:6379/0
+    defaults:
+      run:
+        working-directory: wealth-os
     steps:
-      - name: Checkout
+      - name: 检出 WealthOS
         uses: actions/checkout@v4
+        with:
+          path: wealth-os
+      - name: 检出独立 WealthQuant 源码
+        uses: actions/checkout@v4
+        with:
+          repository: SpectralScript/wealth-quant
+          ref: ${{ env.WEALTH_QUANT_CI_REF }}
+          path: wealth-quant
+          persist-credentials: false
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
@@ -79,9 +94,9 @@ jobs:
         uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
         with:
           enable-cache: true
-          cache-dependency-glob: apps/api/uv.lock
+          cache-dependency-glob: wealth-os/infra/quant-development/uv.lock
       - name: Install frozen API dependencies with WealthQuant source, optimization and Qlib runtimes
-        run: uv sync --project apps/api --frozen --dev --extra quant-sources-cn --extra quant-optimization --extra quant-qlib
+        run: uv sync --project infra/quant-development --frozen --dev --extra quant-sources-cn --extra quant-optimization --extra quant-qlib
       - name: Validate API, WealthQuant gateway and exact skip set
         run: ./scripts/wealth-os-ci api
 
@@ -127,9 +142,21 @@ jobs:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: wealth-os
     steps:
-      - name: Checkout
+      - name: 检出 WealthOS
         uses: actions/checkout@v4
+        with:
+          path: wealth-os
+      - name: 检出独立 WealthQuant 源码
+        uses: actions/checkout@v4
+        with:
+          repository: SpectralScript/wealth-quant
+          ref: ${{ env.WEALTH_QUANT_CI_REF }}
+          path: wealth-quant
+          persist-credentials: false
       - name: Validate full stack without pytest skips
         run: ./scripts/wealth-os-ci full
 

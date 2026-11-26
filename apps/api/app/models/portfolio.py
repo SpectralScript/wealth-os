@@ -130,6 +130,9 @@ class Portfolio(Base):
     )
 
 
+EXTERNAL_FACT_ACCOUNT_TYPE = "external_fact"
+
+
 class Account(Base):
     __tablename__ = "accounts"
     __table_args__ = (UniqueConstraint("portfolio_id", "name", name="uq_accounts_portfolio_name"),)

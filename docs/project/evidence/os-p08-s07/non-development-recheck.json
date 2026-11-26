@@ -1,0 +1,39 @@
+{
+  "round": "OS-P08-S07",
+  "date": "2026-11-25",
+  "status": "non_development_blocked",
+  "release_admitted": false,
+  "wealth_os": {
+    "baseline_commit": "9feaa1a28c6029ea135d5f5cace18b55a93e7c41",
+    "branch": "feat/wealth-quant-integration",
+    "existing_worktree_preserved": true
+  },
+  "wealth_quant": {
+    "local_and_remote_main_commit": "076989e3343e639e9254438b731ea90c616749f4",
+    "source_dirty": false,
+    "source_tree_sha256": "73cbd4b0eb4e555c104a55242fc56956a24d2c2e2894863997b4f0c61f103c4d",
+    "development_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "remote_0_2_0_tag_found": false,
+    "candidate": {
+      "version": "0.2.0",
+      "distribution_scope": "internal_validation_only",
+      "wheel_sha256": "884e04cf13064a40dc2eea6ecff6372eef699e34a2f141300183e1d790696c50",
+      "manifest_sha256": "1308c3b53df2b4854a3deca7101fb2303f2b1e0a68ba249b72bdb67a7d06702b",
+      "verified_members": 8
+    },
+    "consumer_conformance": {
+      "python": "3.12.11",
+      "core_only": "ModuleNotFoundError: numpy",
+      "core_plus_numpy": "ModuleNotFoundError: pandas",
+      "core_plus_numpy_and_pandas": "self_test_passed",
+      "core_plus_optimization": "self_test_passed"
+    }
+  },
+  "host_preflight": {
+    "default_staging_configuration": "missing",
+    "internal_candidate_release_check": "rejected_before_docker",
+    "image_probe_cli_regression": "passed",
+    "release_bundle_and_source_tests": 29,
+    "target_staging_validation": "pending"
+  }
+}

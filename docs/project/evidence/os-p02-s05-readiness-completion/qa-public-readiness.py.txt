@@ -1,0 +1,22 @@
+from pathlib import Path
+import json,sys,hashlib
+from dataclasses import asdict
+repo=Path('/Users/dengcy/Code/wealth-atlas/wealth-os');qa=Path('/private/tmp/wealth-os-p02-s05-qa-20261103');scratch=Path('/private/tmp/wealth-os-p02-s05-completion-20261103');sys.path.insert(0,str(repo/'apps/api'))
+from wealth_quant import WorkspaceConfig,open_workspace
+from wealth_quant.datasets import ReadinessPolicy
+from app.infrastructure.wealth_quant.source import execution_identity
+saved=json.loads((scratch/'persistent-archives.json').read_text());root=repo/saved['root'];identity=execution_identity();results={}
+for name in ('s05_real_quality_features','s05_real_history_features'):
+ config=json.loads((qa/f'{name}-restored.json').read_text());job=json.loads((qa/f'{name}-build.json').read_text());http=json.loads((qa/f'{name}-inspection.json').read_text());key=job['input_snapshot']['workspace_key']
+ assert config['snapshot']['source_identity']==identity['execution_environment_id']
+ with open_workspace(WorkspaceConfig(root=root/'datasets'/key)) as ws:
+  ds=ws.datasets.load(config['dataset_id']);ds.verify();direct=ds.readiness(ReadinessPolicy(**config['snapshot']['readiness_policy']['policy']))
+  fields={'ready':direct.ready,'checks':[{**asdict(c),'coverage':c.coverage} for c in direct.checks],'exclusion_counts':dict(direct.exclusion_counts),'blockers':list(direct.blockers),'warnings':list(direct.warnings)}
+  assert all(http['readiness'][key]==value for key,value in fields.items())
+  assert {str(v.version_id) for v in ds.manifest.versions}=={v['version_id'] for v in http['dataset']['versions']}
+  try:direct.require_ready();passed=True
+  except ValueError:passed=False
+  assert passed==direct.ready
+  results[name]={'dataset_id':str(ds.dataset_id),'direct_equals_http':True,'require_ready_passed':passed,**fields}
+current={str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()};assert current==saved['sha256']
+(scratch/'direct-real-readiness.json').write_text(json.dumps({'source_identity':identity,'datasets':results,'all_persistent_bytes_unchanged':True},ensure_ascii=False,indent=2));print('真实标准/严格历史 Dataset：独立公共检查、门禁、来源链与 HTTP 投影逐项一致；关闭后原字节不变。')

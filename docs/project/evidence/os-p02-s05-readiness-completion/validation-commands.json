@@ -1,0 +1,16 @@
+{
+  "development": "./scripts/wealth-os-ci development",
+  "api_static": "在 apps/api：python -m ruff check .；python -m mypy app",
+  "api": "run-api-shards.py.txt 全量；readiness-final.* 完整夹具修正复验；namespace-guard.* 新增边界；history-notice-final.* 受影响历史提示；merge-api-results.py.txt 与 collect-only 集合唯一核对。",
+  "postgres": "run-postgres-final.py.txt：WEALTH_OS_EXECUTION_TEST_DATABASE_URL 指向独立 QA；每例独立 schema。",
+  "web": [
+    "npm run lint --workspace web",
+    "npm run typecheck --workspace web",
+    "npm run test --workspace web",
+    "npm run build --workspace web"
+  ],
+  "quant": "在相邻 WealthQuant：.venv/bin/python -m pytest tests/contracts/test_fixed_dataset_inputs.py tests/contracts/test_workspace_datasets.py tests/contracts/test_data_research_readiness.py tests/architecture/test_datasets_architecture.py tests/architecture/test_data_architecture_boundaries.py",
+  "policy": "PATH=开发 .venv/bin:$PATH ./scripts/wealth-os-ci policy",
+  "audit": "python3 scripts/verify_wealth_os_ci.py audit（未通过）；npm audit --json（原始报告保留）",
+  "chrome": "cua.getState / cua.getApp(com.google.Chrome)：Mac locked；未验收。"
+}

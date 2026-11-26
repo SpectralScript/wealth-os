@@ -1,0 +1,34 @@
+[
+  {
+    "operation": "risk.calculate",
+    "profile_id": "sha256:90074f24be6eaa8cbc095ee6f489237423634613b035bc633447a05e4049fe53",
+    "execution_environment_id": "sha256:3c50993b35415bc42eb03d4fd0a675dffde13f6a5798da8eb568796474d6aeb4",
+    "wealth_quant_version": "0.2.0",
+    "python": "3.12.13",
+    "platform": "linux-aarch64",
+    "dependency_mode": "source",
+    "source_commit": "ca38162e57ecd9d10bb69493542a149aa9c37198",
+    "source_tree_sha256": "7f3d7b1d096c191d93ab9f07ff16f03a0ca916248c9d4b569bc55e94c77068de",
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "wheel_sha256": null,
+    "dispatch_enabled": true,
+    "execution_enabled": true,
+    "result_storage_available": true
+  },
+  {
+    "operation": "data.prepare",
+    "profile_id": "sha256:b3fce1737898068d44224d4074762013da48bbc6f470f3af41542469cbcb37cd",
+    "execution_environment_id": "sha256:3c50993b35415bc42eb03d4fd0a675dffde13f6a5798da8eb568796474d6aeb4",
+    "wealth_quant_version": "0.2.0",
+    "python": "3.12.13",
+    "platform": "linux-aarch64",
+    "dependency_mode": "source",
+    "source_commit": "ca38162e57ecd9d10bb69493542a149aa9c37198",
+    "source_tree_sha256": "7f3d7b1d096c191d93ab9f07ff16f03a0ca916248c9d4b569bc55e94c77068de",
+    "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+    "wheel_sha256": null,
+    "dispatch_enabled": true,
+    "execution_enabled": true,
+    "result_storage_available": true
+  }
+]

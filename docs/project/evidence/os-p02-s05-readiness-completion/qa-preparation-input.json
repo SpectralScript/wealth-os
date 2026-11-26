@@ -1,0 +1,23 @@
+{
+  "connector_code": "tushare",
+  "data_name": "daily_prices",
+  "end": "2026-10-01",
+  "execution_environment_id": "sha256:55bf04c86f49d42a3aaf45c7bcfd1ac52fa88309002ecebf3bfaf5dfabb839b6",
+  "history_mode": "current_restated",
+  "item_code": "cn_a_daily_bars",
+  "mode": "cache_only",
+  "plan_ids": {
+    "adjustment_factors": "sha256:86679544e94cb8297d3738a0adce8edf7ca5784c58a9973a5c3c4ff1a375e966",
+    "daily_indicators": "sha256:432893a145824934a603f5b3521c7a81827d2487a8263077abbed8153c08e46f",
+    "daily_prices": "sha256:456704a1133a76ec1d44f0fea1262427c5fa715722ee8ba03f80595f34a490d5",
+    "trading_calendar": "sha256:2a512ec3e569eba538f3e3a1fe3672d1a021772dbee8fc2f5d05a99c64871e32"
+  },
+  "shared": true,
+  "source_id": "fae5b7e8-5ce1-4bb4-8b5e-9c5b0602a2af",
+  "source_revision": 1,
+  "start": "2026-09-01",
+  "symbols": [
+    "000001.SZ"
+  ],
+  "workspace_key": "196d10c3bfa45a9b0c7c084e75f31666643b1c36fd6ec9d12106e19f8c8dd4da"
+}

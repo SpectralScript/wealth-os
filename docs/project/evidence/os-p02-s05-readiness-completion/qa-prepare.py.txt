@@ -1,0 +1,36 @@
+from pathlib import Path
+import json,os,secrets,shutil,sys,time
+import httpx
+repo=Path('/Users/dengcy/Code/wealth-atlas/wealth-os');qa=Path('/private/tmp/wealth-os-p02-s05-qa-20261103')
+env=json.loads((qa/'runtime.json').read_text());os.environ.update(env);sys.path.insert(0,str(repo/'apps/api'))
+from app.infrastructure.program_runs.catalog import FixedEnvironmentCatalog
+from app.domain.data_preparation import freeze_preparation_input
+from datetime import date
+c=httpx.Client(base_url='http://127.0.0.1:8114/api/v1',timeout=90)
+def call(method,path,body=None,headers=None):
+ r=c.request(method,path,json=body,headers=headers)
+ if r.status_code>=400: raise RuntimeError(f'{method} {path}: {r.status_code} '+r.text[:1500])
+ return r.json()
+accounts={}
+for role in ['admin','viewer']:
+ password=secrets.token_urlsafe(18)
+ body={'email':f's05-{role}@example.com','password':password,'display_name':f'S05 验收{role}'}
+ result=call('POST','/auth/register',body)
+ accounts[role]={'email':body['email'],'password':password,'token':result['access_token'],'user_id':result['user']['id']}
+(qa/'accounts.json').write_text(json.dumps(accounts));os.chmod(qa/'accounts.json',0o600)
+headers={'Authorization':'Bearer '+accounts['admin']['token']}
+source=call('PUT','/data/source-connectors/tushare/configuration',{'connector_revision':1,'name':'S05 固定真实归档','environment':'development','credential_ref':'vault://os-p02-s05/offline-only','enabled':True},headers)
+(qa/'source.json').write_text(json.dumps(source,ensure_ascii=False,indent=2))
+sid=source['source']['id'] if 'source' in source else source['id']
+profile=next(p for p in FixedEnvironmentCatalog().entries() if p['operation']=='data.prepare')
+old=json.loads((repo/'docs/project/evidence/os-p02-s04-fixed-dataset/real-input-group.json').read_text())
+plans={name:item['plan_id'] for name,item in old['inputs'].items()}
+values=json.loads(freeze_preparation_input(source_id=sid,source_revision=1,symbols=('000001.SZ',),start=date(2026,9,1),end=date(2026,10,1),shared=True,execution_environment_id=profile['execution_environment_id'],plan_ids=plans))
+target=Path(env['WEALTH_QUANT_RUNTIME_ROOT'])/'preparations'/values['workspace_key']
+target.parent.mkdir(parents=True,exist_ok=True,mode=0o700);os.chmod(target.parent,0o700)
+shutil.copytree(repo/'var/data/wealth-quant/acceptance/os-p02-s04-20261024/input-group-a',target)
+body={'source_id':sid,'environment_profile_id':profile['profile_id'],'symbols':values['symbols'],'start':values['start'],'end':values['end'],'shared':True,'plan_ids':plans}
+(qa/'preparation-input.json').write_text(json.dumps(values,ensure_ascii=False,indent=2))
+job=call('POST','/program-runs/data-preparations',body,{**headers,'Idempotency-Key':'s05-real-prepare'})
+(qa/'preparation-submitted.json').write_text(json.dumps(job,ensure_ascii=False,indent=2))
+print('真实四项固定计划已复制至本轮独立目录，并通过正常 HTTP 提交现有 Worker。')

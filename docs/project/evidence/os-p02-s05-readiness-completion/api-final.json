@@ -1,0 +1,18 @@
+{
+  "status": "passed_after_explicit_fixture_corrections",
+  "unique_tests": 832,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "all_current_collected_tests_covered": true,
+  "initial_full_sweep_tests": 829,
+  "initial_failure_cases": [
+    "tests.test_dataset_readiness::testHTTP门禁只读与不可绕过参数",
+    "tests.test_dataset_readiness::test旧配置不回填质量策略且不能派发验证"
+  ],
+  "revalidated_files": [
+    "tests/test_dataset_readiness.py"
+  ],
+  "added_namespace_boundary_tests": 3,
+  "method": "首次三组全量不重复分配；修正夹具后完整重验其测试文件，另运行新增命名空间边界；按当前 collect-only 的每个用例唯一核对最终通过结果。首次失败输出仍保留。"
+}

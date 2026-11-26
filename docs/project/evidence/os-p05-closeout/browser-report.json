@@ -1,0 +1,24 @@
+{
+  "browser": "158.0.8127.37",
+  "channel": "chrome",
+  "headless": true,
+  "chromium_sandbox": true,
+  "viewports": [
+    [
+      1440,
+      900
+    ],
+    [
+      390,
+      844
+    ]
+  ],
+  "checks": [
+    "同口径比较、空态和键盘采用通过，基线实际进入原平台 Worker",
+    "候选运行实际读取候选预测，Runner 原生输入指纹随模型版本变化",
+    "候选预测制品缺失时 Worker 失败，人工决定仍是原记录，失败页保留冻结引用",
+    "回滚恢复原生输入指纹和技术运行身份，旧运行仍显示旧预测，窄屏证据回链与跨账号隔离通过"
+  ],
+  "errors": [],
+  "controlled_environment_retries": []
+}

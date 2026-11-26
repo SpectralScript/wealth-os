@@ -1,0 +1,27 @@
+{
+  "chrome": "158.0.8127.37",
+  "headless": true,
+  "viewports": [
+    [
+      1440,
+      900
+    ],
+    [
+      390,
+      844
+    ]
+  ],
+  "comparison_url": "/tasks/runs?operation=backtest.fixed&runId=60bd4686-b493-46f6-94ab-595f01e88f00&compareVariant=540ce69b-b2ec-4e51-b6e0-decf90afbe41#strategy-comparison",
+  "loading": true,
+  "read_retry": true,
+  "keyboard_picker_and_review": true,
+  "empty_reason_disabled": true,
+  "reload_persistence": true,
+  "revision_conflict_and_refresh": true,
+  "idempotent_write": true,
+  "incompatible_blocked": 409,
+  "other_owner_read": 404,
+  "other_owner_write": 403,
+  "mobile_overflow": false,
+  "page_errors": []
+}

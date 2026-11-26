@@ -1,0 +1,35 @@
+{
+  "browser": "158.0.8127.37",
+  "channel": "chrome",
+  "headless": true,
+  "viewports": [
+    [
+      1440,
+      900
+    ],
+    [
+      390,
+      844
+    ]
+  ],
+  "checks": [
+    "同一计划三个计划日依次休市、准时运行和输入过期错过，桌面回链原生结果通过。",
+    "窄屏键盘从告警定位旧触发，补跑保留原计划日、采用实际逻辑时间，重复请求沿用原运行。",
+    "非所有者无法读取计划通知或补跑原生结果。"
+  ],
+  "errors": [],
+  "trace": {
+    "scheduled": {
+      "run_id": "7797991e-f368-4450-80d6-d0424c19bcfe",
+      "occurrence_id": "7c217056-03fd-4b9c-bc11-a341f669a8e3",
+      "result_hash": "sha256:ee4ef9b769baeed6d255da757b4bf119167eed88873e4cb251f52205f61c5221"
+    },
+    "backfill": {
+      "run_id": "40a7bdf4-cd4e-4126-ada1-ebb870c95051",
+      "occurrence_id": "5ff5530b-273b-43e4-8c27-d70d029a46ff",
+      "result_hash": "sha256:18a47534bbc8e14317dde3fba089367b07bb9144df08132adbd40dda049a0577",
+      "original_date": "2026-09-22",
+      "logical_time": "2026-11-24T16:45:18.061189Z"
+    }
+  }
+}

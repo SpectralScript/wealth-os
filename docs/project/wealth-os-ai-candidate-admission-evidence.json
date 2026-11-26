@@ -1,0 +1,128 @@
+{
+  "schema_version": "wealth-os.ai-candidate-admission/v1",
+  "round": "OS-P08-S04",
+  "date": "2026-11-25",
+  "status": "blocked_awaiting_agent_release_and_capabilities",
+  "ai_off_acceptance": "passed_source_development",
+  "wealth_os": {
+    "head": "3e1c39f5a4f586bc82d54ac8b6f88e762ebc3367",
+    "branch": "feat/wealth-quant-integration",
+    "initial_worktree_entries": 66,
+    "initial_worktree_contains": "未提交的 OS-P08-S01 至 S03"
+  },
+  "wealth_quant": {
+    "actual_source": {
+      "root": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+      "version": "0.2.0",
+      "source_tree_sha256": "73cbd4b0eb4e555c104a55242fc56956a24d2c2e2894863997b4f0c61f103c4d",
+      "source_file_count": 2360,
+      "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+      "git_commit": "076989e3343e639e9254438b731ea90c616749f4",
+      "source_dirty": false,
+      "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+      "execution_environment_id": "sha256:08d37a577f69d7c5de5940dbc75d22bee3dd93caa5a98c40b733352c4dccee02"
+    },
+    "editable": true,
+    "release_admitted": false
+  },
+  "prerequisites": [
+    {
+      "manifest": "wealth-os-run-reports-evidence.json",
+      "sha256": "3c82a22e11635d90d330f6931bfc9146f6be0f5159f56afac42584ad3e3f4463",
+      "verified_files": 7
+    },
+    {
+      "manifest": "wealth-os-run-tasks-evidence.json",
+      "sha256": "e96c875906883398ec9b0f51889db07483d25fc247e9835a5d96e6febcb7b3e5",
+      "verified_files": 8
+    },
+    {
+      "manifest": "wealth-os-strategy-mvp-acceptance-evidence.json",
+      "sha256": "4eb2605757484113d69273b53d26589a4f41a16de1e4038abd7fda071f538d76",
+      "verified_files": 35
+    },
+    {
+      "manifest": "wealth-os-source-runtime-evidence.json",
+      "sha256": "1c2e452ac10af8e5abb37190064ab26dceaae2f1d8cd6282b39417b3347475c4",
+      "verified_files": 39
+    }
+  ],
+  "wealth_agent": {
+    "branch": "main",
+    "git_commit": null,
+    "git_tags": [],
+    "developer_builds": {
+      "wealth_agent-0.1.0a1-py3-none-any.whl": "43afd788832423d7d0c88115c3b4d1cb697dbea7aa7cdc926db0d676ac8097ee",
+      "wealth_agent-0.1.0a1.tar.gz": "88f99fc3f4d9f72508e400ca1c10d83ec351c3254503de11fe45f4a004c8df56"
+    },
+    "local_image": {
+      "id": "sha256:107bda5431a552f2144fab86e94f3483c5567984b14da9570f02acf7288b51d6",
+      "repo_tags": [
+        "wealth-agent:0.1.0a1"
+      ],
+      "repo_digests": [
+        "wealth-agent@sha256:107bda5431a552f2144fab86e94f3483c5567984b14da9570f02acf7288b51d6"
+      ]
+    },
+    "openapi": {
+      "version": "v1alpha1",
+      "sha256": "ac970f2092c5aca93a6012c2875d5f83f613fe8ca70dc459bbc1ef03ee95b0e4",
+      "run_method": "POST",
+      "run_path": "/v1/runs",
+      "request_properties": [
+        "request_id",
+        "purpose",
+        "input",
+        "allowed_tools",
+        "context_references",
+        "max_turns"
+      ],
+      "result_properties": [
+        "run_id",
+        "request_id",
+        "content",
+        "provider",
+        "model",
+        "turns_used",
+        "citations",
+        "tool_receipts"
+      ]
+    },
+    "development_plan_sha256": "ce7ea03edb47aa36db588586d1a864eaf5ca1775918d3128d155146cda1e1124",
+    "release_admitted": false,
+    "blocking_deliverables": [
+      "WA-P05 独立发布、兼容与 conformance 证据",
+      "WA-P02 结构化解释、预算和隐私能力",
+      "WA-P03 引用与主张验证证据"
+    ]
+  },
+  "verification": {
+    "api_focused": {
+      "tests": 48,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "web_tests": 301,
+    "source_development_tests": 12,
+    "ruff_mypy_openapi_policy": "passed",
+    "web_lint_type_build": "passed",
+    "npm_audit": "npm audit 仅包含已登记风险，未发现新增或升级项。",
+    "chrome": "evidence/os-p08-s04/chrome.json",
+    "runtime": "evidence/os-p08-s04/runtime.json"
+  },
+  "unverified": [
+    "真实 Agent 请求、预算执行、隐私校验、候选与人工处置",
+    "非开发 WealthQuant wheel/hash"
+  ],
+  "next_core_round": "OS-P08-S05",
+  "evidence_files": {
+    "evidence/os-p08-s04/chrome.json": "d881bea7e26594c23e7fe9d79969f1159c34acda0562bd58b91204d43897e316",
+    "evidence/os-p08-s04/cleanup.json": "d08fe7454f3c831dad8fcb62ad12d6ab0fe5e37003b8170d4bae56b6f6a150bb",
+    "evidence/os-p08-s04/desktop-ai-off.png": "70926891efb8e794670c92ebcfbdb2265115ba63d615c5f2244c208da7fbca0e",
+    "evidence/os-p08-s04/desktop-core-report.png": "15dc7d9e8e291b9144389ed4291f74211217130be4f9737436caa85ccef51c81",
+    "evidence/os-p08-s04/mobile-ai-off.png": "5787b3d60ec73651d7f10b2fb0fdeb72123edc8e0dc80543bfbe818c9deb0e47",
+    "evidence/os-p08-s04/runtime.json": "7eb5b1b0f4b0b5757a6cbf723a34069422657b915d515e3a804371b9d8e0b370",
+    "wealth-os-ai-candidate-admission.md": "863c96d9b58cbbe52e4b50ccaa14b85619f1de9b54051b525db98a7fe29e74b8"
+  }
+}

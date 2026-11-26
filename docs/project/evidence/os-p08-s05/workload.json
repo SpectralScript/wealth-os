@@ -1,0 +1,32 @@
+{
+  "preview_reference": "a21f5f0c-a0df-5c94-9a82-3a078152a363",
+  "preview_query": {
+    "range_field": "trade_date",
+    "columns": [
+      "symbol",
+      "trade_date",
+      "close",
+      "volume"
+    ],
+    "revision_view": "latest_within_version",
+    "limit": 50,
+    "range_start": "2026-09-14",
+    "range_end": "2026-09-18"
+  },
+  "boundary_reference": "9bec0425-1101-4e62-ac61-0b04211b15a2",
+  "boundary_query": {
+    "range_field": "trade_date",
+    "columns": [
+      "symbol",
+      "trade_date",
+      "close",
+      "volume"
+    ],
+    "revision_view": "latest_within_version",
+    "limit": 50,
+    "range_start": "2026-01-01",
+    "range_end": "2026-07-20"
+  },
+  "factor_run": "e3fc4775-7673-4197-88a6-4967050f51df",
+  "backtest_run": "d7eb0ef7-ed26-4b43-a1b9-51aa07fc3bf9"
+}

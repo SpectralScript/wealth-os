@@ -1,0 +1,141 @@
+{
+  "configuration_id": "8879ed11-4c47-55b7-b235-efc03e79bd14",
+  "configuration_hash": "sha256:106d411094e5a329b24fc2e46b2a0340c00c9429eef68e2fcf79dca4febc970c",
+  "execution_status": "blocked",
+  "readiness": {
+    "status": "not_evaluated",
+    "ready": null,
+    "coverage": null,
+    "missing": null,
+    "reason": "尚无消费精确版本的 Dataset，不能调用其公共 readiness；物理行数和回读成功不代表研究质量合格。"
+  },
+  "blockers": [
+    {
+      "code": "INPUT-G01",
+      "owner": "WealthQuant",
+      "message": "Dataset 自动装配尚未消费配置中授权的精确版本集合，需要公共固定输入桥接。"
+    },
+    {
+      "code": "INPUT-G02",
+      "owner": "WealthOS",
+      "message": "当前准入范围没有交易日历、复权及研究股票池等依赖的授权准备链路。"
+    },
+    {
+      "code": "INPUT-G03",
+      "owner": "WealthQuant",
+      "message": "因子自动评估尚未验收与固定 Dataset 的输入桥接，因子用途须单独验收。"
+    }
+  ],
+  "source": {
+    "version_id": "sha256:e86c4916c80d85b0c08b579b5530e608ebddfd40c1bbd0b7a109ac8674f9f171",
+    "history_mode": "current_restated",
+    "versions": [
+      {
+        "version_id": "sha256:e86c4916c80d85b0c08b579b5530e608ebddfd40c1bbd0b7a109ac8674f9f171",
+        "data_name": "daily_prices",
+        "kind": "standard",
+        "declared_history_mode": "current_restated",
+        "recipe_hash": "sha256:099f5d46d26a1304e7d27d026a47b2051cf25153f702c2a7990c8fb869c1644c",
+        "upstream_versions": [
+          "sha256:da957e11022e6671f6796fd99b8aecafa2fa13b82d98a917ce8948ce8fec8b22",
+          "sha256:ca1991e81cc6bb7fc8346d9ed6f19f47396383020d09f0c8c061da2f9a2185cc"
+        ],
+        "source_snapshot_ids": [
+          "sha256:a8705e1e88bd616ca87cc41f0d8e0fb44bf69b37c76d4e735163ec457e4e00e0",
+          "sha256:f711d58a3995c1ed162ceb4c156215169ef54586cbb54dd295af9854a4512567"
+        ]
+      },
+      {
+        "version_id": "sha256:da957e11022e6671f6796fd99b8aecafa2fa13b82d98a917ce8948ce8fec8b22",
+        "data_name": "tushare_daily_prices_raw",
+        "kind": "source",
+        "declared_history_mode": "current_restated",
+        "recipe_hash": "sha256:2b82d3dc428fe506da3a0189f6ba6f963e487781e64d867a363cdf2193663327",
+        "upstream_versions": [],
+        "source_snapshot_ids": []
+      },
+      {
+        "version_id": "sha256:ca1991e81cc6bb7fc8346d9ed6f19f47396383020d09f0c8c061da2f9a2185cc",
+        "data_name": "tushare_daily_prices_raw",
+        "kind": "source",
+        "declared_history_mode": "current_restated",
+        "recipe_hash": "sha256:e1adbaba1667894a39573d1352a03ec8d4d71b8b40264d772fc365ac39730e70",
+        "upstream_versions": [],
+        "source_snapshot_ids": []
+      }
+    ],
+    "sources": [
+      {
+        "snapshot_id": "sha256:a8705e1e88bd616ca87cc41f0d8e0fb44bf69b37c76d4e735163ec457e4e00e0",
+        "source_name": "tushare",
+        "data_name": "daily_prices",
+        "raw_version_id": "sha256:da957e11022e6671f6796fd99b8aecafa2fa13b82d98a917ce8948ce8fec8b22",
+        "retrieved_at": "2026-10-20T08:00:00+00:00",
+        "row_count": 3
+      },
+      {
+        "snapshot_id": "sha256:f711d58a3995c1ed162ceb4c156215169ef54586cbb54dd295af9854a4512567",
+        "source_name": "tushare",
+        "data_name": "daily_prices",
+        "raw_version_id": "sha256:ca1991e81cc6bb7fc8346d9ed6f19f47396383020d09f0c8c061da2f9a2185cc",
+        "retrieved_at": "2026-10-20T08:00:00+00:00",
+        "row_count": 3
+      }
+    ],
+    "verified_rows": 6,
+    "verification_query_hash": "sha256:4a7c5ec19aed7c4eaf0a323aa45e22f5746a071dcc32da43897242f65b760d59",
+    "source_identity": "sha256:3c50993b35415bc42eb03d4fd0a675dffde13f6a5798da8eb568796474d6aeb4"
+  },
+  "integrity_scope": "root_partitions_and_lineage_metadata",
+  "history_notice": "来源链包含当前重述版本，不能提升为完整历史或时点输入。",
+  "dependencies": [
+    {
+      "kind": "universes",
+      "definition": "explicit",
+      "asset": "trading_calendar",
+      "status": "not_bound"
+    },
+    {
+      "kind": "features",
+      "definition": "total_return_1d",
+      "asset": "adjustment_factors",
+      "status": "not_bound"
+    },
+    {
+      "kind": "features",
+      "definition": "total_return_1d",
+      "asset": "daily_prices",
+      "status": "selected_source_only"
+    },
+    {
+      "kind": "labels",
+      "definition": "forward_adjusted_return_1d",
+      "asset": "feature_total_return_1d",
+      "status": "not_bound"
+    }
+  ],
+  "impact": {
+    "scope": "own_configurations_for_this_reference",
+    "configurations": [
+      {
+        "id": "8879ed11-4c47-55b7-b235-efc03e79bd14",
+        "name": "readiness_input",
+        "configuration_hash": "sha256:106d411094e5a329b24fc2e46b2a0340c00c9429eef68e2fcf79dca4febc970c"
+      }
+    ],
+    "total_configurations": 1,
+    "next_cursor": null,
+    "producer_run": {
+      "run_id": "ea31c938-9b02-41e6-aaa2-b5bdfb85a679",
+      "status": "SUCCEEDED"
+    },
+    "downstream_status": "not_admitted",
+    "reason": "尚未准入固定 Dataset 下游执行；本页不提供跨账号或全局受影响运行结论。"
+  },
+  "recovery": {
+    "can_prepare": true,
+    "can_freeze": true,
+    "preserves_old_references": true,
+    "notice": "修复归档或公共契约后，准备新授权版本并冻结新配置；旧配置和旧运行结果保持原身份，不就地改写。"
+  }
+}

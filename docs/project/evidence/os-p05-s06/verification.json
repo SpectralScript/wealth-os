@@ -1,0 +1,58 @@
+{
+  "direct_python_replay": {
+    "baseline": {
+      "run_id": "9e90d432-9180-4be7-8c91-e147b52cf059",
+      "result_artifact_hash": "sha256:972df00851525d4be9c4ea3e998ee100890b4af3e8489533aa142add0597f697",
+      "application_sha256": "sha256:02249bb5da46cadb2a964e224b82363a63ae0c61a7c90f285b604a3e052ab183",
+      "decision_id": "c1d095d5-4ff4-4cf5-b690-ed19a5b8ee96",
+      "model_hash": "sha256:5b608b1cb85f2ef820d9e4ad3c8f9053ba4ac6abc40da884e5c06d175f2ebb11",
+      "prediction_hash": "sha256:2813f8e93df64f01119957b63d72dac9ae6b47ed0ee9b79d27ac39c39fe1fa4f",
+      "input_bindings_hash": "sha256:7d494c3c63cf35aa026be294b019269bd5a29230d06ce6194ba39364d208d329",
+      "technical_run_id": "sha256:70fddb47e0b9bcb51e8c3343112cd4b5c7258c03a2637f9647f9c0c116cc34bf",
+      "worker_environment_hash": "sha256:c8f8a2566e2749d14bfe3f6f9fb879f96ec4463aa1ecca16ebb0686b5ae9dbae",
+      "direct_python_environment_hash": "sha256:0cbe63421e4254ea27cccc88c15f99da9512516e96e8be6b791bef6214d46da1"
+    },
+    "candidate": {
+      "run_id": "bb9beb0d-ad83-4f26-9221-56b10c63582c",
+      "result_artifact_hash": "sha256:1974f2cdcd8d265693e22ec7b1dcb087a0b1b931f3f74b8e65053b79d8edd036",
+      "application_sha256": "sha256:4e685832ffbffcc9540f4676adcba18958b1d45ea82d500c085fc74c461026d3",
+      "decision_id": "60e3cb56-1e7d-4112-87dd-7c4bdfd04914",
+      "model_hash": "sha256:43776273bd5cbc9e3d46ce49e63d480ac6d47b25958fbce1304e40946a07e634",
+      "prediction_hash": "sha256:5a8cbca827626ba6d0ff92065d6d43fa467b990beb9164805f2916081a36c59a",
+      "input_bindings_hash": "sha256:8fa39c8503b1232c4cd8003d0c245f33f716b2079d165700d9eb49e14d5b99dd",
+      "technical_run_id": "sha256:d3686c80e0541388ac61dcd7c68e089db67601e93df774704fa63936fd42a122",
+      "worker_environment_hash": "sha256:c8f8a2566e2749d14bfe3f6f9fb879f96ec4463aa1ecca16ebb0686b5ae9dbae",
+      "direct_python_environment_hash": "sha256:0cbe63421e4254ea27cccc88c15f99da9512516e96e8be6b791bef6214d46da1"
+    },
+    "rollback": {
+      "run_id": "e0c5336a-e0ad-4c39-8045-a710f705db89",
+      "result_artifact_hash": "sha256:da7e7673aa46d95199e2f4a3547d64c722a0357dfdb420255403bd79d4ba8328",
+      "application_sha256": "sha256:e56108ba2d0bff2d0c912e40a8a2148aa0231f790dced35a16559f0d163b0162",
+      "decision_id": "b852135a-eb4c-4eb0-ae0b-010edd8daa10",
+      "model_hash": "sha256:5b608b1cb85f2ef820d9e4ad3c8f9053ba4ac6abc40da884e5c06d175f2ebb11",
+      "prediction_hash": "sha256:2813f8e93df64f01119957b63d72dac9ae6b47ed0ee9b79d27ac39c39fe1fa4f",
+      "input_bindings_hash": "sha256:7d494c3c63cf35aa026be294b019269bd5a29230d06ce6194ba39364d208d329",
+      "technical_run_id": "sha256:70fddb47e0b9bcb51e8c3343112cd4b5c7258c03a2637f9647f9c0c116cc34bf",
+      "worker_environment_hash": "sha256:c8f8a2566e2749d14bfe3f6f9fb879f96ec4463aa1ecca16ebb0686b5ae9dbae",
+      "direct_python_environment_hash": "sha256:0cbe63421e4254ea27cccc88c15f99da9512516e96e8be6b791bef6214d46da1"
+    }
+  },
+  "decision_count": 3,
+  "audit_count": 3,
+  "rejected_operations": [
+    {
+      "run_id": "f97ebf06-489c-4dd6-95d6-f6a9ac323409",
+      "failure_code": "artifact_invalid",
+      "comparison_status": 409,
+      "no_model_decision": true
+    },
+    {
+      "run_id": "31e1da4d-1334-4d48-8989-d282f7d8f264",
+      "code": "artifact_invalid",
+      "application_id": "e0c9b786-21b2-46df-9169-d8e99e834442"
+    }
+  ],
+  "rollback_recovers_fixed_input_fingerprint": true,
+  "historical_reference_preserved": true,
+  "failure_changes_no_adoption": true
+}

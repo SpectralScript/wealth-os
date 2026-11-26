@@ -18,6 +18,7 @@ from app.models import (
     RiskBudget,
     RiskRule,
 )
+from app.models.portfolio import EXTERNAL_FACT_ACCOUNT_TYPE
 from app.risk.budget import (
     DEFAULT_MARKET_SHOCKS,
     DEFAULT_MAX_PORTFOLIO_STRESS_LOSS,
@@ -50,12 +51,16 @@ class PortfolioSummary:
     industry_exposure: dict[str, Decimal]
 
 
-def validate_cash_movement(account: Account, *, amount: Decimal, currency: str) -> None:
+def validate_cash_movement(
+    account: Account, *, amount: Decimal, currency: str, available_delta: Decimal | None = None
+) -> None:
     if currency != account.currency:
         raise ValueError("现金流水币种必须与账户币种一致。")
 
     next_cash_balance = account.cash_balance + amount
-    next_available_cash = account.available_cash + amount
+    next_available_cash = account.available_cash + (
+        amount if available_delta is None else available_delta
+    )
     if next_cash_balance < ZERO:
         raise ValueError("现金流水会导致账户现金为负。")
     if next_available_cash < ZERO:
@@ -164,9 +169,11 @@ def create_simulated_account(
     currency: str,
     initial_cash: Decimal,
 ) -> Account:
-    portfolio = get_portfolio(db, user_id=user_id, portfolio_id=portfolio_id)
+    portfolio = get_portfolio(db, user_id=user_id, portfolio_id=portfolio_id, lock=True)
     if portfolio is None:
         raise ValueError("未找到该组合。")
+    if any(account.account_type == EXTERNAL_FACT_ACCOUNT_TYPE for account in portfolio.accounts):
+        raise ValueError("真实组合只接收已确认事实。")
     if portfolio.status != "active":
         raise ValueError("只有生效中的组合可以新增账户。")
     normalized_name = name.strip()
@@ -253,15 +260,17 @@ def list_portfolios(db: Session, user_id: str) -> list[Portfolio]:
     )
 
 
-def get_portfolio(db: Session, *, user_id: str, portfolio_id: str) -> Portfolio | None:
-    return db.scalar(
+def get_portfolio(
+    db: Session, *, user_id: str, portfolio_id: str, lock: bool = False
+) -> Portfolio | None:
+    statement = (
         select(Portfolio)
-        .options(
-            selectinload(Portfolio.accounts),
-            selectinload(Portfolio.positions),
-        )
+        .options(selectinload(Portfolio.accounts), selectinload(Portfolio.positions))
         .where(Portfolio.user_id == user_id, Portfolio.id == portfolio_id)
     )
+    if lock:
+        statement = statement.with_for_update(key_share=True)
+    return db.scalar(statement)
 
 
 def list_positions(db: Session, portfolio: Portfolio) -> list[Position]:
@@ -374,8 +383,11 @@ def record_cash_movement(
     reference_type: str | None = None,
     reference_id: str | None = None,
     note: str | None = None,
+    available_delta: Decimal | None = None,
 ) -> CashMovement:
-    validate_cash_movement(account, amount=amount, currency=currency)
+    validate_cash_movement(
+        account, amount=amount, currency=currency, available_delta=available_delta
+    )
     movement = CashMovement(
         account=account,
         movement_date=movement_date,
@@ -388,7 +400,7 @@ def record_cash_movement(
         note=note,
     )
     account.cash_balance += amount
-    account.available_cash += amount
+    account.available_cash += amount if available_delta is None else available_delta
     db.add(movement)
     db.flush()
     db.refresh(movement)

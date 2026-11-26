@@ -1,0 +1,33 @@
+{
+  "browser": "Chrome",
+  "tool": "Use Computer / cua_repl native app",
+  "status": "BLOCKED_MAC_LOCKED",
+  "accepted_graphical_evidence": false,
+  "successful_screenshots": 0,
+  "verified": [],
+  "last_tool_response": "The Mac is locked and automatic unlock is paused because physical input was detected. Ask the user to unlock the Mac manually before continuing.",
+  "user_unlock_requested": true,
+  "unlock_reply_received_in_this_round": false,
+  "terminal_browser_fallback_used": false,
+  "historical_screenshots_reused": false,
+  "required_viewports": [
+    {
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "resume_url": "http://127.0.0.1:3114/data/assets?item=cn_a_daily_bars&feature=inputs",
+  "remaining": [
+    "标准/完整历史策略的真实页面",
+    "显式提交输入验证与运行回执",
+    "归档不可用时撤下旧结论及恢复",
+    "只读/跨账号与缓存隔离",
+    "独立消费分页",
+    "键盘焦点和表格滚动",
+    "双视口与 console"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "alembic_head": "20261125_0156",
+  "synthetic_cny_account": true,
+  "controlled_decision_time": "2026-01-06T09:00:00+08:00",
+  "decision_id": "4d4ec861-2120-4480-be63-0dac41c745f5",
+  "decision_evidence_hash": "sha256:50ffd03a01c5668d409a1461df92570602d016ca6c660910f26c5f8dff4d6513",
+  "confirmation_posting_id": "a5c3037e-63a0-4409-9ef2-25d1efd33477",
+  "confirmed_trade_row_number": 8,
+  "outcome_id": "3558ad36-e2d5-41a4-b857-a088d67a8f25",
+  "outcome_evidence_hash": "sha256:83c2b01613ce72cdc3cb78b1f4495b46cdef289145014a73379a717fd7c073cc",
+  "successor_id": "92090df2-b905-4ffd-9feb-9becd338b89d",
+  "interval_performance_hash": "sha256:987d30c2d0bd99b17dbeadef137bfba0fe7a1ba8413b8559cf9678048d6760a3",
+  "interval_performance_matches_s07": true,
+  "audits": 2,
+  "new_runs_for_review": 0,
+  "account_cash_after_statement_reversal": "117455.0000",
+  "review_order_and_cash_side_effects": false,
+  "blocked_reversed_trade_reuse": true,
+  "history_retained_after_reversal": true,
+  "worker_container_reclaimed": true,
+  "synthetic_follow_up_sha256": "cdb5e80744968e2c13d6aa694a056f1ca5de274f65f2374798ac9e86a691336b"
+}

@@ -1,0 +1,82 @@
+{
+  "run": {
+    "run_id": "b3ffc85a-27f8-4cec-ba33-c92712741ed0",
+    "status": "SUCCEEDED",
+    "fingerprint": "4578e4165ccc117f23246b3b9f06b81e576e71aecbe3840cd45b1b4901438fbf",
+    "environment_hash": "13afe804153eb60745f234b8ed2cd861825613748b11aef7b7e4147cdd37f2f0",
+    "configuration_hash": "35baa7b8d3fdaf21a4f79fcf6f198310d3072e181a6255e2ee4f23e958f7f984",
+    "input_snapshots": [
+      {
+        "owner": "wealth-os",
+        "object_type": "risk_input",
+        "object_id": "4e2b7c6090e93d02e338ab1876c2af8b0ffc198f238233c328e41573f76c1b21",
+        "version": "v1",
+        "content_hash": "4e2b7c6090e93d02e338ab1876c2af8b0ffc198f238233c328e41573f76c1b21"
+      }
+    ],
+    "created_at": "2026-10-24T12:57:27.152356+08:00",
+    "finished_at": "2026-10-24T12:57:37.507971+08:00"
+  },
+  "input": {
+    "covariance": {
+      "A": {
+        "A": 0.0004,
+        "B": 0.0001
+      },
+      "B": {
+        "A": 0.0001,
+        "B": 0.0009
+      }
+    },
+    "weights": {
+      "A": 0.6,
+      "B": 0.4
+    },
+    "annualization_factor": 252,
+    "operation": "risk.calculate",
+    "environment_profile_id": "sha256:13a84d0449b69120bfaf5339d2674b1bf5c5f581650b24076653cf2af4e8a4b3",
+    "persist_result": true
+  },
+  "environment": {
+    "adapter_hash": "30f3c0bcbc581b8ddbeb35139f6096692dec76e168a9e731f1f0c7b6ca3e7c11",
+    "code_sha256": {
+      "app/__init__.py": "340b4c27800e63b497c96cd621cc6cf58b0491d5dd138e9192a4e492857dc4e7",
+      "app/application/__init__.py": "811f41408fd8615cc5c9ada69a1ecc0b32f13e438ee64b8b1cecd5296923ad63",
+      "app/application/quant_gateway.py": "a26e8d32a9c7822c494581bcbf41a3fd236198b74a694221333b56b0707dfcd0",
+      "app/infrastructure/__init__.py": "02bc0a9144a4d2c9fc491246dd7bd2b0eb6893abb39459116b5cd03971697099",
+      "app/infrastructure/wealth_quant/__init__.py": "def34553c68d89b4fd6a4f3ceb21288bc534d7299530f38f566deb7da88a7453",
+      "app/infrastructure/wealth_quant/environment.py": "8cfac45c24f3ad874995c3ac9493b22b684c4699d75a883b841562c7567fc842",
+      "app/infrastructure/wealth_quant/gateway.py": "835dba838f1802e4f3fbe061a93a879553e83c8e575d24b569e46931b501d41b"
+    },
+    "dispatch_enabled": true,
+    "execution_environment_id": "sha256:f0c9367137c7640db15d7729a51d093987e3b263384dd5bfb79a13307acf381f",
+    "isolation": {
+      "cpu_seconds": 10,
+      "cpus": 1,
+      "engine": "docker",
+      "image": "sha256:081cdd7966cfb22cb1bfc9820617f8180ef734783f5d651a6e75beb64de6385e",
+      "memory_mb": 256,
+      "output_bytes": 32768,
+      "pids": 32,
+      "scratch_mb": 32,
+      "slots": 2,
+      "wall_seconds": 60
+    },
+    "isolation_entry_sha256": "51747f40749ad1f21e84d28a1abcdf3112462d87d550783d3ae9ea59809345d8",
+    "operation": "risk.calculate",
+    "platform": "linux-aarch64",
+    "profile_id": "sha256:13a84d0449b69120bfaf5339d2674b1bf5c5f581650b24076653cf2af4e8a4b3",
+    "python": "3.12.11",
+    "s03_evidence_sha256": "b770c997e9d92b70c5bcc6177956eeebcaa26dacd297bfaec0e4b599421a615f",
+    "scope": "candidate_validation_only",
+    "wealth_quant_version": "0.2.0",
+    "wheel_sha256": "b9b1f422bcb3be2b56a7d216e7b840932f4cc812aa57a3b67486bf01ebf941e1"
+  },
+  "reference": {
+    "artifact_hash": "sha256:2efb4d3d51a5aeb4b3bcb23509dbd38bcdf4a320756419f8bf0e52a7abe3f91d",
+    "manifest_hash": "sha256:b8746d9dd759bc343538d42b14c9ff5550ee233136ccaa337ef3b85f8fb841e1",
+    "kind": "risk_report",
+    "media_type": "application/json",
+    "byte_count": 237
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "observed_at": "2026-10-24T11:58:49.388561+00:00",
+  "checks": [
+    {
+      "name": "ruff",
+      "command": [
+        "/Users/dengcy/Code/wealth-atlas/wealth-os/infra/quant-development/.venv/bin/python",
+        "-m",
+        "ruff",
+        "check",
+        "."
+      ],
+      "cwd": "/Users/dengcy/Code/wealth-atlas/wealth-os/apps/api",
+      "exit_code": 0,
+      "stdout": "All checks passed!\n",
+      "stderr": ""
+    },
+    {
+      "name": "consumption",
+      "command": [
+        "/Users/dengcy/Code/wealth-atlas/wealth-os/infra/quant-development/.venv/bin/python",
+        "scripts/verify_wealth_quant_consumption_inventory.py",
+        "--candidate-wheel",
+        "../wealth-quant/dist/wealth_quant-0.2.0-py3-none-any.whl"
+      ],
+      "cwd": "/Users/dengcy/Code/wealth-atlas/wealth-os",
+      "exit_code": 0,
+      "stdout": "消费盘点通过：36 个 Gateway 方法、58 处命名调用及 4 条旧 Worker 派发完整登记；当前运行准入以开发计划对应轮次的源码证据为准。\n",
+      "stderr": ""
+    },
+    {
+      "name": "junit",
+      "command": [
+        "/Users/dengcy/Code/wealth-atlas/wealth-os/infra/quant-development/.venv/bin/python",
+        "scripts/verify_wealth_os_ci.py",
+        "junit",
+        "--junit",
+        "/private/tmp/wealth-os-p02-s06/api-targeted.xml",
+        "--scope",
+        "api-core"
+      ],
+      "cwd": "/Users/dengcy/Code/wealth-atlas/wealth-os",
+      "exit_code": 0,
+      "stdout": "pytest skip 与平台登记完全一致。\n",
+      "stderr": ""
+    },
+    {
+      "name": "diff",
+      "command": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "cwd": "/Users/dengcy/Code/wealth-atlas/wealth-os",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ]
+}

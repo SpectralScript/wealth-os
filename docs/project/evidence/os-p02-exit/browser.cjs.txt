@@ -1,0 +1,239 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const {chromium} = require(process.env.S06_PLAYWRIGHT);
+const qa = __dirname;
+const base = 'http://127.0.0.1:3117';
+const api = 'http://127.0.0.1:8117/api/v1';
+const main = '/data/assets?item=cn_a_daily_bars&feature=';
+const read = async name => JSON.parse(await fs.readFile(path.join(qa,name+'.json'),'utf8'));
+const save = (name,value) => fs.writeFile(path.join(qa,name+'.json'),JSON.stringify(value,null,2)+'\n');
+const button = (page,name) => page.getByRole('button',{name,exact:true});
+const visible = (page,text) => page.getByText(text,{exact:true}).waitFor();
+const panel = page => page.getByRole('region',{name:'输入检查',exact:true});
+const configURL = '/data/input-configurations';
+const checkNotes = [];
+const consoleErrors = [];
+const expectedStatuses = [];
+let phase = '初始化';
+function note(text) { checkNotes.push(text);console.log('通过：'+text); }
+async function screenshot(page,file,anchor) {
+  if (anchor) await anchor.evaluate(el=>el.scrollIntoView({block:'start'}));
+  await page.screenshot({path:path.join(qa,file+'.png'),animations:'disabled'});
+}
+async function login(page,account,feature) {
+  await page.goto(base+main+feature);
+  await page.getByLabel('邮箱',{exact:true}).fill(account.email);
+  await page.getByLabel('密码',{exact:true}).fill(account.password);
+  await button(page,'登录').click();
+  await page.waitForURL(base+main+feature);
+}
+async function selectFrozen(page,name) {
+  await page.getByRole('combobox',{name:'回读已有配置',exact:true}).click();
+  await page.getByRole('option',{name:new RegExp('^'+name+' ·')}).click();
+  await visible(page,'配置已冻结 · '+name);
+}
+async function showInspection(page) {
+  await button(page,'检查就绪、质量与血缘').click();
+  await visible(panel(page),'固定输入门禁已通过');
+}
+async function pickDate(page,label,day) {
+  const trigger=button(page,label);
+  await trigger.click();
+  const month=page.locator('[role=dialog][data-state=open]').getByRole('combobox',{name:'Choose the Month'});
+  await month.selectOption('8');
+  await page.locator('[role=dialog][data-state=open] button[data-day="9/'+day+'/2026"]:visible').click();
+  assert.match(await trigger.innerText(),new RegExp('2026-09-'+day));
+}
+async function digest(directory) {
+  const entries=await fs.readdir(directory,{recursive:true,withFileTypes:true});
+  const hashes=await Promise.all(entries.filter(e=>e.isFile()).map(async e=>{
+    const f=path.join(e.parentPath,e.name);
+    return [path.relative(directory,f),crypto.createHash('sha256').update(await fs.readFile(f)).digest('hex')];
+  }));
+  return Object.fromEntries(hashes);
+}
+async function run() {
+  const accounts=await read('accounts');
+  const before=await read('a-before-b');
+  const prepA=await read('prepare-a');
+  const {a,b}=await read('page-inputs');
+  const observation=await read('real-observation');
+  const adjustmentVersion=side=>observation[side].assets.adjustment_factors.version_id;
+  const verifyAdjustedBinding=async (page,side)=>{
+    const details=panel(page).getByText('查看所选定义的输入绑定',{exact:true});
+    await details.click();
+    const binding=panel(page).getByRole('row').filter({hasText:adjustmentVersion(side)}).first();
+    await binding.waitFor();
+    await screenshot(page,'dependency-'+side,binding);
+  };
+  const browser=await chromium.launch({channel:'chrome',headless:true,chromiumSandbox:true});
+  try {
+    const context=await browser.newContext({viewport:{width:1440,height:900},locale:'en-US'});
+    const page=await context.newPage();
+    page.setDefaultTimeout(45000);
+    const observe=p=>{
+      p.on('pageerror',error=>consoleErrors.push({phase,error:error.message}));
+      p.on('console',m=>{
+        if (!['error','warning'].includes(m.type())) return;
+        if (phase==='来源故障' && m.text().includes('409') && m.location().url.includes('/inspection')){
+          expectedStatuses.push(409);
+          return;
+        }
+        consoleErrors.push({phase,text:m.text()});
+      });
+    };
+    observe(page);
+    const request=async (method,route,{account=accounts.admin,data,key}={})=>{
+      const res=await context.request.fetch(api+route,{method,data,headers:{
+        Authorization:'Bearer '+account.token,...(key?{'Idempotency-Key':key}:{}),
+      }});
+      return {status:res.status(),value:await res.json()};
+    };
+    const get=async route=>{
+      const res=await request('GET',route);
+      assert.equal(res.status,200,route);
+      return res.value;
+    };
+    const waitRun=async id=>{
+      for(let i=0;i<90;i++){
+        const value=await get('/program-runs/'+id);
+        if (['FAILED','SUCCEEDED','CANCELLED'].includes(value.run.status)) return value;
+        await new Promise(resolve=>setTimeout(resolve,1000));
+      }
+      throw new Error('运行未得到终态 '+id);
+    };
+    phase='旧输入与新版本';
+    await login(page,accounts.admin,'inputs');
+    await selectFrozen(page,'s06_fixed_a');
+    await visible(page,'来源版本：'+a.version_id);
+    await showInspection(page);
+    await verifyAdjustedBinding(page,'a');
+    assert.equal((await get(configURL+'/'+before.frozen.id)).dataset_id,before.frozen.dataset_id);
+    note('B 发布后页面仍按原配置回读 A');
+    await button(page,'另冻新输入配置').click();
+    await page.getByRole('combobox',{name:'固定来源版本',exact:true}).click();
+    assert.equal(a.version_id,b.version_id);
+    await page.getByRole('option',{name:new RegExp('引用 '+a.reference_id.slice(0,8)+'$')}).waitFor();
+    await screenshot(page,'desktop-choice',page.getByRole('option',{name:new RegExp('引用 '+b.reference_id.slice(0,8)+'$')}));
+    await page.getByRole('option',{name:new RegExp('引用 '+b.reference_id.slice(0,8)+'$')}).click();
+    await page.getByLabel('配置名称',{exact:true}).fill('s06_fixed_b');
+    await page.getByLabel('输入证券代码',{exact:true}).fill(observation.symbol);
+    await pickDate(page,'输入开始日期（包含）',15);
+    await pickDate(page,'输入结束日期（不含）',18);
+    for (const feature of ['市净率倒数','单日总收益']){
+      await page.getByText(feature,{exact:true}).click();
+    }
+    const frozenResponse=page.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith(configURL));
+    await button(page,'保存并冻结配置').click();
+    const response=await frozenResponse;
+    assert.ok(response.ok(),await response.text());
+    const frozen=await response.json();
+    assert.equal(frozen.snapshot.version_id,b.version_id);
+    assert.equal(frozen.snapshot.reference_id,b.reference_id);
+    assert.deepEqual(frozen.snapshot.selection.features,before.frozen.snapshot.selection.features);
+    assert.equal(frozen.snapshot.selection.start,observation.selection.start);
+    assert.equal(frozen.snapshot.selection.end,observation.selection.end);
+    assert.equal(frozen.snapshot.input_bindings.find(x=>x.data_name==='adjustment_factors').version_id,adjustmentVersion('b'));
+    assert.notEqual(frozen.configuration_hash,before.frozen.configuration_hash);
+    const buildResponse=page.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith('/materialize'));
+    await button(page,'构建并保存 Dataset').click();
+    const build=await (await buildResponse).json();
+    await visible(page,'固定 Dataset 已保存');
+    const built=await get('/program-runs/'+build.run_id);
+    const bFrozen=await get(configURL+'/'+frozen.id);
+    assert.equal(built.run.status,'SUCCEEDED');
+    assert.notEqual(bFrozen.dataset_id,before.frozen.dataset_id);
+    await showInspection(page);
+    assert.equal(await panel(page).getByText('100.00%',{exact:true}).count(),2);
+    await verifyAdjustedBinding(page,'b');
+    const checkResponse=page.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith('/readiness-checks'));
+    await button(panel(page),'验证固定输入').press('Enter');
+    const bCheck=await (await checkResponse).json();
+    await page.getByRole('link',{name:'查看输入验证运行 · 已成功',exact:true}).waitFor({timeout:120000});
+    const bRun=await get('/program-runs/'+bCheck.run_id);
+    assert.equal(bRun.result_projection.dataset_id,bFrozen.dataset_id);
+    assert.ok(built.result_projection.source_versions.includes(adjustmentVersion('b')));
+    assert.ok(!built.result_projection.source_versions.includes(adjustmentVersion('a')));
+    await save('b-browser-result',{frozen:bFrozen,build:built,check:bRun});
+    note('页面明确选择 B、冻结新配置、通过 Worker 保存并验证 B');
+
+    phase='来源故障';
+    await selectFrozen(page,'s06_fixed_a');
+    await showInspection(page);
+    const archive=path.join(qa,'quant','preparations',a.workspace_key);
+    const hidden=path.join(qa,'parked-source-a');
+    assert.deepEqual(await digest(archive),before.preparation_files);
+    await fs.rename(archive,hidden);
+    let failed;
+    try {
+      const bad=page.waitForResponse(r=>r.url().includes('/inspection')&&r.status()===409);
+      await button(panel(page),'重新检查输入').click();
+      await bad;
+      await panel(page).getByText(/本次检查未通过/).waitFor();
+      assert.equal(await panel(page).getByText('固定输入门禁已通过',{exact:true}).count(),0);
+      assert.equal(await button(panel(page),'验证固定输入').count(),0);
+      await screenshot(page,'desktop-a-unavailable',panel(page));
+      const stillB=await get(configURL+'/'+frozen.id+'/inspection');
+      assert.equal(stillB.dataset.dataset_id,bFrozen.dataset_id);
+      assert.equal(stillB.readiness.ready,true);
+      assert.ok(stillB.dependencies.some(x=>x.asset==='adjustment_factors'&&x.version_id===adjustmentVersion('b')));
+      const failedSubmit=await request('POST','/program-runs/data-preparations',{data:prepA.body,key:'s06-a-missing'});
+      assert.equal(failedSubmit.status,202);
+      failed=await waitRun(failedSubmit.value.run.run_id);
+      assert.equal(failed.run.status,'FAILED');
+      assert.equal(failed.run.failures.at(-1).code,'data_archive_missing');
+      assert.equal(failed.result_projection,null);
+    } finally {
+      await fs.rename(hidden,archive);
+    }
+    phase='来源恢复';
+    await button(panel(page),'恢复后重新检查').click();
+    await visible(panel(page),'固定输入门禁已通过');
+    const sameA=await get(configURL+'/'+before.frozen.id);
+    for(const field of ['configuration_hash','dataset_id','dataset_run_id','snapshot'])
+      assert.deepEqual(sameA[field],before.frozen[field],field);
+    const keepRun=async old=>{
+      const now=await get('/program-runs/'+old.run.run_id);
+      for(const field of ['run','input_snapshot','result_projection']) assert.deepEqual(now[field],old[field],field);
+    };
+    for(const old of [before.build,before.check,prepA.result,failed]) await keepRun(old);
+    assert.deepEqual(await digest(archive),before.preparation_files);
+    assert.deepEqual(await digest(path.join(qa,'quant','datasets',before.build.input_snapshot.workspace_key)),before.dataset_files);
+    await save('recovery',{failure:failed,oldConfigurationUnchanged:true,oldRunsUnchanged:true,oldArchiveBytesUnchanged:true,oldDatasetBytesUnchanged:true});
+    await screenshot(page,'desktop-a-restored',panel(page));
+    note('A 缺失时无 B 回退，准备真实失败。恢复后 A 与既有终态及技术字节一致');
+
+    phase='权限';
+    for(const id of [before.frozen.id,frozen.id]){
+      assert.equal((await request('GET',configURL+'/'+id+'/inspection',{account:accounts.viewer})).status,404);
+    }
+    note('其他账号无法回读 A 或 B 的私有配置');
+
+    phase='移动回读';
+    const mobileContext=await browser.newContext({viewport:{width:390,height:844}, deviceScaleFactor:1, isMobile:true, hasTouch:true, locale:'en-US'});
+    const mobile=await mobileContext.newPage();
+    observe(mobile);
+    mobile.setDefaultTimeout(45000);
+    await login(mobile,accounts.admin,'inputs');
+    await selectFrozen(mobile,'s06_fixed_b');
+    await showInspection(mobile);
+    const layout=await panel(mobile).getByRole('table').filter({hasText:'年份 / 特征'}).evaluate(table=>{
+      const scroller=table.parentElement;
+      scroller.scrollLeft=scroller.scrollWidth;
+      const horizontal=scroller.scrollLeft;
+      scroller.scrollLeft=0;
+      return {viewport:innerWidth,document:document.documentElement.scrollWidth,horizontal};
+    });
+    assert.equal(layout.viewport,390);
+    assert.ok(layout.document<=390 && layout.horizontal>0,JSON.stringify(layout));
+    await screenshot(mobile,'mobile-b',panel(mobile));
+    for (const screen of [page,mobile]) await screen.locator('nextjs-portal [data-nextjs-dialog-overlay]').waitFor({state:'hidden'});
+    note('移动视口可回读真实修订，表格局部滚动');
+    assert.deepEqual(consoleErrors,[]);
+    await save('browser-report',{status:'passed',chrome:browser.version(),headless:true,
+      viewports:[[1440,900],[390,844]],checks:checkNotes,expectedStatuses,consoleErrors,layout});
+  } finally {await browser.close();}
+}
+run().catch(error=>{console.error(phase,error.message);process.exitCode=1;});

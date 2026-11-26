@@ -1,0 +1,49 @@
+{
+  "alembic_head": "20261125_0156",
+  "worker_runs": {
+    "data.prepare": "ee3250e4-cc73-4566-bb4b-4fbc5af47cd2",
+    "dataset.create": "06c8daa8-21d3-47aa-b7e9-409f3a601ebd",
+    "factor.evaluate": "0f5b0d4d-4d83-4cb5-ba60-0fa36b7d9213",
+    "strategy.run": "cb659d9f-2945-4c17-bc5b-decf1310d7df"
+  },
+  "worker_containers_reclaimed": true,
+  "portfolio_count": 0,
+  "cross_account_result_http": 404,
+  "under_budget_result_http": 413,
+  "download_source_disabled_http": 403,
+  "download_after_restored_http": 200,
+  "result_cache_control": "private, no-store",
+  "source_archive_observation_sha256": "474574caf8ee3e155deb800e2a89386c85a5bb0ef1ce1f9220ef06adb3c1cf4f",
+  "saved_reports": [
+    {
+      "operation": "factor.evaluate",
+      "run_id": "0f5b0d4d-4d83-4cb5-ba60-0fa36b7d9213",
+      "contract": "wealth-os.factor-evaluation-result/v1",
+      "reference": {
+        "artifact_hash": "sha256:1755de0f28e3b870ec87f47fde60d78343d25b410332f6f9c57b82e4cb95dec3",
+        "manifest_hash": "sha256:8cae18d892830f63c6cc3b4652672776565b2296c9cd7f5b436eab90a5ae4193",
+        "kind": "diagnostics",
+        "media_type": "application/json",
+        "byte_count": 3023
+      },
+      "response_bytes": 3350,
+      "execution_environment_id": "sha256:08d37a577f69d7c5de5940dbc75d22bee3dd93caa5a98c40b733352c4dccee02",
+      "export_sha256": "7e2d28a07589ba6a16db62184508423c4860893cc2b74b890063a96db48c62a1"
+    },
+    {
+      "operation": "strategy.run",
+      "run_id": "cb659d9f-2945-4c17-bc5b-decf1310d7df",
+      "contract": "wealth-os.strategy-result/v1",
+      "reference": {
+        "artifact_hash": "sha256:90c9d75fc7a298c4cda8d654e5f1e55f5d58089974603c19a34506e9f43aebcb",
+        "manifest_hash": "sha256:e9d394e94466176c8aa66efcc997215440d363a890bdc934e6c38adbfbadb1aa",
+        "kind": "strategy_run_result",
+        "media_type": "application/json",
+        "byte_count": 2110
+      },
+      "response_bytes": 1942,
+      "execution_environment_id": "sha256:08d37a577f69d7c5de5940dbc75d22bee3dd93caa5a98c40b733352c4dccee02",
+      "export_sha256": "e765e39b4d0007ff4a69c89cc525740d4e643d331ddee37ce82f96eb796d235a"
+    }
+  ]
+}

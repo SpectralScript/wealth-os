@@ -1,0 +1,6 @@
+from pathlib import Path
+import json,subprocess,os,signal,time
+repo=Path('/Users/dengcy/Code/wealth-atlas/wealth-os');qa=Path('/private/tmp/wealth-os-p02-s05-qa-20261103');pids=json.loads((qa/'pids.json').read_text());env=json.loads((qa/'runtime.json').read_text());pid=pids['api']
+command=subprocess.check_output(['ps','-p',str(pid),'-o','command='],text=True);assert '-m uvicorn app.main:app' in command
+os.killpg(pid,signal.SIGTERM);time.sleep(.5)
+p=subprocess.Popen([str(repo/'infra/quant-development/.venv/bin/python'),'-m','uvicorn','app.main:app','--host','127.0.0.1','--port','8114'],cwd=repo/'apps/api',env=env,stdout=(qa/'api-chrome-ready.log').open('w'),stderr=subprocess.STDOUT,start_new_session=True);pids['api']=p.pid;(qa/'pids.json').write_text(json.dumps(pids));print('QA API 已加载最终检查投影，保留数据与原运行。')

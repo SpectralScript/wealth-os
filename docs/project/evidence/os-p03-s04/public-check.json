@@ -1,0 +1,487 @@
+{
+  "archive": "var/data/wealth-quant/acceptance/os-p03-s04-predictive-diagnostics-20261124",
+  "synthetic_dataset_workspace_key": "203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767",
+  "real_dataset_archive": "var/data/wealth-quant/acceptance/os-p03-s02-fixed-factor-20261124",
+  "older_artifacts_accepted": 2,
+  "runs": {
+    "positive": {
+      "run_id": "64a98f89-908d-4cbb-a9f1-7a99f1b50dad",
+      "synthetic": false,
+      "input": {
+        "configuration_hash": "sha256:64b8e36e59223bac33d385ed9f1dd2260e36ea6ab8d0616bade77f43e0874d38",
+        "configuration_id": "48edac5e-6c41-546d-ad18-c26fa11894a8",
+        "dataset_id": "sha256:79f78bbcec20f6697b932406656297376cd7b8f58077caa4cd045fa300454d3b",
+        "factor": "book_to_price",
+        "feature_definition_hash": "sha256:80d16839cc2a41d4c3c23e6b5e3f892ecf8a3acbec13d16286fe22843212f421",
+        "history_mode": "current_restated",
+        "label": "forward_adjusted_return_1d",
+        "label_definition_hash": "sha256:4adfd5ea9e054204badf8c2da85c193f8a0e7609b85372a68d6923931156a5ac",
+        "parameters": {
+          "direction": 1,
+          "groups": 2,
+          "horizon": 1
+        },
+        "policy_hash": "sha256:acb6fc9bb3a8a0486d33b7746d596b71aedda633aadad4374117fd50a6247cdd",
+        "selection": {
+          "end": "2026-09-17",
+          "start": "2026-09-15",
+          "symbols": [
+            "000001.SZ",
+            "000697.SZ"
+          ],
+          "universe": "explicit"
+        },
+        "snapshot_id": "sha256:40a016510ce089dc6562e03105c7eb0bf7ac42e45be9c883918a39eff45d219d",
+        "source_identity": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+        "standard_inputs": [
+          {
+            "data_name": "adjustment_factors",
+            "plan_id": "sha256:67a50c1bcfa15cf635ec5832b018e1e26748cf0a0a2297ccb8cea693f7398d9e",
+            "version_id": "sha256:dd939c60ec819c3cbc9f8b9427751a04c8e3a26bc1007150c0ab43c0f8da6905"
+          },
+          {
+            "data_name": "daily_indicators",
+            "plan_id": "sha256:85337e83823d08579438291dc54950fe3d786c0480be9fc23fb176a00715f71b",
+            "version_id": "sha256:5f553cf5834d38ff6f69630120f27eb9f575d2c260b4e5d109ea803880390139"
+          },
+          {
+            "data_name": "daily_prices",
+            "plan_id": "sha256:f743740455dcb3da7ff584ca575cc6d37eb1a009fd64d0dd8f6230854cafaa47",
+            "version_id": "sha256:4edd1047776b5065bf2d56ca815a1be7c6f2e91fc0e3709173ed5ad0de4cbc49"
+          },
+          {
+            "data_name": "trading_calendar",
+            "plan_id": "sha256:2a512ec3e569eba538f3e3a1fe3672d1a021772dbee8fc2f5d05a99c64871e32",
+            "version_id": "sha256:f452701d3c86bf5080431c92b0dd07bd40d2dd8c0c26f839ddec4da17137279a"
+          }
+        ]
+      },
+      "result_reference": {
+        "artifact_hash": "sha256:eac3417da5d5dac4786f003def384ae27c4ed135617a881bebb3df2bd17a1e1c",
+        "byte_count": 3023,
+        "kind": "diagnostics",
+        "manifest_hash": "sha256:7fe3e13184946f9116ecd3a0882f509b9d8c855ec27d7fc8e14e4ca67090fb40",
+        "media_type": "application/json"
+      },
+      "request_hash": "f1737c16d840390745d6f505d809537595f5a86339be0c0a9a8e596dd4948c53",
+      "summary": {
+        "group_section_count": 2,
+        "horizon": 1,
+        "ic": -1.0,
+        "ic_observation_count": 4,
+        "ic_section_count": 2,
+        "icir": null,
+        "long_short_return": -0.01179497030267651,
+        "monotonicity": -1.0,
+        "monotonicity_section_count": 2,
+        "paired_count": 4,
+        "rank_ic": -1.0,
+        "rank_icir": null,
+        "total_count": 4
+      },
+      "ic_series": [
+        {
+          "cross_section": "2026-09-15",
+          "horizon": 1,
+          "ic": -1.0,
+          "liquidity_segment": "unspecified",
+          "market_state": "unspecified",
+          "observation_count": 2,
+          "rank_ic": -1.0,
+          "sample_segment": "unspecified",
+          "size_segment": "unspecified"
+        },
+        {
+          "cross_section": "2026-09-16",
+          "horizon": 1,
+          "ic": -1.0,
+          "liquidity_segment": "unspecified",
+          "market_state": "unspecified",
+          "observation_count": 2,
+          "rank_ic": -1.0,
+          "sample_segment": "unspecified",
+          "size_segment": "unspecified"
+        }
+      ],
+      "excluded_sections": {},
+      "library_input_hash": "sha256:afd33f19093894222ce81a065bcae5379633ba435172b69728903d02f6a53ef1",
+      "independent_public_readback_equal": true
+    },
+    "negative": {
+      "run_id": "1e115c14-a20b-4952-af0e-5f83ba49394e",
+      "synthetic": false,
+      "input": {
+        "configuration_hash": "sha256:64b8e36e59223bac33d385ed9f1dd2260e36ea6ab8d0616bade77f43e0874d38",
+        "configuration_id": "48edac5e-6c41-546d-ad18-c26fa11894a8",
+        "dataset_id": "sha256:79f78bbcec20f6697b932406656297376cd7b8f58077caa4cd045fa300454d3b",
+        "factor": "book_to_price",
+        "feature_definition_hash": "sha256:80d16839cc2a41d4c3c23e6b5e3f892ecf8a3acbec13d16286fe22843212f421",
+        "history_mode": "current_restated",
+        "label": "forward_adjusted_return_1d",
+        "label_definition_hash": "sha256:4adfd5ea9e054204badf8c2da85c193f8a0e7609b85372a68d6923931156a5ac",
+        "parameters": {
+          "direction": -1,
+          "groups": 2,
+          "horizon": 1
+        },
+        "policy_hash": "sha256:acb6fc9bb3a8a0486d33b7746d596b71aedda633aadad4374117fd50a6247cdd",
+        "selection": {
+          "end": "2026-09-17",
+          "start": "2026-09-15",
+          "symbols": [
+            "000001.SZ",
+            "000697.SZ"
+          ],
+          "universe": "explicit"
+        },
+        "snapshot_id": "sha256:40a016510ce089dc6562e03105c7eb0bf7ac42e45be9c883918a39eff45d219d",
+        "source_identity": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+        "standard_inputs": [
+          {
+            "data_name": "adjustment_factors",
+            "plan_id": "sha256:67a50c1bcfa15cf635ec5832b018e1e26748cf0a0a2297ccb8cea693f7398d9e",
+            "version_id": "sha256:dd939c60ec819c3cbc9f8b9427751a04c8e3a26bc1007150c0ab43c0f8da6905"
+          },
+          {
+            "data_name": "daily_indicators",
+            "plan_id": "sha256:85337e83823d08579438291dc54950fe3d786c0480be9fc23fb176a00715f71b",
+            "version_id": "sha256:5f553cf5834d38ff6f69630120f27eb9f575d2c260b4e5d109ea803880390139"
+          },
+          {
+            "data_name": "daily_prices",
+            "plan_id": "sha256:f743740455dcb3da7ff584ca575cc6d37eb1a009fd64d0dd8f6230854cafaa47",
+            "version_id": "sha256:4edd1047776b5065bf2d56ca815a1be7c6f2e91fc0e3709173ed5ad0de4cbc49"
+          },
+          {
+            "data_name": "trading_calendar",
+            "plan_id": "sha256:2a512ec3e569eba538f3e3a1fe3672d1a021772dbee8fc2f5d05a99c64871e32",
+            "version_id": "sha256:f452701d3c86bf5080431c92b0dd07bd40d2dd8c0c26f839ddec4da17137279a"
+          }
+        ]
+      },
+      "result_reference": {
+        "artifact_hash": "sha256:d36ec46ac71d66f6b97d0eaea2708afe5992fe14d78555f72c05378a0ba7cbc7",
+        "byte_count": 3014,
+        "kind": "diagnostics",
+        "manifest_hash": "sha256:499b6d45e75d36f4c57a6425cf2a37a6d83a7151abb7ac38be3eae36350ee5e3",
+        "media_type": "application/json"
+      },
+      "request_hash": "6194abae0f566e35d8af5af61921292dded5f81659a931357e35b28f5042883e",
+      "summary": {
+        "group_section_count": 2,
+        "horizon": 1,
+        "ic": 1.0,
+        "ic_observation_count": 4,
+        "ic_section_count": 2,
+        "icir": null,
+        "long_short_return": 0.01179497030267651,
+        "monotonicity": 1.0,
+        "monotonicity_section_count": 2,
+        "paired_count": 4,
+        "rank_ic": 1.0,
+        "rank_icir": null,
+        "total_count": 4
+      },
+      "ic_series": [
+        {
+          "cross_section": "2026-09-15",
+          "horizon": 1,
+          "ic": 1.0,
+          "liquidity_segment": "unspecified",
+          "market_state": "unspecified",
+          "observation_count": 2,
+          "rank_ic": 1.0,
+          "sample_segment": "unspecified",
+          "size_segment": "unspecified"
+        },
+        {
+          "cross_section": "2026-09-16",
+          "horizon": 1,
+          "ic": 1.0,
+          "liquidity_segment": "unspecified",
+          "market_state": "unspecified",
+          "observation_count": 2,
+          "rank_ic": 1.0,
+          "sample_segment": "unspecified",
+          "size_segment": "unspecified"
+        }
+      ],
+      "excluded_sections": {},
+      "library_input_hash": "sha256:6952197e955db2e912f96ff9ae47fef3c84313ac1795228b8c8ad9a8199c23bb",
+      "independent_public_readback_equal": true
+    },
+    "synthetic_five": {
+      "run_id": "1c7bca88-6caf-42de-b60d-1d71ec35681d",
+      "synthetic": true,
+      "input": {
+        "configuration_hash": "sha256:d4f6a1cfb7d75d948f495e758dd0acf98ca65b587d0f7c856ada28238affe6e3",
+        "configuration_id": "1de29c6f-baa3-5620-bd04-fbedb773ec6a",
+        "dataset_id": "sha256:653c986bba5fc4b13ec8dd85f6722b331888b8f28e7f4f48fc67550d3f184e90",
+        "factor": "book_to_price",
+        "feature_definition_hash": "sha256:80d16839cc2a41d4c3c23e6b5e3f892ecf8a3acbec13d16286fe22843212f421",
+        "history_mode": "current_restated",
+        "label": "forward_adjusted_return_5d",
+        "label_definition_hash": "sha256:b499c2446dbfa00f7dd9d101706c4ab45dbb4b687e7e2cf287db9ee8cb366999",
+        "parameters": {
+          "direction": 1,
+          "groups": 2,
+          "horizon": 5
+        },
+        "policy_hash": "sha256:acb6fc9bb3a8a0486d33b7746d596b71aedda633aadad4374117fd50a6247cdd",
+        "selection": {
+          "end": "2026-09-05",
+          "start": "2026-09-02",
+          "symbols": [
+            "000001.SZ",
+            "600000.SH"
+          ],
+          "universe": "explicit"
+        },
+        "snapshot_id": "sha256:fe78f6e025f98c79007f196c768579916bafcfc14fed9146c3d8af393463499f",
+        "source_identity": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+        "standard_inputs": [
+          {
+            "data_name": "adjustment_factors",
+            "plan_id": "sha256:131b57ee8cc0de0c237489e692e89abb44247afc304b53fa3c9150557c23cca0",
+            "version_id": "sha256:30d0e61af5a322eb9feaa496af5176b93491ba62b6f86e0de32194a5c8907614"
+          },
+          {
+            "data_name": "daily_indicators",
+            "plan_id": "sha256:092de995710ca142555efa7ef93a3c25df7d7271323586f580db102505c9825a",
+            "version_id": "sha256:b85077913d548b2ce6c57c49d47366008653681f377c30ced35c7cad7decdb5b"
+          },
+          {
+            "data_name": "daily_prices",
+            "plan_id": "sha256:cd9d6889d3927e83f8b9104f991b644d449193d4d2fe87ad756d7864c5ba7c9e",
+            "version_id": "sha256:8c657b062a0ec1a3869d673b62f1cba7c2eb0e99cfd00d294f24521d5f78193f"
+          },
+          {
+            "data_name": "trading_calendar",
+            "plan_id": "sha256:3c0a7cd4dba1cb36aa6fe5b60442992a787fd169f8bf5f663db0a2514cb9e59f",
+            "version_id": "sha256:f8a23b19d76dcffc4072bcf8363f57cb3b8cc716713689381ffb811eb97bdff2"
+          }
+        ]
+      },
+      "result_reference": {
+        "artifact_hash": "sha256:a5da7681cf97a6e1eff562ded1e50957cead2e5bdeb9b1e7d3799611767d6a0a",
+        "byte_count": 3070,
+        "kind": "diagnostics",
+        "manifest_hash": "sha256:72bbe7b4b806c960421bc440a16f4a2ee31fbb8f479666f18f4e269a427de16a",
+        "media_type": "application/json"
+      },
+      "request_hash": "bf688d6af0690c7800ea7fc1d0561bf27cd19bd69ff3a5a2c347a2b2d9d2a25c",
+      "summary": {
+        "group_section_count": 2,
+        "horizon": 5,
+        "ic": 0.0,
+        "ic_observation_count": 4,
+        "ic_section_count": 2,
+        "icir": 0.0,
+        "long_short_return": 0.03259561250242704,
+        "monotonicity": 0.0,
+        "monotonicity_section_count": 2,
+        "paired_count": 6,
+        "rank_ic": 0.0,
+        "rank_icir": 0.0,
+        "total_count": 6
+      },
+      "ic_series": [
+        {
+          "cross_section": "2026-09-02",
+          "horizon": 5,
+          "ic": -1.0,
+          "liquidity_segment": "unspecified",
+          "market_state": "unspecified",
+          "observation_count": 2,
+          "rank_ic": -1.0,
+          "sample_segment": "unspecified",
+          "size_segment": "unspecified"
+        },
+        {
+          "cross_section": "2026-09-03",
+          "horizon": 5,
+          "ic": 1.0,
+          "liquidity_segment": "unspecified",
+          "market_state": "unspecified",
+          "observation_count": 2,
+          "rank_ic": 1.0,
+          "sample_segment": "unspecified",
+          "size_segment": "unspecified"
+        }
+      ],
+      "excluded_sections": {
+        "2026-09-04": "因子值恒定或截面标准差低于 1e-12。"
+      },
+      "library_input_hash": "sha256:4eab423a46226ae2768951afda5da80e1bbeefeb74de07678b0c25a0717d979d",
+      "independent_public_readback_equal": true
+    },
+    "new_evaluation": {
+      "run_id": "f70e39e0-6570-4ddc-8e69-fadeb8e914d1",
+      "synthetic": false,
+      "input": {
+        "configuration_hash": "sha256:64b8e36e59223bac33d385ed9f1dd2260e36ea6ab8d0616bade77f43e0874d38",
+        "configuration_id": "48edac5e-6c41-546d-ad18-c26fa11894a8",
+        "dataset_id": "sha256:79f78bbcec20f6697b932406656297376cd7b8f58077caa4cd045fa300454d3b",
+        "factor": "book_to_price",
+        "feature_definition_hash": "sha256:80d16839cc2a41d4c3c23e6b5e3f892ecf8a3acbec13d16286fe22843212f421",
+        "history_mode": "current_restated",
+        "label": "forward_adjusted_return_1d",
+        "label_definition_hash": "sha256:4adfd5ea9e054204badf8c2da85c193f8a0e7609b85372a68d6923931156a5ac",
+        "parameters": {
+          "direction": 1,
+          "groups": 2,
+          "horizon": 1
+        },
+        "policy_hash": "sha256:acb6fc9bb3a8a0486d33b7746d596b71aedda633aadad4374117fd50a6247cdd",
+        "selection": {
+          "end": "2026-09-17",
+          "start": "2026-09-15",
+          "symbols": [
+            "000001.SZ",
+            "000697.SZ"
+          ],
+          "universe": "explicit"
+        },
+        "snapshot_id": "sha256:40a016510ce089dc6562e03105c7eb0bf7ac42e45be9c883918a39eff45d219d",
+        "source_identity": "sha256:c727b28448feb7f6cc2472f05298c46fe6f8362e54abe232ff4b960ea8a6e440",
+        "standard_inputs": [
+          {
+            "data_name": "adjustment_factors",
+            "plan_id": "sha256:67a50c1bcfa15cf635ec5832b018e1e26748cf0a0a2297ccb8cea693f7398d9e",
+            "version_id": "sha256:dd939c60ec819c3cbc9f8b9427751a04c8e3a26bc1007150c0ab43c0f8da6905"
+          },
+          {
+            "data_name": "daily_indicators",
+            "plan_id": "sha256:85337e83823d08579438291dc54950fe3d786c0480be9fc23fb176a00715f71b",
+            "version_id": "sha256:5f553cf5834d38ff6f69630120f27eb9f575d2c260b4e5d109ea803880390139"
+          },
+          {
+            "data_name": "daily_prices",
+            "plan_id": "sha256:f743740455dcb3da7ff584ca575cc6d37eb1a009fd64d0dd8f6230854cafaa47",
+            "version_id": "sha256:4edd1047776b5065bf2d56ca815a1be7c6f2e91fc0e3709173ed5ad0de4cbc49"
+          },
+          {
+            "data_name": "trading_calendar",
+            "plan_id": "sha256:2a512ec3e569eba538f3e3a1fe3672d1a021772dbee8fc2f5d05a99c64871e32",
+            "version_id": "sha256:f452701d3c86bf5080431c92b0dd07bd40d2dd8c0c26f839ddec4da17137279a"
+          }
+        ]
+      },
+      "result_reference": {
+        "artifact_hash": "sha256:eac3417da5d5dac4786f003def384ae27c4ed135617a881bebb3df2bd17a1e1c",
+        "byte_count": 3023,
+        "kind": "diagnostics",
+        "manifest_hash": "sha256:383ebc6c426e45c7de0026a1a12f3cae2175b654367a2b01e80f470d97e76124",
+        "media_type": "application/json"
+      },
+      "request_hash": "f1737c16d840390745d6f505d809537595f5a86339be0c0a9a8e596dd4948c53",
+      "summary": {
+        "group_section_count": 2,
+        "horizon": 1,
+        "ic": -1.0,
+        "ic_observation_count": 4,
+        "ic_section_count": 2,
+        "icir": null,
+        "long_short_return": -0.01179497030267651,
+        "monotonicity": -1.0,
+        "monotonicity_section_count": 2,
+        "paired_count": 4,
+        "rank_ic": -1.0,
+        "rank_icir": null,
+        "total_count": 4
+      },
+      "ic_series": [
+        {
+          "cross_section": "2026-09-15",
+          "horizon": 1,
+          "ic": -1.0,
+          "liquidity_segment": "unspecified",
+          "market_state": "unspecified",
+          "observation_count": 2,
+          "rank_ic": -1.0,
+          "sample_segment": "unspecified",
+          "size_segment": "unspecified"
+        },
+        {
+          "cross_section": "2026-09-16",
+          "horizon": 1,
+          "ic": -1.0,
+          "liquidity_segment": "unspecified",
+          "market_state": "unspecified",
+          "observation_count": 2,
+          "rank_ic": -1.0,
+          "sample_segment": "unspecified",
+          "size_segment": "unspecified"
+        }
+      ],
+      "excluded_sections": {},
+      "library_input_hash": "sha256:afd33f19093894222ce81a065bcae5379633ba435172b69728903d02f6a53ef1",
+      "independent_public_readback_equal": true
+    }
+  },
+  "files": {
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/.host-dataset.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/blobs/sha256/10/109d3f8a2f9802657c7bc9ec94b44db0590ddca4e53259918492c4cd156db456.blob": "109d3f8a2f9802657c7bc9ec94b44db0590ddca4e53259918492c4cd156db456",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/blobs/sha256/2f/2f4442ec25d9b58e39c27e1abe50235391141335e7996d6a2d1436ec02804433.blob": "2f4442ec25d9b58e39c27e1abe50235391141335e7996d6a2d1436ec02804433",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/blobs/sha256/33/33956972b1e1f71750dd80c6508ea41f04c9d3b08bd1c67fe4a4968406d62b23.blob": "33956972b1e1f71750dd80c6508ea41f04c9d3b08bd1c67fe4a4968406d62b23",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/blobs/sha256/36/3674df90a33852c5d0e48df402644d2f222f5506219725c865520ac7c76532c8.blob": "3674df90a33852c5d0e48df402644d2f222f5506219725c865520ac7c76532c8",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/blobs/sha256/45/456d976b83ba09e7e9a0bf228e1a79b112dd83eae46b939c42aaef98a4fba55d.blob": "456d976b83ba09e7e9a0bf228e1a79b112dd83eae46b939c42aaef98a4fba55d",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/blobs/sha256/4a/4a39e8d00e36905454a8e0fcf262b7dd696ffb694b55f743f4adcbe0e3d90fc7.blob": "4a39e8d00e36905454a8e0fcf262b7dd696ffb694b55f743f4adcbe0e3d90fc7",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/blobs/sha256/62/62a6b691a39afcd9adfbba3df6e0525ca1596f98cf9ab816356c48c066d50bd0.blob": "62a6b691a39afcd9adfbba3df6e0525ca1596f98cf9ab816356c48c066d50bd0",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/blobs/sha256/65/653c986bba5fc4b13ec8dd85f6722b331888b8f28e7f4f48fc67550d3f184e90.blob": "653c986bba5fc4b13ec8dd85f6722b331888b8f28e7f4f48fc67550d3f184e90",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/blobs/sha256/77/77f7087c7bf70d70d86b6b618f07f273a50a8bf2b6b3d89905d7e63d6487672d.blob": "77f7087c7bf70d70d86b6b618f07f273a50a8bf2b6b3d89905d7e63d6487672d",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/blobs/sha256/83/8397a69e93b3835959e99b91b0a700f937381331967394d2ab735791a5bd4abb.blob": "8397a69e93b3835959e99b91b0a700f937381331967394d2ab735791a5bd4abb",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/blobs/sha256/86/86ab2ad680161bb8727d2f69ce4be134726490bf411b12b907c88df6fc10dfe9.blob": "86ab2ad680161bb8727d2f69ce4be134726490bf411b12b907c88df6fc10dfe9",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/blobs/sha256/92/92b3a87f2deefe5b45a7f1a55524aa7e04acea6739bf8b13a1b6f5ed80872b31.blob": "92b3a87f2deefe5b45a7f1a55524aa7e04acea6739bf8b13a1b6f5ed80872b31",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/blobs/sha256/a3/a36862491920c54499865535f7490a505e26e31bc7cfcb3aff6ab1a10d390e59.blob": "a36862491920c54499865535f7490a505e26e31bc7cfcb3aff6ab1a10d390e59",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/blobs/sha256/a3/a3bfc3a0aa92d479a361e4db1ec15201afb9c3eed4c823508c9fc9b6fb8a0d97.blob": "a3bfc3a0aa92d479a361e4db1ec15201afb9c3eed4c823508c9fc9b6fb8a0d97",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/blobs/sha256/c2/c2093cf4c37972cef05a6f725c06111257392dfef6192b871e724c742c9ba0dd.blob": "c2093cf4c37972cef05a6f725c06111257392dfef6192b871e724c742c9ba0dd",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/blobs/sha256/c2/c22a80a641b1c6da90ba7620898670f8f83be030babc49d0c7bf7decdbcbc34b.blob": "c22a80a641b1c6da90ba7620898670f8f83be030babc49d0c7bf7decdbcbc34b",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/blobs/sha256/c4/c4e128f60601a6aa38cc640e07ed5430d6c868b0fa577c21150950fae887b47b.blob": "c4e128f60601a6aa38cc640e07ed5430d6c868b0fa577c21150950fae887b47b",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/blobs/sha256/d8/d82cbc37df9f2fd57bb06fb6f42da0d50c690cd4cad9a34741759c520efd6b6e.blob": "d82cbc37df9f2fd57bb06fb6f42da0d50c690cd4cad9a34741759c520efd6b6e",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/blobs/sha256/f4/f41fdd3832276d5ba839b02731a471671d06fb07469363397a6d42a790318a1a.blob": "f41fdd3832276d5ba839b02731a471671d06fb07469363397a6d42a790318a1a",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/blobs/sha256/fe/fe78f6e025f98c79007f196c768579916bafcfc14fed9146c3d8af393463499f.blob": "fe78f6e025f98c79007f196c768579916bafcfc14fed9146c3d8af393463499f",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/computed-materializations/5aac5e1186824cd67f58988a560f79b115f2aff75e5e501176b9d0958545ff82.json": "a48a29a4e6acd27e445cb536e8bdcb1043684fa7bbe91476b88cf3ef9d6df344",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/computed-materializations/5aac5e1186824cd67f58988a560f79b115f2aff75e5e501176b9d0958545ff82.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/computed-materializations/85fcadca172146c25ff9bd221f2669167694a65e54f2f12cdc7ca3a86430d37d.json": "95d7ed1be55e639f71c8ed3ddbff49c08f905dd41ad88c3988382d879d2da33a",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/computed-materializations/85fcadca172146c25ff9bd221f2669167694a65e54f2f12cdc7ca3a86430d37d.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/computed-materializations/90f54af1aec90d5a7bb2520d590efd37552f7cd476847120f1d4fdd8f4af1083.json": "cb9129de7d489847c880538ae9ccd1fcb6b30537c73a8ec18c39ea7e7c4e82b2",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/computed-materializations/90f54af1aec90d5a7bb2520d590efd37552f7cd476847120f1d4fdd8f4af1083.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/computed-materializations/b1f7fc10dd3ae049d89ceb994ae400ac5351112c0dcb224963400df70da53093.json": "d13aba67630dcf0d08c8583e02363f13659a6c1fda6cbcb1afc5de6ae741616d",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/computed-materializations/b1f7fc10dd3ae049d89ceb994ae400ac5351112c0dcb224963400df70da53093.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/sources/sha256/1c/1cdbe8d131d15ffcb57eb1875dbb9e3995f13eeca099dfe93a8aa29e4d12731e.json": "85e9235df7ed078affdd1f078c3f305724399af0733a3fef001bbdda981e3cae",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/sources/sha256/33/336894b1b1aba15a1aa646ca52592395ed3a0f1a92f3cd49123c4c7d3bbd6212.json": "ca11587fd1a3096689750d29ba59a51512eb180d26de89ee0e25b72fb0ddfea8",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/sources/sha256/84/8447383c3ec38ff6b84d19927d969ec5a511f513a13c5627e22227fb753e6421.json": "6e18ef11361a0d44a57ae979ffb4e4bda94e68d44b2ccc182db41c80ec14f55f",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/sources/sha256/b0/b01ea99c678edad608cd9a5342fc80beaea994ccc7779ba9fedc216f0d3a8e22.json": "0e60ae6b5010ee37ad9edb43016f9532335e3fb4aefbe9bfaf62c2ebe2d2cbcf",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/sources/sha256/b5/b5f6f43b0d44347a19c93362d911ffd1b28f9562f4623333312ea9983e5e16bc.json": "938ce53c3ff7eee9a8a4efd5fe2fa1e25a620ecb87259ef3bcebffd9b6292fdd",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/sources/sha256/e0/e05215629f23e9474f33d6b7c297989c9499fa76563c9eaf2184b824c00f229a.json": "b0ee078770548127779b9e9206156ddc250515072d5234afe37d8ab31773ca1e",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/sources/sha256/eb/eb3ec2b782346cb7bb41daa0059edc2768f286e98ac21ff55b53aa22898f3b7b.json": "9d6a1c8cbcd9df2c4ab7047bd5ebf6474da0013bad16846f3ebfc0fba87d19ba",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/versions/sha256/07/07013a884487331e9f46a19271d333c3b15f715fc86fc422e828be4ef4f7eab0.json": "e4b0227f13a7125585990940e74b978d63e7ee1fbb30d323a031b66a5abd7a54",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/versions/sha256/0a/0a372deb3efbaebf30ce0b4f5a81063fd5a63e60ad4b8047b9dfcb981905e00c.json": "4a77d9e332c42aa528f1f0b3bb174064b579e2cfb999611a115e24f69df7f447",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/versions/sha256/17/17c49dc9a45ace9480af4665e69741f35c615778234e7c760a99e1f2e1f46b20.json": "3e8029d4abb7944c18b2bfd69a8dcdfb9f44c745632cb202897b353eaf81c598",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/versions/sha256/30/30d0e61af5a322eb9feaa496af5176b93491ba62b6f86e0de32194a5c8907614.json": "a3859152e09c975ae41d94419613c3f3096e6be1e6fa96c029747df0a72abd5f",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/versions/sha256/46/46dd12dd5462d16c860730708310039ddbe0be902cb75c190d4d3d5349c4d6a5.json": "29967709c8a2c3c16e7d948ed77b3b7364f9d481f817c1f3730e4be9c8c3c12c",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/versions/sha256/5b/5b964b36f6c8c94b48272420839eae799f5582e1e357ca420e0c2d193c32bac1.json": "07f6ec6ab835859404954d053f975da6d2ed868d7f5ccc725a88116ba354e599",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/versions/sha256/68/68bdb5f16c35836ff05153c1a0a9af4ce0009c62b047263a0b517d108caff515.json": "8ab6a38092d8ee25ad02b85b7c892bb2329767a468199872d06ad7b32f1b9790",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/versions/sha256/86/86ae5ff61f5709fbfeb719acacbb5d6fc6c68cf9588ff4d90b9b755e00b828ee.json": "1cb030c4934271ba03fd66249a9b596b084f835d6a2697ef0755aa2655e13159",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/versions/sha256/87/8795e9843d82ada0c2b80a0918bb63ee3d7edc6ea67a1cedbcd776788689cef1.json": "2516ed8baef1dd409a7b435be61ecba34ab30e14c212b7da40bb861fdd52c477",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/versions/sha256/8c/8c657b062a0ec1a3869d673b62f1cba7c2eb0e99cfd00d294f24521d5f78193f.json": "77490e02b8040927f8b65d6a6b5f11ba938c198c2eeb0cfe1ebf0124e9b70e80",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/versions/sha256/b8/b85077913d548b2ce6c57c49d47366008653681f377c30ced35c7cad7decdb5b.json": "d48d0b066f1d0c7a397e51b135e78d34275c7629e886df708c7868022672172a",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/versions/sha256/d9/d9f36a4ac4a5c159cf411a26850d7f34f9b6e6aa26fbabb468c46866d2581773.json": "c8ee16247bfb7b1c6ddecb14ad65f35fdaa71fce4d8418be31cacab47cd844ae",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/versions/sha256/de/deb4728a7a292dbb49208972bf63dd17c53fd011fdc9de65030d566046585b1d.json": "a4ec03e40b45c4caf6959703d60dd35c9861392657f335676975ed89e94f9671",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/versions/sha256/e7/e7fccced498d161a5f904d3c30b3c4967fc713b572d46a5b30ccee083136e002.json": "d663ecf51b6371740ba1db9eb07f0151d4565e2fe5d40e1a3a4dedeae25cea07",
+    "datasets/203f54ecda5bb9615f5d75bcb2e00cf91d94150c831ee6564bcdf6a9ac38a767/data/versions/sha256/f8/f8a23b19d76dcffc4072bcf8363f57cb3b8cc716713689381ffb811eb97bdff2.json": "eca67baec8bead413e168a3bc9adae4e986436beaafd649c2961ec090eb24034",
+    "results/1c7bca88-6caf-42de-b60d-1d71ec35681d/receipt.json": "515674393affcad285c24db0ee137f4a526ced5969c6dc9a54bcbeb98e3d8086",
+    "results/1c7bca88-6caf-42de-b60d-1d71ec35681d/store/artifacts/sha256/a5/a5da7681cf97a6e1eff562ded1e50957cead2e5bdeb9b1e7d3799611767d6a0a.json": "a5da7681cf97a6e1eff562ded1e50957cead2e5bdeb9b1e7d3799611767d6a0a",
+    "results/1c7bca88-6caf-42de-b60d-1d71ec35681d/store/manifests/artifacts/sha256/72/72bbe7b4b806c960421bc440a16f4a2ee31fbb8f479666f18f4e269a427de16a.json": "50d02751a1deef063072c9b174c41fec2e469ddafeafdeef6bba471dd60ec7d2",
+    "results/1e115c14-a20b-4952-af0e-5f83ba49394e/receipt.json": "61c88be9d8013199d1be1d76650dac67246c7adbe34116169681702df7f2dfad",
+    "results/1e115c14-a20b-4952-af0e-5f83ba49394e/store/artifacts/sha256/d3/d36ec46ac71d66f6b97d0eaea2708afe5992fe14d78555f72c05378a0ba7cbc7.json": "d36ec46ac71d66f6b97d0eaea2708afe5992fe14d78555f72c05378a0ba7cbc7",
+    "results/1e115c14-a20b-4952-af0e-5f83ba49394e/store/manifests/artifacts/sha256/49/499b6d45e75d36f4c57a6425cf2a37a6d83a7151abb7ac38be3eae36350ee5e3.json": "2efa63ea9cef8976ad9b3e20dab01926bfe1921f80a18ea205db37f710449980",
+    "results/64a98f89-908d-4cbb-a9f1-7a99f1b50dad/receipt.json": "8c5c92740bda9150a4b6bbd7c864c7c1278dfb159c6cc708f9798955146e2c58",
+    "results/64a98f89-908d-4cbb-a9f1-7a99f1b50dad/store/artifacts/sha256/ea/eac3417da5d5dac4786f003def384ae27c4ed135617a881bebb3df2bd17a1e1c.json": "eac3417da5d5dac4786f003def384ae27c4ed135617a881bebb3df2bd17a1e1c",
+    "results/64a98f89-908d-4cbb-a9f1-7a99f1b50dad/store/manifests/artifacts/sha256/7f/7fe3e13184946f9116ecd3a0882f509b9d8c855ec27d7fc8e14e4ca67090fb40.json": "94c5497f61eb86c54db44be6183ff1cc339f56cfa6e1aa520d2fc62b02a98716",
+    "results/f70e39e0-6570-4ddc-8e69-fadeb8e914d1/receipt.json": "4291c3f37c30e5f200484343e9b43f9171a43a885e16168a235fc0715cf56e6c",
+    "results/f70e39e0-6570-4ddc-8e69-fadeb8e914d1/store/artifacts/sha256/ea/eac3417da5d5dac4786f003def384ae27c4ed135617a881bebb3df2bd17a1e1c.json": "eac3417da5d5dac4786f003def384ae27c4ed135617a881bebb3df2bd17a1e1c",
+    "results/f70e39e0-6570-4ddc-8e69-fadeb8e914d1/store/manifests/artifacts/sha256/38/383ebc6c426e45c7de0026a1a12f3cae2175b654367a2b01e80f470d97e76124.json": "301bb18798e3b1a14588e4e7775f38d07a2d2f6ae10a8e8143ec6297c73c7993"
+  }
+}

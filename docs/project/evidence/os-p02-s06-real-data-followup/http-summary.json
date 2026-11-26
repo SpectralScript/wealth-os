@@ -1,0 +1,15 @@
+{
+  "result": "passed",
+  "trigger": "HTTP in dedicated QA environment; Chrome verification pending",
+  "run_id": "740e9e22-94fd-4305-9fa2-cce6a1ac8fa3",
+  "configuration_id": "0da8a1fa-5963-5386-a87a-bac3c5a32b4c",
+  "configuration_hash": "sha256:0a10538f8f00798b007fcccf00909d527604354ec5ad3708572e07f2f051bfbb",
+  "version_id": "sha256:e86c4916c80d85b0c08b579b5530e608ebddfd40c1bbd0b7a109ac8674f9f171",
+  "verified_rows": 6,
+  "lineage_versions": 3,
+  "source_records": 2,
+  "http_negative_cases": 5,
+  "worker_profile_matches_current_code": true,
+  "dataset_jobs_created": 0,
+  "single_freeze_audit": true
+}

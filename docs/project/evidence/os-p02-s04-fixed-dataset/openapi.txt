@@ -1,0 +1,2 @@
+OpenAPI 契约清单与当前应用一致。
+OpenAPI TypeScript 类型与当前应用一致。

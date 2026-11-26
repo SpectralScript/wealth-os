@@ -1,0 +1,223 @@
+{
+  "provider": "tushare",
+  "symbol": "000001.SZ",
+  "fields": [
+    "ts_code",
+    "trade_date",
+    "open",
+    "high",
+    "low",
+    "close",
+    "pre_close",
+    "change",
+    "pct_chg",
+    "vol",
+    "amount"
+  ],
+  "baseline_plan": "sha256:456704a1133a76ec1d44f0fea1262427c5fa715722ee8ba03f80595f34a490d5",
+  "archive": "wealth-quant/var/data/warehouse/evidence",
+  "verified_received_rows": 22,
+  "trade_dates": 21,
+  "missing_trade_dates": [],
+  "checks": [
+    {
+      "trade_date": "20260901",
+      "intake": "technical-rank/tail-20260901.json",
+      "intake_sha256": "ce630d02e6dc8df5b7113ed7365b8adeb63a2f64bd4ae06eda7d7750930c7363",
+      "source_snapshot_id": "sha256:e33cd537866f18f8ceff3ce54bdecdde91b51c2ecfaa42907ff0bed53cbc12cf",
+      "raw_version_id": "sha256:b8a494ed3da19095e9f7c83e617343c370db7f911fe30f253ccdcb42fca1ab88",
+      "retrieved_at": "2026-09-24T17:19:22.582281+00:00",
+      "changed_fields": []
+    },
+    {
+      "trade_date": "20260902",
+      "intake": "technical-rank/tail-20260902.json",
+      "intake_sha256": "386c7e1d4291e2f25638aa96bcf75fb843b6fdcbec089b51488a61b2c1e6ceab",
+      "source_snapshot_id": "sha256:a482901008f89c158e293099931be2d8a7141258a993db22780c97c58ffe8c5e",
+      "raw_version_id": "sha256:57a6339724d1b605a73cb1cba1ee88cd124f2611343b75743d64dcae13f1dfb1",
+      "retrieved_at": "2026-09-24T17:19:32.537023+00:00",
+      "changed_fields": []
+    },
+    {
+      "trade_date": "20260903",
+      "intake": "technical-rank/tail-20260903.json",
+      "intake_sha256": "f97538adaf6d65ef785f47b7b3a4a034d8239c7835ccc783e7ab723e0cff444f",
+      "source_snapshot_id": "sha256:bda9df37ea39f11f27d6a8f7d37793fd23d1dcbf5b5103154297de22c3a00ae0",
+      "raw_version_id": "sha256:418fccb38ac328e805978c2cce15732b6d9dd503eaa25e3f3f781cd195096a56",
+      "retrieved_at": "2026-09-24T17:19:42.678899+00:00",
+      "changed_fields": []
+    },
+    {
+      "trade_date": "20260904",
+      "intake": "technical-rank/tail-20260904.json",
+      "intake_sha256": "edc37b7a250cf3cfa8c5c905afeaedf5aa5c292efa64475d41984bee68485790",
+      "source_snapshot_id": "sha256:6a625e56576fbce12e3d8e502101d8ebf5081775b7cadd326d4181ef616f6fef",
+      "raw_version_id": "sha256:ee92212c31691cf7e9cbd285999dc9164ea4ffafd4259cb3f13df48909771c7a",
+      "retrieved_at": "2026-09-24T17:19:52.575029+00:00",
+      "changed_fields": []
+    },
+    {
+      "trade_date": "20260907",
+      "intake": "technical-rank/tail-20260907.json",
+      "intake_sha256": "074b2334416f8192a884d2543879b91c5bc6b357a8bce371d155351366de6e4c",
+      "source_snapshot_id": "sha256:5f29cdb69945e12e942723d5ccc89f6d1b0cdfd4d69c6b4b1b5b2ebadfc8a13f",
+      "raw_version_id": "sha256:cda62dd0edd2f76f734e483de78372f0e6dda19921051607248f1bb3d8109abf",
+      "retrieved_at": "2026-09-24T17:20:02.845848+00:00",
+      "changed_fields": []
+    },
+    {
+      "trade_date": "20260908",
+      "intake": "technical-rank/tail-20260908.json",
+      "intake_sha256": "dfe5742ee713db76939b953ac54dd2482a2f2276fb2be317169b033a93631381",
+      "source_snapshot_id": "sha256:48d7e65d54c9bb22221c10553e75c43635c42f8e249ac5cc30829ec161295e36",
+      "raw_version_id": "sha256:42265edf95571221ee6372cba59daca997da39c1de2c0e134a0901db6af6bf45",
+      "retrieved_at": "2026-09-24T17:20:15.673807+00:00",
+      "changed_fields": []
+    },
+    {
+      "trade_date": "20260909",
+      "intake": "technical-rank/tail-20260909.json",
+      "intake_sha256": "3fabb58fbe3e9ba5d8fb468de93d7255b61ce8891de0a4d8f43dc9fec3abf7f7",
+      "source_snapshot_id": "sha256:1f4ea510fecd3b8ddd4713b824d7f96a3fd3348cddac178b8a24742e51054eb9",
+      "raw_version_id": "sha256:72849d8a9e8f57997a356a78bd693186fe576d06a4d7ce6dbcfce3bdbb30f075",
+      "retrieved_at": "2026-09-24T17:20:28.089735+00:00",
+      "changed_fields": []
+    },
+    {
+      "trade_date": "20260910",
+      "intake": "technical-rank/tail-20260910.json",
+      "intake_sha256": "f7554479e4b27be2337d9bf5b40f382bff9ffbd53f28e23ae7d6b34290842270",
+      "source_snapshot_id": "sha256:14a10224616e4801c5f8aa78412009b1c34f49ebe8fa5e31a80517617872e005",
+      "raw_version_id": "sha256:7ed55182f12cc65f4cac018f7ad95f2064a3ae6e9c62f2003088c468d18db0a9",
+      "retrieved_at": "2026-09-24T17:20:42.127588+00:00",
+      "changed_fields": []
+    },
+    {
+      "trade_date": "20260911",
+      "intake": "technical-rank/tail-20260911.json",
+      "intake_sha256": "f38917a36ee36608b5cfa7e12574848cdced41d62e506ec2612ec2629c7a2938",
+      "source_snapshot_id": "sha256:45a69f70dac0e2a99af98e21cc8e8b7cbb691cdad1675b866c6ba895110dc21b",
+      "raw_version_id": "sha256:0b1b60f8d87e6b5467ae68ae5b24357ca10427c4576968cc56ab06f7cd94514e",
+      "retrieved_at": "2026-09-24T17:20:52.111191+00:00",
+      "changed_fields": []
+    },
+    {
+      "trade_date": "20260914",
+      "intake": "technical-rank/tail-20260914.json",
+      "intake_sha256": "5610988cccd0561108d788f727441a55a9a4b63f90548d6c24da7aab2c7f66ae",
+      "source_snapshot_id": "sha256:927d5ec0b19f5f744b92a913d6c2a676848ac6d0cf2c4456b1ebb2b2641a4888",
+      "raw_version_id": "sha256:22b40a2628f3b708ee98f16a87cf596d6c90449e823f176de3f353d6c1db718e",
+      "retrieved_at": "2026-09-24T17:21:02.149924+00:00",
+      "changed_fields": []
+    },
+    {
+      "trade_date": "20260915",
+      "intake": "technical-rank/tail-20260915.json",
+      "intake_sha256": "38d01ded5e696891c095c39322e8304587661dccff3a559a0b3a6e046ca2dc90",
+      "source_snapshot_id": "sha256:c29fd08319d7be56684c673982bfaab017b59050acc7cadf29117cb6c721fc8d",
+      "raw_version_id": "sha256:fe1ff5ed24dce24a296205b0b7e4d1e152b2a8f8d1d2163ec3d046767945ea8f",
+      "retrieved_at": "2026-09-24T17:21:12.053092+00:00",
+      "changed_fields": []
+    },
+    {
+      "trade_date": "20260916",
+      "intake": "technical-rank/tail-20260916.json",
+      "intake_sha256": "6b22e5428a2fff5c42804213615fb5c70c17d3e553312848a02d19fcc7aec4a9",
+      "source_snapshot_id": "sha256:ce30bc8b33e731180e254ad09b573aa2448fadfc3efb09376e344d64c8a74c64",
+      "raw_version_id": "sha256:6fdba783ec7ea4b376169df94bdabf418e59fdf49c69436bdf2cb5c6994a71a5",
+      "retrieved_at": "2026-09-24T17:21:24.432902+00:00",
+      "changed_fields": []
+    },
+    {
+      "trade_date": "20260917",
+      "intake": "technical-rank/tail-20260917.json",
+      "intake_sha256": "5094fea561e118b42a65cc3b01eec62e851553d3ac7d60454ba93e4c48fd6580",
+      "source_snapshot_id": "sha256:41dc620d3c49192007da466e1b1ddce78b7b0814b1c8a4a87c3d18ff4fd11a92",
+      "raw_version_id": "sha256:6eaff80c92f1ad85b6209a19beeba1270fbccc87a2da067b268af67be6753cb9",
+      "retrieved_at": "2026-09-24T17:21:37.253164+00:00",
+      "changed_fields": []
+    },
+    {
+      "trade_date": "20260918",
+      "intake": "technical-rank/tail-20260918.json",
+      "intake_sha256": "5c7654a8467e0dbe99d2f80e4d5627f18c8465297c8a9321c7940678d4107108",
+      "source_snapshot_id": "sha256:177a7b9b3438c253b7f5db505e90238f12f138bd932b39ca8bc5a51fabda7808",
+      "raw_version_id": "sha256:5ddd973184b1bef4f3ad097997edf5878ed9e39e27bd7dc1bedd6b1b02959b26",
+      "retrieved_at": "2026-09-24T17:21:51.050157+00:00",
+      "changed_fields": []
+    },
+    {
+      "trade_date": "20260921",
+      "intake": "technical-rank/tail-20260921.json",
+      "intake_sha256": "086a1f0c2232546c2bfe0953295f26fd29371941e7b8639272dd879c7aa8f369",
+      "source_snapshot_id": "sha256:9102ead0b861663c9c84bb5584a94cf5c13bef1408abab8104caebde68e4c9b1",
+      "raw_version_id": "sha256:720e272115342fa210bda12b593a7694a9d70aa105aa30f1935f01f2d61fcd11",
+      "retrieved_at": "2026-09-24T17:22:01.110894+00:00",
+      "changed_fields": []
+    },
+    {
+      "trade_date": "20260922",
+      "intake": "technical-rank/tail-20260922.json",
+      "intake_sha256": "769dea804b6e71c69d1ceb3b5a0ac68874970ae6c08d91f11f5540db14e6c204",
+      "source_snapshot_id": "sha256:5955fa7ee25f601da214e236ab3950d6f100e0a0bca7e6802d655315c030d2f5",
+      "raw_version_id": "sha256:6aa5c59f20550efa8e85b25487304cdf2533ca085b0150fd050443181a341934",
+      "retrieved_at": "2026-09-24T17:22:11.228816+00:00",
+      "changed_fields": []
+    },
+    {
+      "trade_date": "20260923",
+      "intake": "technical-rank/tail-20260923.json",
+      "intake_sha256": "2c963d59b673c454e890fb319366e3a14168b079446e3b9476619f8219a24639",
+      "source_snapshot_id": "sha256:9aa3218509b4e5586cbd7530ef4621eafa1941a97750c8b8bd5e2e031e0f4ba3",
+      "raw_version_id": "sha256:f3e3d1a89e3492a1f74e76a0c265f8b38c15c494e74f48485a08b6ccff92be43",
+      "retrieved_at": "2026-09-24T17:22:21.160835+00:00",
+      "changed_fields": []
+    },
+    {
+      "trade_date": "20260924",
+      "intake": "technical-rank/tail-20260924.json",
+      "intake_sha256": "e8092ec5738476340d95998e2a5f6d7f96a83cb7a0a2e872fc269054c5c9dba9",
+      "source_snapshot_id": "sha256:3e889ae7a49555a533c2ce369b35acfa1a8d2f26482de17604e58d7f8d8a2bb6",
+      "raw_version_id": "sha256:28d5b1ea4a71c619283f87e34f42a96be5d4f26d4314a1c4a4dcc066fa8d7b7e",
+      "retrieved_at": "2026-09-24T17:22:31.250108+00:00",
+      "changed_fields": []
+    },
+    {
+      "trade_date": "20260928",
+      "intake": "small-lowto-benchmark-tail-network.json",
+      "intake_sha256": "6aa5dcddda96c56063e837ca65eecc9dc43fd5e40ed09c5cccb4006e4359be9d",
+      "source_snapshot_id": "sha256:87bb2677a2d9440c0ccf63ef8f93e99e3721667a144a5feb74dce2d8626564de",
+      "raw_version_id": "sha256:e73b463e714ab95e3a9771f10e12a287f5b1009cc0f124672d5522f78a82a071",
+      "retrieved_at": "2026-10-07T08:18:04.760967+00:00",
+      "changed_fields": []
+    },
+    {
+      "trade_date": "20260929",
+      "intake": "small-lowto-benchmark-tail-network.json",
+      "intake_sha256": "6aa5dcddda96c56063e837ca65eecc9dc43fd5e40ed09c5cccb4006e4359be9d",
+      "source_snapshot_id": "sha256:880a706f68aa684dea9394fd502ed8fb8871ffef6f11904adf7effa679fc4344",
+      "raw_version_id": "sha256:45d3172bc59a258c776d60d6340c54f39f2ca26d94a6c8732d3f69d2e877718d",
+      "retrieved_at": "2026-10-07T08:18:16.412257+00:00",
+      "changed_fields": []
+    },
+    {
+      "trade_date": "20260930",
+      "intake": "small-lowto-benchmark-tail-network.json",
+      "intake_sha256": "6aa5dcddda96c56063e837ca65eecc9dc43fd5e40ed09c5cccb4006e4359be9d",
+      "source_snapshot_id": "sha256:127c819b72b57bf00e7647c6eaccf177b1eb6313afad2068ec9f46bbc2d497df",
+      "raw_version_id": "sha256:631c4cf9f5e229408dd12c58269ae5305754f0d7b3231c5457126382848837a9",
+      "retrieved_at": "2026-10-07T08:18:27.953891+00:00",
+      "changed_fields": []
+    },
+    {
+      "trade_date": "20260930",
+      "intake": "small-lowto-close-open-20261008-recovery.json",
+      "intake_sha256": "d0e199b4b84911363dabed31a9aedb7d5428bca3308849a6ab41bc2a2cfc63b1",
+      "source_snapshot_id": "sha256:b2889c979cf8878862988c36862d452e5e16ed3facc3b76ca38c1b639963e736",
+      "raw_version_id": "sha256:f089e07cbc2af3fdc2f355b813a4ddbcc10270eeb66608d679f0295f87e21dae",
+      "retrieved_at": "2026-10-08T14:50:00.400393+00:00",
+      "changed_fields": []
+    }
+  ],
+  "differences": []
+}

@@ -208,12 +208,28 @@ def _validate_lock(errors: list[str]) -> None:
             errors.append(f"uv.lock 的 {extra} 没有唯一指向 wealth-quant。")
 
 
+# Arrow 是公共数据契约的传输类型；仅允许固定版本投影与黄金样本装配/对照测试。
+ARROW_BOUNDARY_IMPORTS = {
+    "apps/api/app/infrastructure/wealth_quant/fixed_data.py": {"pyarrow"},
+    "apps/api/app/infrastructure/wealth_quant/backtest_market.py": {"pyarrow"},
+    "apps/api/app/infrastructure/wealth_quant/fixed_data_fixture.py": {"pyarrow"},
+    "apps/api/app/infrastructure/wealth_quant/data_preparation_fixture.py": {"pyarrow"},
+    "apps/api/tests/test_fixed_data_browser.py": {"pyarrow"},
+    "apps/api/tests/test_portfolio_valuation.py": {"pyarrow"},
+    "apps/api/tests/test_input_configuration.py": {"pyarrow"},
+    "apps/api/tests/test_fixed_dataset_execution.py": {"pyarrow"},
+    "apps/api/tests/test_dataset_readiness.py": {"pyarrow"},
+    "apps/api/tests/test_factor_execution.py": {"pyarrow"},
+    "apps/api/tests/test_input_inspection.py": {"pyarrow"},
+}
+
+
 def _validate_source_imports(errors: list[str]) -> None:
     for root in (API / "app", API / "tests"):
         for path in root.rglob("*.py"):
-            leaked = _imports(path) & QUANT_OWNED_IMPORTS
+            relative = path.relative_to(ROOT).as_posix()
+            leaked = (_imports(path) & QUANT_OWNED_IMPORTS) - ARROW_BOUNDARY_IMPORTS.get(relative, set())
             if leaked:
-                relative = path.relative_to(ROOT).as_posix()
                 errors.append(
                     f"平台运行时或测试直接导入量化第三方库：{relative} -> "
                     + ", ".join(sorted(leaked))

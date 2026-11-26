@@ -1,0 +1,200 @@
+{
+  "schema_version": "wealth-os.investment-decisions-acceptance/v1",
+  "round": "OS-P07-S10",
+  "date": "2026-11-25",
+  "status": "accepted_source_development",
+  "wealth_os": {
+    "head": "8c90c111690f2f107e2063979ba8a68a584d92da",
+    "branch": "feat/wealth-quant-integration",
+    "initial_changed_paths": 151,
+    "initial_worktree_status_sha256": "730e2b263f385e8878831ed8ff7fe18d6645c106488ba10c18c2916b24ad9b66"
+  },
+  "wealth_quant": {
+    "before": {
+      "root": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+      "version": "0.2.0",
+      "source_tree_sha256": "73cbd4b0eb4e555c104a55242fc56956a24d2c2e2894863997b4f0c61f103c4d",
+      "source_file_count": 2360,
+      "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+      "git_commit": "9004e7f0d8d9dcb91f9d24fcd20a2d20b57309bd",
+      "source_dirty": true,
+      "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+      "execution_environment_id": "sha256:305cabafa65245f27294ef5750d059e782515df7a910d1f1bf611fa609f53986"
+    },
+    "verified": {
+      "root": "/Users/dengcy/Code/wealth-atlas/wealth-quant",
+      "version": "0.2.0",
+      "source_tree_sha256": "73cbd4b0eb4e555c104a55242fc56956a24d2c2e2894863997b4f0c61f103c4d",
+      "source_file_count": 2360,
+      "fact_contract_sha256": "c2e0a0dc6b5a2955ee5b201f68d4947ed13463573ca90240cfc1d392e5786306",
+      "git_commit": "9004e7f0d8d9dcb91f9d24fcd20a2d20b57309bd",
+      "source_dirty": true,
+      "dependency_lock_sha256": "e9bd711a2a3881aa27642d5f6927dd42fec94305415c913e2cc99c819a331868",
+      "execution_environment_id": "sha256:305cabafa65245f27294ef5750d059e782515df7a910d1f1bf611fa609f53986"
+    },
+    "editable": true,
+    "release_admitted": false,
+    "initial_changed_paths": 60,
+    "initial_worktree_status_sha256": "b9a790d9c0c24cd1933e55ea1a4c9b6f912ec6fec16a317acec3673c52477967",
+    "round_changes": []
+  },
+  "prerequisites": [
+    {
+      "round": "OS-P07-S01",
+      "manifest": "wealth-os-research-projects-evidence.json",
+      "sha256": "35bae7776ac559a52c26922bb3a8224c376f2e94bd87422579657339e33236af",
+      "files": 8
+    },
+    {
+      "round": "OS-P07-S02",
+      "manifest": "wealth-os-research-judgments-evidence.json",
+      "sha256": "cf4cbe8ee6013d7681276589cc5b161f4095a26445b88e60bc508b11a81db86c",
+      "files": 6
+    },
+    {
+      "round": "OS-P07-S03",
+      "manifest": "wealth-os-research-synthesis-evidence.json",
+      "sha256": "78a88bbf0a6bd9d5794601b1150b8ac7a26f1d72a17fc9c4ac6f79cb77e0d2f5",
+      "files": 6
+    },
+    {
+      "round": "OS-P07-S04",
+      "manifest": "wealth-os-portfolio-opening-evidence.json",
+      "sha256": "e0aa7d8d4893552e41e0b2456fdfff8dd45779650b066c6515ced9c9e884177f",
+      "files": 6
+    },
+    {
+      "round": "OS-P07-S05",
+      "manifest": "wealth-os-external-facts-evidence.json",
+      "sha256": "1b215f2f092a394b232dc7357a24a50dda9eb4c86f4bf788e30eb078c5d4b7de",
+      "files": 7
+    },
+    {
+      "round": "OS-P07-S06",
+      "manifest": "wealth-os-portfolio-valuation-evidence.json",
+      "sha256": "2509af0ab4dce8524338a28a55080db48e9fa9395552e7fc85edda5dc4ceeb29",
+      "files": 7
+    },
+    {
+      "round": "OS-P07-S07",
+      "manifest": "wealth-os-portfolio-performance-evidence.json",
+      "sha256": "1c06b78e809bce8b013f7866dc424515bbbf50e2dc836b8300837115ac0c1407",
+      "files": 8
+    },
+    {
+      "round": "OS-P07-S08",
+      "manifest": "wealth-os-portfolio-risk-evidence.json",
+      "sha256": "de8b0e31eb01413de43e68ea623e8b6db492062457805527d46a5aa8fc1c6a30",
+      "files": 9
+    },
+    {
+      "round": "OS-P04-S08",
+      "manifest": "wealth-os-strategy-mvp-acceptance-evidence.json",
+      "sha256": "4eb2605757484113d69273b53d26589a4f41a16de1e4038abd7fda071f538d76",
+      "files": 35
+    },
+    {
+      "round": "OS-P07-S09",
+      "manifest": "wealth-os-adjustment-proposals-evidence.json",
+      "sha256": "f7183566f4c97e97b4f80c1b95e104fb65d252b89a81f2a836300fd388fcbe51",
+      "files": 7
+    }
+  ],
+  "verification": {
+    "api": {
+      "tests": 101,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "postgresql": {
+      "tests": 30,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "postgresql_final_decision_subset": {
+      "tests": 3,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "web_tests": 293,
+    "source_development_tests": 12,
+    "static_openapi_build_policy": "passed",
+    "npm_audit": "npm audit 仅包含已登记风险，未发现新增或升级项。",
+    "chrome": {
+      "chrome": "158.0.8127.37",
+      "channel": "chrome",
+      "headless": true,
+      "viewports": [
+        [
+          1440,
+          900
+        ],
+        [
+          390,
+          844
+        ]
+      ],
+      "checks": [
+        "桌面从固定建议进入，空态、表单校验、键盘焦点、合成研究正反证据、真实策略制品与候选风险均已核对。",
+        "取代生成后继决定，原理由和证据摘要可回读。",
+        "窄屏注入 503 后键盘重试恢复，完成撤回并回链原决定，无横向溢出。",
+        "其他账号无法读取本人账户的冻结决定。",
+        "最终 API 重启并冲销合成账本后，Chrome 仍可回读已取代决定、冻结正反证据及原量化制品链接。"
+      ],
+      "errors": [],
+      "names": {
+        "original": "0b66bc1d-6332-404d-b189-dc437ab6e6f2",
+        "successor": "4bfc9006-dd3f-4c16-b4b9-f2986de5fe2a"
+      }
+    }
+  },
+  "runtime": {
+    "alembic_head": "20261125_0155",
+    "synthetic_account_and_research": true,
+    "strategy": {
+      "run_id": "1d05f83f-ec4b-4d02-b4d8-ba04720d1cde",
+      "artifact_hash": "sha256:a74e4d69facb6b4413484dbe7ac3fdc0d5fedc4b5c1573f680bfade99b0b43f6",
+      "strategy_hash": "sha256:75ada8e02a17ff35a3556355ba00b8e1c007d4b6fce2cd1174f48e8b8baa651b",
+      "operation": "strategy.run"
+    },
+    "proposal": {
+      "id": "5c3ad717-24f5-4ffe-91bb-3ccebe990a56",
+      "run_id": "b726c9aa-93f6-41af-8589-9b625ca873cf",
+      "result_hash": "sha256:2b606b5f4ca47ac945800f350a2d0360a6f03e839139d8e5d488f01f007a10ec"
+    },
+    "decision_id": "0b66bc1d-6332-404d-b189-dc437ab6e6f2",
+    "decision_evidence_hash": "sha256:6dde201f52e0ad059a8c59e6d6a886a96a6b8c8ef7ad945219d23dbc31ee541d",
+    "successor_id": "4bfc9006-dd3f-4c16-b4b9-f2986de5fe2a",
+    "successor_evidence_hash": "sha256:072369c5616b8e8feaa8879c656a3bf2817eb99201d809e7127976aa6b1020b6",
+    "account_cash_before_reversal": "117455.0000",
+    "audits": {
+      "investment_decision.confirmed": 2,
+      "investment_decision.superseded": 1,
+      "investment_decision.withdrawn": 1
+    },
+    "new_runs_from_decision": 0,
+    "order_and_cash_side_effects": false,
+    "source_revocation_preserves_frozen_decision": true,
+    "reversal_blocks_new_acceptance": true,
+    "platform_worker_containers_reclaimed": true,
+    "synthetic_statement_sha256": "3228e1d5e85fc443128f8d76c5673b0bb2d5c3341c30cea4ef32fb86dd76e845",
+    "valid_replay_after_revocation_with_original_key": true
+  },
+  "boundaries": [
+    "代表性合成 CNY 账户、合成研究结论与同源 P04 固定策略制品。",
+    "外部执行核验、运营规模和非开发发布待对应轮次验收。"
+  ],
+  "next_core_round": "OS-P07-S11",
+  "evidence_files": {
+    "evidence/os-p07-s10/browser-report.json": "5c3a3b661cfb5526c5160ab2f5266d7ca62f8cf946bfd2f181c55e894fc601f6",
+    "evidence/os-p07-s10/cleanup.json": "53f5195f382d1d352f26ddcf61f253f300d4c30ca4f312d06915de33c8114162",
+    "evidence/os-p07-s10/decision-receipt.json": "0a64ec4f0295b3a008d348e06368da3349b534817c14e07a6dc5a2d883027e96",
+    "evidence/os-p07-s10/desktop-frozen-history.png": "e98e9f4aeccfe831a6d36049a4b2900b9ebd3f8fb0de813735c76fbe75be4152",
+    "evidence/os-p07-s10/mobile-withdrawn.png": "3417d4416a89390137abd4f1caae9357327951f8a66cbd1ce3ad2511d452f40a",
+    "evidence/os-p07-s10/runtime-evidence.json": "b311d77e1e5bad18788c6e1251d484b1d11682ad0fe89533b9cd2675e5d42aac",
+    "wealth-os-investment-decisions.md": "f05d5556bea1d2852562bca1d914109e0b0380dafaad0f78976544395228fa5a"
+  }
+}

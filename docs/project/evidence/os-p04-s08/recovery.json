@@ -1,0 +1,14 @@
+{
+  "cancelled": {
+    "run_id": "8e3a06aa-61ed-4c64-8787-4d217c6ad325",
+    "status": "CANCELLED"
+  },
+  "retry": {
+    "run_id": "a8c981fa-a3c5-4d31-b800-8eedb17c6253",
+    "status": "SUCCEEDED",
+    "retry_of_run_id": "8e3a06aa-61ed-4c64-8787-4d217c6ad325"
+  },
+  "same_input": true,
+  "same_environment": true,
+  "native_request_hash": "sha256:de1ee33aa9b7d4609757577d8d0e057569b0419a6a8c1b9be38baaa682a64012"
+}

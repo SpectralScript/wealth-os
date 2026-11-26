@@ -1,0 +1,26 @@
+{
+  "engine": "Google Chrome",
+  "version": "158.0.8127.37",
+  "headless": true,
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "interaction_ms": {
+    "preview_submit_to_rows": 921,
+    "factor_open_to_table": 15969,
+    "backtest_fills_select_to_table": 24431
+  },
+  "checks": [
+    "Chrome 固定数据预览拒绝未知字段，修正后展示同一精确版本的 8 行。",
+    "Chrome 固定因子结果继续从原制品进入图表与明细。",
+    "Chrome 窄屏从持仓与现金切换到真实回测的单笔模拟成交，没有页面横向溢出。"
+  ],
+  "diagnostics": []
+}

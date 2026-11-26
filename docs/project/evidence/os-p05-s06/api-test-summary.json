@@ -1,0 +1,15 @@
+{
+  "total": 897,
+  "counts": {
+    "passed": 895,
+    "failure": 2
+  },
+  "failed": {
+    "tests.test_python_package_architecture::test_new_function_code_cannot_extend_legacy_http_schema_coupling": "AssertionError: assert {'app/applica...text.py', ...} <= frozenset({'a...nce.py', ...})\n  \n  Extra items in the left set:\n  'app/application/strategy_comparison.py'",
+    "tests.test_quant_candidate_probe::test_pinned_release_still_declares_existing_adapter_imports": "AssertionError: assert 'blocked' == 'static_imports_declared'\n  \n  - static_imports_declared\n  + blocked"
+  },
+  "retest_replaced": [
+    "test_model_strategy_roundtrip",
+    "test_wealth_quant_gateway"
+  ]
+}

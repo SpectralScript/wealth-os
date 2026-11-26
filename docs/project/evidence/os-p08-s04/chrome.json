@@ -1,0 +1,22 @@
+{
+  "engine": "Google Chrome",
+  "version": "158.0.8127.37",
+  "headless": true,
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "checks": [
+    "在本人固定策略申请中键盘打开 AI 抽屉，仅显示关闭状态，没有聊天或提交入口，退出后焦点回到触发器。",
+    "AI 关闭时从原策略申请新建运行，平台 Worker 成功，报告与重新授权后的下载来自同一保存引用。",
+    "390 像素宽度下抽屉无横向溢出，关闭后仍能回读同一策略报告。"
+  ],
+  "diagnostics": [],
+  "requests_to_agent_or_external_services": 0
+}

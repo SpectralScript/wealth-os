@@ -1,0 +1,61 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs/promises');
+const path=require('node:path');
+const {chromium}=require(process.env.S06_PLAYWRIGHT);
+const qa=__dirname;
+const load=async name=>JSON.parse(await fs.readFile(path.join(qa,name+'.json'),'utf8'));
+async function main(){
+  const {admin}=await load('accounts');
+  const data=await load('page-inputs');
+  const {columns}=await load('real-observation');
+  const base='http://127.0.0.1:3116/data/assets?item=cn_a_daily_bars&feature=storage';
+  const browser=await chromium.launch({channel:'chrome',headless:true,chromiumSandbox:true});
+  try {
+    const page=await browser.newPage({viewport:{width:1440,height:900},locale:'en-US'});
+    page.setDefaultTimeout(45000);
+    const errors=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    page.on('console',m=>{if(['warning','error'].includes(m.type()))errors.push(m.text());});
+    const button=(parent,name)=>parent.getByRole('button',{name,exact:true});
+    await page.goto(base);
+    await page.getByLabel('邮箱',{exact:true}).fill(admin.email);
+    await page.getByLabel('密码',{exact:true}).fill(admin.password);
+    await button(page,'登录').click();
+    await page.waitForURL(base);
+    const preview=page.getByRole('region',{name:'有界查询预览',exact:true});
+    const checks=[];
+    for(const side of ['a','b']){
+      const info=data[side];
+      const row=page.getByRole('region',{name:'固定版本列表',exact:true}).getByRole('row').filter({hasText:info.version_id});
+      await row.getByRole('button').click();
+      await page.locator('#fixed-'+info.reference_id+'-start').waitFor();
+      for(const [label,day] of [['开始日期（包含）',21],['结束日期（不含）',24]]){
+        await button(preview,label).click();
+        await page.locator('[role=dialog][data-state=open]').getByRole('combobox',{name:'Choose the Month'}).selectOption('8');
+        await page.locator('[role=dialog][data-state=open] button[data-day="9/'+day+'/2026"]:visible').click();
+      }
+      await preview.getByLabel('预览字段',{exact:true}).fill(columns.join(','));
+      const fetched=page.waitForResponse(r=>r.url().endsWith('/data/versions/'+info.reference_id+'/preview'));
+      await button(preview,'查询固定版本').click();
+      const response=await fetched;
+      assert.ok(response.ok(),await response.text());
+      const result=await response.json();
+      assert.equal(result.version_id,info.version_id);
+      await preview.getByText('查询身份：'+result.query_hash,{exact:true}).waitFor();
+      const visibleRows=preview.getByRole('table').locator('tbody tr');
+      assert.equal(await visibleRows.count(),3);
+      const shown=await visibleRows.evaluateAll(rows=>rows.map(row=>Array.from(row.cells,cell=>cell.innerText)));
+      assert.deepEqual(shown,result.rows.map(row=>columns.map(column=>row[column]===null?'缺失':String(row[column]))));
+      checks.push({side,versionId:result.version_id,queryHash:result.query_hash,rows:shown.length});
+      if(side==='b'){
+        await preview.getByText('查询身份：'+result.query_hash,{exact:true}).scrollIntoViewIfNeeded();
+        await page.screenshot({path:path.join(qa,'desktop-b-preview.png'),animations:'disabled'});
+      }
+    }
+    assert.notEqual(checks[0].queryHash,checks[1].queryHash);
+    assert.deepEqual(errors,[]);
+    await fs.writeFile(path.join(qa,'browser-preview.json'),JSON.stringify({checks,consoleErrors:errors},null,2)+'\n');
+    console.log('浏览器 A/B 固定查询窗口各 3 行，查询身份与页面字段完全一致。');
+  } finally {await browser.close();}
+}
+main().catch(error=>{console.error(error.message);process.exitCode=1;});

@@ -1,0 +1,18 @@
+{
+  "alembic_head": "20261125_0148",
+  "project_id": "de1de78b-c997-4e3b-afed-b7b48d7142af",
+  "evidence_count": 3,
+  "version_count": 3,
+  "resolved_sources": {
+    "zotero": "available",
+    "obsidian": "available"
+  },
+  "judgment_audit_counts": {
+    "research_evidence.added": 3,
+    "research_hypothesis.created": 3,
+    "research_hypothesis.falsified": 1,
+    "research_hypothesis.superseded": 1
+  },
+  "program_run_count": 0,
+  "historical_versions_chained": true
+}

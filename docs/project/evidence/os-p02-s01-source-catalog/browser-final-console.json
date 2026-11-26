@@ -1,0 +1,14 @@
+{
+  "since": "2026-10-24T09:03:05.163Z",
+  "errors": 0,
+  "warnings": 0,
+  "logs": [],
+  "focus_after_close": {
+    "focus": "查看能力与字段",
+    "tag": "BUTTON"
+  },
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  }
+}
