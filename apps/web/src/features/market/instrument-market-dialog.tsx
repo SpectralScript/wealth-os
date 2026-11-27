@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ChartCandlestick, ChevronUp, Minus, X } from "lucide-react";
+import { ChartCandlestick, ChevronUp, Maximize2, Minus, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { createContext, useContext, useRef, useState, type ReactNode } from "react";
 
@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { useSession } from "@/features/auth/session-context";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +23,7 @@ import {
   readMarketEqualWeight, readMarketSeries, type MarketKind, type MarketPeriod,
 } from "./market-monitor-client";
 import { defaultMarketTrend, marketTrendQuery, type MarketTrendSettings } from "./market-trend-settings";
+import { MarketWorkspaceTabs } from "./market-workspace-layout";
 import type { WealthMarketPriceView } from "./wealth-market-chart-data";
 
 const MarketChart = dynamic(
@@ -35,12 +36,15 @@ export type MarketDetailTab = keyof typeof detailTabs;
 type MarketWindow = MarketInstrumentTarget & {
   period: MarketPeriod; view: WealthMarketPriceView; trend: MarketTrendSettings; tab: MarketDetailTab;
 };
+const detailViews = Object.entries(detailTabs).map(([value, label]) => ({ value, label }));
+const initialWindow = (target: MarketInstrumentTarget & Partial<MarketWindow>): MarketWindow =>
+  ({ period: 120, view: "price", trend: defaultMarketTrend, tab: "chart", ...target });
 const keyOf = ({ kind, symbol }: MarketInstrumentTarget) => `${kind}:${symbol}`;
 const periodLabels = { 30: "近 1 月", 120: "近 4 月", 365: "近 1 年" } as const;
 const fundPrice = new Intl.NumberFormat("zh-CN", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const MarketWindowsContext = createContext<{
   windows: MarketWindow[];
-  open: (target: MarketInstrumentTarget, tab?: MarketDetailTab) => void;
+  open: (target: MarketInstrumentTarget & Partial<MarketWindow>, tab?: MarketDetailTab) => void;
   remove: (target: MarketInstrumentTarget) => void;
 } | null>(null);
 
@@ -52,11 +56,11 @@ export function InstrumentMarketProvider({ children }: { children: ReactNode }) 
   const [focusTarget, setFocusTarget] = useState<string>();
   const opener = useRef<HTMLElement | null>(null);
 
-  function open(target: MarketInstrumentTarget, tab?: MarketDetailTab) {
+  function open(target: MarketInstrumentTarget & Partial<MarketWindow>, tab?: MarketDetailTab) {
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const existing = windows.find((item) => keyOf(item) === keyOf(target));
     const previous = current && keyOf(current) !== keyOf(target) ? current : undefined;
-    const next: MarketWindow = existing ?? { ...target, period: 120, view: "price", trend: defaultMarketTrend, tab: "chart" };
+    const next = existing ?? initialWindow(target);
     setCurrent(tab ? { ...next, tab } : next);
     setWindows((items) => (previous ? [...items, previous] : items).filter((item) => keyOf(item) !== keyOf(target)));
     setFocusTarget(previous ? keyOf(previous) : undefined);
@@ -77,7 +81,7 @@ export function InstrumentMarketProvider({ children }: { children: ReactNode }) 
     <MarketWindowsContext.Provider value={{ windows, open, remove }}>
       {children}
       <Dialog open={Boolean(current)} onOpenChange={(isOpen) => !isOpen && setCurrent(undefined)}>
-        <DialogContent className="flex h-[min(94dvh,62rem)] w-[calc(100%-1rem)] max-w-6xl min-w-0 flex-col gap-0 overflow-hidden p-0"
+        <DialogContent className="flex h-[min(94dvh,62rem)] w-[calc(100%-1rem)] max-w-[88rem] min-w-0 flex-col gap-0 overflow-hidden p-0"
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             const dockButton = focusTarget ? document.getElementById(`market-dock-${focusTarget}`) : null;
@@ -134,8 +138,21 @@ export function MarketDock() {
   );
 }
 
-function InstrumentMarketContent({ target, minimize, setPeriod, setView, setTrend, setTab, onOpen }: {
-  target: MarketWindow; minimize: () => void; setPeriod: (period: MarketPeriod) => void;
+export function InlineInstrumentMarket({ target }: { target: MarketInstrumentTarget }) {
+  const details = useInstrumentMarketDialog();
+  const [view, setView] = useState(() => initialWindow(target));
+
+  return <InstrumentMarketContent target={view} inline
+    expand={details ? () => details.open(view) : undefined}
+    setPeriod={(period) => setView((current) => ({ ...current, period }))}
+    setView={(mode) => setView((current) => ({ ...current, view: mode }))}
+    setTrend={(trend) => setView((current) => ({ ...current, trend }))}
+    setTab={(tab) => setView((current) => ({ ...current, tab }))}
+    onOpen={details?.open ?? (() => {})} />;
+}
+
+function InstrumentMarketContent({ target, inline = false, expand, minimize, setPeriod, setView, setTrend, setTab, onOpen }: {
+  target: MarketWindow; inline?: boolean; expand?: () => void; minimize?: () => void; setPeriod: (period: MarketPeriod) => void;
   setView: (view: WealthMarketPriceView) => void;
   setTrend: (trend: MarketTrendSettings) => void;
   setTab: (tab: MarketDetailTab) => void;
@@ -180,15 +197,23 @@ function InstrumentMarketContent({ target, minimize, setPeriod, setView, setTren
 
   return (
     <>
-      <div className="shrink-0 border-b border-border px-4 pb-3 pt-4 sm:px-6 sm:pt-5">
-        <DialogHeader className="pr-20 text-left">
-          <DialogTitle className="text-xl">{title}</DialogTitle>
-          <DialogDescription>{subtitle}</DialogDescription>
-        </DialogHeader>
-        <Button variant="ghost" size="icon" className="absolute right-11 top-2.5 size-8"
-          onClick={minimize} aria-label="缩小到行情停靠栏">
-          <Minus aria-hidden="true" />
-        </Button>
+      <div className="shrink-0 border-b border-border px-4 pb-3 pt-4 sm:px-6">
+        {inline ? <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 className="text-xl font-semibold leading-tight">{title}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
+          </div>
+          {expand ? <Button variant="outline" size="sm" onClick={expand}><Maximize2 aria-hidden="true" /> 弹出详情</Button> : null}
+        </div> : <>
+          <DialogHeader className="pr-20 text-left">
+            <DialogTitle className="text-xl">{title}</DialogTitle>
+            <DialogDescription>{subtitle}</DialogDescription>
+          </DialogHeader>
+          <Button variant="ghost" size="icon" className="absolute right-11 top-2.5 size-8"
+            onClick={minimize} aria-label="缩小到行情停靠栏">
+            <Minus aria-hidden="true" />
+          </Button>
+        </>}
         <div className="mt-3 grid items-center gap-x-8 gap-y-3 md:grid-cols-[auto_1fr]">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 tabular-nums">
             <strong className="text-2xl leading-none">{price(last?.close ?? null)}</strong>
@@ -209,17 +234,11 @@ function InstrumentMarketContent({ target, minimize, setPeriod, setView, setTren
       </div>
       <Tabs value={target.tab} onValueChange={(tab) => setTab(tab as MarketDetailTab)} activationMode="manual"
         className="flex min-h-0 flex-1 flex-col">
-        <div className="shrink-0 border-b border-border px-4 sm:px-6">
-          <TabsList aria-label="标的详情" className="h-auto flex-wrap justify-start gap-x-4 rounded-none bg-transparent px-0 py-0">
-            {(Object.entries(detailTabs) as [MarketDetailTab, string][]).map(([tab, label]) => (
-              <TabsTrigger key={tab} value={tab}
-                className="rounded-none border-b-2 border-transparent px-2.5 py-2.5 data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none">
-                {label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
+        <div className="shrink-0 px-4 sm:px-6">
+          <MarketWorkspaceTabs label="标的详情" views={detailViews} />
         </div>
-        <div key={target.tab} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
+        <div key={inline ? undefined : target.tab}
+          className={cn("min-w-0 px-4 py-4 sm:px-6", !inline && "min-h-0 flex-1 overflow-y-auto overscroll-contain")}>
           <TabsContent value="chart" className="mt-0 flex-col gap-3 data-[state=active]:flex">
             {!isEqual ? <div role="group" aria-label="图表区间" className="flex flex-wrap gap-1">
               {([30, 120, 365] as const).map((period) => (

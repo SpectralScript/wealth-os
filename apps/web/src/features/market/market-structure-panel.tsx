@@ -10,19 +10,26 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { useSession } from "@/features/auth/session-context";
 import { cn } from "@/lib/utils";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 import { useInstrumentMarketDialog } from "./instrument-market-dialog";
+import { MarketWorkspaceTabs } from "./market-workspace-layout";
 import { formatMarketNumber, formatMarketPercent, marketTone, readMarketStructure } from "./market-monitor-client";
 
 type Group = OpenApiSchemas["SectorGroupRead"];
 type Sector = OpenApiSchemas["SectorStructureRead"];
 type Style = OpenApiSchemas["MarketStyleRead"];
+const sectorViews = [
+  { value: "industries", label: "行业主线" },
+  { value: "themes", label: "主题观察" },
+  { value: "styles", label: "风格对照" },
+] as const;
 const sortOptions = {
   absolute: "绝对收益", relative: "相对收益", breadth: "MA20 以上占比",
   persistence: "强势持续率", amount: "成交额",
@@ -51,7 +58,7 @@ export function MarketStructurePanel() {
     kind: row.symbol === "CN-A-EW" ? "equal-weight" : "index", name: row.name, symbol: row.symbol,
   });
   return <section id="market-structure" aria-labelledby={`${id}-title`} className="grid min-w-0 scroll-mt-24 gap-3">
-    <Card className="min-w-0">
+    <Card className="min-w-0 shadow-none">
       {!available || !data ? <>
         <CardHeader className="px-4 py-3"><CardTitle asChild className="text-base"><h2 id={`${id}-title`}>板块结构</h2></CardTitle></CardHeader>
         <CardContent className="px-4 pb-4">
@@ -61,18 +68,13 @@ export function MarketStructurePanel() {
               <EmptyState title="暂无可用的板块结构"
                 action={<Button variant="outline" size="sm" onClick={() => void query.refetch()}>重试</Button>} />}
         </CardContent>
-      </> : <Tabs defaultValue="industries" className="min-w-0">
+      </> : <Tabs defaultValue="industries" activationMode="manual" className="min-w-0">
         <CardHeader className="gap-3 px-4 py-3">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <CardTitle asChild className="text-base"><h2 id={`${id}-title`}>板块结构</h2></CardTitle>
-            <p className="text-xs text-muted-foreground">{data.trade_date} 收盘</p>
-          </div>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <TabsList aria-label="板块分类" className="h-auto flex-wrap">
-              <TabsTrigger value="industries">行业主线</TabsTrigger>
-              <TabsTrigger value="themes">主题观察</TabsTrigger>
-              <TabsTrigger value="styles">风格对照</TabsTrigger>
-            </TabsList>
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <CardTitle asChild className="text-base"><h2 id={`${id}-title`}>板块结构</h2></CardTitle>
+              <p className="text-xs text-muted-foreground">{data.trade_date} 收盘</p>
+            </div>
             <FieldGroup className="w-auto">
               <Field orientation="horizontal" className="w-auto gap-2">
                 <FieldLabel htmlFor={`${id}-period`} className="shrink-0">收益周期</FieldLabel>
@@ -89,6 +91,7 @@ export function MarketStructurePanel() {
             {pending ? "正在更新板块数据，先显示已核验结果。" : "部分日线或成分尚未核齐，缺失指标留空。"}
           </p> : null}
         </CardHeader>
+        <div className="px-4"><MarketWorkspaceTabs label="板块分类" views={sectorViews} /></div>
         <TabsContent value="industries" className="mt-0">
           <SectorTable group={data.industries} period={period} dates={data.rank_dates} tradeDate={data.trade_date ?? ""}
             reference={data.reference_returns[period]} onOpen={open} />
@@ -112,6 +115,8 @@ function SectorTable({ group, period, dates, tradeDate, reference, themes = fals
   const id = useId();
   const [sort, setSort] = useState<SortMetric>("absolute");
   const [positive, setPositive] = useState(false);
+  const [keyword, setKeyword] = useState("");
+  const search = keyword.trim().toUpperCase();
   function value(row: Sector) {
     return {
       absolute: row.strengths[period]?.absolute_return,
@@ -122,15 +127,18 @@ function SectorTable({ group, period, dates, tradeDate, reference, themes = fals
     }[sort];
   }
   const rows = group.rows
+    .filter((row) => !search || row.name.toUpperCase().includes(search) || row.symbol.toUpperCase().includes(search))
     .filter((row) => !positive || ((row.strengths[period]?.absolute_return ?? 0) > 0 &&
       (row.strengths[period]?.relative_return ?? 0) > 0))
     .sort((a, b) => (value(b) ?? -Infinity) - (value(a) ?? -Infinity));
   return <>
-    <div className="flex flex-wrap items-center justify-between gap-3 border-y border-border px-4 py-2.5">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-2.5">
       <p className="text-xs text-muted-foreground">
         {themes ? "中证主题观察组" : "申万 2021 一级行业"} · 中证全指同期 {formatMarketPercent(reference ?? null)}
       </p>
-      <FieldGroup className="w-auto flex-row flex-wrap gap-x-4 gap-y-2">
+      <FieldGroup className="w-auto flex-row flex-wrap items-center gap-x-3 gap-y-2">
+        <Input type="search" aria-label={themes ? "筛选主题" : "筛选行业"} placeholder="名称或代码"
+          className="h-8 w-40" value={keyword} onChange={(event) => setKeyword(event.target.value)} />
         <Field orientation="horizontal" className="w-auto gap-2">
           <FieldLabel htmlFor={`${id}-sort`}>排序</FieldLabel>
           <Select value={sort} onValueChange={(value: SortMetric) => setSort(value)}>
@@ -146,9 +154,10 @@ function SectorTable({ group, period, dates, tradeDate, reference, themes = fals
         </Field>
       </FieldGroup>
     </div>
-    {rows.length ? <div className="max-h-[35rem] min-w-0 overflow-y-auto">
-      <Table aria-label={themes ? "主题强度与内部广度" : "行业强度与内部广度"}>
-        <TableHeader><TableRow>
+    {rows.length ? <div className="min-w-0 [&>div]:max-h-[35rem]">
+      <Table aria-label={themes ? "主题强度与内部广度" : "行业强度与内部广度"}
+        className="min-w-[54rem] [&_td]:px-3 [&_td]:py-2 [&_th]:h-9 [&_th]:whitespace-nowrap [&_th]:px-3">
+        <TableHeader className="sticky top-0 z-10 bg-muted"><TableRow>
           <TableHead className="pl-4">{themes ? "主题" : "行业"}</TableHead>
           <TableHead className="text-right">绝对收益</TableHead>
           <TableHead className="text-right">相对收益（百分点）</TableHead>
@@ -189,7 +198,10 @@ function SectorTable({ group, period, dates, tradeDate, reference, themes = fals
         })}</TableBody>
       </Table>
     </div> : <CardContent className="p-4">
-      <EmptyState title={positive ? "当前周期暂无绝对与相对收益均为正的板块" : "暂无可用的板块数据"} />
+      <EmptyState title={group.rows.length ? "没有条件匹配的板块" : "暂无可用的板块数据"}
+        action={search || positive ? <Button variant="outline" size="sm" onClick={() => { setKeyword(""); setPositive(false); }}>
+          清除筛选
+        </Button> : undefined} />
     </CardContent>}
     <p className="px-4 py-3 text-xs leading-relaxed text-muted-foreground">
       近 10 个交易日逐日按 5 日收益排名，深色代表进入组内前 {group.top_k}。广度变化以百分点计。
@@ -216,7 +228,7 @@ function StyleTable({ rows, period, onOpen }: {
   rows: readonly Style[]; period: string; onOpen: (row: { name: string; symbol: string }) => void;
 }) {
   return <>
-    <Table aria-label="市场风格同期收益对照">
+    <Table aria-label="市场风格同期收益对照" className="min-w-[36rem] [&_td]:px-3 [&_td]:py-2 [&_th]:h-9">
       <TableHeader><TableRow>
         <TableHead className="pl-4">风格</TableHead><TableHead>第一基准</TableHead><TableHead>第二基准</TableHead>
         <TableHead className="pr-4 text-right">第一减第二（百分点）</TableHead>

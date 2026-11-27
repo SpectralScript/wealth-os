@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
+import { ArrowLeft, Download, FlaskConical } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { type FormEvent, useMemo, useState } from "react";
@@ -15,11 +16,13 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { useSession } from "@/features/auth/session-context";
 import { getJson, postJson } from "@/lib/api/core";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 import { formatMarketNumber, formatMarketPercent, marketStrategyNames } from "./market-monitor-client";
+import { MarketWorkspaceHeader, MarketWorkspaceTabs } from "./market-workspace-layout";
 
 const BacktestChart = dynamic(() => import("./market-breadth-chart").then(module => module.MarketBreadthChart), {
   ssr: false, loading: () => <LoadingState>正在加载累计收益图…</LoadingState>,
@@ -103,59 +106,67 @@ export function MarketValidationWorkspace() {
     study.mutate({ evidence, baseline, ...settings });
   };
 
-  return <PageStack className="gap-5">
-    <header className="flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-2xl font-semibold tracking-tight">市场环境科学验证</h1>
-      <Button asChild size="sm" variant="outline"><Link href="/market/overview">返回市场环境</Link></Button>
-    </header>
-    <Card>
-      <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
-        <CardTitle asChild className="text-base"><h2 id="market-validation-form">滚动样本外实验</h2></CardTitle>
-        <Button variant="outline" size="sm" disabled={!canRun || schema.isPending} onClick={() => schema.mutate()}>下载输入规范</Button>
-      </CardHeader>
-      <CardContent>
-        {!canRun ? <EmptyState title="需要研究员或管理员权限" /> :
-          <form onSubmit={run} aria-labelledby="market-validation-form" className="flex flex-col gap-4">
-            <FieldGroup className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-              <Field className="xl:col-span-2">
-                <FieldLabel htmlFor="market-validation-file">固定实验文件</FieldLabel>
-                <Input id="market-validation-file" type="file" accept="application/json,.json" required
-                  disabled={study.isPending} aria-describedby="market-validation-file-help"
-                  onChange={event => { setFile(event.target.files?.[0]); setLocalError(""); study.reset(); }} />
-                <FieldDescription id="market-validation-file-help">
-                  JSON，包含时点股票池、收盘证据、各策略目标和开盘成交约束。撮合覆盖沪深主板与创业板普通 A 股。
-                </FieldDescription>
-              </Field>
-              <NumericFields fields={windows} disabled={study.isPending} />
-            </FieldGroup>
-            <FieldGroup className="max-w-sm">
-              <Field>
-                <FieldLabel htmlFor="market-validation-baseline">基准策略</FieldLabel>
-                <Select value={baseline} disabled={study.isPending}
-                  onValueChange={value => setBaseline(value as typeof baseline)}>
-                  <SelectTrigger id="market-validation-baseline"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>{Object.entries(marketStrategyNames).map(([code, name]) =>
-                      <SelectItem key={code} value={code}>{code} · {name}</SelectItem>)}</SelectGroup>
-                  </SelectContent>
-                </Select>
-              </Field>
-            </FieldGroup>
-            <details>
-              <summary className="cursor-pointer text-sm">成交成本与比较口径</summary>
-              <FieldGroup className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <NumericFields fields={costs} disabled={study.isPending} />
+  return <PageStack className="gap-4">
+    <MarketWorkspaceHeader title="市场环境科学验证" actions={
+      <Button asChild size="sm" variant="outline"><Link href="/market/overview"><ArrowLeft aria-hidden="true" />市场环境</Link></Button>
+    } />
+    <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(17rem,21rem)_minmax(0,1fr)]">
+      <Card className="min-w-0 shadow-none">
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
+          <CardTitle asChild className="text-base"><h2 id="market-validation-form">滚动样本外实验</h2></CardTitle>
+          <Button variant="ghost" size="sm" disabled={!canRun || schema.isPending} onClick={() => schema.mutate()}>
+            <Download aria-hidden="true" />输入规范
+          </Button>
+        </CardHeader>
+        <CardContent className="px-4 py-4">
+          {!canRun ? <EmptyState title="需要研究员或管理员权限" /> :
+            <form onSubmit={run} aria-labelledby="market-validation-form" className="flex flex-col gap-4">
+              <FieldGroup className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
+                <Field className="sm:col-span-2 xl:col-span-1">
+                  <FieldLabel htmlFor="market-validation-file">固定实验文件</FieldLabel>
+                  <Input id="market-validation-file" type="file" accept="application/json,.json" required
+                    disabled={study.isPending} aria-describedby="market-validation-file-help"
+                    onChange={event => { setFile(event.target.files?.[0]); setLocalError(""); study.reset(); }} />
+                  <FieldDescription id="market-validation-file-help">
+                    JSON，包含时点股票池、收盘证据、各策略目标和开盘成交约束。撮合覆盖沪深主板与创业板普通 A 股。
+                  </FieldDescription>
+                </Field>
+                <NumericFields fields={windows} disabled={study.isPending} />
               </FieldGroup>
-            </details>
-            <div><Button type="submit" disabled={!file || study.isPending}>运行五组对照实验</Button></div>
-            {localError || study.error || schema.error ? <Alert variant="destructive">
-              <AlertDescription>{localError || study.error?.message || schema.error?.message}</AlertDescription>
-            </Alert> : null}
-          </form>}
-      </CardContent>
-    </Card>
-    {study.isPending ? <div role="status"><LoadingState>正在逐窗选择参数并运行样本外撮合…</LoadingState></div> :
-      study.data ? <ValidationResult data={study.data} /> : null}
+              <FieldGroup className="max-w-sm">
+                <Field>
+                  <FieldLabel htmlFor="market-validation-baseline">基准策略</FieldLabel>
+                  <Select value={baseline} disabled={study.isPending}
+                    onValueChange={value => setBaseline(value as typeof baseline)}>
+                    <SelectTrigger id="market-validation-baseline"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>{Object.entries(marketStrategyNames).map(([code, name]) =>
+                        <SelectItem key={code} value={code}>{code} · {name}</SelectItem>)}</SelectGroup>
+                    </SelectContent>
+                  </Select>
+                </Field>
+              </FieldGroup>
+              <details>
+                <summary className="cursor-pointer text-sm">成交成本与比较口径</summary>
+                <FieldGroup className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <NumericFields fields={costs} disabled={study.isPending} />
+                </FieldGroup>
+              </details>
+              <Button type="submit" disabled={!file || study.isPending}><FlaskConical aria-hidden="true" />运行五组对照实验</Button>
+              {localError || study.error || schema.error ? <Alert variant="destructive">
+                <AlertDescription>{localError || study.error?.message || schema.error?.message}</AlertDescription>
+              </Alert> : null}
+            </form>}
+        </CardContent>
+      </Card>
+      {study.isPending ? <Card role="status" className="shadow-none">
+        <LoadingState>正在逐窗选择参数并运行样本外撮合…</LoadingState>
+      </Card> : study.data ? <ValidationResult data={study.data} /> : <Card className="shadow-none">
+        <EmptyState title="暂无样本外对照结果">
+          {canRun ? "上传固定实验文件并运行，查看累计收益、风险指标和参数敏感性。" : undefined}
+        </EmptyState>
+      </Card>}
+    </div>
   </PageStack>;
 }
 
@@ -177,6 +188,12 @@ const metricColumns: { key: keyof Metric; label: string; format?: (value: number
   { key: "unresolved_days", label: "净值缺失日" },
 ];
 
+const resultViews = [
+  { value: "performance", label: "绩效对照" },
+  { value: "windows", label: "窗口与参数" },
+  { value: "methodology", label: "数据与口径" },
+] as const;
+
 function ValidationResult({ data }: { data: Result }) {
   const [selected, setSelected] = useState<keyof typeof experimentName>("E");
   const experiment = data.experiments.find(row => row.code === selected);
@@ -188,9 +205,9 @@ function ValidationResult({ data }: { data: Result }) {
     })),
   }), [data.experiments]);
 
-  return <section className="grid min-w-0 gap-4" aria-labelledby="market-validation-result">
-    <Card>
-      <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
+  return <section className="min-w-0" aria-labelledby="market-validation-result">
+    <Card className="min-w-0 shadow-none">
+      <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div className="grid gap-1">
           <CardTitle asChild className="text-base"><h2 id="market-validation-result">样本外对照结果</h2></CardTitle>
           <p className="text-sm text-muted-foreground">
@@ -199,78 +216,80 @@ function ValidationResult({ data }: { data: Result }) {
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={() => saveJson(`market-validation-${data.input_sha256.slice(0, 12)}.json`, data)}>
-          导出结果
+          <Download aria-hidden="true" />导出结果
         </Button>
       </CardHeader>
-      <CardContent className="grid min-w-0 gap-4">
-        <BacktestChart dates={chart.dates} lines={chart.lines} benchmark={emptyBenchmark} fixedRatio={false}
-          separateChange={false} onDate={noDateSelection} axisName="累计收益" ariaLabel="五组实验样本外累计收益图" />
-        <Table aria-label="五组样本外指标对照">
-          <TableHeader><TableRow>
-            <TableHead>验证指标</TableHead>
-            {data.experiments.map(row => <TableHead key={row.code} className="whitespace-nowrap text-right">
-              {row.code} · {experimentName[row.code]}
-            </TableHead>)}
-          </TableRow></TableHeader>
-          <TableBody>
-            <TableRow><TableHead scope="row">样本外判断</TableHead>
-              {data.experiments.map(row => <TableCell key={row.code} className="whitespace-nowrap text-right">
-                <Badge variant={row.verdict === "supported" ? "default" : "outline"}>{verdictName[row.verdict]}</Badge>
-              </TableCell>)}
-            </TableRow>
-            {metricColumns.map(({ key, label, format = formatMarketNumber }) => <TableRow key={key}>
-              <TableHead scope="row" className="whitespace-nowrap">{label}</TableHead>
-              {data.experiments.map(row => <TableCell key={row.code} className="whitespace-nowrap text-right tabular-nums">
-                {key === "switches" || key === "filled_orders" || key === "unresolved_days" || key === "longest_loss_streak"
-                  ? row.metrics[key]?.toLocaleString("zh-CN") ?? "—" : format(row.metrics[key])}
-              </TableCell>)}
-            </TableRow>)}
-          </TableBody>
-        </Table>
-        <details className="text-sm text-muted-foreground">
-          <summary className="cursor-pointer">指标口径与数据来源</summary>
-          <div className="mt-2 grid gap-1.5">
+      <Tabs defaultValue="performance" activationMode="manual" className="min-w-0">
+        <div className="px-4"><MarketWorkspaceTabs label="样本外结果视图" views={resultViews} /></div>
+        <TabsContent value="performance" className="mt-0 min-w-0 space-y-4 py-4">
+          <div className="px-4">
+            <BacktestChart dates={chart.dates} lines={chart.lines} benchmark={emptyBenchmark} fixedRatio={false}
+              separateChange={false} onDate={noDateSelection} axisName="累计收益" ariaLabel="五组实验样本外累计收益图" />
+          </div>
+          <Table aria-label="五组样本外指标对照" className="min-w-[46rem]">
+            <TableHeader><TableRow>
+              <TableHead>验证指标</TableHead>
+              {data.experiments.map(row => <TableHead key={row.code} className="whitespace-nowrap text-right">
+                {row.code} · {experimentName[row.code]}
+              </TableHead>)}
+            </TableRow></TableHeader>
+            <TableBody>
+              <TableRow><TableHead scope="row">样本外判断</TableHead>
+                {data.experiments.map(row => <TableCell key={row.code} className="whitespace-nowrap text-right">
+                  <Badge variant={row.verdict === "supported" ? "default" : "outline"}>{verdictName[row.verdict]}</Badge>
+                </TableCell>)}
+              </TableRow>
+              {metricColumns.map(({ key, label, format = formatMarketNumber }) => <TableRow key={key}>
+                <TableHead scope="row" className="whitespace-nowrap">{label}</TableHead>
+                {data.experiments.map(row => <TableCell key={row.code} className="whitespace-nowrap text-right tabular-nums">
+                  {key === "switches" || key === "filled_orders" || key === "unresolved_days" || key === "longest_loss_streak"
+                    ? row.metrics[key]?.toLocaleString("zh-CN") ?? "—" : format(row.metrics[key])}
+                </TableCell>)}
+              </TableRow>)}
+            </TableBody>
+          </Table>
+        </TabsContent>
+        <TabsContent value="methodology" className="mt-0 p-4">
+          <div className="grid gap-3 text-sm text-muted-foreground">
             <p>训练只使用隔离期之前的账户结果选择参数。样本外持仓跨窗口延续，交易在形成信号后的下一交易日开盘。</p>
             <p>风险否决将下一次目标设为空仓。无法卖出的持仓按实际交易约束保留。</p>
             <p>无收益交易日率表示有成交且当日净收益不为正的日期占比。优质行情遗漏率表示基准达收益门槛而实验期末为空仓的日期比例。</p>
             <p>至少三个样本外窗口，且整体与至少三分之二窗口同时提高净收益、降低回撤，所有预设邻域方向一致时，标为观察到稳定改善。</p>
             <p className="break-all">输入摘要 {data.input_sha256}。实验文件由研究方固定来源，来源摘要随结果导出。</p>
           </div>
-        </details>
-      </CardContent>
-    </Card>
-    <Card>
-      <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
-        <CardTitle asChild className="text-base"><h3>滚动窗口与参数敏感性</h3></CardTitle>
-        <Select value={selected} onValueChange={value => setSelected(value as typeof selected)}>
-          <SelectTrigger className="w-60" aria-label="选择实验查看窗口明细"><SelectValue /></SelectTrigger>
-          <SelectContent><SelectGroup>{Object.entries(experimentName).map(([code, name]) =>
-            <SelectItem key={code} value={code}>{code} · {name}</SelectItem>)}</SelectGroup></SelectContent>
-        </Select>
-      </CardHeader>
-      <CardContent className="grid gap-4">
-        <Table aria-label="滚动样本外窗口">
-          <TableHeader><TableRow>
-            {["训练区间", "样本外区间", "训练选定参数", "净收益", "最大回撤"].map(label =>
-              <TableHead key={label} className="whitespace-nowrap">{label}</TableHead>)}
-          </TableRow></TableHeader>
-          <TableBody>{experiment?.windows.map(row => <TableRow key={row.test_start} className="whitespace-nowrap tabular-nums">
-            <TableCell>{row.train_start} – {row.train_end}</TableCell>
-            <TableCell>{row.test_start} – {row.test_end}</TableCell>
-            <TableCell>{selected === "A" ? "固定" : variantName[row.selected]}</TableCell>
-            <TableCell>{formatMarketPercent(row.metrics.net_return)}</TableCell>
-            <TableCell>{formatMarketPercent(row.metrics.max_drawdown)}</TableCell>
-          </TableRow>)}</TableBody>
-        </Table>
-        {experiment?.sensitivity.length ? <Table aria-label="预设参数敏感性">
-          <TableHeader><TableRow><TableHead>固定参数</TableHead><TableHead>净收益</TableHead><TableHead>最大回撤</TableHead></TableRow></TableHeader>
-          <TableBody>{experiment.sensitivity.map(row => <TableRow key={row.variant} className="tabular-nums">
-            <TableCell>{variantName[row.variant]}</TableCell>
-            <TableCell>{formatMarketPercent(row.metrics.net_return)}</TableCell>
-            <TableCell>{formatMarketPercent(row.metrics.max_drawdown)}</TableCell>
-          </TableRow>)}</TableBody>
-        </Table> : null}
-      </CardContent>
+        </TabsContent>
+        <TabsContent value="windows" className="mt-0 min-w-0 space-y-3 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4">
+            <h3 className="text-sm font-semibold">滚动窗口与参数敏感性</h3>
+            <Select value={selected} onValueChange={value => setSelected(value as typeof selected)}>
+              <SelectTrigger className="w-60" aria-label="选择实验查看窗口明细"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectGroup>{Object.entries(experimentName).map(([code, name]) =>
+                <SelectItem key={code} value={code}>{code} · {name}</SelectItem>)}</SelectGroup></SelectContent>
+            </Select>
+          </div>
+          <Table aria-label="滚动样本外窗口">
+            <TableHeader><TableRow>
+              {["训练区间", "样本外区间", "训练选定参数", "净收益", "最大回撤"].map(label =>
+                <TableHead key={label} className="whitespace-nowrap">{label}</TableHead>)}
+            </TableRow></TableHeader>
+            <TableBody>{experiment?.windows.map(row => <TableRow key={row.test_start} className="whitespace-nowrap tabular-nums">
+              <TableCell>{row.train_start} – {row.train_end}</TableCell>
+              <TableCell>{row.test_start} – {row.test_end}</TableCell>
+              <TableCell>{selected === "A" ? "固定" : variantName[row.selected]}</TableCell>
+              <TableCell>{formatMarketPercent(row.metrics.net_return)}</TableCell>
+              <TableCell>{formatMarketPercent(row.metrics.max_drawdown)}</TableCell>
+            </TableRow>)}</TableBody>
+          </Table>
+          {experiment?.sensitivity.length ? <Table aria-label="预设参数敏感性">
+            <TableHeader><TableRow><TableHead>固定参数</TableHead><TableHead>净收益</TableHead><TableHead>最大回撤</TableHead></TableRow></TableHeader>
+            <TableBody>{experiment.sensitivity.map(row => <TableRow key={row.variant} className="tabular-nums">
+              <TableCell>{variantName[row.variant]}</TableCell>
+              <TableCell>{formatMarketPercent(row.metrics.net_return)}</TableCell>
+              <TableCell>{formatMarketPercent(row.metrics.max_drawdown)}</TableCell>
+            </TableRow>)}</TableBody>
+          </Table> : null}
+        </TabsContent>
+      </Tabs>
     </Card>
   </section>;
 }

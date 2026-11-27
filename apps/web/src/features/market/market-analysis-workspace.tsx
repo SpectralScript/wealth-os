@@ -1,11 +1,12 @@
 "use client";
 
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { ChartCandlestick, Search } from "lucide-react";
 import dynamic from "next/dynamic";
-import { type FormEvent, useState } from "react";
+import Link from "next/link";
+import { type FormEvent, type ReactNode, useState } from "react";
 
 import { marketWorkspaces } from "@/components/layout/main-navigation";
-import { PageIntroCard } from "@/components/layout/page-intro-card";
 import { PageStack } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useSession } from "@/features/auth/session-context";
 import { LoginRequiredState } from "@/features/auth/login-required-state";
 import { DataPlatformErrorState } from "@/features/data-platform/data-platform-presenters";
 import { useDataPlatformClient } from "@/features/data-platform/use-data-platform-client";
@@ -24,11 +26,21 @@ import { formatChinaDateTime, todayChinaIsoDate } from "@/lib/time";
 import type { FixedDataVersionRead } from "@/types/data-platform";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
-import { useInstrumentMarketDialog } from "./instrument-market-dialog";
-import { MarketSavedFactors } from "./market-saved-factors";
-import { MarketStructurePanel } from "./market-structure-panel";
+import { InlineInstrumentMarket, useInstrumentMarketDialog } from "./instrument-market-dialog";
+import { MarketBenchmarkBoard } from "./market-benchmark-board";
+import type { MarketInstrumentTarget } from "./instrument-market-panels";
+import { readMarketOverview } from "./market-monitor-client";
+import { MarketWorkspaceHeader, MarketWorkspaceTabs, useMarketWorkspaceView } from "./market-workspace-layout";
 import { defaultMarketTrend, marketTrendQuery, type MarketTrendSettings } from "./market-trend-settings";
 
+const MarketStructurePanel = dynamic(
+  () => import("./market-structure-panel").then((module) => module.MarketStructurePanel),
+  { loading: () => <LoadingState>正在打开板块结构…</LoadingState> },
+);
+const MarketSavedFactors = dynamic(
+  () => import("./market-saved-factors").then((module) => module.MarketSavedFactors),
+  { loading: () => <LoadingState>正在打开因子数据…</LoadingState> },
+);
 const WealthMarketChart = dynamic(
   () => import("./wealth-market-chart").then((module) => module.WealthMarketChart),
   { ssr: false, loading: () => <LoadingState>正在打开图表…</LoadingState> },
@@ -43,6 +55,18 @@ const assetTypes = {
 type AssetType = (typeof assetTypes)[keyof typeof assetTypes];
 type MarketChartMode = "indices" | "instruments";
 const marketAssetChoices = { indices: [assetTypes.index], instruments: [assetTypes.stock, assetTypes.fund] } as const;
+const marketViews = {
+  indices: [
+    { value: "quotes", label: "指数行情" },
+    { value: "structure", label: "行业与风格" },
+    { value: "versions", label: "固定版本" },
+  ],
+  instruments: [
+    { value: "quotes", label: "标的行情" },
+    { value: "versions", label: "固定版本" },
+  ],
+} as const;
+const viewAliases = { "market-structure": "structure", "market-benchmark-title": "quotes" };
 type MarketRow = OpenApiSchemas["MarketChartRowRead"];
 type QueryRange = { symbol: string; start: string; end: string };
 
@@ -68,76 +92,129 @@ function initialRange(symbol: string, detail: FixedDataVersionRead): QueryRange 
 
 export function MarketAnalysisWorkspace({ mode, initialSymbol }: { mode: MarketChartMode; initialSymbol?: string }) {
   const { client, isAuthenticated, cacheScope = "anonymous" } = useDataPlatformClient();
+  const details = useInstrumentMarketDialog();
+  const views = marketViews[mode];
+  const view = useMarketWorkspaceView(views, viewAliases);
   const choices = marketAssetChoices[mode];
   const [type, setType] = useState<AssetType["key"]>(choices[0].key);
   const asset = choices.find((item) => item.key === type) ?? choices[0];
   const linkedSymbol = initialSymbol?.trim().toUpperCase() ?? "";
   const symbol = /^[A-Z0-9][A-Z0-9._-]{0,31}$/.test(linkedSymbol) ? linkedSymbol : asset.example;
+  const [recent, setRecent] = useState<MarketInstrumentTarget[]>([]);
+  const assetRecent = recent.filter((target) => target.kind === asset.key);
+  const selected = assetRecent[0];
+  const [visitedVersions, setVisitedVersions] = useState(false);
+  const viewingVersions = view.value === "versions";
+
+  function selectSymbol(target: MarketInstrumentTarget) {
+    setRecent((items) => [target, ...items.filter((item) => item.kind !== target.kind || item.symbol !== target.symbol)].slice(0, 12));
+  }
 
   return (
-    <PageStack>
-      <PageIntroCard
-        actionItems={[{ href: `/data/assets?item=${asset.item}`, label: "查看标准数据", variant: "outline" }]}
-        description={mode === "indices" ? "查看宽基、行业和主题指数的日线与指标。" : undefined}
-        title={marketWorkspaces[mode].label}
+    <PageStack className="gap-4">
+      <MarketWorkspaceHeader title={marketWorkspaces[mode].label}
+        context={mode === "indices" ? undefined : "A 股与场内基金"}
+        actions={<>
+          {choices.length > 1 ? <Select value={asset.key} onValueChange={(value) => setType(value as AssetType["key"])}>
+            <SelectTrigger aria-label="标的类别" className="h-8 w-auto"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectGroup>
+              {choices.map((item) => <SelectItem key={item.key} value={item.key}>{item.label}</SelectItem>)}
+            </SelectGroup></SelectContent>
+          </Select> : null}
+          {viewingVersions ? <Button asChild variant="outline" size="sm">
+            <Link href={`/data/assets?item=${asset.item}`}>标准数据</Link>
+          </Button> : null}
+        </>}
       />
       {isAuthenticated && client ? (
-        <>
-          {mode === "indices" ? <MarketStructurePanel /> : null}
-          <MarketLiveLookup key={`${asset.key}:${symbol}`} asset={asset} choices={choices} symbol={symbol} setType={setType} />
-          <MarketSelection key={`${cacheScope}:${asset.item}`} asset={asset} symbol={symbol}
-            client={client} cacheScope={cacheScope} />
-        </>
+        <Tabs value={view.value} onValueChange={(value) => {
+          if (value === "versions") setVisitedVersions(true);
+          view.setValue(value);
+        }} activationMode="manual" className="min-w-0">
+          <MarketWorkspaceTabs label={`${marketWorkspaces[mode].label}视图`} views={views} />
+          <TabsContent value="quotes" className="mt-4">
+            {mode === "indices" ? <MarketIndexQuotes asset={asset} symbol={symbol} onOpen={(target) => details?.open(target)} /> :
+              <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(13rem,17rem)_minmax(0,1fr)]">
+                <Card className="min-w-0 divide-y shadow-none">
+                  <MarketLiveLookup key={asset.key} asset={asset} symbol={selected?.symbol ?? ""} onOpen={selectSymbol} />
+                  {assetRecent.length ? <section aria-labelledby="market-recent-title" className="px-3 py-3">
+                    <h2 id="market-recent-title" className="px-2 text-xs font-medium text-muted-foreground">最近查看</h2>
+                    <ul className="mt-2 space-y-1">
+                      {assetRecent.map((target) => <li key={target.symbol}>
+                        <Button variant={target.symbol === selected?.symbol ? "secondary" : "ghost"} size="sm"
+                          className="w-full justify-start tabular-nums" aria-current={target.symbol === selected?.symbol ? "true" : undefined}
+                          onClick={() => selectSymbol(target)}><ChartCandlestick aria-hidden="true" />{target.symbol}</Button>
+                      </li>)}
+                    </ul>
+                  </section> : null}
+                </Card>
+                <Card className="min-w-0 shadow-none">
+                  {selected ? <InlineInstrumentMarket key={`${selected.kind}:${selected.symbol}`} target={selected} /> :
+                    <EmptyState title="查找股票或场内基金">
+                      输入带交易所后缀的标的代码，例如 {asset.example}。
+                    </EmptyState>}
+                </Card>
+              </div>}
+          </TabsContent>
+          {mode === "indices" ? <TabsContent value="structure" className="mt-4"><MarketStructurePanel /></TabsContent> : null}
+          <TabsContent value="versions" forceMount className="mt-4 grid min-w-0 gap-4 data-[state=inactive]:hidden">
+            {viewingVersions || visitedVersions ? <MarketSelection key={`${cacheScope}:${asset.item}`} asset={asset}
+              symbol={selected?.symbol ?? symbol} client={client} cacheScope={cacheScope} active={viewingVersions} /> : null}
+          </TabsContent>
+        </Tabs>
       ) : <LoginRequiredState>登录后查看有权读取的行情版本。</LoginRequiredState>}
     </PageStack>
   );
 }
 
-function MarketLiveLookup({ asset, choices, symbol, setType }: {
-  asset: AssetType;
-  choices: readonly AssetType[];
-  symbol: string;
-  setType: (type: AssetType["key"]) => void;
+function MarketIndexQuotes({ asset, symbol, onOpen }: {
+  asset: AssetType; symbol: string; onOpen: (target: MarketInstrumentTarget) => void;
 }) {
-  const [input, setInput] = useState(symbol);
-  const details = useInstrumentMarketDialog();
-  const code = input.trim().toUpperCase();
-  const valid = (asset.key === "index" ? /^[0-9A-Z]{4,8}\.(SH|SZ|BJ|CSI|WI|SI)$/ : /^\d{6}\.(SH|SZ|BJ)$/).test(code);
-  if (!details) return null;
-  return <Card>
-    <CardContent className="pt-5 sm:pt-6">
-      <form className="flex flex-wrap items-start gap-3" onSubmit={(event) => {
-        event.preventDefault();
-        if (valid) details.open({ kind: asset.key, symbol: code, name: code });
-      }}>
-        <FieldGroup className="grid max-w-lg gap-3 sm:grid-cols-2">
-          {choices.length > 1 ? <Field>
-            <FieldLabel htmlFor="market-asset-type">标的类别</FieldLabel>
-            <Select value={asset.key} onValueChange={setType}>
-              <SelectTrigger className="w-full" id="market-asset-type"><SelectValue /></SelectTrigger>
-              <SelectContent><SelectGroup>
-                {choices.map((item) => <SelectItem key={item.key} value={item.key}>{item.label}</SelectItem>)}
-              </SelectGroup></SelectContent>
-            </Select>
-          </Field> : null}
-          <Field>
-            <FieldLabel htmlFor="market-live-symbol">标的代码</FieldLabel>
-            <Input id="market-live-symbol" value={input} autoComplete="off" maxLength={16}
-              aria-describedby="market-live-hint" onChange={(event) => setInput(event.target.value)} />
-            <FieldDescription id="market-live-hint">例如 {asset.example}</FieldDescription>
-          </Field>
-        </FieldGroup>
-        <Button className="sm:mt-6" type="submit" disabled={!valid}>查看最新日线</Button>
-      </form>
-    </CardContent>
-  </Card>;
+  const { accessToken, user } = useSession();
+  const quotes = useQuery({
+    queryKey: ["market-monitor-overview", user?.id],
+    queryFn: ({ signal }) => readMarketOverview(accessToken!, signal),
+    enabled: Boolean(accessToken), staleTime: 60_000, refetchInterval: 300_000, retry: false,
+  });
+  return <div className="grid min-w-0 gap-4">
+    <Card className="shadow-none"><MarketLiveLookup asset={asset} symbol={symbol} onOpen={onOpen} compact /></Card>
+    <MarketBenchmarkBoard items={quotes.data?.items ?? []} pending={quotes.isPending}
+      error={quotes.isError} retry={() => void quotes.refetch()} />
+  </div>;
 }
 
-function MarketSelection({ asset, symbol, client, cacheScope }: {
+function MarketLiveLookup({ asset, symbol, onOpen, compact = false }: {
+  asset: AssetType;
+  symbol: string;
+  onOpen: (target: MarketInstrumentTarget) => void;
+  compact?: boolean;
+}) {
+  const [input, setInput] = useState(symbol);
+  const code = input.trim().toUpperCase();
+  const valid = (asset.key === "index" ? /^[0-9A-Z]{4,8}\.(SH|SZ|BJ|CSI|WI|SI)$/ : /^\d{6}\.(SH|SZ|BJ)$/).test(code);
+
+  return <form className={compact ? "flex flex-wrap items-end gap-3 px-4 py-3" : "grid gap-3 p-4"} onSubmit={(event) => {
+    event.preventDefault();
+    if (valid) onOpen({ kind: asset.key, symbol: code, name: code });
+  }}>
+    <Field className={compact ? "w-full gap-1.5 sm:w-56" : undefined}>
+      <FieldLabel htmlFor="market-live-symbol">{asset.key === "index" ? "按指数代码查询" : "标的代码"}</FieldLabel>
+      <Input id="market-live-symbol" value={input} autoComplete="off" maxLength={16}
+        placeholder={asset.example} onChange={(event) => setInput(event.target.value)} />
+    </Field>
+    <Button type="submit" disabled={!valid}><Search aria-hidden="true" />查看行情</Button>
+    {code && !valid ? <FieldDescription className={compact ? "self-center" : undefined}>
+      使用完整代码，例如 {asset.example}。
+    </FieldDescription> : null}
+  </form>;
+}
+
+function MarketSelection({ asset, symbol, client, cacheScope, active }: {
   asset: AssetType;
   symbol: string;
   client: DataPlatformClient;
   cacheScope: string;
+  active: boolean;
 }) {
   const [selection, setSelection] = useState<{ item: string; id: string }>();
   const versions = useInfiniteQuery({
@@ -145,6 +222,7 @@ function MarketSelection({ asset, symbol, client, cacheScope }: {
     queryFn: ({ pageParam, signal }) => client.listFixedDataVersions(asset.item, pageParam, signal),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.next_cursor,
+    enabled: active,
     retry: false,
   });
   const items = versions.data?.pages.flatMap((page) => page.items) ?? [];
@@ -153,35 +231,33 @@ function MarketSelection({ asset, symbol, client, cacheScope }: {
   const detail = useQuery({
     queryKey: ["market-chart-version", cacheScope, ref?.id],
     queryFn: ({ signal }) => client.getFixedDataVersion(ref!.id, signal),
-    enabled: Boolean(ref),
+    enabled: active && Boolean(ref),
     retry: false,
   });
 
+  const versionPicker = <Field>
+    <FieldLabel htmlFor="market-version">固定行情版本</FieldLabel>
+    <div className="flex flex-wrap items-center gap-2">
+      <Select value={ref?.id ?? ""} onValueChange={(id) => setSelection({ item: asset.item, id })} disabled={!items.length}>
+        <SelectTrigger className="w-full sm:max-w-lg" id="market-version"><SelectValue placeholder="选择固定版本" /></SelectTrigger>
+        <SelectContent><SelectGroup>
+          {items.map((item) => (
+            <SelectItem key={item.id} value={item.id}>{item.label} · {formatChinaDateTime(item.registered_at)}</SelectItem>
+          ))}
+        </SelectGroup></SelectContent>
+      </Select>
+      {versions.hasNextPage ? (
+        <Button type="button" variant="ghost" size="sm"
+          disabled={versions.isFetchingNextPage} onClick={() => void versions.fetchNextPage()}>
+          {versions.isFetchingNextPage ? "正在加载…" : "加载更多版本"}
+        </Button>
+      ) : null}
+    </div>
+  </Field>;
+
   return (
     <>
-      <Card>
-        <CardContent className="pt-5 sm:pt-6">
-          <FieldGroup className="max-w-xl">
-            <Field>
-              <FieldLabel htmlFor="market-version">固定行情版本</FieldLabel>
-              <Select value={ref?.id ?? ""} onValueChange={(id) => setSelection({ item: asset.item, id })} disabled={!items.length}>
-                <SelectTrigger className="w-full" id="market-version"><SelectValue placeholder="选择固定版本" /></SelectTrigger>
-                <SelectContent><SelectGroup>
-                  {items.map((item) => (
-                    <SelectItem key={item.id} value={item.id}>{item.label} · {formatChinaDateTime(item.registered_at)}</SelectItem>
-                  ))}
-                </SelectGroup></SelectContent>
-              </Select>
-              {versions.hasNextPage ? (
-                <Button className="w-fit" type="button" variant="ghost" size="sm"
-                  disabled={versions.isFetchingNextPage} onClick={() => void versions.fetchNextPage()}>
-                  {versions.isFetchingNextPage ? "正在加载…" : "加载更多版本"}
-                </Button>
-              ) : null}
-            </Field>
-          </FieldGroup>
-        </CardContent>
-      </Card>
+      {!detail.data ? <Card className="shadow-none"><CardContent className="p-4 sm:p-4">{versionPicker}</CardContent></Card> : null}
       {versions.isPending ? <LoadingState>正在读取固定行情版本…</LoadingState> : null}
       {versions.isError ? <DataPlatformErrorState error={versions.error} onRetry={() => void versions.refetch()} /> : null}
       {versions.isSuccess && !items.length ? (
@@ -195,18 +271,20 @@ function MarketSelection({ asset, symbol, client, cacheScope }: {
       {detail.isError ? <DataPlatformErrorState error={detail.error} onRetry={() => void detail.refetch()} /> : null}
       {detail.data ? (
         <MarketVersionWorkspace key={`${detail.data.reference.id}:${symbol}`} asset={asset} symbol={symbol}
-          detail={detail.data} client={client} cacheScope={cacheScope} />
+          detail={detail.data} client={client} cacheScope={cacheScope} active={active} versionPicker={versionPicker} />
       ) : null}
     </>
   );
 }
 
-function MarketVersionWorkspace({ asset, symbol: initialSymbol, detail, client, cacheScope }: {
+function MarketVersionWorkspace({ asset, symbol: initialSymbol, detail, client, cacheScope, active, versionPicker }: {
   asset: AssetType;
   symbol: string;
   detail: FixedDataVersionRead;
   client: DataPlatformClient;
   cacheScope: string;
+  active: boolean;
+  versionPicker: ReactNode;
 }) {
   const [draft, setDraft] = useState(() => initialRange(initialSymbol, detail));
   const [applied, setApplied] = useState<QueryRange>();
@@ -218,7 +296,7 @@ function MarketVersionWorkspace({ asset, symbol: initialSymbol, detail, client, 
   const series = useQuery({
     queryKey: ["market-chart", cacheScope, detail.reference.id, applied, trendQuery],
     queryFn: ({ signal }) => client.getMarketChart(detail.reference.id, applied!, signal, trendQuery),
-    enabled: Boolean(applied),
+    enabled: active && Boolean(applied),
     retry: false,
   });
 
@@ -234,9 +312,10 @@ function MarketVersionWorkspace({ asset, symbol: initialSymbol, detail, client, 
 
   return (
     <>
-      <Card>
-        <CardContent className="pt-5 sm:pt-6">
-          <form onSubmit={submit} className="flex flex-col items-start gap-4">
+      <Card className="shadow-none">
+        <CardContent className="grid gap-4 p-4 sm:p-4">
+          {versionPicker}
+          <form onSubmit={submit} className="flex flex-col items-start gap-3 border-t pt-4">
             <FieldGroup className="grid gap-4 sm:grid-cols-3">
               <Field>
                 <FieldLabel htmlFor="market-symbol">标的代码</FieldLabel>

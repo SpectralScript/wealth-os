@@ -60,7 +60,7 @@ export function MarketDailyDashboard({ environment, breadth, activity, sentiment
   return <section aria-labelledby="market-daily-title" className="min-w-0">
     <Card>
       <Tabs defaultValue="close" className="min-w-0">
-        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
           <CardTitle asChild className="text-base"><h2 id="market-daily-title">每日市场环境看板</h2></CardTitle>
           <TabsList aria-label="市场观察口径" className="h-auto flex-wrap justify-start">
             <TabsTrigger value="close">收盘确认</TabsTrigger>
@@ -68,7 +68,7 @@ export function MarketDailyDashboard({ environment, breadth, activity, sentiment
             <TabsTrigger value="demo">模拟示例</TabsTrigger>
           </TabsList>
         </CardHeader>
-        <CardContent className="min-w-0 px-4 pb-4 pt-0">
+        <CardContent className="min-w-0 p-3 sm:p-4">
           <TabsContent value="close" className="mt-0">
             {environment?.state && environment.trade_date ?
               <ClosingDashboard environment={environment} breadth={breadth} activity={activity} sentiment={sentiment} risk={risk}
@@ -101,8 +101,8 @@ function ClosingDashboard({ environment, breadth, activity, sentiment, risk, err
   if (!state || !day) return null;
   const status = error ? "unavailable" : environment.status;
   return <div className="grid min-w-0 gap-3">
-    <MarketCloseSummary state={state} day={day} status={status} activity={activity} sentiment={sentiment} risk={risk} onViewTrend={onViewTrend} />
-    <BreadthCard points={points} />
+    <MarketCloseSummary state={state} day={day} status={status} activity={activity} sentiment={sentiment} risk={risk}
+      onViewTrend={onViewTrend} overviewChart={<BreadthCard points={points} />} />
   </div>;
 }
 

@@ -45,7 +45,7 @@ const marketNames: Record<State["market"], string> = {
 };
 const rangeNames = { M3a: "活跃震荡", M3b: "缩量震荡", M3c: "高波动震荡" };
 
-export function MarketCloseSummary({ state, day, status, activity, sentiment, risk, onViewTrend }: {
+export function MarketCloseSummary({ state, day, status, activity, sentiment, risk, onViewTrend, overviewChart }: {
   state: State;
   day: string;
   status: Snapshot["status"];
@@ -53,6 +53,7 @@ export function MarketCloseSummary({ state, day, status, activity, sentiment, ri
   sentiment?: Sentiment;
   risk?: Risk;
   onViewTrend?: (view: MarketDirectionView) => void;
+  overviewChart?: ReactNode;
 }) {
   const evidence = state.evidence;
   const turnover = closePoint(activity, day);
@@ -65,7 +66,10 @@ export function MarketCloseSummary({ state, day, status, activity, sentiment, ri
   const riskReasons = [...new Set([...state.risk_triggers, ...(riskPoint?.triggers ?? [])])]
     .map(trigger => marketRiskTriggerNames[trigger]).filter(Boolean);
   return <>
-    <MarketRegimeSummary state={state} day={day} status={status} risk={level} riskReasons={riskReasons} />
+    <div className="grid min-w-0 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <MarketRegimeSummary state={state} day={day} status={status} risk={level} riskReasons={riskReasons} />
+      {overviewChart}
+    </div>
     <section aria-labelledby="market-dimensions-title" className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <h3 id="market-dimensions-title" className="text-sm font-semibold sm:col-span-2 xl:col-span-4">七个市场维度</h3>
       <MetricGroup title="趋势方向" href="#market-direction-title" onClick={() => onViewTrend?.("direction")}
@@ -141,7 +145,9 @@ function MetricGroup({ title, href, context, metrics, onClick, children, classNa
     <CardHeader className="flex-row flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 py-2">
       <CardTitle asChild className="text-sm">
         <h4><Button asChild variant="ghost" size="sm" className="-ml-2 h-7 gap-1 px-2 font-semibold">
-          <Link href={href} prefetch={false} onClick={onClick}>{title}<ChevronRight aria-hidden="true" /></Link>
+          {href.startsWith("#")
+            ? <a href={href} onClick={onClick}>{title}<ChevronRight aria-hidden="true" /></a>
+            : <Link href={href} prefetch={false} onClick={onClick}>{title}<ChevronRight aria-hidden="true" /></Link>}
         </Button></h4>
       </CardTitle>
       {context ? <p className="min-w-0 text-xs text-muted-foreground">{context}</p> : null}
@@ -176,8 +182,8 @@ function MarketRegimeSummary({ state, day, status, risk, riskReasons }: {
   const freshness = status === "unavailable" ? "刷新失败 · 上次快照" : status === "loading" ? "收盘快照待刷新"
     : status === "incomplete" ? "收盘证据待齐" : null;
   const regime = state.range_state ? rangeNames[state.range_state] : marketNames[state.market];
-  return <section aria-labelledby="market-regime-title">
-    <Card className="shadow-none">
+  return <section aria-labelledby="market-regime-title" className="min-w-0">
+    <Card className="border-l-2 border-l-primary shadow-none">
       <CardHeader className="flex-row flex-wrap items-start justify-between gap-2 px-3 py-3">
         <div className="grid gap-1">
           <CardTitle asChild className="text-sm"><h3 id="market-regime-title">综合状态与策略路由</h3></CardTitle>
@@ -188,8 +194,9 @@ function MarketRegimeSummary({ state, day, status, risk, riskReasons }: {
           </div>
         </div>
         <Button asChild variant="ghost" size="sm" className="h-7 px-2">
-          <Link href={riskRestricted ? "#market-risk-title" : eligible.length ? "#market-opportunity-title" : "#market-state-title"}
-            prefetch={false}>{riskRestricted ? "查看风险依据" : "查看路由依据"}<ChevronRight aria-hidden="true" /></Link>
+          <a href={riskRestricted ? "#market-risk-title" : eligible.length ? "#market-opportunity-title" : "#market-state-title"}>
+            {riskRestricted ? "查看风险依据" : "查看路由依据"}<ChevronRight aria-hidden="true" />
+          </a>
         </Button>
       </CardHeader>
       <CardContent className="grid gap-2 px-3 pb-3 pt-0">

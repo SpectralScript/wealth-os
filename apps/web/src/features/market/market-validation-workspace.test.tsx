@@ -51,7 +51,9 @@ it("上传实验文件后展示五组结果和可用的样本外区间", async (
   const result = await screen.findByRole("table", { name: "五组样本外指标对照" });
   expect(within(result).getAllByText("样本不足")).toHaveLength(4);
   expect(within(result).getByText("E · 多策略路由与风险否决")).toBeTruthy();
-  expect(screen.getByText("2025-06-04 – 2025-07-04")).toBeTruthy();
+  expect(screen.queryByRole("table", { name: "滚动样本外窗口" })).toBeNull();
+  fireEvent.mouseDown(screen.getByRole("tab", { name: "窗口与参数" }), { button: 0, ctrlKey: false });
+  expect(within(screen.getByRole("table", { name: "滚动样本外窗口" })).getByText("2025-06-04 – 2025-07-04")).toBeTruthy();
   expect(post).toHaveBeenCalledWith(expect.stringContaining("/environment/validation"),
     expect.objectContaining({ evidence: {}, baseline: "A", train_sessions: 120 }), "test");
 });
