@@ -24,7 +24,7 @@ COPY apps/web /app/apps/web
 
 EXPOSE 3000
 
-CMD ["npm", "run", "dev", "--workspace", "web", "--", "--hostname", "0.0.0.0"]
+CMD ["npm", "run", "dev", "--workspace", "web", "--", "--turbopack", "--hostname", "0.0.0.0"]
 
 FROM development AS test
 

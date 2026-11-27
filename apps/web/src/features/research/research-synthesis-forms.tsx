@@ -106,7 +106,7 @@ export function DraftConclusion({ access, previous, onSaved }: {
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{previous ? "起草后继版本" : "起草研究结论"}</DialogTitle>
-          <DialogDescription>选定假设版本和正反证据。后继版本获批后，才取代前次获批版本。</DialogDescription>
+          <DialogDescription>后继版本获批后才取代前次获批版本。</DialogDescription>
         </DialogHeader>
         <ConclusionForm access={access} previous={previous} onSaved={(id) => { setOpen(false); onSaved(id); }} />
       </DialogContent>
@@ -161,7 +161,7 @@ export function DraftEvent({ access, onSaved }: { access: JudgmentAccess; onSave
       <DialogTrigger asChild><Button>登记事件候选</Button></DialogTrigger>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader><DialogTitle>登记事件候选</DialogTitle>
-          <DialogDescription>选择原有事实证据，可另写人工研判。登记后等待人工复核。</DialogDescription></DialogHeader>
+          <DialogDescription>登记后等待人工复核。</DialogDescription></DialogHeader>
         <EventForm access={access} onSaved={(id) => { setOpen(false); onSaved(id); }} />
       </DialogContent>
     </Dialog>

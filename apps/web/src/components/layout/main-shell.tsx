@@ -4,9 +4,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  CalendarCheck,
   ChevronDown,
   ChevronRight,
+  Ellipsis,
   LogOut,
   PanelLeftClose,
   UserCircle,
@@ -14,8 +14,8 @@ import {
 
 import { BrandMark } from "@/components/layout/brand-mark";
 import { PageContainer } from "@/components/layout/page-layout";
+import { MarketDock } from "@/features/market/instrument-market-dialog";
 import {
-  dailyActionGuidance,
   getActiveItem,
   getActiveItemKey,
   getActiveTabFromPath,
@@ -27,9 +27,7 @@ import {
   primaryNavItems,
   type PrimaryNavKey,
 } from "@/components/layout/main-navigation";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -37,6 +35,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Sidebar,
   SidebarContent,
@@ -48,7 +47,6 @@ import {
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
-  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarMenuSub,
@@ -72,37 +70,45 @@ type SidebarNavigationProps = {
 };
 
 function DailyInvestmentActions({ activeItemKey }: { activeItemKey: PrimaryNavKey }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <div className="hidden lg:block">
+        <DailyActionLinks activeItemKey={activeItemKey} />
+      </div>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button aria-label="打开快捷入口" className="lg:hidden" size="icon" type="button" variant="outline">
+            <Ellipsis />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="end" aria-label="快捷入口" className="w-44 p-1.5">
+          <DailyActionLinks activeItemKey={activeItemKey} onNavigate={() => setOpen(false)} />
+        </PopoverContent>
+      </Popover>
+    </>
+  );
+}
+
+function DailyActionLinks({ activeItemKey, onNavigate }: { activeItemKey: PrimaryNavKey; onNavigate?: () => void }) {
   const dailyActions = getDailyActionItems(activeItemKey);
 
   return (
-    <Card
-      aria-label="每日投资操作"
-      className="flex min-w-0 flex-1 flex-col gap-2 rounded-lg border border-border/80 bg-card/90 px-3 py-2 shadow-sm lg:max-w-3xl 2xl:flex-row 2xl:items-center 2xl:justify-between"
-    >
-      <div className="flex min-w-0 items-center gap-2">
-        <Badge className="shrink-0 rounded-md" variant="secondary">
-          <CalendarCheck className="mr-1 size-3.5" />
-          今日操作
-        </Badge>
-        <p className="hidden min-w-0 truncate text-xs text-muted-foreground sm:block lg:hidden 2xl:block">
-          {dailyActionGuidance[activeItemKey]}
-        </p>
-      </div>
-      <nav aria-label="每日关键入口" className="flex min-w-0 shrink-0 flex-wrap items-center gap-1">
-        {dailyActions.map((item) => {
-          const Icon = item.icon;
+    <nav aria-label="每日关键入口" className="flex min-w-0 flex-col gap-1 lg:flex-row lg:flex-wrap lg:items-center">
+      {dailyActions.map((item) => {
+        const Icon = item.icon;
 
-          return (
-            <Button asChild key={item.href} size="sm" variant="ghost">
-              <Link href={item.href}>
-                <Icon />
-                {item.label}
-              </Link>
-            </Button>
-          );
-        })}
-      </nav>
-    </Card>
+        return (
+          <Button asChild className="justify-start" key={item.href} size="sm" variant="ghost">
+            <Link href={item.href} onClick={onNavigate}>
+              <Icon />
+              {item.label}
+            </Link>
+          </Button>
+        );
+      })}
+    </nav>
   );
 }
 
@@ -184,7 +190,6 @@ function SidebarNavigation({ pathname }: SidebarNavigationProps) {
                     aria-controls={subNavId}
                     aria-expanded={isOpen}
                     aria-label={`${isOpen ? "收起" : "展开"}${item.label}菜单`}
-                    className="pr-14"
                     data-navigation-key={item.key}
                     isActive={isActive}
                     onClick={() => toggleSection(item.key)}
@@ -217,41 +222,26 @@ function SidebarNavigation({ pathname }: SidebarNavigationProps) {
                     {item.disabledReason}
                   </span>
                 ) : null}
-                {hasSecondaryMenu ? (
-                  <>
-                    <SidebarMenuBadge
-                      aria-label={`${item.label}包含 ${item.tabs.length} 个入口`}
-                      className="right-7 p-0"
-                    >
-                      <Badge
-                        className="h-5 min-w-5 justify-center rounded-md px-1 text-xs tabular-nums"
-                        variant="secondary"
-                      >
-                        {item.tabs.length}
-                      </Badge>
-                    </SidebarMenuBadge>
-                    {isOpen ? (
-                      <SidebarMenuSub aria-label={`${item.label}二级导航`} id={subNavId}>
-                        {item.tabs.map((subItem) => {
-                          const isSubItemActive = isActive && activeSubItem === subItem.value;
+                {hasSecondaryMenu && isOpen ? (
+                  <SidebarMenuSub aria-label={`${item.label}二级导航`} id={subNavId}>
+                    {item.tabs.map((subItem) => {
+                      const isSubItemActive = isActive && activeSubItem === subItem.value;
 
-                          return (
-                            <SidebarMenuSubItem key={subItem.value}>
-                              <SidebarMenuSubButton asChild isActive={isSubItemActive} size="sm">
-                                <Link
-                                  aria-current={isSubItemActive ? "page" : undefined}
-                                  href={getSubItemHref(item, subItem) ?? "#"}
-                                  onClick={closeMobileNavigation}
-                                >
-                                  <span>{subItem.label}</span>
-                                </Link>
-                              </SidebarMenuSubButton>
-                            </SidebarMenuSubItem>
-                          );
-                        })}
-                      </SidebarMenuSub>
-                    ) : null}
-                  </>
+                      return (
+                        <SidebarMenuSubItem key={subItem.value}>
+                          <SidebarMenuSubButton asChild isActive={isSubItemActive} size="sm">
+                            <Link
+                              aria-current={isSubItemActive ? "page" : undefined}
+                              href={getSubItemHref(item, subItem) ?? "#"}
+                              onClick={closeMobileNavigation}
+                            >
+                              <span>{subItem.label}</span>
+                            </Link>
+                          </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                      );
+                    })}
+                  </SidebarMenuSub>
                 ) : null}
               </SidebarMenuItem>
             );
@@ -282,6 +272,9 @@ export function MainShell({ children }: MainShellProps) {
 
   return (
     <SidebarProvider>
+      <a className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:text-foreground" href="#main-content">
+        跳到主要内容
+      </a>
       <Sidebar aria-label="主侧边栏" collapsible="icon">
         <SidebarHeader>
           <SidebarMenu>
@@ -289,10 +282,7 @@ export function MainShell({ children }: MainShellProps) {
               <SidebarMenuButton asChild size="lg" tooltip="WealthOS">
                 <Link href="/home">
                   <BrandMark className="size-8" />
-                  <span className="flex flex-col gap-0.5">
-                    <span className="font-semibold leading-none">WealthOS</span>
-                    <span className="text-xs text-sidebar-foreground/70">WealthAtlas 数字平台</span>
-                  </span>
+                  <span className="font-semibold">WealthOS</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -335,7 +325,7 @@ export function MainShell({ children }: MainShellProps) {
           aria-label="上下文操作栏"
           className="sticky top-0 z-10 border-b border-border bg-background/86 backdrop-blur"
         >
-          <div className="flex min-h-16 flex-col gap-2 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:px-8">
+          <div className="flex min-h-16 items-center gap-2 px-4 py-3 sm:px-6 lg:px-8">
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <SidebarTrigger aria-label="切换侧边栏" />
               <Breadcrumb aria-label="所在页面" className="min-w-0 flex-1">
@@ -356,7 +346,7 @@ export function MainShell({ children }: MainShellProps) {
                 </BreadcrumbList>
               </Breadcrumb>
             </div>
-            <div className="flex min-w-0 items-center justify-end gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               {activeItemKey === "home" ? null : (
                 <DailyInvestmentActions activeItemKey={activeItemKey} />
               )}
@@ -364,7 +354,10 @@ export function MainShell({ children }: MainShellProps) {
             </div>
           </div>
         </header>
-        <PageContainer className="py-6 lg:py-8">{children}</PageContainer>
+        <PageContainer className="flex items-start gap-4 py-6 has-[[data-market-dock]]:max-w-[100rem] max-xl:flex-col lg:py-8">
+          <div className="w-full min-w-0 flex-1 scroll-mt-20" id="main-content" tabIndex={-1}>{children}</div>
+          <MarketDock />
+        </PageContainer>
       </SidebarInset>
     </SidebarProvider>
   );

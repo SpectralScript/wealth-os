@@ -33,6 +33,31 @@
       ]
     },
     {
+      "key": "MARKET",
+      "label": "行情分析",
+      "canonical_entry": "/market/overview",
+      "current_availability": "EXISTING",
+      "current_entries": ["/market/overview", "/market/indices", "/market/instruments"],
+      "page_type": "OVERVIEW",
+      "fact_owner": "DATA",
+      "requirement_ids": ["DATA-03"],
+      "implementation_stages": ["OS-P02", "OS-P03"],
+      "data_contract": ["symbol", "reference", "trade_date", "price_basis", "query_hash"],
+      "responsive": {
+        "desktop": {"pattern": "desktop-workspace", "content_order": ["instrument_selection", "market_chart", "observations", "factor_values"], "primary_action_placement": "chart_filters"},
+        "narrow": {"pattern": "narrow-review", "content_order": ["instrument_selection", "market_chart", "observations", "factor_values"], "primary_action_placement": "chart_filters", "high_risk_behavior": "read_only"}
+      },
+      "states": [
+        {"code": "LOADING", "title": "正在读取固定日线", "primary_action": null, "fixture_ref": null, "expected": "保留标的筛选与行情区域。"},
+        {"code": "EMPTY", "title": "暂无可读的固定版本", "primary_action": {"label": "查看标准数据", "target": "/data/assets", "kind": "navigate"}, "fixture_ref": "fixture-quant-project-v1", "expected": "提供对应数据目录入口。"},
+        {"code": "READY", "title": "行情与指标可读", "primary_action": {"label": "查看行情", "target": "/market/indices", "kind": "navigate"}, "fixture_ref": "fixture-quant-project-v1", "expected": "日线与指标使用同一个版本和价格口径。"},
+        {"code": "WAITING_HUMAN", "title": "等待选择查询范围", "primary_action": {"label": "选择标的及版本", "target": "/market/indices", "kind": "review"}, "fixture_ref": "fixture-quant-project-v1", "expected": "可在同一工作区确定标的与日期范围。"},
+        {"code": "BLOCKED", "title": "固定版本不可读", "primary_action": {"label": "查看标准数据", "target": "/data/assets", "kind": "navigate"}, "fixture_ref": "fixture-import-failures-v1", "expected": "权限和读取限制以 API 返回为准。"},
+        {"code": "FAILED", "title": "日线读取失败", "primary_action": {"label": "重新读取", "target": "/market/indices", "kind": "review"}, "fixture_ref": "fixture-import-failures-v1", "expected": "可用原查询条件重试。"},
+        {"code": "RECOVERY", "title": "行情已重新读取", "primary_action": {"label": "查看行情", "target": "/market/indices", "kind": "navigate"}, "fixture_ref": "fixture-quant-project-v1", "expected": "重新显示同一固定版本的数据。"}
+      ]
+    },
+    {
       "key": "DATA",
       "label": "数据管理",
       "canonical_entry": "/data/assets",
@@ -48,12 +73,12 @@
         "narrow": {"pattern": "narrow-review", "content_order": ["source_health", "source_catalog", "standard_data_catalog", "standard_data_read"], "primary_action_placement": "after_health_summary", "high_risk_behavior": "source_credentials_require_explicit_confirmation"}
       },
       "states": [
-        {"code": "LOADING", "title": "正在加载外部数据源与标准数据", "primary_action": null, "fixture_ref": null, "expected": "保持来源列表与标准数据目录骨架。"},
-        {"code": "EMPTY", "title": "尚未配置外部数据源", "primary_action": {"label": "配置外部数据源", "target": "/data/sources", "kind": "navigate"}, "fixture_ref": "fixture-representative-portfolio-v1", "expected": "同时提供来源设置和示例字段说明。"},
+        {"code": "LOADING", "title": "正在加载数据源与标准数据", "primary_action": null, "fixture_ref": null, "expected": "保持来源列表与标准数据目录骨架。"},
+        {"code": "EMPTY", "title": "尚未配置数据源", "primary_action": {"label": "配置数据源", "target": "/data/sources", "kind": "navigate"}, "fixture_ref": "fixture-representative-portfolio-v1", "expected": "同时提供来源设置和示例字段说明。"},
         {"code": "READY", "title": "标准数据可用且来源可追溯", "primary_action": {"label": "查看标准数据", "target": "/data/assets", "kind": "navigate"}, "fixture_ref": "fixture-quant-project-v1", "expected": "展示口径、来源、分区与读取快照。"},
-        {"code": "WAITING_HUMAN", "title": "外部数据源等待配置确认", "primary_action": {"label": "检查来源配置", "target": "/data/sources", "kind": "review"}, "fixture_ref": "fixture-import-failures-v1", "expected": "未确认配置不得启用。"},
+        {"code": "WAITING_HUMAN", "title": "数据源等待配置确认", "primary_action": {"label": "检查来源配置", "target": "/data/sources", "kind": "review"}, "fixture_ref": "fixture-import-failures-v1", "expected": "未确认配置不得启用。"},
         {"code": "BLOCKED", "title": "标准数据读取被来源或质量问题阻断", "primary_action": {"label": "查看标准数据", "target": "/data/assets", "kind": "navigate"}, "fixture_ref": "fixture-import-failures-v1", "expected": "保留来源、分区和错误证据。"},
-        {"code": "FAILED", "title": "外部数据读取失败", "primary_action": {"label": "检查外部数据源", "target": "/data/sources", "kind": "navigate"}, "fixture_ref": "fixture-quant-project-v1", "expected": "区分来源连接失败和标准数据转换失败。"},
+        {"code": "FAILED", "title": "外部数据读取失败", "primary_action": {"label": "检查数据源", "target": "/data/sources", "kind": "navigate"}, "fixture_ref": "fixture-quant-project-v1", "expected": "区分来源连接失败和标准数据转换失败。"},
         {"code": "RECOVERY", "title": "来源已恢复并等待重新读取", "primary_action": {"label": "核对来源状态", "target": "/data/sources", "kind": "review"}, "fixture_ref": "fixture-import-failures-v1", "expected": "已有不可变分区保持可追溯。"}
       ]
     },
@@ -212,7 +237,7 @@
       "label": "任务管理",
       "canonical_entry": "/tasks/attention",
       "current_availability": "EXISTING",
-      "current_entries": ["/tasks/[workspace]"],
+      "current_entries": ["/tasks/[workspace]", "/tasks/runs"],
       "page_type": "OVERVIEW",
       "fact_owner": "TASK",
       "requirement_ids": ["TASK-01", "TASK-03", "TASK-05", "TASK-06", "TASK-08", "TASK-12"],

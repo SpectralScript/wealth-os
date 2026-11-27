@@ -33,7 +33,7 @@ WealthOS Data Worker
 | 用途 | 入口 |
 | --- | --- |
 | 标准数据产品目录 | `GET /api/v1/data/standard-items` |
-| 外部来源配置与健康 | `/api/v1/data/sources`、`/api/v1/data/source-connectors` |
+| 数据源配置与健康 | `/data/sources`、`/api/v1/data/sources`、`/api/v1/data/source-connectors` |
 | 实时不落库数据 | `POST /api/v1/data/standard-items/{item_code}/live` |
 | L1—L4 Snapshot 目录 | `GET /api/v1/quant/data/snapshots` |
 | 有界分区读取 | `POST /api/v1/quant/data/read` |
@@ -49,6 +49,8 @@ WealthOS Data Worker
 
 ## 配置与存储
 
+- 管理员可在「数据管理 → 数据源」选择 AKShare，配置名称、使用环境、连接超时和检查间隔。AKShare 使用公开接口，保存配置后可单独启用。
+  依赖状态与在线接入状态分别在页面显示，定期检查在相应能力接通后生效。
 - API 与 Quant Worker 的 `WEALTH_QUANT_RUNTIME_ROOT` 必须指向同一持久、可写、非根目录；默认容器值为
   `/var/lib/wealthquant/runtime`。
 - 本地 Python 可以使用独立绝对目录，不需要启动 FastAPI、PostgreSQL、Redis 或 Celery。

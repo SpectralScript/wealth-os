@@ -55,6 +55,7 @@ _WRITE_ROLES = frozenset({"operator", "admin"})
 _ADMIN_ROLES = frozenset({"admin"})
 _ENVIRONMENTS = frozenset({"development", "test", "staging", "production"})
 _HEALTH_STATUSES = frozenset({"healthy", "degraded", "unhealthy", "unknown"})
+_AKSHARE_PUBLIC_REFERENCE = "vault://public/akshare"
 
 
 class SourceControlConflictError(RuntimeError):
@@ -228,7 +229,7 @@ class SourceControlService:
                     "quota_policy",
                     "compliance_policy",
                 )
-                credential_changed = True
+                credential_changed = connector_code != "akshare"
             else:
                 if request.expected_lock_version != source.lock_version:
                     raise SourceControlConflictError("Source lock_version 已过期。")
@@ -243,7 +244,7 @@ class SourceControlService:
                     "quota_policy": dict(request.quota_policy),
                     "compliance_policy": dict(request.compliance_policy),
                 }
-                credential_changed = (
+                credential_changed = connector_code != "akshare" and (
                     request.credential_ref is not None or request.credentials is not None
                 )
                 if credential_changed:
@@ -434,6 +435,8 @@ class SourceControlService:
         return report
 
     def _credential_ref(self, code: str, request: ConfigureSourceRequest) -> str:
+        if code == "akshare":
+            return _AKSHARE_PUBLIC_REFERENCE
         if request.credentials is not None and request.credential_ref is not None:
             raise CatalogValidationError("不能同时提交 Token 和凭证引用。")
         if request.credentials is not None:
@@ -443,8 +446,6 @@ class SourceControlService:
             return self._protector.protect(request.credentials).value
         if request.credential_ref is not None:
             return SourceCredentialRef(request.credential_ref).value
-        if code == "akshare":
-            return "vault://public/akshare"
         raise CatalogValidationError("首次配置 TuShare 时必须提供 Token。")
 
     def _resolve_test_credentials(self, request: SourceConnectionTestRequest) -> Mapping[str, str]:
@@ -523,7 +524,9 @@ def _connector_read(
     elif source is None:
         reason, message = (
             "not_configured",
-            "尚未配置来源；当前只展示库公开能力，不代表账号已获授权。",
+            "AKShare 使用公开接口。请先保存配置，再按需启用。"
+            if code == "akshare"
+            else "尚未配置来源；当前只展示库公开能力，不代表账号已获授权。",
         )
     elif not source.enabled:
         reason, message = "disabled", "来源配置已保存但未启用；目录仍可浏览。"
@@ -535,7 +538,9 @@ def _connector_read(
     elif not capability.probe_supported:
         reason, message = (
             "not_integrated",
-            "来源能力已发现，在线测试与采集尚未接入；有限归档准备见标准数据页，启用配置不等于数据就绪。",
+            "已启用 AKShare 配置。当前可浏览公开接口目录，在线测试与采集尚未接通。"
+            if code == "akshare"
+            else "在线测试与采集尚未接通。可在标准数据页查看已接入的有限归档准备。",
         )
     else:
         reason, message = "available", "可按权限执行连接测试；测试成功不表示历史数据已经准备。"
@@ -648,7 +653,7 @@ def _source_read(source: SourceControlConnection) -> dict[str, object]:
         "source_key": source.source_key,
         "name": source.name,
         "environment": source.environment,
-        "credential_configured": bool(source.credential_ref),
+        "credential_configured": source.connector_code != "akshare" and bool(source.credential_ref),
         "config": dict(source.config),
         "health_status": source.health_status,
         "last_checked_at": source.last_checked_at,
@@ -692,7 +697,14 @@ def _validate_configuration(code: str, request: ConfigureSourceRequest) -> None:
         or not 1 <= timeout <= 120
     ):
         raise CatalogValidationError("timeout_seconds 必须在 1 到 120 之间。")
-    if request.credentials is not None:
+    if code == "akshare":
+        # 兼容已发布客户端提交的公开占位引用，禁止给公开连接器绑定实际凭证。
+        if request.credentials is not None or request.credential_ref not in (
+            None,
+            _AKSHARE_PUBLIC_REFERENCE,
+        ):
+            raise CatalogValidationError("AKShare 无需凭证，请移除 Token 或私有凭证引用。")
+    elif request.credentials is not None:
         _validate_credentials(code, request.credentials)
 
 

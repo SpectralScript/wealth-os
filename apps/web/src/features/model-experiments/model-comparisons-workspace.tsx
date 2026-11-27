@@ -167,7 +167,7 @@ function ComparisonForm({ token, owner, canManage, initial }: WorkspaceProps & {
                     {item.created_at.slice(0, 10)} · {item.baseline_validation_id.slice(0, 8)} 与 {item.candidate_validation_id.slice(0, 8)}
                   </Link>
                 </li>)}
-              </ul> : <EmptyState title="暂无比较记录">已保存的对照会显示在这里。</EmptyState>}
+              </ul> : <EmptyState title="暂无比较记录" />}
               {historyCursor || history.data.next_cursor ? <Pager cursor={historyCursor} next={history.data.next_cursor} onChange={setHistoryCursor} /> : null}
             </>
           ) : null}

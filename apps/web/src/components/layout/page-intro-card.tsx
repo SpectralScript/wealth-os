@@ -18,7 +18,7 @@ type PageIntroCardProps = {
   aside?: ReactNode;
   asidePlacement?: "side" | "below";
   className?: string;
-  description: string;
+  description?: string;
   testId?: string;
   title: string;
 };
@@ -50,17 +50,21 @@ export function PageIntroCard({
           asidePlacement === "side" && "lg:flex-row lg:items-center lg:justify-between",
         )}
       >
-        <div className="min-w-0">
-          <CardTitle asChild className="text-xl font-semibold tracking-tight sm:text-2xl">
-            <h1>{title}</h1>
-          </CardTitle>
-          <CardDescription className="mt-1 max-w-4xl leading-6">
-            {description}
-          </CardDescription>
+        <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
+          <div className="min-w-0 flex-1 sm:basis-60">
+            <CardTitle asChild className="break-words text-xl font-semibold tracking-tight sm:text-2xl">
+              <h1>{title}</h1>
+            </CardTitle>
+            {description ? (
+              <CardDescription className="mt-1 max-w-2xl break-words leading-6">
+                {description}
+              </CardDescription>
+            ) : null}
+          </div>
           {actionContent ? (
             <div
               aria-label={actionsLabel}
-              className="mt-4 flex flex-wrap gap-2"
+              className="flex max-w-full flex-wrap gap-2"
               role="group"
             >
               {actionContent}

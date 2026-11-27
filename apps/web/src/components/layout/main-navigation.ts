@@ -2,6 +2,7 @@ import {
   BookOpenCheck,
   BriefcaseBusiness,
   ClipboardCheck,
+  ChartCandlestick,
   Database,
   FlaskConical,
   Home,
@@ -85,6 +86,12 @@ const authenticatedNavigationPermission = {
   requiredModuleRoles: null,
 } as const satisfies NavigationPermissionContract;
 
+export const marketWorkspaces = {
+  overview: { value: "overview", label: "市场环境", href: "/market/overview" },
+  indices: { value: "indices", label: "指数与板块", href: "/market/indices" },
+  instruments: { value: "instruments", label: "个股与基金", href: "/market/instruments" },
+} as const;
+
 /**
  * WealthOS 最终一级导航的唯一注册表。
  *
@@ -132,6 +139,41 @@ export const mainNavigationRegistry = [
     },
   },
   {
+    key: "market",
+    label: "行情分析",
+    canonicalHref: marketWorkspaces.overview.href,
+    navigationType: "container",
+    paths: ["/market"],
+    featureFlag: null,
+    permission: authenticatedNavigationPermission,
+    availability: "existing",
+    disabled: false,
+    disabledReason: null,
+    badgeSource: { kind: "none" },
+    emptyAction: {
+      label: "查看标准数据",
+      target: "/data/assets",
+      kind: "navigate",
+      targetAvailability: "existing",
+      disabled: false,
+      disabledReason: null,
+    },
+    desktopBehavior: {
+      navigation: "sidebar",
+      pattern: "desktop-workspace",
+      contentOrder: ["instrument_selection", "market_chart", "observations", "factor_values"],
+      primaryActionPlacement: "chart_filters",
+    },
+    mobileBehavior: {
+      navigation: "navigation-sheet",
+      pattern: "narrow-review",
+      contentOrder: ["instrument_selection", "market_chart", "observations", "factor_values"],
+      primaryActionPlacement: "chart_filters",
+      highRiskBehavior: "read_only",
+      tableBehavior: "summary-list-with-detail-link",
+    },
+  },
+  {
     key: "data",
     label: "数据管理",
     canonicalHref: "/data/assets",
@@ -149,7 +191,7 @@ export const mainNavigationRegistry = [
       authority: "server",
     },
     emptyAction: {
-      label: "配置外部数据源",
+      label: "配置数据源",
       target: "/data/sources",
       kind: "navigate",
       targetAvailability: "existing",
@@ -617,6 +659,7 @@ export type DailyActionItem = {
 
 const primaryNavigationPresentation = {
   home: { icon: Home, paths: ["/home"], tabs: [] },
+  market: { icon: ChartCandlestick, paths: ["/market"], tabs: Object.values(marketWorkspaces) },
   data: { icon: Database, paths: ["/data"], tabs: workflowDefinitions.data.workspaces },
   research: {
     icon: Search,
@@ -664,7 +707,7 @@ export const primaryNavItems: readonly PrimaryNavItem[] = mainNavigationRegistry
 
 export const dailyActionItems = [
   { href: "/data/assets", label: "数据核验", icon: Database },
-  { href: "/risk/issues", label: "风险检查", icon: ShieldCheck },
+  { href: "/risk/exposures", label: "风险检查", icon: ShieldCheck },
   { href: "/reviews/decisions", label: "决策复盘", icon: BookOpenCheck },
 ] as const satisfies readonly DailyActionItem[];
 
@@ -672,34 +715,22 @@ type ConfiguredDailyActionItem = (typeof dailyActionItems)[number];
 type DailyActionHref = ConfiguredDailyActionItem["href"];
 export type PrimaryNavKey = MainNavigationKey;
 
-export const dailyActionGuidance: Record<PrimaryNavKey, string> = {
-  home: "先处理阻断、人工确认与到期事项，再查看其他信息。",
-  data: "先核对来源、时间与 Data 质量，再解释数据变化。",
-  research: "把来源、证据、假设、反方和失效条件保持可追溯。",
-  quant: "先固定 Data 与实验版本，再使用运行结果支持判断。",
-  portfolio: "围绕资本、持仓、暴露和目标漂移检查组合状态。",
-  risk: "硬风险失败关闭；软风险只形成候选并等待人工判断。",
-  decisions: "分开建议、证据、本人决定和已发生的外部事实。",
-  reviews: "对照当时决定、实际结果和偏差，形成下一轮改进行动。",
-  tasks: "先处理阻断、等待人工与失败事项，再跟进其自然业务对象。",
-  settings: "核对权限、连接、审计和系统健康后再处理高影响配置。",
-};
-
 const defaultActionOrder: readonly DailyActionHref[] = [
-  "/risk/issues", "/data/assets", "/reviews/decisions",
+  "/risk/exposures", "/data/assets", "/reviews/decisions",
 ];
 
 const dailyActionOrder: Record<PrimaryNavKey, readonly DailyActionHref[]> = {
   home: defaultActionOrder,
-  data: ["/data/assets", "/risk/issues", "/reviews/decisions"],
-  research: ["/data/assets", "/risk/issues", "/reviews/decisions"],
-  quant: ["/data/assets", "/risk/issues", "/reviews/decisions"],
-  portfolio: ["/risk/issues", "/data/assets", "/reviews/decisions"],
-  risk: ["/risk/issues", "/data/assets", "/reviews/decisions"],
-  decisions: ["/risk/issues", "/reviews/decisions", "/data/assets"],
-  reviews: ["/reviews/decisions", "/risk/issues", "/data/assets"],
+  market: ["/data/assets", "/risk/exposures", "/reviews/decisions"],
+  data: ["/data/assets", "/risk/exposures", "/reviews/decisions"],
+  research: ["/data/assets", "/risk/exposures", "/reviews/decisions"],
+  quant: ["/data/assets", "/risk/exposures", "/reviews/decisions"],
+  portfolio: ["/risk/exposures", "/data/assets", "/reviews/decisions"],
+  risk: ["/risk/exposures", "/data/assets", "/reviews/decisions"],
+  decisions: ["/risk/exposures", "/reviews/decisions", "/data/assets"],
+  reviews: ["/reviews/decisions", "/risk/exposures", "/data/assets"],
   tasks: defaultActionOrder,
-  settings: ["/data/assets", "/risk/issues", "/reviews/decisions"],
+  settings: ["/data/assets", "/risk/exposures", "/reviews/decisions"],
 };
 
 export function getDailyActionItems(activeItemKey: PrimaryNavKey): ConfiguredDailyActionItem[] {

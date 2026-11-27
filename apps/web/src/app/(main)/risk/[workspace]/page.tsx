@@ -1,8 +1,10 @@
 import { notFound } from "next/navigation";
 
-import { foundationModuleDefinitions } from "@/components/layout/foundation-modules";
+import { foundationModuleDefinitions, workspaceMetadata } from "@/components/layout/foundation-modules";
 import { ModuleFoundationWorkspace } from "@/features/foundation/module-foundation-workspace";
 import { PortfolioRiskWorkspace } from "@/features/risk/portfolio-risk-workspace";
+
+export const generateMetadata = workspaceMetadata("risk");
 
 export default async function RiskWorkspacePage({ params, searchParams }: {
   params: Promise<{ workspace: string }>;

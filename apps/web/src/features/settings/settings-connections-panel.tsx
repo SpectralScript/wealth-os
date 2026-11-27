@@ -27,13 +27,13 @@ export function SettingsConnectionsPanel() {
           <ConnectionCard
             action={
               <Button asChild size="sm" variant="outline">
-                <Link href="/data/sources">管理外部数据源</Link>
+                <Link href="/data/sources">管理数据源</Link>
               </Button>
             }
             description="进入数据管理维护供应商、Source 配置和数据质量，不在设置中复制数据事实。"
             icon={Database}
             status={<StatusPill tone="ok">已有能力</StatusPill>}
-            title="外部数据源"
+            title="数据源"
           />
           <ConnectionCard
             description="后续提供只读引用、链接校验和失效提示，不接管知识库正文。"
@@ -77,7 +77,7 @@ function ConnectionCard({
 }) {
   return (
     <Card className="h-full">
-      <CardHeader className="space-y-3">
+      <CardHeader className="gap-3">
         <div className="flex items-start justify-between gap-3">
           <Icon className="size-5 text-primary" />
           {status}

@@ -65,8 +65,12 @@ function Workspace({ mode, portfolio, account, batch, access }: Props & { access
   const rows = accounts.isError ? [] : accounts.data ?? [];
   const active = selection.account ? rows.find((item) => item.id === selection.account) : rows[0];
   return <PageStack>
-    <PageIntroCard title={mode === "external-facts" ? "外部事实" : "账单对账"}
-      description="核对离线账单的期初、交易费用和公司行动，再确认或冲销已发生的账本事实。" />
+    <PageIntroCard
+      title={mode === "external-facts" ? "外部事实" : "账单对账"}
+      description={mode === "external-facts"
+        ? "查看离线账单导入的成交、费用和公司行动。"
+        : "核对账单与现有账本的差异，人工确认后才会更新账本。"}
+    />
     {portfolios.isPending ? <LoadingState>正在读取真实组合</LoadingState> : null}
     {portfolios.isError ? <ApiErrorAlert error={portfolios.error} onRetry={() => void portfolios.refetch()} /> : null}
     {portfolios.isSuccess && !items.length ? <EmptyState title="暂无真实组合" action={

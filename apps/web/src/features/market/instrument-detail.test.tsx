@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NotificationProvider } from "@/components/ui/notification";
+import { ApiClientError } from "@/lib/api/core";
 
 const apiMocks = vi.hoisted(() => ({
   fetchInstrumentLifecycleEvents: vi.fn(),
@@ -153,12 +154,12 @@ describe("标的详情", () => {
     ]);
   });
 
-  it("返回入口指向研究观察清单", async () => {
+  it("返回入口指向可用的研究项目页", async () => {
     render(<InstrumentDetail accessToken="access-token" marketCode="CN" symbol="600000.SS" />);
 
-    const backLink = await screen.findByRole("link", { name: "返回观察清单" });
+    const backLink = await screen.findByRole("link", { name: "返回研究项目" });
 
-    expect(backLink.getAttribute("href")).toBe("/research/watchlists");
+    expect(backLink.getAttribute("href")).toBe("/research/projects");
   });
 
   it("标的不存在时展示带恢复路径的错误状态", async () => {
@@ -169,15 +170,35 @@ describe("标的详情", () => {
     expect(await screen.findByRole("heading", { name: "无法加载标的详情" })).toBeTruthy();
     expect(
       screen.getByText(
-        "未找到该证券。请核对市场代码和证券代码；若标的应当存在，再检查主数据同步记录。",
+        "未找到该证券。请核对市场和证券代码，或检查标准数据中的证券主数据。",
       ),
     ).toBeTruthy();
-    expect(screen.getByRole("link", { name: "检查观察清单" }).getAttribute("href")).toBe(
-      "/research/watchlists",
+    expect(screen.getByRole("link", { name: "查看证券主数据" }).getAttribute("href")).toBe(
+      "/data/assets?item=cn_a_instruments",
     );
-    expect(screen.getByRole("link", { name: "查看数据同步" }).getAttribute("href")).toBe(
-      "/data/sources",
+    expect(apiMocks.fetchInstrument).not.toHaveBeenCalled();
+  });
+
+  it("画像服务异常时保留证券基本档案并标明缺失资料", async () => {
+    apiMocks.fetchInstrumentProfile.mockRejectedValueOnce(
+      await ApiClientError.fromResponse(new Response(null, { status: 500 })),
     );
+    render(<InstrumentDetail accessToken="access-token" marketCode="CN" symbol="600000.SS" />);
+
+    expect(await screen.findByRole("heading", { name: "浦发银行", level: 1 })).toBeTruthy();
+    expect(screen.getByText("行情、代码历史和公司行动详情暂时无法读取。")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "暂时无法读取日 K 数据" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "暂无公司行动" })).toBeNull();
+    expect(apiMocks.fetchInstrument).toHaveBeenCalledWith("access-token", "CN", "600000.SS");
+  });
+
+  it("新闻读取失败时仍展示已读取的行情", async () => {
+    apiMocks.fetchNewsArticles.mockRejectedValueOnce(new Error("新闻读取失败"));
+    render(<InstrumentDetail accessToken="access-token" marketCode="CN" symbol="600000.SS" />);
+
+    expect(await screen.findByRole("heading", { name: "暂时无法读取新闻公告" })).toBeTruthy();
+    expect(screen.getByRole("table", { name: "最近日 K" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "无法加载标的详情" })).toBeNull();
   });
 
   it("通过 profile API 展示最近日 K", async () => {
@@ -197,12 +218,12 @@ describe("标的详情", () => {
     expect(screen.queryByText("stock")).toBeNull();
     expect(screen.queryByText("listed")).toBeNull();
     expect(screen.getAllByText("2026-05-15").length).toBeGreaterThan(0);
-    expect(screen.getByText("开盘：10.50")).toBeTruthy();
-    expect(screen.getByText("收盘价：11.20")).toBeTruthy();
-    expect(screen.getByText("成交量：12,345")).toBeTruthy();
-    expect(screen.getByText("成交额：138,264.00")).toBeTruthy();
-    expect(screen.queryByText("收盘价：11.2000")).toBeNull();
-    expect(screen.queryByText("成交量：12345")).toBeNull();
+    const dailyBars = within(screen.getByRole("table", { name: "最近日 K" }));
+    expect(dailyBars.getByRole("columnheader", { name: "开盘" })).toBeTruthy();
+    expect(dailyBars.getByRole("columnheader", { name: "收盘" })).toBeTruthy();
+    for (const name of ["10.50", "11.20", "12,345", "138,264.00"]) {
+      expect(dailyBars.getByRole("cell", { name })).toBeTruthy();
+    }
   });
 
   it("展示永久证券标识、代码有效期和公司行动修订", async () => {
@@ -290,16 +311,16 @@ describe("标的详情", () => {
   it("展示行情更新和质量问题摘要", async () => {
     render(<InstrumentDetail accessToken="access-token" marketCode="CN" symbol="600000.SS" />);
 
-    await waitFor(() => {
-      expect(screen.getByRole("heading", { name: "行情更新" })).toBeTruthy();
-    });
-
-    expect(screen.getByText("状态：滞后")).toBeTruthy();
-    expect(screen.getByText("最新交易日：2026-05-15")).toBeTruthy();
-    expect(screen.getByText("预期交易日：2026-05-16")).toBeTruthy();
-    expect(screen.getByText("行情来源：csv-fixture")).toBeTruthy();
-    expect(screen.getByText("1 个开放质量问题")).toBeTruthy();
-    expect(screen.getByText("行情滞后")).toBeTruthy();
+    const freshness = within(await screen.findByRole("region", { name: "行情更新" }));
+    expect(freshness.getByText("滞后")).toBeTruthy();
+    expect(freshness.getByText("最新交易日")).toBeTruthy();
+    expect(freshness.getByText("2026-05-15")).toBeTruthy();
+    expect(freshness.getByText("预期交易日")).toBeTruthy();
+    expect(freshness.getByText("2026-05-16")).toBeTruthy();
+    expect(freshness.getByText("行情来源")).toBeTruthy();
+    expect(freshness.getByText("csv-fixture")).toBeTruthy();
+    expect(freshness.getByText("1 个开放质量问题")).toBeTruthy();
+    expect(freshness.getByText("行情滞后")).toBeTruthy();
   });
 
   it("没有日 K 时展示空态", async () => {
@@ -323,17 +344,16 @@ describe("标的详情", () => {
       expect(screen.getByRole("heading", { name: "暂无日 K 数据" })).toBeTruthy();
       expect(
         screen.getByText(
-          "暂无日 K 数据。先同步行情数据，确认复权、停牌和成交量完整后，再回到标的画像判断近期趋势。",
+          "可在标准数据中核对已准备的行情范围和可用版本。",
         ),
       ).toBeTruthy();
     });
     expect(screen.queryByText("暂无日 K 数据。")).toBeNull();
-    expect(screen.getByRole("link", { name: "同步行情数据" }).getAttribute("href")).toBe(
-      "/data/sources",
+    const recovery = within(screen.getByRole("group", { name: "标的日 K 数据恢复路径" }));
+    expect(recovery.getByRole("link", { name: "查看行情数据" }).getAttribute("href")).toBe(
+      "/data/assets?item=cn_a_daily_bars",
     );
-    expect(screen.getByRole("link", { name: "查看标的池" }).getAttribute("href")).toBe(
-      "/research/watchlists",
-    );
+    expect(recovery.getByRole("link", { name: "检查数据源" }).getAttribute("href")).toBe("/data/sources");
   });
 
   it("展示关联新闻公告摘要", async () => {
@@ -366,15 +386,15 @@ describe("标的详情", () => {
       expect(screen.getByRole("heading", { name: "暂无关联新闻公告" })).toBeTruthy();
       expect(
         screen.getByText(
-          "暂无关联新闻公告。先同步公告和新闻，再到事件监测核对是否有业绩、监管或行业催化。",
+          "可检查公告来源，或到研究项目查看人工登记的事件。",
         ),
       ).toBeTruthy();
     });
     expect(screen.queryByText("暂无关联新闻公告。")).toBeNull();
-    expect(screen.getByRole("link", { name: "查看事件监测" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "查看研究事件" }).getAttribute("href")).toBe(
       "/research/events",
     );
-    expect(screen.getByRole("link", { name: "同步事件数据" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "检查公告来源" }).getAttribute("href")).toBe(
       "/data/sources",
     );
   });

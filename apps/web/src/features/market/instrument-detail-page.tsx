@@ -19,6 +19,7 @@ export function InstrumentDetailPage({ marketCode, symbol }: InstrumentDetailPag
     <InstrumentDetail
       accessToken={accessToken}
       isAdmin={user?.roles.includes("admin") ?? false}
+      key={JSON.stringify([marketCode, symbol])}
       marketCode={marketCode}
       onSymbolApplied={(newSymbol) => {
         router.replace(

@@ -1,0 +1,74 @@
+from datetime import date
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, FiniteFloat
+
+
+class SectorStrengthRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    absolute_return: FiniteFloat | None
+    relative_return: FiniteFloat | None
+
+
+class SectorPersistenceRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    ranks: tuple[int | None, ...]
+    ratio: FiniteFloat | None
+
+
+class SectorInternalsRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    advance_ratio: FiniteFloat | None
+    advance_eligible: int
+    above_ma20: FiniteFloat | None
+    ma20_eligible: int
+    above_ma20_change_5: FiniteFloat | None
+    amount_cny: FiniteFloat | None
+
+
+class SectorStructureRead(BaseModel):
+    symbol: str
+    name: str
+    trade_date: date | None
+    strengths: dict[int, SectorStrengthRead]
+    persistence: SectorPersistenceRead
+    internals: SectorInternalsRead | None
+    membership_date: date | None = None
+    breadth_weakening: bool = False
+    slope20: FiniteFloat | None = None
+
+
+class SectorGroupRead(BaseModel):
+    top_k: int
+    rows: list[SectorStructureRead]
+
+
+class StyleWindowRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    first_return: FiniteFloat | None
+    second_return: FiniteFloat | None
+    spread: FiniteFloat | None
+
+
+class MarketStyleRead(BaseModel):
+    key: str
+    name: str
+    first_name: str
+    second_name: str
+    first_symbol: str
+    second_symbol: str
+    windows: dict[int, StyleWindowRead]
+
+
+class MarketStructureRead(BaseModel):
+    status: Literal["loading", "ok", "incomplete", "unconfigured", "unavailable"]
+    trade_date: date | None = None
+    reference_returns: dict[int, FiniteFloat | None]
+    rank_dates: list[date]
+    industries: SectorGroupRead
+    themes: SectorGroupRead
+    styles: list[MarketStyleRead]

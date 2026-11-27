@@ -156,7 +156,7 @@ describe("DM-32 数据平台前端基础设施", () => {
         "所有工作区共享同一数据资产契约、Snapshot、Release、Lineage 与查询证据。",
       ),
     ).toBeNull();
-    expect(screen.getByText("数据管理中心")).toBeTruthy();
+    expect(screen.queryByText("数据管理中心")).toBeNull();
     expect(screen.getByText("目录内容")).toBeTruthy();
   });
 });

@@ -21,6 +21,7 @@ EXPECTED_FILES = {
 }
 EXPECTED_SURFACE_KEYS = [
     "HOME",
+    "MARKET",
     "DATA",
     "RESEARCH",
     "QUANT",
@@ -43,6 +44,7 @@ EXPECTED_STATE_CODES = [
 ]
 EXPECTED_CANONICAL_ENTRIES = {
     "HOME": "/home",
+    "MARKET": "/market/overview",
     "DATA": "/data/assets",
     "RESEARCH": "/research/projects",
     "QUANT": "/quant/projects",
@@ -56,6 +58,7 @@ EXPECTED_CANONICAL_ENTRIES = {
 }
 EXPECTED_AVAILABILITY = {
     "HOME": "EXISTING",
+    "MARKET": "EXISTING",
     "DATA": "EXISTING",
     "RESEARCH": "EXISTING",
     "QUANT": "EXISTING",
@@ -540,7 +543,7 @@ def validate(fixture_root: Path) -> list[str]:
 
     readme = (fixture_root / "README.md").read_text(encoding="utf-8")
     for phrase in (
-        "十个一级入口与全局 AI 抽屉",
+        "十一个一级入口与全局 AI 抽屉",
         "桌面 `1440×900` 与窄屏 `390×844`",
         "现在先看什么、下一步做什么、从哪里恢复",
         "窄屏不得通过隐藏关键证据来缩短流程",
@@ -571,7 +574,7 @@ def main() -> int:
             print(f"- {error}", file=sys.stderr)
         return 1
     print(
-        "WealthOS 核心页面状态清单校验通过：11 个表面、77 个状态及桌面/窄屏契约完整。"
+        "WealthOS 核心页面状态清单校验通过：12 个表面、84 个状态及桌面/窄屏契约完整。"
     )
     return 0
 

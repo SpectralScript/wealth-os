@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { register } from "@/lib/api/auth";
 
@@ -82,9 +82,9 @@ export function RegisterForm() {
                 type="password"
                 value={password}
               />
-              <p className="text-xs leading-5 text-muted-foreground" id="register-password-help">
+              <FieldDescription id="register-password-help">
                 至少 10 位，建议同时包含大小写字母、数字和符号。
-              </p>
+              </FieldDescription>
             </Field>
           </FieldGroup>
           {error ? (

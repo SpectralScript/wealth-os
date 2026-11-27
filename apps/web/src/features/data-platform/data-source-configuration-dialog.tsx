@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormEvent, useEffect, useState } from "react";
+import type { RefObject } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -45,15 +46,15 @@ type DataSourceConfigurationDialogProps = {
   connector: SourceConnectorRead | null;
   onOpenChange: (open: boolean) => void;
   open: boolean;
+  returnFocusRef: RefObject<HTMLButtonElement | null>;
   source: DataSourceCatalogRead | null;
 };
-
-const PUBLIC_AKSHARE_CREDENTIAL_REF = "vault://public/akshare";
 
 export function DataSourceConfigurationDialog({
   connector,
   onOpenChange,
   open,
+  returnFocusRef,
   source,
 }: DataSourceConfigurationDialogProps) {
   const queryClient = useQueryClient();
@@ -77,11 +78,7 @@ export function DataSourceConfigurationDialog({
         config: draft.config,
         connector_code: draft.connectorCode,
         connector_revision: draft.connectorRevision,
-        ...(draft.credentials
-          ? { credentials: draft.credentials }
-          : draft.credentialRef
-            ? { credential_ref: draft.credentialRef }
-            : {}),
+        ...(draft.credentials ? { credentials: draft.credentials } : {}),
         ...(source ? { source_id: source.source.id } : {}),
       });
     },
@@ -96,7 +93,7 @@ export function DataSourceConfigurationDialog({
     mutationFn: () => {
       const draft = configurationDraft(connector, source, form);
       return client!.configureSource(draft.connectorCode, {
-        compliance_policy: {},
+        compliance_policy: source?.source.compliance_policy ?? {},
         config: draft.config,
         connector_revision: draft.connectorRevision,
         enabled: source?.source.enabled ?? false,
@@ -105,12 +102,8 @@ export function DataSourceConfigurationDialog({
         health_check_interval_seconds:
           positiveInteger(form.healthCheckIntervalMinutes, "定期检查间隔", 10080) * 60,
         name: requiredText(form.name, "配置名称"),
-        quota_policy: {},
-        ...(draft.credentials
-          ? { credentials: draft.credentials }
-          : draft.credentialRef
-            ? { credential_ref: draft.credentialRef }
-            : {}),
+        quota_policy: source?.source.quota_policy ?? {},
+        ...(draft.credentials ? { credentials: draft.credentials } : {}),
       });
     },
     onError: (error) => {
@@ -120,9 +113,7 @@ export function DataSourceConfigurationDialog({
       setForm((current) => ({ ...current, token: "" }));
       void queryClient.invalidateQueries({ queryKey: dataPlatformQueryKeys.sources.all() });
       notify({
-        message: configured.source.enabled
-          ? "来源配置已保存，授权状态保持启用；实际执行以已接通能力为准。"
-          : "来源配置已保存并保持禁用，可在确认配置后显式启用授权。",
+        message: configured.source.enabled ? "配置已保存。" : "配置已保存，数据源仍为禁用。",
         variant: "success",
       });
       onOpenChange(false);
@@ -138,11 +129,20 @@ export function DataSourceConfigurationDialog({
   const connectorName = sourceConnectorName(connector?.code);
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto sm:max-w-3xl">
+      <DialogContent
+        className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto sm:max-w-3xl"
+        onCloseAutoFocus={(event) => {
+          if (returnFocusRef.current?.isConnected) {
+            event.preventDefault();
+            returnFocusRef.current.focus({ preventScroll: true });
+          }
+        }}
+      >
         <DialogHeader>
           <DialogTitle>配置 {connectorName}</DialogTitle>
           <DialogDescription>
-            配置平台凭证引用、授权环境和健康检查周期。保存不会联网或自动启用；在线测试按已接入能力开放。
+            {connector?.code === "akshare" ? "AKShare 无需账号凭证。" : null}
+            {source ? "保存后保留当前启用状态。" : "新配置保存后处于禁用状态。"}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit}>
@@ -158,7 +158,6 @@ export function DataSourceConfigurationDialog({
                   }
                   value={form.name}
                 />
-                <FieldDescription>用于说明这类连接器当前采用的配置。</FieldDescription>
               </Field>
               <Field>
                 <FieldLabel htmlFor="source-config-environment">使用环境</FieldLabel>
@@ -185,27 +184,20 @@ export function DataSourceConfigurationDialog({
               <Field>
                 <FieldLabel htmlFor="source-config-token">TuShare Token</FieldLabel>
                 <Input
+                  aria-describedby="source-config-token-hint"
                   autoComplete="new-password"
                   id="source-config-token"
                   onChange={(event) =>
                     setForm((current) => ({ ...current, token: event.target.value }))
                   }
-                  placeholder={source ? "留空表示继续使用已保存的 Token" : "请输入 TuShare Token"}
                   type="password"
                   value={form.token}
                 />
-                <FieldDescription>
-                  Token 由服务端加密保存；页面不会显示已经保存的完整内容。
+                <FieldDescription id="source-config-token-hint">
+                  {source ? "留空时沿用已保存的 Token。" : "Token 加密保存。"}
                 </FieldDescription>
               </Field>
-            ) : (
-              <Alert>
-                <AlertTitle>AKShare 无需账号凭证</AlertTitle>
-                <AlertDescription>
-                  WealthQuant 的 AKShare adapter 无需账号凭证，平台只保存连接策略。
-                </AlertDescription>
-              </Alert>
-            )}
+            ) : null}
 
             <div className="grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
               <Field>
@@ -224,6 +216,7 @@ export function DataSourceConfigurationDialog({
               <Field>
                 <FieldLabel htmlFor="source-config-health-interval">定期检查间隔（分钟）</FieldLabel>
                 <Input
+                  aria-describedby="source-config-interval-hint"
                   id="source-config-health-interval"
                   max={10080}
                   min={5}
@@ -236,7 +229,11 @@ export function DataSourceConfigurationDialog({
                   type="number"
                   value={form.healthCheckIntervalMinutes}
                 />
-                <FieldDescription>接通检查能力且启用后生效，最短 5 分钟，最长 7 天。</FieldDescription>
+                <FieldDescription id="source-config-interval-hint">
+                  {connector?.capability_schema.probe_supported === true
+                    ? "启用后生效，范围为 5 分钟至 7 天。"
+                    : "在线检查接通后生效，范围为 5 分钟至 7 天。"}
+                </FieldDescription>
               </Field>
             </div>
 
@@ -281,7 +278,7 @@ export function DataSourceConfigurationDialog({
 export function sourceConnectorName(code: string | undefined) {
   if (code === "akshare") return "AKShare";
   if (code === "tushare") return "TuShare";
-  return code ?? "外部数据源";
+  return code ?? "数据源";
 }
 
 function initialForm(
@@ -313,8 +310,6 @@ function configurationDraft(
     config: { timeout_seconds: positiveNumber(form.timeoutSeconds, "连接超时时间", 120) },
     connectorCode: connector.code,
     connectorRevision: connector.revision,
-    credentialRef:
-      connector.code === "akshare" && !source ? PUBLIC_AKSHARE_CREDENTIAL_REF : undefined,
     credentials: connector.code === "tushare" && token ? { access_token: token } : undefined,
   };
 }
@@ -335,7 +330,7 @@ function positiveInteger(value: string, label: string, maximum: number) {
 
 function positiveNumber(value: string, label: string, maximum: number) {
   const parsed = Number(value);
-  if (!Number.isFinite(parsed) || parsed <= 0 || parsed > maximum) {
+  if (!Number.isFinite(parsed) || parsed < 1 || parsed > maximum) {
     throw new Error(`${label}必须在 1 到 ${maximum} 之间。`);
   }
   return parsed;

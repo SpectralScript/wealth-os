@@ -127,8 +127,8 @@ export const workflowDefinitions = {
     workspaces: [
       {
         value: "sources",
-        label: "外部数据源",
-        description: "查看外部数据由谁提供、如何连接，以及连接和凭证是否正常。",
+        label: "数据源",
+        description: "查看数据提供方、配置状态和可用接口。",
         href: "/data/sources",
       },
       {

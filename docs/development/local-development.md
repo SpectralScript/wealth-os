@@ -79,7 +79,7 @@ cd apps/api
 源码风险运行已通过 [S10 验收](../project/wealth-os-source-runtime.md)。开发 API 与现有平台 Celery Worker
 必须使用同一个源码环境；不能用 `apps/api/.venv` 的历史 a6 环境执行当前测试或运行调用。
 ProgramRun 冻结源码 commit、内容摘要、开发锁和调用配置；源码变化后旧请求只能查询，不能悄悄用新源码重试。
-API 热更新后及 Worker/Scheduler 源码变化后须重启对应进程。
+API 的 Uvicorn 自动重载会加载新源码。涉及 Worker 或 Scheduler 的代码变化时，需更新对应的 Celery 进程。
 
 当前实际验收拓扑为宿主 API/平台 Worker 与受限 Linux arm64 子容器。准备好固定镜像并核对
 `app/infrastructure/program_runs/catalog.json` 与宿主隔离政策后，在独立开发库/队列中显式设置
@@ -105,14 +105,17 @@ cd apps/api
 
 ## 热更新
 
-- `apps/api` 挂载到 API 容器，Uvicorn 使用 reload。
-- WealthQuant 源码只读挂载，API 同时监视 `/wealth-quant/src`；Worker/Scheduler 修改后需重启相应进程。
-- `apps/web` 挂载到 Web 容器，Next.js 使用开发服务器与适合 Docker Desktop 的文件轮询。
+- Web 和 API 容器直接监听宿主机源码。日常修改源码时，保持原容器运行即可。
+- Web 绑定 `apps/web`。Turbopack 会把页面和样式更新推送给已打开的浏览器，使用 Fast Refresh。宿主机直接运行 `npm run dev` 使用 Webpack，文件事件无法传递时可设置 `WATCHPACK_POLLING=true`。
+- API 绑定 `apps/api` 并只读挂载相邻 WealthQuant 工作树。Uvicorn 监听 `/app/apps/api/app` 和 `/wealth-quant/src`，在原容器内自动换用加载了新源码的服务进程。
+- Celery Worker 和 Scheduler 各自加载代码。修改其执行逻辑时，按任务状态更新对应的进程。
 - Python `.venv`、Node `node_modules` 和 `.next` 使用容器卷，避免被源码挂载覆盖。
 
-修改代码后查看日志：
+调整开发命令或挂载后，在宿主机分别修改一处前端和 API 源码，确认浏览器和接口能看到新值，再恢复原值。
+对比修改前后的容器 ID 和启动时间，并检查 Uvicorn 重载日志：
 
 ```bash
+./scripts/wealth-os development ps
 ./scripts/wealth-os development logs api
 ./scripts/wealth-os development logs web
 ```

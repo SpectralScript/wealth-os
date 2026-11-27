@@ -1,0 +1,124 @@
+import { getJson } from "@/lib/api/core";
+import type { OpenApiSchemas } from "@/types/openapi.generated";
+
+export type MarketBenchmark = OpenApiSchemas["MarketBenchmarkRead"];
+export type MarketKind = OpenApiSchemas["MarketMonitorSeries"]["kind"];
+export type MarketPeriod = 30 | 120 | 365;
+export type MarketDetailSection = "profile" | "metrics" | "reports";
+
+export function readMarketEnvironment(token: string, signal?: AbortSignal) {
+  return getJson<OpenApiSchemas["MarketEnvironmentRead"]>("/api/v1/market-monitor/environment", token, signal);
+}
+
+export const marketStrategyNames: Record<OpenApiSchemas["StrategyOpportunityRead"]["strategy"], string> = {
+  A: "强势股短周期波段", B: "主升浪加速", C: "超跌反弹", D: "情绪周期与超短", E: "事件驱动",
+};
+
+export const marketLongTermNames: Record<OpenApiSchemas["MarketEnvironmentStateRead"]["long_term"], string> = {
+  up: "长期上涨", range: "长期震荡", down: "长期下跌", unknown: "方向未确认",
+};
+
+export const marketSentimentNames: Record<NonNullable<OpenApiSchemas["MarketEnvironmentStateRead"]["sentiment"]>, string> = {
+  ice: "冰点", repair: "修复", ferment: "发酵", climax: "高潮", divergence: "分歧", retreat: "退潮", mixed: "阶段未确认",
+};
+
+export const marketRiskTriggerNames: Record<string, string> = {
+  limit_down: "跌停比例触及阈值",
+  extreme_down: "极端下跌范围触及阈值",
+  gap_correlation: "向下跳空与个股相关性同时触及阈值",
+  drawdown: "高波动下跌且 60 日回撤触及阈值",
+  high_vol_down: "宽基处于高波动下跌",
+  missing: "关键指标或样本覆盖不足",
+};
+
+export type MarketSimulation = {
+  market: OpenApiSchemas["MarketEnvironmentStateRead"]["market"];
+  sentiment: "ice" | "repair" | "ferment" | "climax" | "retreat";
+  risk: "normal" | "high" | "extreme";
+  event: "preset" | "missing" | "weak" | "neutral" | "strong";
+};
+
+export function readMarketOpportunitySimulation(token: string, scenario: MarketSimulation, signal?: AbortSignal) {
+  const query = new URLSearchParams(scenario);
+  return getJson<OpenApiSchemas["MarketOpportunitiesRead"]>(
+    `/api/v1/market-monitor/environment/simulation?${query}`, token, signal,
+  );
+}
+
+export function readMarketEnvironmentExamples(token: string, signal?: AbortSignal) {
+  return getJson<Array<OpenApiSchemas["MarketEnvironmentExampleRead"]>>(
+    "/api/v1/market-monitor/environment/examples", token, signal,
+  );
+}
+
+export function readMarketIntraday(token: string, signal?: AbortSignal) {
+  return getJson<OpenApiSchemas["MarketIntradayRead"]>("/api/v1/market-monitor/environment/intraday", token, signal);
+}
+
+export function readMarketOverview(token: string, signal?: AbortSignal) {
+  return getJson<OpenApiSchemas["MarketMonitorRead"]>("/api/v1/market-monitor", token, signal);
+}
+
+export function readMarketBreadth(token: string, signal?: AbortSignal) {
+  return getJson<OpenApiSchemas["MarketBreadthRead"]>("/api/v1/market-monitor/breadth", token, signal);
+}
+
+export function readMarketActivity(token: string, signal?: AbortSignal) {
+  return getJson<OpenApiSchemas["MarketActivityRead"]>("/api/v1/market-monitor/activity", token, signal);
+}
+
+export function readMarketStructure(token: string, signal?: AbortSignal) {
+  return getJson<OpenApiSchemas["MarketStructureRead"]>("/api/v1/market-monitor/structure", token, signal);
+}
+
+export function readMarketSentiment(token: string, signal?: AbortSignal) {
+  return getJson<OpenApiSchemas["MarketSentimentRead"]>("/api/v1/market-monitor/sentiment", token, signal);
+}
+
+export function readMarketRisk(token: string, signal?: AbortSignal) {
+  return getJson<OpenApiSchemas["MarketRiskRead"]>("/api/v1/market-monitor/risk", token, signal);
+}
+
+export type BreadthBenchmarkSymbol = OpenApiSchemas["MarketBreadthHistoryRead"]["benchmark_symbol"];
+
+export function readMarketBreadthHistory(token: string, symbol: BreadthBenchmarkSymbol, signal?: AbortSignal) {
+  const query = new URLSearchParams({ symbol });
+  return getJson<OpenApiSchemas["MarketBreadthHistoryRead"]>(`/api/v1/market-monitor/breadth/history?${query}`, token, signal);
+}
+
+export function readMarketDirection(token: string, signal?: AbortSignal) {
+  return getJson<OpenApiSchemas["MarketDirectionRead"]>("/api/v1/market-monitor/direction", token, signal);
+}
+
+export function readMarketEqualWeight(token: string, signal?: AbortSignal, trend?: Record<string, string>) {
+  const query = trend ? `?${new URLSearchParams(trend)}` : "";
+  return getJson<OpenApiSchemas["MarketEqualWeightRead"]>(`/api/v1/market-monitor/equal-weight${query}`, token, signal);
+}
+
+export function readMarketSeries(token: string, kind: MarketKind, symbol: string, period: MarketPeriod, signal?: AbortSignal, trend?: Record<string, string>) {
+  const query = new URLSearchParams({ days: String(period), ...trend });
+  return getJson<OpenApiSchemas["MarketMonitorSeries"]>(
+    `/api/v1/market-monitor/series/${kind}/${encodeURIComponent(symbol)}?${query}`, token, signal,
+  );
+}
+
+export function readInstrumentMarketDetail(token: string, kind: MarketKind, symbol: string, section: MarketDetailSection, signal?: AbortSignal) {
+  return getJson<OpenApiSchemas["InstrumentMarketDetailRead"]>(
+    `/api/v1/market-monitor/details/${kind}/${encodeURIComponent(symbol)}/${section}`, token, signal,
+  );
+}
+
+export const marketNumber = new Intl.NumberFormat("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const signedNumber = new Intl.NumberFormat("zh-CN", {
+  minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero",
+});
+const signedPercent = new Intl.NumberFormat("zh-CN", {
+  style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero",
+});
+export const formatMarketNumber = (value: number | null, signed = false) =>
+  value === null ? "—" : (signed ? signedNumber : marketNumber).format(value);
+export const formatMarketPercent = (value: number | null) => value === null ? "—" : signedPercent.format(value);
+export const marketTone = (value: number | null) => value === null || value === 0
+  ? "text-muted-foreground" : value > 0 ? "text-danger" : "text-success";
+export const marketChange = (close: number | null, previous: number | null) =>
+  close !== null && previous !== null && previous > 0 ? close / previous - 1 : null;

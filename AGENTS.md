@@ -23,9 +23,14 @@
 
 ## 前端组件规范
 
-- 前端新增、重构或评审 UI 前，必须完整阅读并遵循 `docs/development/frontend-ui.md`；该文件是组件选择、目录边界、表单、样式、可访问性和投资工作流交互的唯一权威规范。
+- 前端新增、重构或评审 UI 前，必须完整阅读并遵循 `docs/development/frontend-ui.md`；该文件是界面文案、组件选择、目录边界、表单、样式、可访问性和投资工作流交互的唯一权威规范。
 - 规范要求默认复用 shadcn/ui 与 `apps/web/src/components/ui`，缺少通用能力时通过官方 CLI 引入；具体组件清单和检查命令不在本文件重复维护。
+- 所有页面与共享界面均须遵循[界面文案](docs/development/frontend-ui.md#界面文案)要求。优先用布局和控件表达，在相关位置保留理解用途、完成操作和判断结果所需的说明。
 
 ## 前端图形化测试
 
 - 图形化测试执行方式以 `docs/development/testing.md` 的“前端图形化测试”为准：统一使用 Use Computer 或 Chrome 插件并通过 Chrome 完成；工具不可用时先说明限制并征得确认。
+
+## 开发容器热更新
+
+- development 的 Web 和 API 必须直接监听宿主机挂载的源码。修改前端或 API 代码后，应在原容器内自动生效。调整开发命令或挂载时，按 [本地开发](docs/development/local-development.md#热更新) 验证。

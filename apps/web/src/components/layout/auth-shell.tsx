@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 type AuthShellProps = {
   children: React.ReactNode;
   title: string;
-  description: string;
   alternateHref: string;
   alternateLabel: string;
 };
@@ -14,7 +13,6 @@ type AuthShellProps = {
 export function AuthShell({
   children,
   title,
-  description,
   alternateHref,
   alternateLabel,
 }: AuthShellProps) {
@@ -24,19 +22,13 @@ export function AuthShell({
         <div className="mb-6 flex items-center justify-between gap-4">
           <Link className="flex items-center gap-3" href="/">
             <BrandMark className="size-9" />
-            <span>
-              <span className="block text-sm font-semibold text-foreground">WealthOS</span>
-              <span className="block text-xs text-muted-foreground">个人投资系统</span>
-            </span>
+            <span className="text-sm font-semibold text-foreground">WealthOS</span>
           </Link>
           <Button asChild size="sm" variant="ghost">
             <Link href={alternateHref}>{alternateLabel}</Link>
           </Button>
         </div>
-        <div className="mb-6 flex flex-col gap-2">
-          <h1 className="text-3xl font-semibold text-foreground">{title}</h1>
-          <p className="text-sm leading-6 text-muted-foreground">{description}</p>
-        </div>
+        <h1 className="mb-6 text-3xl font-semibold text-foreground">{title}</h1>
         {children}
       </div>
     </main>

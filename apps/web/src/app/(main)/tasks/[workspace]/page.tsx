@@ -1,10 +1,10 @@
-import { RunsWorkspace } from "@/features/program-runs/runs-workspace";
-
 import { notFound } from "next/navigation";
 
-import { foundationModuleDefinitions } from "@/components/layout/foundation-modules";
+import { foundationModuleDefinitions, workspaceMetadata } from "@/components/layout/foundation-modules";
 import { ModuleFoundationWorkspace } from "@/features/foundation/module-foundation-workspace";
 import { RunTasksWorkspace } from "@/features/run-tasks/run-tasks-workspace";
+
+export const generateMetadata = workspaceMetadata("tasks");
 
 export default async function TasksWorkspacePage({
   params,
@@ -18,7 +18,6 @@ export default async function TasksWorkspacePage({
     )
   )
     notFound();
-  if (workspace === "runs") return <RunsWorkspace />;
   if (workspace === "attention" || workspace === "notifications" || workspace === "search") {
     return <RunTasksWorkspace workspace={workspace} />;
   }

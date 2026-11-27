@@ -1,9 +1,11 @@
 import { notFound } from "next/navigation";
 
-import { foundationModuleDefinitions } from "@/components/layout/foundation-modules";
+import { foundationModuleDefinitions, workspaceMetadata } from "@/components/layout/foundation-modules";
 import { ModuleFoundationWorkspace } from "@/features/foundation/module-foundation-workspace";
 import { PortfolioBaseline } from "@/features/portfolio/portfolio-baseline";
 import { PortfolioValuationWorkspace } from "@/features/portfolio/portfolio-valuation-workspace";
+
+export const generateMetadata = workspaceMetadata("portfolio");
 
 export default async function PortfolioWorkspacePage({ params, searchParams }: {
   params: Promise<{ workspace: string }>;

@@ -9,6 +9,9 @@ x-source-environment: &source-environment
   UV_NO_SYNC: "true"
   WEALTH_QUANT_SOURCE_ROOT: /wealth-quant
 
+x-dev-source-credential: &dev-source-credential
+  DATA_SOURCE_CREDENTIAL_SECRET: wealth-os-development-data-source-secret
+
 services:
   postgres:
     ports:
@@ -40,8 +43,7 @@ services:
     ports:
       - "${API_PORT:-8000}:8000"
     environment:
-      <<: *source-environment
-      DATA_SOURCE_CREDENTIAL_SECRET: wealth-os-development-data-source-secret
+      <<: [*source-environment, *dev-source-credential]
     volumes:
       - ./apps/api:/app/apps/api
       - api_source_venv:/app/infra/quant-development/.venv
@@ -49,7 +51,8 @@ services:
 
   research-worker:
     build: *source-build
-    environment: *source-environment
+    environment:
+      <<: [*source-environment, *dev-source-credential]
     command:
       [
         "uv",
@@ -110,8 +113,7 @@ services:
       - api_source_venv:/app/infra/quant-development/.venv
       - ${WEALTH_QUANT_SOURCE_ROOT:-../wealth-quant}:/wealth-quant:ro
     environment:
-      <<: *source-environment
-      DATA_SOURCE_CREDENTIAL_SECRET: wealth-os-development-data-source-secret
+      <<: [*source-environment, *dev-source-credential]
 
   data-scheduler:
     build: *source-build
@@ -144,11 +146,10 @@ services:
         "--workspace",
         "web",
         "--",
+        "--turbopack",
         "--hostname",
         "0.0.0.0",
       ]
-    environment:
-      WATCHPACK_POLLING: "true"
     ports:
       - "${WEB_PORT:-3000}:3000"
     volumes:

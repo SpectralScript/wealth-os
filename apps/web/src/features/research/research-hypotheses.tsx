@@ -7,7 +7,7 @@ import { type FormEvent, useState } from "react";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Pager } from "@/components/ui/cursor-pager";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -57,7 +57,6 @@ export function ResearchHypotheses({ access, focused }: { access: JudgmentAccess
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <CardTitle asChild><h2>研究假设</h2></CardTitle>
-            <CardDescription>记录检验期限、证伪条件和每次判断的依据。</CardDescription>
           </div>
           <div className="flex flex-wrap gap-2">
             {focused ? <Button asChild variant="outline"><Link href={`/research/projects/${id}#hypotheses`}>查看全部假设</Link></Button> : null}

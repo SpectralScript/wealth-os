@@ -83,7 +83,7 @@ export function StandardDataStorageStrategyDetails({
         />
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid gap-3 sm:grid-cols-2">
         <StrategyFact label="存储形态" value={SHAPE_LABELS[strategy.shape]} />
         <StrategyFact label="写入方式" value={WRITE_MODE_LABELS[strategy.write_mode]} />
         <StrategyFact label="覆盖完整性" value={COVERAGE_LABELS[strategy.coverage_mode]} />
@@ -176,7 +176,7 @@ function StrategyFact({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg bg-muted/50 p-3">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 text-sm leading-6">{value}</p>
+      <p className="mt-1 text-sm leading-6 break-words">{value}</p>
     </div>
   );
 }

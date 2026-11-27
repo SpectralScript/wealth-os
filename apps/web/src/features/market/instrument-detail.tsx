@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { DataRecoveryActionGroup } from "@/components/layout/data-recovery-actions";
 import { PageStack } from "@/components/layout/page-layout";
 import { WorkspaceInfoTile, WorkspaceStatusTile } from "@/components/layout/workspace-panel";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,7 +18,8 @@ import {
   fetchInstrumentLifecycleEvents,
   processInstrumentLifecycleEvents,
 } from "@/lib/api/corporate-actions";
-import { fetchInstrumentProfile } from "@/lib/api/market";
+import { ApiClientError } from "@/lib/api/core";
+import { fetchInstrument, fetchInstrumentProfile } from "@/lib/api/market";
 import { fetchNewsArticles } from "@/lib/api/research";
 import { formatChinaDateTime, todayChinaIsoDate } from "@/lib/time";
 import type { InstrumentLifecycleEventApplicationRead } from "@/types/corporate-action";
@@ -30,6 +32,7 @@ import type {
 } from "@/types/market";
 import type { NewsArticleRead } from "@/types/news";
 
+import { useInstrumentMarketDialog } from "./instrument-market-dialog";
 import {
   formatMarketMoney,
   formatMarketPrice,
@@ -40,7 +43,7 @@ import { SymbolChangeDialog } from "./symbol-change-dialog";
 
 type LoadState =
   | { status: "loading"; error?: undefined }
-  | { status: "ready"; error?: undefined }
+  | { status: "ready" | "partial"; error?: undefined }
   | { status: "error"; error: string };
 
 type InstrumentDetailProps = {
@@ -317,6 +320,7 @@ export function InstrumentDetail({
   onSymbolApplied,
   symbol,
 }: InstrumentDetailProps) {
+  const marketDialog = useInstrumentMarketDialog();
   const [instrument, setInstrument] = useState<InstrumentRead | null>(null);
   const [dailyBars, setDailyBars] = useState<DailyBarRead[]>([]);
   const [dataFreshness, setDataFreshness] = useState<InstrumentDataFreshnessRead | null>(null);
@@ -326,9 +330,17 @@ export function InstrumentDetail({
     InstrumentLifecycleEventApplicationRead[]
   >([]);
   const [lifecycleError, setLifecycleError] = useState<string | null>(null);
-  const [newsArticles, setNewsArticles] = useState<NewsArticleRead[]>([]);
+  const [newsArticles, setNewsArticles] = useState<NewsArticleRead[] | null>([]);
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [reloadVersion, setReloadVersion] = useState(0);
+  const exchange = instrument?.exchange.code.toUpperCase();
+  const suffix = exchange === "SSE" ? "SH" : exchange === "SZSE" ? "SZ" : exchange === "BSE" ? "BJ" : null;
+  const instrumentType = instrument?.instrument_type.toLowerCase();
+  const marketKind = instrumentType === "etf" || instrumentType === "fund" ? "fund" :
+    instrumentType === "index" || instrumentType === "stock" ? instrumentType : null;
+  const marketSymbol = instrument && suffix
+    ? (/^\d{6}$/.test(instrument.symbol) ? `${instrument.symbol}.${suffix}` : instrument.symbol)
+    : null;
 
   useEffect(() => {
     let mounted = true;
@@ -341,17 +353,28 @@ export function InstrumentDetail({
       setState({ status: "loading" });
       try {
         const [profile, nextNewsArticles] = await Promise.all([
-          fetchInstrumentProfile(accessToken, marketCode, symbol),
-          fetchNewsArticles(accessToken, { market: marketCode, symbol, limit: 5 }),
+          fetchInstrumentProfile(accessToken, marketCode, symbol).catch(async (error: unknown) => {
+            if (!(error instanceof ApiClientError) || error.status < 500) throw error;
+            return { instrument: await fetchInstrument(accessToken, marketCode, symbol) };
+          }),
+          fetchNewsArticles(accessToken, { market: marketCode, symbol, limit: 5 }).catch(() => null),
         ]);
         if (mounted) {
           setInstrument(profile.instrument);
-          setDailyBars(profile.daily_bars);
-          setDataFreshness(profile.data_freshness);
-          setIdentifiers(profile.identifiers ?? []);
-          setCorporateActions(profile.corporate_actions ?? []);
           setNewsArticles(nextNewsArticles);
-          setState({ status: "ready" });
+          if ("daily_bars" in profile) {
+            setDailyBars(profile.daily_bars);
+            setDataFreshness(profile.data_freshness);
+            setIdentifiers(profile.identifiers ?? []);
+            setCorporateActions(profile.corporate_actions ?? []);
+            setState({ status: "ready" });
+          } else {
+            setDailyBars([]);
+            setDataFreshness(null);
+            setIdentifiers([]);
+            setCorporateActions([]);
+            setState({ status: "partial" });
+          }
         }
       } catch (error: unknown) {
         if (mounted) {
@@ -403,18 +426,23 @@ export function InstrumentDetail({
   return (
     <PageStack>
       <Card className="overflow-hidden bg-card/95 shadow-panel">
-        <CardHeader className="flex flex-row items-start justify-between gap-4 border-b border-border/80 bg-muted/10 p-5 sm:p-6">
+        <CardHeader className="flex flex-col items-start justify-between gap-4 border-b border-border/80 bg-muted/10 p-5 sm:flex-row sm:p-6">
           <div className="min-w-0">
-            <CardTitle asChild className="text-xl">
-              <h1>标的详情</h1>
+            <CardTitle asChild className="break-words text-xl">
+              <h1>{instrument?.name ?? "标的详情"}</h1>
             </CardTitle>
             <CardDescription className="mt-2 break-words leading-6">
-              {marketCode} / {symbol} · 核对证券档案、行情质量、研究信号与关联事件。
+              {instrument?.market.code ?? marketCode} / {instrument?.symbol ?? symbol}
             </CardDescription>
           </div>
-          <Button asChild className="shrink-0" size="sm" variant="outline">
-            <Link href="/research/watchlists">返回观察清单</Link>
-          </Button>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            {marketDialog && instrument && marketKind && marketSymbol && /^\d{6}\.(SH|SZ|BJ)$/.test(marketSymbol) ? (
+              <Button variant="outline" size="sm" onClick={() => marketDialog.open({
+                kind: marketKind, symbol: marketSymbol, name: instrument.name,
+              })}>查看最新日线</Button>
+            ) : null}
+            <Button asChild size="sm" variant="outline"><Link href="/research/projects">返回研究项目</Link></Button>
+          </div>
         </CardHeader>
         <CardContent className="p-5 sm:p-6">
           {state.status === "loading" ? (
@@ -424,33 +452,20 @@ export function InstrumentDetail({
           {state.status === "error" ? (
             <EmptyState
               actionItems={[
-                { href: "/research/watchlists", label: "检查观察清单" },
-                { href: "/data/sources", label: "查看数据同步", variant: "outline" },
+                marketCode.toUpperCase() === "CN"
+                  ? { href: "/data/assets?item=cn_a_instruments", label: "查看证券主数据" }
+                  : { href: "/data/assets", label: "查看标准数据" },
               ]}
               actionsLabel="标的详情恢复路径"
               title="无法加载标的详情"
             >
-              {errorSummary(state.error)}。请核对市场代码和证券代码；若标的应当存在，再检查主数据同步记录。
+              {errorSummary(state.error)}。请核对市场和证券代码，或检查标准数据中的证券主数据。
             </EmptyState>
           ) : null}
 
-          {state.status === "ready" && instrument ? (
+          {(state.status === "ready" || state.status === "partial") && instrument ? (
             <>
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                  <StatusPill tone="ok">{instrument.market.code}</StatusPill>
-                  <h2 className="mt-4 text-3xl font-semibold text-foreground">
-                    {instrument.symbol}
-                  </h2>
-                  <p className="mt-2 text-lg text-muted-foreground">{instrument.name}</p>
-                </div>
-                <div className="text-right text-sm text-muted-foreground">
-                  <p className="font-medium text-foreground">{instrument.exchange.code}</p>
-                  <p className="mt-1">{instrument.exchange.name}</p>
-                </div>
-              </div>
-
-              <div className="mt-6 grid gap-4 border-t border-border pt-5 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <WorkspaceInfoTile
                   label={fieldLabels.instrument_type}
                   value={instrumentTypeText(instrument.instrument_type)}
@@ -469,6 +484,18 @@ export function InstrumentDetail({
           ) : null}
         </CardContent>
       </Card>
+
+      {state.status === "partial" ? (
+        <Alert>
+          <AlertTitle>已显示证券基本档案</AlertTitle>
+          <AlertDescription className="flex flex-wrap items-center gap-3">
+            <span>行情、代码历史和公司行动详情暂时无法读取。</span>
+            <Button size="sm" type="button" variant="outline" onClick={() => setReloadVersion((version) => version + 1)}>
+              重新读取资料
+            </Button>
+          </AlertDescription>
+        </Alert>
+      ) : null}
 
       {instrument ? (
         <Card>
@@ -490,7 +517,7 @@ export function InstrumentDetail({
         </Card>
       ) : null}
 
-      {instrument ? (
+      {state.status === "ready" && instrument ? (
         <Card id="instrument-identity">
           <CardHeader className="flex-row items-start justify-between gap-3 p-5 pb-0">
             <div>
@@ -592,7 +619,7 @@ export function InstrumentDetail({
         </Card>
       ) : null}
 
-      {instrument ? (
+      {state.status === "ready" && instrument ? (
         <Card id="corporate-actions">
           <CardHeader className="flex-row items-start justify-between gap-3 p-5 pb-0">
             <div>
@@ -645,11 +672,11 @@ export function InstrumentDetail({
               <EmptyState title="暂无公司行动"
                 action={
                   <Button asChild size="sm" variant="outline">
-                    <Link href="/data/sources">同步公司行动</Link>
+                    <Link href="/data/sources">检查数据源</Link>
                   </Button>
                 }
               >
-                当前没有已接入的分红、拆并股、配股、代码变更或退市事件。
+                这里显示已接入的分红、拆并股、配股、代码变更和退市记录。
               </EmptyState>
             )}
           </CardContent>
@@ -657,32 +684,26 @@ export function InstrumentDetail({
       ) : null}
 
       {instrument && dataFreshness ? (
-        <Card>
+        <Card aria-labelledby="instrument-data-freshness" role="region">
           <CardHeader className="flex-row items-start justify-between gap-3 p-5 pb-0">
             <div>
-              <h2 className="text-base font-semibold text-foreground">行情更新</h2>
-              <CardDescription className="mt-2">
-                日 K、交易日历和质量检查的当前情况。
-              </CardDescription>
+              <h2 className="text-base font-semibold text-foreground" id="instrument-data-freshness">行情更新</h2>
             </div>
-            <StatusPill tone={freshnessTone(dataFreshness.status)}>
-              状态：{freshnessStatusText(dataFreshness.status)}
-            </StatusPill>
           </CardHeader>
 
           <CardContent className="p-5">
           <div className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
             <WorkspaceInfoTile
               label="最新交易日"
-              value={`最新交易日：${dataFreshness.latest_trade_date ?? "-"}`}
+              value={dataFreshness.latest_trade_date ?? "-"}
             />
             <WorkspaceInfoTile
               label="预期交易日"
-              value={`预期交易日：${dataFreshness.expected_latest_trade_date ?? "-"}`}
+              value={dataFreshness.expected_latest_trade_date ?? "-"}
             />
             <WorkspaceInfoTile
               label="行情来源"
-              value={`行情来源：${dataFreshness.latest_provider_code ?? "-"}`}
+              value={dataFreshness.latest_provider_code ?? "-"}
             />
             <WorkspaceStatusTile
               detail={`${dataFreshness.open_quality_issue_count} 个开放质量问题`}
@@ -710,28 +731,25 @@ export function InstrumentDetail({
           <CardHeader className="flex-row items-start justify-between gap-3 p-5 pb-0">
             <div>
               <h2 className="text-base font-semibold text-foreground">关联新闻公告</h2>
-              <CardDescription className="mt-2">
-                按当前市场和标的代码查询最近新闻公告。
-              </CardDescription>
             </div>
-            <span className="text-sm text-muted-foreground">{newsArticles.length} 条</span>
+            {newsArticles ? <span className="text-sm text-muted-foreground">{newsArticles.length} 条</span> : null}
           </CardHeader>
 
           <CardContent className="p-5">
-          {newsArticles.length === 0 ? (
-            <EmptyState title="暂无关联新闻公告"
+          {!newsArticles?.length ? (
+            <EmptyState title={newsArticles ? "暂无关联新闻公告" : "暂时无法读取新闻公告"}
               action={
                 <EmptyActionGroup label="标的新闻公告恢复路径">
                   <Button asChild size="sm">
-                    <Link href="/research/events">查看事件监测</Link>
+                    <Link href="/research/events">查看研究事件</Link>
                   </Button>
                   <Button asChild size="sm" variant="outline">
-                    <Link href="/data/sources">同步事件数据</Link>
+                    <Link href="/data/sources">检查公告来源</Link>
                   </Button>
                 </EmptyActionGroup>
               }
             >
-              暂无关联新闻公告。先同步公告和新闻，再到事件监测核对是否有业绩、监管或行业催化。
+              可检查公告来源，或到研究项目查看人工登记的事件。
             </EmptyState>
           ) : (
             <div className="flex flex-col gap-3">
@@ -782,29 +800,27 @@ export function InstrumentDetail({
           <CardHeader className="flex-row items-start justify-between gap-3 p-5 pb-0">
             <div>
               <h2 className="text-base font-semibold text-foreground">最近日 K</h2>
-              <CardDescription className="mt-2">
-                按交易日倒序展示近期行情记录。
-              </CardDescription>
             </div>
             <span className="text-sm text-muted-foreground">{dailyBars.length} 条记录</span>
           </CardHeader>
 
           <CardContent className="p-5">
           {dailyBars.length === 0 ? (
-            <EmptyState title="暂无日 K 数据"
+            <EmptyState title={state.status === "partial" ? "暂时无法读取日 K 数据" : "暂无日 K 数据"}
               action={
                 <DataRecoveryActionGroup
                   groupLabel="标的日 K 数据恢复路径"
-                  primaryLabel="同步行情数据"
-                  secondaryHref="/research/watchlists"
-                  secondaryLabel="查看标的池"
+                  primaryHref={marketCode.toUpperCase() === "CN" ? "/data/assets?item=cn_a_daily_bars" : "/data/assets"}
+                  primaryLabel="查看行情数据"
+                  secondaryHref="/data/sources"
+                  secondaryLabel="检查数据源"
                 />
               }
             >
-              暂无日 K 数据。先同步行情数据，确认复权、停牌和成交量完整后，再回到标的画像判断近期趋势。
+              可在标准数据中核对已准备的行情范围和可用版本。
             </EmptyState>
           ) : (
-            <Table>
+            <Table aria-label="最近日 K">
               <TableHeader className="bg-muted/45">
                 <TableRow>
                   <TableHead>交易日</TableHead>
@@ -820,14 +836,14 @@ export function InstrumentDetail({
                 {dailyBars.map((bar) => (
                   <TableRow key={bar.id}>
                     <TableCell className="font-medium text-foreground">{bar.trade_date}</TableCell>
-                    <TableCell>开盘：{formatMarketPrice(bar.open)}</TableCell>
-                    <TableCell>最高：{formatMarketPrice(bar.high)}</TableCell>
-                    <TableCell>最低：{formatMarketPrice(bar.low)}</TableCell>
+                    <TableCell className="tabular-nums">{formatMarketPrice(bar.open)}</TableCell>
+                    <TableCell className="tabular-nums">{formatMarketPrice(bar.high)}</TableCell>
+                    <TableCell className="tabular-nums">{formatMarketPrice(bar.low)}</TableCell>
                     <TableCell className="font-medium text-foreground">
-                      收盘价：{formatMarketPrice(bar.close)}
+                      {formatMarketPrice(bar.close)}
                     </TableCell>
-                    <TableCell>成交量：{formatMarketVolume(bar.volume)}</TableCell>
-                    <TableCell>成交额：{formatMarketMoney(bar.amount)}</TableCell>
+                    <TableCell className="tabular-nums">{formatMarketVolume(bar.volume)}</TableCell>
+                    <TableCell className="tabular-nums">{formatMarketMoney(bar.amount)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

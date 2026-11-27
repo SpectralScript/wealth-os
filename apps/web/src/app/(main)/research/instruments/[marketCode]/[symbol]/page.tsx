@@ -7,13 +7,18 @@ type InstrumentRoutePageProps = {
   }>;
 };
 
+export async function generateMetadata({ params }: InstrumentRoutePageProps) {
+  const { symbol } = await params;
+  return { title: `${symbol} · 标的详情` };
+}
+
 export default async function InstrumentRoutePage({ params }: InstrumentRoutePageProps) {
   const { marketCode, symbol } = await params;
 
   return (
     <InstrumentDetailPage
-      marketCode={decodeURIComponent(marketCode)}
-      symbol={decodeURIComponent(symbol)}
+      marketCode={marketCode}
+      symbol={symbol}
     />
   );
 }

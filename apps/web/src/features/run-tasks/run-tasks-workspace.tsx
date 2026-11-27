@@ -4,7 +4,7 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
-import { PageIntroCard } from "@/components/layout/page-intro-card";
+import { PageIntroCard, type PageIntroActionItem } from "@/components/layout/page-intro-card";
 import { PageStack } from "@/components/layout/page-layout";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Pager } from "@/components/ui/cursor-pager";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { LoginRequiredState } from "@/features/auth/login-required-state";
@@ -28,11 +28,18 @@ type Workspace = "attention" | "notifications" | "search";
 type Access = { token: string; userId: string; roleKey: string };
 type Filters = { term: string; operation: string; status: string };
 
-const views = {
-  attention: { title: "运行待办", description: "检查需要处理的失败和周期异常，回到原记录继续处理。" },
-  notifications: { title: "周期通知", description: "查看启用计划的异常并打开原触发记录。" },
-  search: { title: "运行与结果检索", description: "按运行编号、操作代码、因子代码或策略名称查找本人有权查看的运行。" },
-} satisfies Record<Workspace, { title: string; description: string }>;
+const titles: Record<Workspace, string> = {
+  attention: "运行待办",
+  notifications: "周期通知",
+  search: "运行与结果检索",
+};
+
+const taskLinks: PageIntroActionItem[] = [
+  { href: "/tasks/attention", label: "运行待办", variant: "outline" },
+  { href: "/tasks/search", label: "检索运行", variant: "outline" },
+  { href: "/tasks/notifications", label: "周期通知", variant: "outline" },
+  { href: "/tasks/runs", label: "运行控制台", variant: "outline" },
+];
 
 const operationLabels: Record<string, string> = {
   "risk.calculate": "风险计算",
@@ -56,12 +63,7 @@ export function RunTasksWorkspace({ workspace }: { workspace: Workspace }) {
   } : undefined;
 
   return <PageStack>
-    <PageIntroCard {...views[workspace]} actionItems={[
-      ...(workspace === "attention" ? [] : [{ href: "/tasks/attention", label: "运行待办" }]),
-      ...(workspace === "search" ? [] : [{ href: "/tasks/search", label: "检索运行" }]),
-      ...(workspace === "notifications" ? [] : [{ href: "/tasks/notifications", label: "周期通知" }]),
-      { href: "/tasks/runs", label: "运行控制台", variant: "outline" },
-    ]} />
+    <PageIntroCard title={titles[workspace]} actionItems={taskLinks.filter(({ href }) => href !== `/tasks/${workspace}`)} />
     {status === "loading" ? <LoadingState>正在恢复登录状态</LoadingState> : access ? (
       <TaskView key={`${access.userId}:${access.roleKey}:${workspace}`} access={access} workspace={workspace} />
     ) : <LoginRequiredState>登录后查看本人运行与周期通知。</LoginRequiredState>}
@@ -88,8 +90,9 @@ function SearchRuns({ access }: { access: Access }) {
           <FieldGroup className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
             <Field>
               <FieldLabel htmlFor="task-run-term">运行检索词</FieldLabel>
-              <Input id="task-run-term" type="search" maxLength={96} value={draft.term}
+              <Input aria-describedby="task-run-term-hint" id="task-run-term" type="search" maxLength={96} value={draft.term}
                 onChange={(event) => setDraft({ ...draft, term: event.target.value })} />
+              <FieldDescription id="task-run-term-hint">可输入运行编号、操作代码、因子代码或策略名称。</FieldDescription>
             </Field>
             <Field>
               <FieldLabel htmlFor="task-run-operation">操作类型</FieldLabel>
@@ -151,9 +154,7 @@ function RunIndex({ access, scope, filters }: { access: Access; scope: "attentio
       {query.isSuccess && !query.data.items.length ? <EmptyState
         title={query.data.next_cursor ? "本页暂无可见记录" : search ? "暂无匹配的运行" : "暂无待处理的失败运行"}
         actionItems={[{ href: "/tasks/runs", label: "查看运行控制台" }]}
-      >
-        {query.data.next_cursor ? "可继续翻页。" : search ? "可调整检索词或筛选条件。" : "原失败和重试记录可在控制台查阅。"}
-      </EmptyState> : null}
+      /> : null}
       {query.isSuccess && (cursor || query.data.next_cursor) ? (
         <Pager cursor={cursor} next={query.data.next_cursor} disabled={query.isFetching} onChange={setCursor} />
       ) : null}

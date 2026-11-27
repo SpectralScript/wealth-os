@@ -316,6 +316,30 @@ export type OpenApiSchemas = {
     symbol: string;
     trade_date: string;
   };
+  "BreadthBenchmarkPointRead": {
+    changes: Record<string, OpenApiSchemas["BreadthExtremesChangeRead"]>;
+    close: number | null;
+    return_ratio: number | null;
+    trade_date: string;
+  };
+  "BreadthExtremesChangeRead": {
+    high_change: number;
+    low_change: number;
+    observations: Array<"advance_narrowing" | "decline_narrowing" | "polarization">;
+  };
+  "BreadthExtremesRead": {
+    balance: number;
+    eligible: number;
+    high_count: number;
+    high_ratio: number;
+    low_count: number;
+    low_ratio: number;
+  };
+  "BreadthShareRead": {
+    count: number;
+    eligible: number;
+    ratio: number;
+  };
   "BrokerAccountBindingRead": {
     account_id: string;
     connection_id: string;
@@ -515,6 +539,17 @@ export type OpenApiSchemas = {
     reason: string;
     request_id: string;
     requested_at: string;
+  };
+  "CohortReturnRead": {
+    eligible: number;
+    formed: number;
+    locked: number;
+    mean: number | null;
+    mean_excluding_locked: number | null;
+    median: number | null;
+    opening_mean: number | null;
+    positive_ratio: number | null;
+    severe_loss_ratio: number | null;
   };
   "ComponentHealth": {
     display_name: string;
@@ -981,6 +1016,15 @@ export type OpenApiSchemas = {
   "DecisionWithdraw": {
     evidence_hash: string;
     reason: string;
+  };
+  "EqualWeightPointRead": {
+    close: number;
+    constituents: number;
+    previous_close: number;
+    return_ratio: number;
+    suspended: number;
+    trade_date: string;
+    trend?: OpenApiSchemas["MarketTrendPointRead"] | null;
   };
   "ExchangeRead": {
     code: string;
@@ -1610,6 +1654,32 @@ export type OpenApiSchemas = {
     description: string;
     due_on?: string | null;
   };
+  "IndustryActivityRead": {
+    classified_share: number;
+    previous_date: string | null;
+    rows: Array<OpenApiSchemas["IndustryActivityRowRead"]>;
+    trade_date: string;
+    unclassified_amount_cny: number;
+  };
+  "IndustryActivityRowRead": {
+    amount_cny: number;
+    eligible: number;
+    industry_code: string;
+    jointly_improving: boolean;
+    name: string;
+    relative_strength_5: number | null;
+    relative_strength_change_5: number | null;
+    share: number;
+    share_change_5: number | null;
+    up: number;
+    up_change_5: number | null;
+  };
+  "IndustryCoreFactorsRead": {
+    name: string;
+    persistence10: OpenApiSchemas["MarketCoreValueRead"];
+    rs20: OpenApiSchemas["MarketCoreValueRead"];
+    symbol: string;
+  };
   "InputAffectedConfigurationRead": {
     configuration_hash: string;
     id: string;
@@ -1843,6 +1913,30 @@ export type OpenApiSchemas = {
     offset: number;
     total: number;
   };
+  "InstrumentMarketConstituentRead": {
+    symbol: string;
+    weight: number;
+  };
+  "InstrumentMarketDetailRead": {
+    constituent_count?: number | null;
+    constituents?: Array<OpenApiSchemas["InstrumentMarketConstituentRead"]>;
+    fields?: Array<OpenApiSchemas["InstrumentMarketFieldRead"]>;
+    nav_history?: Array<OpenApiSchemas["InstrumentMarketNavRead"]>;
+    observation_date?: string | null;
+    published_date?: string | null;
+    source?: "TuShare" | "Wind";
+    status: "ok" | "empty" | "unavailable" | "unconfigured" | "permission" | "unsupported";
+  };
+  "InstrumentMarketFieldRead": {
+    code: string;
+    unit: "text" | "number" | "date" | "ratio" | "multiple" | "cny" | "cny_per_unit";
+    value: string | number;
+  };
+  "InstrumentMarketNavRead": {
+    observation_date: string;
+    published_date: string;
+    unit_nav: number;
+  };
   "InstrumentProfileRead": {
     corporate_actions?: Array<OpenApiSchemas["CorporateActionRead"]>;
     daily_bars: Array<OpenApiSchemas["DailyBarRead"]>;
@@ -1976,11 +2070,318 @@ export type OpenApiSchemas = {
     message: string;
     revoked: boolean;
   };
+  "MarketActivityPointRead": {
+    advance_ratio: number;
+    amount_cny: number;
+    benchmark_return: number | null;
+    mean_amount_20_cny: number | null;
+    price_volume: "expanded_up" | "expanded_down" | "contracted_up" | "contracted_down" | "neutral" | null;
+    trade_date: string;
+    volume_band: "very_low" | "low" | "normal" | "high" | "very_high" | null;
+    vr20: number | null;
+    vr20_percentile_60: number | null;
+  };
+  "MarketActivityRead": {
+    industry?: OpenApiSchemas["IndustryActivityRead"] | null;
+    industry_status: "loading" | "ok" | "incomplete" | "unconfigured" | "unavailable";
+    rows: Array<OpenApiSchemas["MarketActivityPointRead"]>;
+    status: "loading" | "ok" | "incomplete" | "unconfigured" | "unavailable";
+    target_date?: string | null;
+    trading_days: Array<string>;
+  };
+  "MarketBenchmarkRead": {
+    close: number | null;
+    focus: string;
+    group: "market" | "size" | "style";
+    name: string;
+    previous_close: number | null;
+    recent_closes: Array<number>;
+    source: "TuShare" | "Wind";
+    status: "ok" | "delayed" | "empty" | "unavailable" | "unconfigured";
+    symbol: string;
+    trade_date: string | null;
+  };
+  "MarketBreadthHistoryRead": {
+    benchmark: Array<OpenApiSchemas["BreadthBenchmarkPointRead"]>;
+    benchmark_symbol: "000985.CSI" | "000300.SH";
+    rows: Array<OpenApiSchemas["MarketBreadthPointRead"]>;
+    status: "loading" | "ok" | "incomplete" | "unconfigured" | "unavailable";
+    target_date: string | null;
+    trading_days: Array<string>;
+  };
+  "MarketBreadthPointRead": {
+    above_ma: Record<string, OpenApiSchemas["BreadthShareRead"]>;
+    advance_ratio: number;
+    advance_ratio_5: number | null;
+    breadth_change_20_5: number | null;
+    down: number;
+    extremes: Record<string, OpenApiSchemas["BreadthExtremesRead"]>;
+    flat: number;
+    suspended: number;
+    trade_date: string;
+    up: number;
+  };
+  "MarketBreadthRead": {
+    available_sessions?: number;
+    requested_sessions?: number;
+    rows: Array<OpenApiSchemas["MarketBreadthPointRead"]>;
+    source?: "TuShare";
+    status: "loading" | "ok" | "incomplete" | "unconfigured" | "unavailable";
+    target_date?: string | null;
+    trading_days?: Array<string>;
+  };
   "MarketCalendarRead": {
     id: string;
     is_open: boolean;
     note: string | null;
     trade_date: string;
+  };
+  "MarketChartRead": {
+    query_hash: string;
+    reference: OpenApiSchemas["FixedDataReferenceRead"];
+    rows: Array<OpenApiSchemas["MarketChartRowRead"]>;
+    symbol: string;
+  };
+  "MarketChartRowRead": {
+    amount: number | null;
+    close: number | null;
+    high: number | null;
+    low: number | null;
+    open: number | null;
+    price_momentum_5: number | null;
+    rsi_20: number | null;
+    sma_20: number | null;
+    sma_5: number | null;
+    trade_date: string;
+    trend?: OpenApiSchemas["MarketTrendPointRead"] | null;
+    volume: number | null;
+  };
+  "MarketCoreFactorDefinitionRead": {
+    id: string;
+    label: string;
+    priority: "P0" | "P1";
+    scope: "market" | "industry";
+    sessions: number;
+    source: string;
+    unit: "return" | "per_day" | "ratio" | "decimal" | "points" | "multiple";
+  };
+  "MarketCoreFactorRead": {
+    definition: OpenApiSchemas["MarketCoreFactorDefinitionRead"];
+    observed: number;
+    required: number;
+    status: "available" | "missing" | "invalid";
+    value: number | null;
+  };
+  "MarketCoreFactorsRead": {
+    blocking_factors: Array<string>;
+    factors: Array<OpenApiSchemas["MarketCoreFactorRead"]>;
+    industries: Array<OpenApiSchemas["IndustryCoreFactorsRead"]>;
+    quality_passed: boolean;
+    version: string;
+  };
+  "MarketCoreValueRead": {
+    status: "available" | "missing" | "invalid";
+    value: number | null;
+  };
+  "MarketDirectionComparisonRead": {
+    name: string;
+    symbol: string;
+    trade_date: string | null;
+    windows: Record<string, OpenApiSchemas["MarketReturnSpreadRead"]>;
+  };
+  "MarketDirectionRead": {
+    comparisons: Array<OpenApiSchemas["MarketDirectionComparisonRead"]>;
+    rows: Array<OpenApiSchemas["MarketDirectionRowRead"]>;
+    status: "loading" | "ok" | "unavailable";
+    trade_date?: string | null;
+  };
+  "MarketDirectionRowRead": {
+    kind: "index" | "equal-weight";
+    name: string;
+    segment?: "benchmark" | "sector";
+    source: "TuShare" | "Wind" | "WealthQuant";
+    status: "ok" | "delayed" | "empty" | "unavailable" | "unconfigured";
+    symbol: string;
+    trade_date: string | null;
+    trend: OpenApiSchemas["MarketTrendPointRead"] | null;
+  };
+  "MarketEnvironmentEvidenceRead": {
+    acc?: number | null;
+    advance_ratio5: number | null;
+    breadth20: number | null;
+    breadth60: number | null;
+    breadth_change5: number | null;
+    covered_industries: number;
+    er20: number | null;
+    high_low_balance20: number | null;
+    leaders: Array<OpenApiSchemas["MarketEnvironmentIndustryRead"]>;
+    low_change5?: number | null;
+    ma20?: number | null;
+    ma60?: number | null;
+    ma_crosses20?: number | null;
+    premium?: number | null;
+    premium_positive?: number | null;
+    previous_drawdown?: number | null;
+    r2_20: number | null;
+    repair_sectors?: Array<string>;
+    return120: number | null;
+    return20?: number | null;
+    return250: number | null;
+    return60: number | null;
+    rising_industry_ratio: number | null;
+    sector_turnover?: number | null;
+    slope20: number | null;
+    slope5: number | null;
+    slope60: number | null;
+    vr20: number | null;
+    weighted_slope20?: number | null;
+    weighted_slope60?: number | null;
+  };
+  "MarketEnvironmentExampleRead": {
+    checks: Record<string, boolean | null>;
+    focus: Array<"A" | "B" | "C" | "D" | "E">;
+    hypothesis: "M2" | "M4" | null;
+    id: "defensive_divergence" | "technology_rebound" | "communication_leadership";
+    industries: Array<OpenApiSchemas["MarketExampleIndustryRead"]>;
+    market: "M0" | "M1" | "M2" | "M3" | "M4" | "M5";
+    metrics: Array<OpenApiSchemas["MarketExampleMetricRead"]>;
+    opportunities: OpenApiSchemas["MarketOpportunitiesRead"];
+    reason: "confirmed" | "missing" | "conflict" | "undecided";
+    risk: "low" | "normal" | "high" | "veto" | "unknown";
+    rule_market: "M0" | "M1" | "M2" | "M3" | "M4" | "M5";
+  };
+  "MarketEnvironmentIndustryRead": {
+    above_ma20: number | null;
+    amount_share_change5?: number | null;
+    name: string;
+    relative20: number | null;
+    return20: number | null;
+    slope20?: number | null;
+    symbol: string;
+    top5_persistence: number | null;
+  };
+  "MarketEnvironmentRead": {
+    engine_version?: string | null;
+    model_version?: string | null;
+    state?: OpenApiSchemas["MarketEnvironmentStateRead"] | null;
+    status: "loading" | "ok" | "incomplete" | "unconfigured" | "unavailable";
+    trade_date?: string | null;
+  };
+  "MarketEnvironmentStateRead": {
+    checks?: Record<string, Record<string, boolean | null>>;
+    core_factors?: OpenApiSchemas["MarketCoreFactorsRead"] | null;
+    cross_check?: "aligned" | "divergent" | "mixed" | "unknown" | null;
+    evidence: OpenApiSchemas["MarketEnvironmentEvidenceRead"];
+    long_term: "up" | "range" | "down" | "unknown";
+    market: "M0" | "M1" | "M2" | "M3" | "M4" | "M5";
+    matches: Array<"M0" | "M1" | "M2" | "M3" | "M4" | "M5">;
+    missing: Array<"trend" | "quality" | "breadth" | "activity" | "structure" | "sentiment" | "risk">;
+    opportunities?: OpenApiSchemas["MarketOpportunitiesRead"] | null;
+    range_state?: "M3a" | "M3b" | "M3c" | null;
+    reason: "confirmed" | "missing" | "conflict" | "undecided";
+    rebound_stage?: "decline" | "exhaustion" | "repair" | "expansion" | "fade" | null;
+    risk: "low" | "normal" | "high" | "veto" | "unknown";
+    risk_triggers: Array<string>;
+    route: OpenApiSchemas["MarketResearchRouteRead"];
+    sentiment: "ice" | "repair" | "ferment" | "climax" | "divergence" | "retreat" | "mixed" | null;
+    swing: "broad_up" | "structural_up" | "range" | "rebound" | "down" | "unknown";
+    transition?: OpenApiSchemas["MarketTransitionRead"] | null;
+  };
+  "MarketEqualWeightRead": {
+    analytics?: OpenApiSchemas["MarketPriceAnalyticsRead"] | null;
+    pending_date: string | null;
+    rows: Array<OpenApiSchemas["EqualWeightPointRead"]>;
+    start_date: string;
+    status: "ok" | "loading" | "incomplete" | "unconfigured";
+  };
+  "MarketExampleIndustryRead": {
+    checks: Record<string, boolean | null>;
+    name: string;
+    relative20: number | null;
+  };
+  "MarketExampleMetricRead": {
+    code: string;
+    previous?: number | null;
+    value: number | null;
+  };
+  "MarketIndexRiskRead": {
+    atr14_ratio: number | null;
+    downside_volatility20: number | null;
+    drawdowns: Record<string, number | null>;
+    maximum_drawdown60?: number | null;
+    regime: "low_vol_up" | "high_vol_up" | "low_vol_down" | "high_vol_down" | "flat" | null;
+    return20: number | null;
+    volatility20: number | null;
+    volatility_baseline: number | null;
+  };
+  "MarketIntradayCheckpointRead": {
+    point?: OpenApiSchemas["MarketIntradayPointRead"] | null;
+    slot: string;
+    status: "awaiting" | "observed" | "missing" | "unverified" | "closed";
+  };
+  "MarketIntradayIndustryRead": {
+    code: string;
+    constituents: number;
+    name: string;
+    return_ratio: number;
+  };
+  "MarketIntradayPointRead": {
+    advance_ratio: number;
+    amount_cny: number | null;
+    breadth20: number | null;
+    breadth20_sample: number;
+    comparable_sessions: number;
+    extreme_down_ratio: number;
+    leaders: Array<OpenApiSchemas["MarketIntradayIndustryRead"]>;
+    observed_at: string;
+    stocks: number;
+    trade_date: string;
+    vr20_same_time: number | null;
+  };
+  "MarketIntradayRead": {
+    checkpoints: Array<OpenApiSchemas["MarketIntradayCheckpointRead"]>;
+    status: "ready" | "closed" | "unconfigured" | "unavailable";
+    trade_date: string;
+  };
+  "MarketMonitorBar": {
+    amount?: number | null;
+    close: number;
+    high: number;
+    low: number;
+    open: number;
+    previous_close: number | null;
+    trade_date: string;
+    trend?: OpenApiSchemas["MarketTrendPointRead"] | null;
+    volume: number | null;
+  };
+  "MarketMonitorRead": {
+    checked_at: string;
+    items: Array<OpenApiSchemas["MarketBenchmarkRead"]>;
+    trade_date: string | null;
+  };
+  "MarketMonitorSeries": {
+    analytics?: OpenApiSchemas["MarketPriceAnalyticsRead"] | null;
+    kind: "index" | "stock" | "fund";
+    rows: Array<OpenApiSchemas["MarketMonitorBar"]>;
+    source: "TuShare" | "Wind";
+    status: "ok" | "delayed" | "empty" | "unavailable" | "unconfigured";
+    symbol: string;
+  };
+  "MarketOpportunitiesRead": {
+    metrics: Record<string, number | null>;
+    priorities: Array<"A" | "B" | "C" | "D" | "E">;
+    rows: Array<OpenApiSchemas["StrategyOpportunityRead"]>;
+    source: "close" | "simulation";
+    summary: "priorities" | "observe" | "inactive" | "pending" | "veto";
+    version: string;
+  };
+  "MarketPriceAnalyticsRead": {
+    maximum_drawdown_60: number | null;
+    momentum_20: number | null;
+    momentum_5: number | null;
+    momentum_60: number | null;
+    rsi_20: number | null;
+    volatility_20: number | null;
   };
   "MarketRead": {
     code: string;
@@ -1999,6 +2400,44 @@ export type OpenApiSchemas = {
     name: string;
     timezone: string;
   };
+  "MarketResearchRouteRead": {
+    allowed: Array<"A" | "B" | "C" | "D" | "E">;
+    candidates: Array<"A" | "B" | "C" | "D" | "E">;
+    directives?: Array<"A" | "B" | "C" | "D" | "E" | "OBSERVE_ONLY">;
+    mode: "research" | "review" | "observe" | "blocked" | "pending";
+  };
+  "MarketReturnSpreadRead": {
+    benchmark_return: number;
+    equal_weight_return: number;
+    opposite_directions: boolean;
+    spread: number;
+    start_date: string;
+  };
+  "MarketRiskPointRead": {
+    index: OpenApiSchemas["MarketIndexRiskRead"];
+    status: "normal" | "review" | "veto" | "insufficient";
+    stocks: OpenApiSchemas["MarketStockRiskRead"];
+    trade_date: string;
+    triggers: Array<"limit_down" | "extreme_down" | "gap_correlation" | "drawdown" | "high_vol_down" | "missing">;
+  };
+  "MarketRiskRead": {
+    benchmark_symbol?: "000985.CSI";
+    rows: Array<OpenApiSchemas["MarketRiskPointRead"]>;
+    rules?: OpenApiSchemas["MarketRiskRulesRead"] | null;
+    status: "loading" | "ok" | "incomplete" | "unconfigured" | "unavailable";
+    target_date?: string | null;
+  };
+  "MarketRiskRulesRead": {
+    correlation: number;
+    correlation_coverage: number;
+    drawdown60: number;
+    extreme_down_ratio: number;
+    extreme_return_cutoff: number;
+    gap_down_cutoff: number;
+    gap_down_ratio: number;
+    limit_coverage: number;
+    limit_down_ratio: number;
+  };
   "MarketRuleRead": {
     effective_from: string;
     effective_to: string | null;
@@ -2006,6 +2445,21 @@ export type OpenApiSchemas = {
     id: string;
     rule_code: string;
     rules: Record<string, unknown>;
+  };
+  "MarketSentimentPointRead": {
+    atypical_limit: number;
+    groups: Record<string, OpenApiSchemas["SentimentCountsRead"]>;
+    missing_limit: number;
+    phase: OpenApiSchemas["SentimentPhaseRead"] | null;
+    suspended: number;
+    trade_date: string;
+    unusable_quote: number;
+  };
+  "MarketSentimentRead": {
+    rows: Array<OpenApiSchemas["MarketSentimentPointRead"]>;
+    status: "loading" | "ok" | "incomplete" | "unconfigured" | "unavailable";
+    target_date?: string | null;
+    trading_days: Array<string>;
   };
   "MarketSessionRead": {
     end_time: string;
@@ -2021,6 +2475,205 @@ export type OpenApiSchemas = {
   "MarketShock-Output": {
     market: string;
     shock: string;
+  };
+  "MarketStockRiskRead": {
+    correlation20: number | null;
+    correlation_eligible: number;
+    eligible: number;
+    extreme_down: number;
+    extreme_down_ratio: number | null;
+    gap_down_ratio: number | null;
+    gap_eligible: number;
+    gap_median: number | null;
+    gap_p05: number | null;
+    gap_p95: number | null;
+    limit_down: number;
+    limit_down_ratio: number | null;
+    limit_eligible: number;
+  };
+  "MarketStructureRead": {
+    industries: OpenApiSchemas["SectorGroupRead"];
+    rank_dates: Array<string>;
+    reference_returns: Record<string, number | null>;
+    status: "loading" | "ok" | "incomplete" | "unconfigured" | "unavailable";
+    styles: Array<OpenApiSchemas["MarketStyleRead"]>;
+    themes: OpenApiSchemas["SectorGroupRead"];
+    trade_date?: string | null;
+  };
+  "MarketStyleRead": {
+    first_name: string;
+    first_symbol: string;
+    key: string;
+    name: string;
+    second_name: string;
+    second_symbol: string;
+    windows: Record<string, OpenApiSchemas["StyleWindowRead"]>;
+  };
+  "MarketTransitionRead": {
+    broad_entry_breadth20: number;
+    broad_exit_breadth20: number;
+    candidate: "M0" | "M1" | "M2" | "M3" | "M4" | "M5" | null;
+    candidate_days: number;
+    confirmation_days: number;
+    daily: "M0" | "M1" | "M2" | "M3" | "M4" | "M5";
+    previous: "M0" | "M1" | "M2" | "M3" | "M4" | "M5";
+    reason: "stable" | "confirming" | "confirmed" | "hysteresis" | "missing";
+    risk_override: boolean;
+    version: string;
+  };
+  "MarketTrendPointRead": {
+    acceleration: number | null;
+    acceleration_regime: string | null;
+    efficiency_ratio: Record<string, number | null>;
+    ma_alignment: string | null;
+    ma_repair: boolean | null;
+    moving_averages: Record<string, number | null>;
+    regression_r2: Record<string, number | null>;
+    slope_regime: string | null;
+    slopes: Record<string, number | null>;
+  };
+  "MarketValidationDecision": {
+    environment: Record<string, unknown>;
+    event_surprise?: number | null;
+    known_at: string;
+    targets: Record<string, Record<string, unknown>>;
+    trade_date: string;
+  };
+  "MarketValidationEntitlement": {
+    asset_id: string;
+    cash_per_share: number | string;
+    event_id: string;
+    ex_date: string;
+    listing_date?: string | null;
+    payment_date?: string | null;
+    record_date: string;
+    shares_per_share: number | string;
+  };
+  "MarketValidationExit": {
+    action: "cash_exchange" | "cancel";
+    asset_id: string;
+    available_on: string;
+    cash_per_unit?: number | string;
+    effective_on: string;
+    evidence: string;
+    instruction_id: string;
+    payment_on?: string | null;
+  };
+  "MarketValidationExperimentRead": {
+    code: "A" | "B" | "C" | "D" | "E";
+    curve: Array<OpenApiSchemas["MarketValidationPointRead"]>;
+    improved_windows: number;
+    metrics: OpenApiSchemas["MarketValidationMetricsRead"];
+    sensitivity: Array<OpenApiSchemas["MarketValidationParameterRead"]>;
+    verdict: "baseline" | "insufficient" | "unstable" | "supported";
+    windows: Array<OpenApiSchemas["MarketValidationWindowRead"]>;
+  };
+  "MarketValidationInput": {
+    corporate_actions: Array<OpenApiSchemas["MarketValidationEntitlement"]>;
+    decisions: Array<OpenApiSchemas["MarketValidationDecision"]>;
+    execution: Array<OpenApiSchemas["MarketValidationQuote"]>;
+    exit_actions: Array<OpenApiSchemas["MarketValidationExit"]>;
+    schema_version: "wealth-os.market-validation-input/v1";
+    securities: Array<OpenApiSchemas["MarketValidationSecurity"]>;
+    sessions: Array<string>;
+    sources: OpenApiSchemas["MarketValidationSources"];
+  };
+  "MarketValidationMetricsRead": {
+    attempts: number;
+    average_cash: number;
+    calmar: number | null;
+    fees_cny: number;
+    filled_orders: number;
+    longest_loss_streak: number | null;
+    max_drawdown: number | null;
+    missed_good_days: number | null;
+    net_return: number | null;
+    return_per_exposure: number | null;
+    sharpe: number | null;
+    switch_rate: number;
+    switches: number;
+    unfilled_rate: number | null;
+    unproductive_trade_rate: number | null;
+    unresolved_days: number;
+  };
+  "MarketValidationOptions": {
+    baseline?: "A" | "B" | "C" | "D" | "E";
+    commission_rate?: number;
+    gap_sessions?: number;
+    good_day_return?: number;
+    initial_cash?: number;
+    minimum_commission?: number;
+    participation?: number;
+    sell_tax_rate?: number;
+    slippage_bps?: number;
+    test_sessions?: number;
+    train_sessions?: number;
+  };
+  "MarketValidationParameterRead": {
+    metrics: OpenApiSchemas["MarketValidationMetricsRead"];
+    variant: number;
+  };
+  "MarketValidationPointRead": {
+    net_value: number | null;
+    trade_date: string;
+  };
+  "MarketValidationQuote": {
+    buy_usable: boolean;
+    close: number | null;
+    date: string;
+    down_limit: number | null;
+    limit_rule: "restricted" | "unrestricted" | "closed" | "delisted";
+    mark_usable: boolean;
+    open: number | null;
+    sell_usable: boolean;
+    symbol: string;
+    up_limit: number | null;
+    volume_shares: number;
+  };
+  "MarketValidationRead": {
+    configuration: OpenApiSchemas["MarketValidationOptions"];
+    excluded_tail: number;
+    experiments: Array<OpenApiSchemas["MarketValidationExperimentRead"]>;
+    input_sha256: string;
+    risk_veto_days: number;
+    sources: OpenApiSchemas["MarketValidationSources"];
+    version: string;
+  };
+  "MarketValidationRequest": {
+    baseline?: "A" | "B" | "C" | "D" | "E";
+    commission_rate?: number;
+    evidence: OpenApiSchemas["MarketValidationInput"];
+    gap_sessions?: number;
+    good_day_return?: number;
+    initial_cash?: number;
+    minimum_commission?: number;
+    participation?: number;
+    sell_tax_rate?: number;
+    slippage_bps?: number;
+    test_sessions?: number;
+    train_sessions?: number;
+  };
+  "MarketValidationSecurity": {
+    delist_on: string | null;
+    list_on: string;
+    symbol: string;
+  };
+  "MarketValidationSources": {
+    calendar: string;
+    corporate_actions: string;
+    environment: string;
+    execution: string;
+    lifecycle: string;
+    targets: string;
+    universe: string;
+  };
+  "MarketValidationWindowRead": {
+    metrics: OpenApiSchemas["MarketValidationMetricsRead"];
+    selected: number;
+    test_end: string;
+    test_start: string;
+    train_end: string;
+    train_start: string;
   };
   "MistakeReviewCreate": {
     description: string;
@@ -2323,6 +2976,11 @@ export type OpenApiSchemas = {
     cost_basis: string;
     opened_on: string;
     quantity: string;
+  };
+  "OpportunityFactorRead": {
+    factor: "medium_trend" | "momentum" | "quality" | "breadth" | "breadth_repair" | "sector_persistence" | "acceleration" | "short_profit" | "event_surprise";
+    value: number | null;
+    weight: number;
   };
   "OrderCancelRequest": {
     reason: string;
@@ -4081,9 +4739,62 @@ export type OpenApiSchemas = {
     version: string;
   };
   "RunnerType": "PROGRAM" | "MODEL" | "AI" | "CONNECTOR";
+  "SectorGroupRead": {
+    rows: Array<OpenApiSchemas["SectorStructureRead"]>;
+    top_k: number;
+  };
+  "SectorInternalsRead": {
+    above_ma20: number | null;
+    above_ma20_change_5: number | null;
+    advance_eligible: number;
+    advance_ratio: number | null;
+    amount_cny: number | null;
+    ma20_eligible: number;
+  };
+  "SectorPersistenceRead": {
+    ranks: Array<number | null>;
+    ratio: number | null;
+  };
+  "SectorStrengthRead": {
+    absolute_return: number | null;
+    relative_return: number | null;
+  };
+  "SectorStructureRead": {
+    breadth_weakening?: boolean;
+    internals: OpenApiSchemas["SectorInternalsRead"] | null;
+    membership_date?: string | null;
+    name: string;
+    persistence: OpenApiSchemas["SectorPersistenceRead"];
+    slope20?: number | null;
+    strengths: Record<string, OpenApiSchemas["SectorStrengthRead"]>;
+    symbol: string;
+    trade_date: string | null;
+  };
   "SeedMarketReferenceResponse": {
     message: string;
     seeded: boolean;
+  };
+  "SentimentCountsRead": {
+    broken_return: OpenApiSchemas["CohortReturnRead"] | null;
+    eligible: number;
+    failed: number;
+    failure_ratio: number | null;
+    limit_down: number;
+    max_streak: number;
+    promotion_count: number;
+    promotion_eligible: number;
+    promotion_ratio: number | null;
+    promotion_unavailable: number;
+    sealed: number;
+    sealed_return: OpenApiSchemas["CohortReturnRead"] | null;
+    streak_lower_bound: boolean;
+    strong_return: OpenApiSchemas["CohortReturnRead"] | null;
+    touch_ratio: number | null;
+    touched: number;
+  };
+  "SentimentPhaseRead": {
+    evidence: Array<string>;
+    state: "ice" | "repair" | "ferment" | "climax" | "divergence" | "retreat" | "mixed";
   };
   "SessionRead": {
     created_at: string;
@@ -4481,6 +5192,17 @@ export type OpenApiSchemas = {
     validation_artifact_hash: string;
     validation_run_id: string;
   };
+  "StrategyOpportunityRead": {
+    coverage: number;
+    factors: Array<OpenApiSchemas["OpportunityFactorRead"]>;
+    missing_core: Array<"medium_trend" | "momentum" | "quality" | "breadth" | "breadth_repair" | "sector_persistence" | "acceleration" | "short_profit" | "event_surprise">;
+    reason: "qualified" | "score" | "weak_core" | "missing_evidence" | "market" | "risk" | "risk_review" | "risk_unknown" | "confirmation";
+    score: number | null;
+    status: "priority" | "watch" | "inactive" | "pending" | "veto";
+    strategy: "A" | "B" | "C" | "D" | "E";
+    threshold: number;
+    weak_core: Array<"medium_trend" | "momentum" | "quality" | "breadth" | "breadth_repair" | "sector_persistence" | "acceleration" | "short_profit" | "event_surprise">;
+  };
   "StrategyPackage": {
     dataset_names: Array<string>;
     entry: string;
@@ -4562,6 +5284,11 @@ export type OpenApiSchemas = {
     stream_key: string;
     supports_backfill: boolean;
     supports_incremental: boolean;
+  };
+  "StyleWindowRead": {
+    first_return: number | null;
+    second_return: number | null;
+    spread: number | null;
   };
   "SystemComponentStatus": {
     message: string;

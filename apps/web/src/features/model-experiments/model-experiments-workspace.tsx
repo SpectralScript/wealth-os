@@ -29,7 +29,12 @@ export function ModelExperimentsWorkspace() {
 
   return (
     <PageStack>
-      <PageIntroCard title="实验与回测" description={comparing ? "对照两条固定开发验证的口径和技术证据。" : "固定训练数据、模型参数和时间切分，保存可复用的模型实验规格。"} />
+      <PageIntroCard
+        title="实验与回测"
+        description={comparing
+          ? "核对基线与候选验证的输入和评估口径，确认结果是否可比。"
+          : "为实验固定数据版本、模型参数与时间切分，便于复现训练和验证。"}
+      />
       {accessToken && user ? (
         comparing
           ? <ModelComparisonsWorkspace key={user.id} token={accessToken} owner={user.id} canManage={canManage} />

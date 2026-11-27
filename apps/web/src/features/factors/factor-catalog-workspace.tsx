@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { PageStack } from "@/components/layout/page-layout";
+import { PageIntroCard } from "@/components/layout/page-intro-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -34,13 +35,10 @@ export function FactorCatalogWorkspace() {
 
   return (
     <PageStack>
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">因子目录</h1>
-        <p className="text-sm text-muted-foreground">
-          查阅 WealthQuant 的计算定义和数据要求。评估能力以公共声明为准，实际样本须另在固定输入中检查就绪。
-        </p>
-        <Button asChild variant="outline" className="mt-1 w-fit"><Link href={factorComparisonHref()}>比较已保存评估</Link></Button>
-      </header>
+      <PageIntroCard
+        actionItems={[{ href: factorComparisonHref(), label: "比较已保存评估", variant: "outline" }]}
+        title="因子目录"
+      />
       {!accessToken || catalog.isPending ? (
         <LoadingState>正在读取因子目录</LoadingState>
       ) : catalog.isError ? (
@@ -129,9 +127,7 @@ function CatalogResults({ items }: { items: OpenApiSchemas["FactorSummaryRead"][
         <EmptyState
           action={<Button type="button" variant="outline" onClick={clearFilters}>清除筛选</Button>}
           title="没有符合条件的因子"
-        >
-          可以调整关键词或自动评估支持条件。
-        </EmptyState>
+        />
       ) : (
         <EmptyState title="当前源码未登记因子">请核对当前 WealthQuant 公共因子目录。</EmptyState>
       )}

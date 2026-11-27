@@ -88,7 +88,7 @@ export function SettingsOverviewPanel({ overview }: SettingsOverviewPanelProps) 
               value={primaryAccount?.name ?? "暂无账户"}
             />
             <StatusRow
-              description="外部数据源沿用数据管理事实；知识、AI 与工具连接等待公共 Connection 契约。"
+              description="数据源由数据管理维护；知识、AI 与工具连接等待公共 Connection 契约。"
               domain="连接管理"
               status="入口可用"
               tone="neutral"

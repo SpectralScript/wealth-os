@@ -197,6 +197,12 @@ export class DataPlatformClient {
     return this.request<FixedDataVersionRead>(`/api/v1/data/versions/${encodeURIComponent(referenceId)}`, { signal });
   }
 
+  getMarketChart(referenceId: string, query: { symbol: string; start: string; end: string }, signal?: AbortSignal, trend?: Record<string, string>) {
+    return this.request<OpenApiSchemas["MarketChartRead"]>(
+      `/api/v1/data/versions/${encodeURIComponent(referenceId)}/market-chart`, { query: { ...query, ...trend }, signal },
+    );
+  }
+
   previewFixedDataVersion(referenceId: string, body: FixedDataPreviewCreate, signal?: AbortSignal) {
     return this.request<FixedDataPreviewRead>(`/api/v1/data/versions/${encodeURIComponent(referenceId)}/preview`, {
       method: "POST", body, signal,

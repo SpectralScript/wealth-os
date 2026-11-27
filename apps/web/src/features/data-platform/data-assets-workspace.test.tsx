@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NotificationProvider } from "@/components/ui/notification";
 import { DataAssetsWorkspace } from "@/features/data-platform/data-assets-workspace";
@@ -23,6 +23,10 @@ vi.mock("@/features/data-platform/use-data-platform-client", () => ({
 
 const mockedUseDataPlatformClient = vi.mocked(useDataPlatformClient);
 
+beforeAll(async () => {
+  await import("./standard-data-item-management");
+});
+
 beforeEach(() => {
   replace.mockReset();
 });
@@ -31,7 +35,8 @@ describe("固定数据版本浏览", () => {
   it("未准入产品的准备深链只展示限制与浏览入口", async () => {
     useClient({ listStandardData: vi.fn().mockResolvedValue({ ...standardDataPage, items: [{ ...standardDataPage.items[0], code: "cn_a_instruments", name: "A 股证券基本信息" }] }) });
     renderWithQuery(<DataAssetsWorkspace initialFeature="prepare" initialItemCode="cn_a_instruments" />);
-    expect(await screen.findByText("该产品尚未接入数据准备")).toBeTruthy();
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("该产品尚未接入数据准备")).toBeTruthy();
     expect(screen.getByRole("button", { name: "查看已有固定版本" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "提交数据准备" })).toBeNull();
   });
@@ -54,7 +59,7 @@ describe("固定数据版本浏览", () => {
       getFixedDataVersion: vi.fn().mockResolvedValue(detail), previewFixedDataVersion });
     renderWithQuery(<DataAssetsWorkspace />);
     fireEvent.click(await screen.findByRole("button", { name: /固定数据版本/ }));
-    const dialog = screen.getByRole("dialog");
+    const dialog = await screen.findByRole("dialog");
     expect(await within(dialog).findByRole("heading", { name: "版本详情 · 合成样本" })).toBeTruthy();
     expect(within(dialog).getAllByText("未声明").length).toBeGreaterThan(0);
     expect(within(dialog).getByText("完整历史")).toBeTruthy();

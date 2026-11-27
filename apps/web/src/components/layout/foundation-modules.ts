@@ -135,3 +135,11 @@ export function getFoundationModuleDefinition(
 ) {
   return foundationModuleDefinitions[key];
 }
+
+export function workspaceMetadata(key: FoundationModuleKey) {
+  return async ({ params }: { params: Promise<{ workspace: string }> }) => {
+    const { workspace } = await params;
+    const definition = getFoundationModuleDefinition(key);
+    return { title: definition.workspaces.find((item) => item.value === workspace)?.label ?? definition.title };
+  };
+}

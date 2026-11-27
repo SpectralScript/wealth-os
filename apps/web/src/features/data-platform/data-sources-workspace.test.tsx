@@ -29,41 +29,46 @@ const mockedUseDataPlatformClient = vi.mocked(useDataPlatformClient);
 
 beforeEach(() => notify.mockReset());
 
-describe("外部数据源配置工作区", () => {
+describe("数据源配置工作区", () => {
   it("按固定连接器展示待配置、已禁用和已启用状态", async () => {
     useClient();
     renderWithQuery(<DataSourcesWorkspace />);
 
-    expect(screen.getByText("WealthOS 管配置，WealthQuant 管数据")).toBeTruthy();
-    expect(screen.getByText(/已有 WealthQuant Snapshot 不受影响/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "数据源" })).toBeTruthy();
     expect(screen.queryByRole("navigation", { name: "数据工作流" })).toBeNull();
     const navigation = await screen.findByRole("navigation", { name: "数据源列表" });
+    expect(within(navigation).getByRole("button", { name: /AKShare/, pressed: true })).toBeTruthy();
     expect(within(navigation).getByText("待配置")).toBeTruthy();
     expect(within(navigation).getByText("已启用")).toBeTruthy();
     expect(screen.queryByText(/添加数据源|删除数据源/)).toBeNull();
   });
 
-  it("配置未配置的连接器时默认保持禁用", async () => {
+  it("保存 AKShare 的无凭证配置，默认保持禁用", async () => {
     const configured = akshareSourceCatalog(false);
     const configureSource = vi.fn().mockResolvedValue(configured);
     useClient({ configureSource });
     renderWithQuery(<DataSourcesWorkspace />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "配置" }));
+    const trigger = await screen.findByRole("button", { name: "配置" });
+    fireEvent.click(trigger);
     expect(screen.getByRole("heading", { name: "配置 AKShare" })).toBeTruthy();
-    expect(screen.getByText(/在线测试按已接入能力开放/)).toBeTruthy();
-    expect(screen.queryByText(/只有启用的数据源才会被标准数据使用/)).toBeNull();
+    expect(screen.getByText(/AKShare 无需账号凭证/)).toBeTruthy();
+    expect(screen.queryByLabelText("TuShare Token")).toBeNull();
+    fireEvent.change(screen.getByLabelText("连接超时时间（秒）"), { target: { value: "45" } });
     fireEvent.click(screen.getByRole("button", { name: "保存配置" }));
 
     await waitFor(() => expect(configureSource).toHaveBeenCalledOnce());
     expect(configureSource).toHaveBeenCalledWith(
       "akshare",
       expect.objectContaining({
-        credential_ref: "vault://public/akshare",
+        config: { timeout_seconds: 45 },
         enabled: false,
         expected_lock_version: null,
       }),
     );
+    expect(configureSource.mock.calls[0][1]).not.toHaveProperty("credential_ref");
+    expect(configureSource.mock.calls[0][1]).not.toHaveProperty("credentials");
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
   });
 
   it("已配置数据源可以启用和禁用", async () => {
@@ -100,6 +105,15 @@ describe("外部数据源配置工作区", () => {
 
   it("启停后同时刷新授权状态与能力提示", async () => {
     let enabled = true;
+    const listSourceConnectors = vi.fn().mockImplementation(async () => sourceConnectors.map((item) => ({
+      ...item,
+      availability: {
+        code: enabled ? "not_integrated" : "disabled",
+        message: enabled ? "来源执行尚未接通。" : "来源配置已禁用。",
+        dependency_installed: true, configuration_state: "configured",
+        execution_admitted: false, health_status: "unknown",
+      },
+    })));
     useClient({
       listSources: vi.fn().mockImplementation(async () => ({
         items: [{
@@ -109,15 +123,7 @@ describe("外部数据源配置工作区", () => {
         }],
         next_cursor: null, total: 1,
       })),
-      listSourceConnectors: vi.fn().mockImplementation(async () => sourceConnectors.map((item) => ({
-        ...item,
-        availability: {
-          code: enabled ? "not_integrated" : "disabled",
-          message: enabled ? "来源执行尚未接通。" : "来源配置已禁用。",
-          dependency_installed: true, configuration_state: "configured",
-          execution_admitted: false, health_status: "unknown",
-        },
-      }))),
+      listSourceConnectors,
       setSourceEnabled: vi.fn().mockImplementation(async () => {
         enabled = false;
         return { ...sourceCatalog, source: { ...sourceCatalog.source, enabled } };
@@ -125,11 +131,15 @@ describe("外部数据源配置工作区", () => {
     });
     renderWithQuery(<DataSourcesWorkspace />);
     await selectTushare();
-    expect(screen.getByText(/来源执行尚未接通。/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "禁用" }));
-    await screen.findByText(/来源配置已禁用。/);
+    expect(screen.getByText("来源执行尚未接通。")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", {
+      name: "禁用",
+      description: "禁用后会停止新的读取授权与连接检查，已保存的数据仍可查看。",
+    }));
     expect(await screen.findByRole("button", { name: "启用" })).toBeTruthy();
-    expect(screen.queryByText(/来源执行尚未接通。/)).toBeNull();
+    expect(screen.getByRole("button", { name: /TuShare 已禁用/, pressed: true })).toBeTruthy();
+    await waitFor(() => expect(listSourceConnectors).toHaveBeenCalledTimes(2));
+    expect(screen.getByText("在线执行尚未接通。")).toBeTruthy();
   });
 
   it("启用的数据源可以执行健康检查", async () => {

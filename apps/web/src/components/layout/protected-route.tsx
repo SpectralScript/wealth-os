@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { LoadingState } from "@/components/ui/feedback-state";
@@ -13,32 +13,44 @@ type ProtectedRouteProps = {
 };
 
 export function ProtectedRoute({ children }: ProtectedRouteProps) {
-  const pathname = usePathname();
-  const router = useRouter();
-  const searchParams = useSearchParams();
   const { status } = useSession();
 
-  useEffect(() => {
-    if (status === "anonymous") {
-      router.replace(getLoginRedirectPath(pathname, searchParams.toString()));
-    }
-  }, [pathname, router, searchParams, status]);
-
   if (status === "loading") {
-    return (
-      <div className="flex min-h-screen items-center justify-center px-6">
-        <Card className="shadow-panel">
-          <CardContent className="p-6">
-            <LoadingState>正在恢复安全会话...</LoadingState>
-          </CardContent>
-        </Card>
-      </div>
-    );
+    return <SessionTransition>正在恢复会话…</SessionTransition>;
   }
 
   if (status === "anonymous") {
-    return null;
+    return (
+      <SessionTransition>
+        正在前往登录页…
+        <Suspense fallback={null}><LoginRedirect /></Suspense>
+      </SessionTransition>
+    );
   }
 
   return children;
+}
+
+function SessionTransition({ children }: { children: React.ReactNode }) {
+  return (
+    <main className="flex min-h-screen items-center justify-center px-6">
+      <Card className="shadow-panel">
+        <CardContent className="p-6" role="status">
+          <LoadingState>{children}</LoadingState>
+        </CardContent>
+      </Card>
+    </main>
+  );
+}
+
+function LoginRedirect() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const search = useSearchParams().toString();
+
+  useEffect(() => {
+    router.replace(getLoginRedirectPath(pathname, search));
+  }, [pathname, router, search]);
+
+  return null;
 }

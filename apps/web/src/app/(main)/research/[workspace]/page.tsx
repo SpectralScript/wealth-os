@@ -1,8 +1,10 @@
 import { notFound } from "next/navigation";
 
-import { foundationModuleDefinitions } from "@/components/layout/foundation-modules";
+import { foundationModuleDefinitions, workspaceMetadata } from "@/components/layout/foundation-modules";
 import { ModuleFoundationWorkspace } from "@/features/foundation/module-foundation-workspace";
 import { ResearchProjectsWorkspace } from "@/features/research/research-projects-workspace";
+
+export const generateMetadata = workspaceMetadata("research");
 
 export default async function ResearchWorkspacePage({ params }: { params: Promise<{ workspace: string }> }) {
   const { workspace } = await params;

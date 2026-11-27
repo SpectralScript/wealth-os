@@ -42,6 +42,7 @@ describe("受保护路由", () => {
     await waitFor(() => {
       expect(routeMocks.replace).toHaveBeenCalledWith("/login?next=%2Fhome");
     });
+    expect(screen.getByRole("status").textContent).toContain("正在前往登录页…");
     expect(screen.queryByText("Private workspace")).toBeNull();
   });
 
@@ -71,7 +72,7 @@ describe("受保护路由", () => {
       </ProtectedRoute>,
     );
 
-    expect(screen.getByText("正在恢复安全会话...")).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain("正在恢复会话…");
     expect(screen.queryByText("Private workspace")).toBeNull();
   });
 

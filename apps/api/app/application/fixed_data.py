@@ -6,8 +6,9 @@ import base64
 import hashlib
 import hmac
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, replace
+from datetime import date, timedelta
 from typing import Any
 
 from sqlalchemy import or_, select
@@ -15,6 +16,8 @@ from sqlalchemy.orm import Session
 
 from app.application.quant_gateway import (
     QuantFixedDataQuery,
+    QuantFixedDataResult,
+    QuantFixedDataVersion,
     QuantGateway,
     QuantGatewayArtifactError,
     QuantGatewayError,
@@ -133,21 +136,22 @@ class FixedDataBrowser:
 
     def describe(self, principal: CatalogPrincipal, reference_id: str) -> dict[str, Any]:
         ref = self._authorized(principal, reference_id)
+        return {"reference": self._reference(ref), **asdict(self._describe_version(ref))}
+
+    def _describe_version(self, ref: FixedDataAccessReference) -> QuantFixedDataVersion:
         if ref.input_versions_json is not None:
-            detail = self._call(
+            return self._call(
                 lambda: self._gateway.describe_data_version(
                     ref.version_id, workspace_key=ref.workspace_key, expanded=True
                 )
             )
-        elif ref.workspace_key:
-            detail = self._call(
+        if ref.workspace_key:
+            return self._call(
                 lambda: self._gateway.describe_data_version(
                     ref.version_id, workspace_key=ref.workspace_key
                 )
             )
-        else:
-            detail = self._call(lambda: self._gateway.describe_data_version(ref.version_id))
-        return {"reference": self._reference(ref), **asdict(detail)}
+        return self._call(lambda: self._gateway.describe_data_version(ref.version_id))
 
     def preview(
         self,
@@ -176,15 +180,7 @@ class FixedDataBrowser:
         if not position.isdecimal() or not 0 <= int(position) < 2000:
             raise CatalogCursorError("分页游标无效，请重新查询。")
         offset = int(position)
-        result = self._call(
-            lambda: self._gateway.query_data_version(
-                replace(
-                    request,
-                    workspace_key=ref.workspace_key,
-                    expanded=ref.input_versions_json is not None,
-                )
-            )
-        )
+        result = self._query_version(ref, request)
         if offset and offset >= len(result.rows):
             raise CatalogCursorError("分页位置超出固定查询结果。")
         end = offset + limit
@@ -200,6 +196,87 @@ class FixedDataBrowser:
             "scanned_partitions": result.scanned_partitions,
             "source_identity": result.source_identity,
         }
+
+    def market_series(
+        self,
+        principal: CatalogPrincipal,
+        reference_id: str,
+        symbol: str,
+        start: date,
+        end: date,
+        *,
+        warmup_days: int = 0,
+    ) -> dict[str, Any]:
+        ref = self._authorized(principal, reference_id)
+        if not 0 < (end - start).days <= 366:
+            raise CatalogValidationError("行情日期范围须为 1 至 366 天，结束日期不含当天。")
+        catalog_key = {
+            "cn_a_daily_bars": "ts_code",
+            "cn_index_daily_bars": "index_code",
+            "cn_fund_daily_bars": "ts_code",
+        }.get(ref.item_code)
+        if catalog_key is None:
+            raise CatalogValidationError("请选择股票、指数或场内基金的固定日行情版本。")
+        detail = self._describe_version(ref)
+        fields = {field.name: field.type for field in detail.fields}
+        symbol_field = next(
+            (
+                key
+                for key in (catalog_key, "symbol")
+                if key in detail.primary_key and fields.get(key) == "string"
+            ),
+            None,
+        )
+        columns = ("trade_date", "open", "high", "low", "close")
+        if symbol_field is None or any(field not in fields for field in columns):
+            raise CatalogValidationError("所选版本缺少证券主键或完整的日线价格字段。")
+        amount = next((field for field in ("amount", "turnover") if field in fields), None)
+        optional = tuple(
+            field for field in ("volume", amount) if field is not None and field in fields
+        )
+        query = QuantFixedDataQuery(
+            version_id=ref.version_id,
+            range_field="trade_date",
+            range_start=start,
+            range_end=end,
+            columns=(*columns, *optional),
+            symbol_field=symbol_field,
+            symbols=(symbol,),
+        )
+        result = self._query_version(ref, query)
+        rows: list[Mapping[str, object]] = []
+        if result.rows and warmup_days:
+            first_day = date.fromordinal(max(1, start.toordinal() - warmup_days))
+            while first_day < start:
+                next_day = first_day + timedelta(days=min(366, (start - first_day).days))
+                rows.extend(
+                    self._query_version(
+                        ref, replace(query, range_start=first_day, range_end=next_day)
+                    ).rows
+                )
+                first_day = next_day
+        rows.extend(result.rows)
+        return {
+            "reference": self._reference(ref),
+            "query_hash": result.query_hash,
+            "symbol": symbol,
+            "rows": [{**row, "amount": row.get(amount) if amount else None} for row in rows],
+        }
+
+    def _query_version(
+        self,
+        ref: FixedDataAccessReference,
+        request: QuantFixedDataQuery,
+    ) -> QuantFixedDataResult:
+        return self._call(
+            lambda: self._gateway.query_data_version(
+                replace(
+                    request,
+                    workspace_key=ref.workspace_key,
+                    expanded=ref.input_versions_json is not None,
+                )
+            )
+        )
 
     def _authorized(
         self, principal: CatalogPrincipal, reference_id: str

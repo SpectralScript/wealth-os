@@ -1,5 +1,7 @@
 import { DataAssetsWorkspace } from "@/features/data-platform/data-assets-workspace";
 
+export const metadata = { title: "标准数据" };
+
 export default async function DataAssetsPage({
   searchParams,
 }: {

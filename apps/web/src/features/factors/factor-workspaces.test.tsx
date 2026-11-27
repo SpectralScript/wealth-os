@@ -85,8 +85,8 @@ describe("因子目录和详情", () => {
 
   it("展示受限原因、报告期依赖和未声明单位", async () => {
     view(<FactorDetailWorkspace name={blocked.name} />);
-    expect(await screen.findByRole("heading", { name: blocked.name })).toBeTruthy();
-    expect(screen.getByText(blocked.availability_reason)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: blocked.name })).toBeTruthy();
+    expect(await screen.findByText(blocked.availability_reason)).toBeTruthy();
     expect(within(screen.getByRole("table", { name: "因子依赖" })).getByText("报告期")).toBeTruthy();
     expect(within(screen.getByRole("table", { name: "因子输出字段" })).getByText("未声明")).toBeTruthy();
     expect(screen.getByText('"declared_input"')).toBeTruthy();

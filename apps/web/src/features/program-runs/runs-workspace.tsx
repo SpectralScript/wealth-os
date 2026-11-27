@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RefreshCw, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useRef, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 
 import { PageIntroCard } from "@/components/layout/page-intro-card";
 import { PageStack } from "@/components/layout/page-layout";
@@ -47,9 +47,12 @@ import {
 import { formatChinaDateTime } from "@/lib/time";
 import type { RunSubmission } from "@/types/program-run";
 
-import { RunDetailPanel } from "./run-detail";
 import { duration, RunPhase, statusLabels } from "./run-presenters";
 import { RunSubmissionDialog } from "./run-submission-dialog";
+
+const RunDetailPanel = lazy(() =>
+  import("./run-detail").then((module) => ({ default: module.RunDetailPanel })),
+);
 
 export function RunsWorkspace() {
   const { accessToken, user } = useSession();
@@ -142,7 +145,7 @@ function Console({ token, owner, canValidate }: { token: string; owner: string; 
     <PageStack>
       <PageIntroCard
         title="程序运行"
-        description="查看程序运行的状态、固定结果与恢复记录。"
+        description="从原运行查看已保存的结果、失败原因和重试记录。"
         actions={
           <>
             <Button
@@ -378,14 +381,16 @@ function Console({ token, owner, canValidate }: { token: string; owner: string; 
         className="min-w-0 scroll-mt-6"
       >
         {selected ? (
-          <RunDetailPanel
-            canValidate={canValidate}
-            key={selected}
-            token={token}
-            owner={owner}
-            runId={selected}
-            onSelect={select}
-          />
+          <Suspense fallback={<LoadingState>正在打开运行详情…</LoadingState>}>
+            <RunDetailPanel
+              canValidate={canValidate}
+              key={selected}
+              token={token}
+              owner={owner}
+              runId={selected}
+              onSelect={select}
+            />
+          </Suspense>
         ) : (
           <EmptyState title="选择一个运行">
             从列表打开详情，查看输入、执行记录、结果和可用恢复动作。

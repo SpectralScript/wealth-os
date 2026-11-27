@@ -188,7 +188,7 @@ export function DataPlatformEmptyState({
   title,
 }: {
   action?: ReactNode;
-  children: ReactNode;
+  children?: ReactNode;
   title: string;
 }) {
   return (

@@ -125,12 +125,11 @@ export function SourceApiCatalogDialog({
                   {sourceConnectorName(connector.code)} 来源能力目录
                 </DialogTitle>
                 <DialogDescription>
-                  直接展示当前库公开的数据类型、字段和已声明单位。目录不证明来源授权或数据已就绪，未声明的内容保留未知。
+                  接口权限和数据就绪情况须另行核验。
                 </DialogDescription>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="secondary">{connector.version_label}</Badge>
-                <Badge variant="secondary">{connector.api_count} 项能力定义</Badge>
               </div>
             </div>
             <div className="relative max-w-xl">

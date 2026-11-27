@@ -11,6 +11,7 @@ import os
 import re
 import subprocess
 import tomllib
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlparse
@@ -24,22 +25,33 @@ def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def _source_files(directory: Path) -> Iterator[Path]:
+    with os.scandir(directory) as entries:
+        for entry in entries:
+            if entry.is_symlink():
+                raise ValueError("量化源码不能通过符号链接越过固定工作树。")
+            if entry.is_dir(follow_symlinks=False):
+                yield from _source_files(Path(entry.path))
+            elif os.path.splitext(entry.name)[1] in {".py", ".json", ".typed"} and entry.is_file(
+                follow_symlinks=False
+            ):
+                yield Path(entry.path)
+
+
 def source_content(root: Path, *, audit: bool = True) -> dict[str, Any]:
     root = root.resolve(strict=True)
-    metadata = tomllib.loads((root / "pyproject.toml").read_text())
+    project_bytes = (root / "pyproject.toml").read_bytes()
+    metadata = tomllib.loads(project_bytes.decode("utf-8"))
     if metadata["project"]["name"] != "wealth-quant" or metadata["project"]["version"] != VERSION:
         raise ValueError("源码包名或版本不符合当前消费目标。")
     package = root / "src/wealth_quant"
     if not (package / "__init__.py").is_file():
         raise ValueError("缺少 WealthQuant src 包，不能回退到已安装版本。")
-    files = {"pyproject.toml": digest(root / "pyproject.toml")}
-    for path in sorted(package.rglob("*")):
-        if path.is_symlink():
-            raise ValueError("量化源码不能通过符号链接越过固定工作树。")
-        if not path.is_file() or path.suffix not in {".py", ".json", ".typed"}:
-            continue
+    files = {"pyproject.toml": hashlib.sha256(project_bytes).hexdigest()}
+    for path in _source_files(package):
+        content = path.read_bytes()
         if audit and path.suffix == ".py":
-            for node in ast.walk(ast.parse(path.read_text(), filename=str(path))):
+            for node in ast.walk(ast.parse(content, filename=str(path))):
                 imported = []
                 if isinstance(node, ast.Import):
                     imported = [alias.name for alias in node.names]
@@ -47,7 +59,7 @@ def source_content(root: Path, *, audit: bool = True) -> dict[str, Any]:
                     imported = [node.module]
                 if any(name.split(".", 1)[0] in FORBIDDEN_IMPORTS for name in imported):
                     raise ValueError(f"量化源码反向导入宿主：{path.relative_to(root)}。")
-        files[path.relative_to(root).as_posix()] = digest(path)
+        files[path.relative_to(root).as_posix()] = hashlib.sha256(content).hexdigest()
     fact = json.loads((package / "contracts/fact-ownership-v2.json").read_text())
     if (
         fact.get("schema_version") != "wealth-quant.fact-ownership/v2"

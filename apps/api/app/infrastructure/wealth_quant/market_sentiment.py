@@ -1,0 +1,201 @@
+"""市场情绪快照和交易日输入的分批缓存。"""
+
+from __future__ import annotations
+
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import suppress
+from datetime import date
+from typing import TYPE_CHECKING, cast
+from zlib import compress, decompress
+from zlib import error as CompressionError
+
+from pydantic import TypeAdapter, ValidationError
+from redis.exceptions import RedisError
+from redis.lock import Lock
+
+from app.core.time import now_china
+from app.infrastructure.wealth_quant.market_activity import _activity_dates
+from app.infrastructure.wealth_quant.market_breadth import market_data_cutoff
+from app.infrastructure.wealth_quant.market_monitor import (
+    _SERIES_CACHE,
+    _cache,
+    _enabled_source,
+    _read_cache,
+    _write_cache,
+    read_equity_session,
+)
+from app.schemas.market_sentiment import (
+    MarketSentimentPointRead,
+    MarketSentimentRead,
+    MarketSentimentStatus,
+)
+
+if TYPE_CHECKING:
+    from wealth_quant.features.market_sentiment import SentimentSession
+
+    from app.infrastructure.wealth_quant.market_monitor import _Source
+
+_VISIBLE = 30
+_BATCH = 10
+_SCHEMA = TypeAdapter(MarketSentimentRead)
+
+
+def _empty(status: MarketSentimentStatus) -> MarketSentimentRead:
+    return MarketSentimentRead(status=status, rows=[], trading_days=[])
+
+
+def _key(source: _Source) -> str:
+    return f"{_SERIES_CACHE}:sentiment:v1:{source.key}"
+
+
+def read_market_sentiment() -> tuple[MarketSentimentRead, bool]:
+    source = _enabled_source()
+    if source is None:
+        return _empty("unconfigured"), False
+    key = _key(source)
+    snapshot = _read_cache(f"{key}:snapshot", _SCHEMA)
+    try:
+        fresh = bool(_cache().exists(f"{key}:fresh:{market_data_cutoff()}"))
+        running = bool(_cache().exists(f"{key}:fill"))
+    except RedisError:
+        return snapshot or _empty("unavailable"), False
+    if snapshot is not None and fresh:
+        return snapshot, False
+    return (snapshot or _empty("loading")).model_copy(update={"status": "loading"}), not running
+
+
+def _decode_session(
+    data: bytes | None, schema: TypeAdapter[SentimentSession]
+) -> SentimentSession | None:
+    try:
+        return schema.validate_json(decompress(data)) if data else None
+    except (CompressionError, ValidationError):
+        return None
+
+
+def read_cached_sentiment_sessions(
+    source: _Source, days: tuple[date, ...]
+) -> dict[date, SentimentSession]:
+    """复用已核验的限价与开盘收益，保留缺少数据的交易日。"""
+    from wealth_quant.features.market_sentiment import SentimentSession
+
+    if not days:
+        return {}
+    key = _key(source)
+    raw = cast(list[bytes | None], _cache().mget([f"{key}:session:{day}" for day in days]))
+    schema = TypeAdapter(SentimentSession)
+    return {
+        day: session
+        for day, content in zip(days, raw, strict=True)
+        if (session := _decode_session(content, schema)) is not None and session.trade_date == day
+    }
+
+
+def refresh_market_sentiment() -> None:
+    from wealth_quant.features.market_sentiment import (
+        PHASE_LOOKBACK,
+        SentimentSession,
+        market_sentiment_series,
+    )
+    from wealth_quant.providers.tushare import TushareProviderError
+
+    source = _enabled_source()
+    if source is None:
+        return
+    key = _key(source)
+    end = market_data_cutoff()
+    fresh_key = f"{key}:fresh:{end}"
+    snapshot_key = f"{key}:snapshot"
+    lock = Lock(_cache(), f"{key}:fill", timeout=150, blocking_timeout=0)
+    acquired = False
+    try:
+        acquired = lock.acquire()
+        if not acquired or _cache().exists(fresh_key):
+            return
+        dates = _activity_dates(source, end)[-(_VISIBLE + PHASE_LOOKBACK) :]
+        if not dates:
+            raise ValueError("市场情绪缺少交易日历。")
+        schema = TypeAdapter(SentimentSession)
+        session_by_day = read_cached_sentiment_sessions(source, dates)
+        missing = [day for day in reversed(dates) if day not in session_by_day]
+        cooldown = (
+            cast(list[bytes | None], _cache().mget([f"{key}:pending:{day}" for day in missing]))
+            if missing
+            else []
+        )
+        ready = [day for day, blocked in zip(missing, cooldown, strict=True) if not blocked]
+        for day, session in _load_sessions(source, key, ready[:_BATCH], schema):
+            if session is not None:
+                session_by_day[day] = session
+        points = market_sentiment_series(dates, session_by_day)
+        visible = dates[-_VISIBLE:]
+        status: MarketSentimentStatus = (
+            "ok"
+            if len(session_by_day) == len(dates)
+            else "loading"
+            if len(ready) > _BATCH
+            else "incomplete"
+            if points
+            else "unavailable"
+        )
+        snapshot = MarketSentimentRead(
+            status=status,
+            target_date=dates[-1],
+            trading_days=list(visible),
+            rows=[
+                MarketSentimentPointRead.model_validate(point)
+                for point in points
+                if point.trade_date >= visible[0]
+            ],
+        )
+        _write_cache(snapshot_key, snapshot.model_dump_json(), 345_600)
+        if status != "loading":
+            _write_cache(fresh_key, "1", 86_400 if status == "ok" else 90)
+    except (TushareProviderError, RedisError, TypeError, ValueError, KeyError):
+        previous = _read_cache(snapshot_key, _SCHEMA)
+        snapshot = (
+            previous.model_copy(update={"status": "incomplete"})
+            if previous
+            else _empty("unavailable")
+        )
+        _write_cache(snapshot_key, snapshot.model_dump_json(), 345_600)
+        _write_cache(fresh_key, "1", 60)
+    finally:
+        if acquired:
+            with suppress(RedisError):
+                lock.release()
+
+
+def _load_sessions(
+    source: _Source,
+    key: str,
+    batch: list[date],
+    schema: TypeAdapter[SentimentSession],
+) -> list[tuple[date, SentimentSession | None]]:
+    from wealth_quant.providers.tushare import TushareProviderError
+    from wealth_quant.providers.tushare.market_monitor import EquityListing, market_equity_listings
+    from wealth_quant.providers.tushare.market_sentiment import market_sentiment_session
+
+    if not batch:
+        return []
+    equity_namespace = f"{_SERIES_CACHE}:equal:{source.key}"
+    listing_schema = TypeAdapter(tuple[EquityListing, ...])
+    listing_key = f"{equity_namespace}:listings:{now_china().date()}"
+    listings = _read_cache(listing_key, listing_schema)
+    if listings is None:
+        listings = market_equity_listings(source.provider())
+        _write_cache(listing_key, listing_schema.dump_json(listings), 86_400)
+
+    def load(day: date) -> tuple[date, SentimentSession | None]:
+        try:
+            provider = source.provider()
+            market = read_equity_session(equity_namespace, day, provider, listings)
+            session = market_sentiment_session(provider, market)
+        except (TushareProviderError, RedisError, TypeError, ValueError, KeyError):
+            _write_cache(f"{key}:pending:{day}", "1", 120)
+            return day, None
+        _write_cache(f"{key}:session:{day}", compress(schema.dump_json(session)), 86_400 * 7)
+        return day, session
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        return list(pool.map(load, batch))

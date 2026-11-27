@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiClientError } from "@/lib/api/core";
 import * as api from "@/lib/api/program-runs";
@@ -121,6 +121,10 @@ function mount() {
     </QueryClientProvider>,
   );
 }
+beforeAll(async () => {
+  await import("./run-detail");
+});
+
 beforeEach(() => {
   vi.resetAllMocks();
   routing.search = "";

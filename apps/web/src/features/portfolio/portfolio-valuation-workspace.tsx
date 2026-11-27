@@ -61,7 +61,7 @@ function Workspace({ initial, access }: { initial: Selection; access: Access }) 
   const unavailable = (portfolios.isSuccess && selection.portfolio && !portfolio)
     || (accounts.isSuccess && selection.account && !account);
   return <PageStack>
-    <PageIntroCard title="组合估值" description="基于已确认账本和固定日收盘价，保存可追溯的日终估值。" />
+    <PageIntroCard title="组合估值" description="以已确认的账本与固定日收盘价保存日终估值，供风险核对与复盘使用。" />
     {portfolios.isPending && <LoadingState>正在读取真实组合</LoadingState>}
     {portfolios.isError && <ApiErrorAlert error={portfolios.error} onRetry={() => void portfolios.refetch()} />}
     {portfolios.isSuccess && !portfolioOptions.length && <EmptyState title="暂无真实组合"

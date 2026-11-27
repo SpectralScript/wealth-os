@@ -72,13 +72,15 @@ function BaselineWorkspace({ mode, initialPortfolio, initialAccount, initialVers
   }
   return <PageStack>
     <PageIntroCard title={isAccountPage ? "组合账户" : "真实持仓"}
-      description={isAccountPage ? "查看本人真实账户，登记已核对的期初余额、持仓和成本批次。" : "按真实账户核对现有持仓、可用数量与成本批次。"}
       actions={isAccountPage && canWrite ? <OpenActualAccount token={token} onSaved={saved} /> : undefined} />
     {portfolios.isPending ? <LoadingState>正在读取真实组合</LoadingState> : null}
     {portfolios.isError ? <ApiErrorAlert error={portfolios.error} onRetry={() => void portfolios.refetch()} /> : null}
     {portfolios.isSuccess && !list.length ? <EmptyState title="暂无真实组合"
-      action={isAccountPage ? undefined : <Button asChild variant="outline"><Link href="/portfolio/accounts">前往组合账户</Link></Button>}>
-      {isAccountPage && canWrite ? "先建立真实组合及首个账户。" : "此处显示本人已登记的真实账本。"}
+      action={isAccountPage ? undefined : <Button asChild variant="outline"><Link href="/portfolio/accounts">前往组合账户</Link></Button>}
+    >
+      {isAccountPage
+        ? canWrite ? "创建首个组合时会同时建立一个账户，用于登记期初余额与持仓。" : "此处仅显示你名下的真实组合。"
+        : "确认账户的期初持仓后，这里会显示各标的的持仓、可用数量和成本批次。"}
     </EmptyState> : null}
     {list.length ? <Card>
       <CardContent>

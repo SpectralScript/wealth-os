@@ -15,17 +15,11 @@ export function AppShell({ children }: AppShellProps) {
         <PageContainer className="flex h-14 items-center justify-between gap-4">
           <Link className="flex min-w-0 items-center gap-3" href="/">
             <BrandMark className="size-9" />
-            <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="truncate text-sm font-semibold leading-none text-foreground">WealthOS</span>
-              <span className="truncate text-xs text-muted-foreground">WealthAtlas 数字平台</span>
-            </span>
+            <span className="truncate text-sm font-semibold text-foreground">WealthOS</span>
           </Link>
           <nav className="flex shrink-0 items-center gap-2" aria-label="公开页面入口">
-            <Button asChild className="hidden sm:inline-flex" size="sm" variant="ghost">
-              <Link href="/">首页</Link>
-            </Button>
             <Button asChild size="sm" variant="ghost">
-              <Link href="/login">登录</Link>
+              <Link href="/login">登录系统</Link>
             </Button>
             <Button asChild size="sm" variant="outline">
               <Link href="/register">创建账号</Link>
@@ -33,7 +27,9 @@ export function AppShell({ children }: AppShellProps) {
           </nav>
         </PageContainer>
       </header>
-      <PageContainer className="py-6 sm:py-8">{children}</PageContainer>
+      <main>
+        <PageContainer className="py-6 sm:py-8">{children}</PageContainer>
+      </main>
     </div>
   );
 }

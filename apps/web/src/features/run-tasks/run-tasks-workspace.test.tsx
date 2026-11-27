@@ -59,7 +59,11 @@ it("提交检索后按新条件读取并可重试暂时错误", async () => {
   expect(await screen.findByText("暂无匹配的运行")).toBeTruthy();
 
   vi.mocked(fetchTaskRuns).mockRejectedValueOnce(new Error("检索暂时不可用"));
-  fireEvent.change(screen.getByRole("searchbox", { name: "运行检索词" }), { target: { value: "  failure  " } });
+  const search = screen.getByRole("searchbox", {
+    name: "运行检索词",
+    description: "可输入运行编号、操作代码、因子代码或策略名称。",
+  });
+  fireEvent.change(search, { target: { value: "  failure  " } });
   fireEvent.click(screen.getByRole("button", { name: "检索" }));
   expect(await screen.findByText("检索暂时不可用")).toBeTruthy();
   vi.mocked(fetchTaskRuns).mockResolvedValue({ items: [run], sampled_at: now, next_cursor: null });

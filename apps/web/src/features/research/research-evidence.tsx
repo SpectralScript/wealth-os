@@ -7,7 +7,7 @@ import { type FormEvent, useState } from "react";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Pager } from "@/components/ui/cursor-pager";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -51,7 +51,6 @@ export function ResearchEvidence({ access, focused }: { access: JudgmentAccess; 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <CardTitle asChild><h2>研究证据</h2></CardTitle>
-            <CardDescription>记录对研究问题的支持与反对，区分事实、推论和观点。</CardDescription>
           </div>
           <div className="flex flex-wrap gap-2">
             {focused ? <Button asChild variant="outline"><Link href={`/research/projects/${id}#evidence`}>查看全部证据</Link></Button> : null}
@@ -62,7 +61,7 @@ export function ResearchEvidence({ access, focused }: { access: JudgmentAccess; 
                 <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
                   <DialogHeader>
                     <DialogTitle>登记研究证据</DialogTitle>
-                    <DialogDescription>选择可用引用，填写自己的证据说明。可得时间沿用来源记录。</DialogDescription>
+                    <DialogDescription>可得时间沿用来源记录。</DialogDescription>
                   </DialogHeader>
                   <EvidenceForm access={access} onSaved={(item) => {
                     setAdding(false);

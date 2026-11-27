@@ -19,7 +19,7 @@ export type EmptyStateActionItem = {
 };
 
 type EmptyStateProps = {
-  children: ReactNode;
+  children?: ReactNode;
   title?: string;
   action?: ReactNode;
   actionsLabel?: string;
@@ -65,7 +65,7 @@ export function EmptyState({
     <Empty className="border border-border bg-muted/20 p-5 md:p-6">
       <EmptyHeader>
         <EmptyTitle className="text-sm">{title}</EmptyTitle>
-        <EmptyDescription>{children}</EmptyDescription>
+        {children ? <EmptyDescription>{children}</EmptyDescription> : null}
       </EmptyHeader>
       {actionContent ? <EmptyContent>{actionContent}</EmptyContent> : null}
     </Empty>

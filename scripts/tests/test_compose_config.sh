@@ -179,6 +179,7 @@ render_profile_config staging research-execution \
 render_profile_config production research-execution \
   "${TMP_DIR}/production-research.yml"
 extract_service_block "${TMP_DIR}/development.yml" "api" "${TMP_DIR}/development-api.yml"
+extract_service_block "${TMP_DIR}/development.yml" "web" "${TMP_DIR}/development-web.yml"
 extract_service_block \
   "${TMP_DIR}/development.yml" \
   "research-worker" \
@@ -199,6 +200,14 @@ assert_contains "${TMP_DIR}/development.yml" 'UV_NO_SYNC: "true"'
 assert_contains "${TMP_DIR}/development.yml" "api_source_venv:"
 assert_contains "${TMP_DIR}/development.yml" "additional_contexts:"
 assert_contains "${TMP_DIR}/development.yml" "target: /wealth-quant"
+grep -Eq '^[[:space:]]+- --reload$' "${TMP_DIR}/development-api.yml" ||
+  fail "development API 必须开启热重载"
+assert_contains "${TMP_DIR}/development-api.yml" "- --reload-dir"
+assert_contains "${TMP_DIR}/development-api.yml" "- /app/apps/api/app"
+assert_contains "${TMP_DIR}/development-api.yml" "- /wealth-quant/src"
+assert_contains "${TMP_DIR}/development-api.yml" "source: ${ROOT_DIR}/apps/api"
+assert_contains "${TMP_DIR}/development-web.yml" "- --turbopack"
+assert_contains "${TMP_DIR}/development-web.yml" "source: ${ROOT_DIR}/apps/web"
 assert_absent "${TMP_DIR}/production.yml" "target: /wealth-quant"
 assert_absent "${TMP_DIR}/production.yml" "UV_PROJECT: /app/infra/quant-development"
 assert_contains "${TMP_DIR}/development.yml" "research-worker:"

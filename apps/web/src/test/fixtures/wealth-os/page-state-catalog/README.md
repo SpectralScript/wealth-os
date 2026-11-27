@@ -1,6 +1,6 @@
 # fixture-page-state-catalog-v1 核心页面代表性状态清单
 
-本目录冻结 WealthOS 十个一级入口与全局 AI 抽屉的响应式页面状态契约。它是完全合成、
+本目录冻结 WealthOS 十一个一级入口与全局 AI 抽屉的响应式页面状态契约。它是完全合成、
 `CC0-1.0`、不包含个人数据或真实投资信息的设计/测试 fixture，不代表计划 route 已上线。
 
 每个核心表面都覆盖 `LOADING`、`EMPTY`、`READY`、`WAITING_HUMAN`、`BLOCKED`、`FAILED`、

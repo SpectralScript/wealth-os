@@ -15,7 +15,7 @@ const requiredRoutes = [
 const retiredRoutes = ["assets/[assetKey]/page.tsx"] as const;
 
 describe("G8 数据平台前端切换门禁", () => {
-  it("只提供外部数据源和标准数据路由", () => {
+  it("只提供数据源和标准数据路由", () => {
     for (const route of requiredRoutes) {
       expect(existsSync(`${srcRoot}/app/(main)/data/${route}`), route).toBe(true);
     }
@@ -56,13 +56,14 @@ describe("G8 数据平台前端切换门禁", () => {
     expect(client).not.toContain("provider-catalog");
   });
 
-  it("正式导航将数据管理收敛到外部数据源和标准数据", () => {
+  it("正式导航将数据管理收敛到数据源和标准数据", () => {
     const definitions = readFileSync(
       `${srcRoot}/components/layout/workflow-definitions.ts`,
       "utf8",
     );
 
     expect(definitions).toContain('href: "/data/sources"');
+    expect(definitions).toContain('label: "数据源"');
     expect(definitions).toContain('href: "/data/assets"');
     expect(definitions).not.toContain('href: "/data/access"');
     expect(definitions).not.toMatch(/href: "\/data\/(?:automations|runs|quality|snapshots|access)"/);

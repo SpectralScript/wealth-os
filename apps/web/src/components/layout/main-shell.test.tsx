@@ -25,6 +25,7 @@ import { MainShell } from "./main-shell";
 
 const finalNavigation = [
   ["home", "工作台", "existing"],
+  ["market", "行情分析", "existing"],
   ["data", "数据管理", "existing"],
   ["research", "投资研究", "existing"],
   ["quant", "量化分析", "existing"],
@@ -38,6 +39,9 @@ const finalNavigation = [
 
 const existingNavigationCases = [
   ["/home", "工作台", "工作台", false],
+  ["/market/overview", "行情分析", "市场环境", true],
+  ["/market/indices", "行情分析", "指数与板块", true],
+  ["/market/instruments", "行情分析", "个股与基金", true],
   ["/data/assets", "数据管理", "标准数据", true],
   ["/research/evidence", "投资研究", "证据", true],
   ["/quant/projects", "量化分析", "量化项目", true],
@@ -56,7 +60,7 @@ describe("WealthOS 主应用导航", () => {
     routerMock.replace.mockClear();
   });
 
-  it("由最终 registry 渲染十个一级入口并移除过渡项", () => {
+  it("由最终 registry 渲染十一个一级入口并移除过渡项", () => {
     render(<MainShell><div>内容</div></MainShell>);
 
     const nav = screen.getByLabelText("一级导航");
@@ -149,7 +153,7 @@ describe("WealthOS 主应用导航", () => {
 
     const sheet = await screen.findByRole("dialog", { name: "侧边栏" });
     const nav = within(sheet).getByLabelText("一级导航");
-    expect(nav.querySelectorAll("[data-navigation-key]")).toHaveLength(10);
+    expect(nav.querySelectorAll("[data-navigation-key]")).toHaveLength(finalNavigation.length);
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
 
     fireEvent.keyDown(document, { code: "Escape", key: "Escape" });
@@ -220,7 +224,8 @@ describe("WealthOS 主应用导航", () => {
     navigationMock.pathname = "/risk/issues";
     render(<MainShell><div>内容</div></MainShell>);
 
-    const actions = screen.getByLabelText("每日投资操作");
+    const actions = screen.getByRole("navigation", { name: "每日关键入口" });
+    expect(within(actions).getByRole("link", { name: "风险检查" }).getAttribute("href")).toBe("/risk/exposures");
     expect(within(actions).getAllByRole("link").map((link) => link.textContent)).toEqual([
       "风险检查",
       "数据核验",

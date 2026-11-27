@@ -4,6 +4,8 @@ import { ResearchProjectsWorkspace } from "@/features/research/research-projects
 
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
+export const metadata = { title: "研究项目详情" };
+
 export default async function ResearchProjectPage({ params, searchParams }: {
   params: Promise<{ projectId: string }>;
   searchParams: Promise<{ evidence?: string | string[]; hypothesis?: string | string[]; conclusion?: string | string[]; event?: string | string[] }>;

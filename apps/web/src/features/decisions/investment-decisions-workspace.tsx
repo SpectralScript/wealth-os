@@ -55,7 +55,7 @@ function Workspace({ initial, access }: { initial: Selection; access: Access }) 
   const accountOptions = accounts.data ?? [];
   const account = selection.account ? accountOptions.find((row) => row.id === selection.account) : accountOptions[0];
   return <PageStack>
-    <PageIntroCard title="决定记录" description="核对调整候选与证据，记录本人接受、拒绝或推迟的理由。" />
+    <PageIntroCard title="决定记录" description="记录采纳、拒绝或暂缓调整的理由，供后续复盘核对。" />
     {portfolios.isPending && <LoadingState>正在读取真实组合</LoadingState>}
     {portfolios.isError && <ApiErrorAlert error={portfolios.error} onRetry={() => void portfolios.refetch()} />}
     {portfolios.isSuccess && !portfolioOptions.length && <EmptyState title="暂无真实组合"

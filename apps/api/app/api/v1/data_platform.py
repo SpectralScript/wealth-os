@@ -17,6 +17,7 @@ from app.api.dependencies.data_platform import (
     get_source_control_service,
     get_standard_data_catalog,
 )
+from app.api.dependencies.market_trend import get_market_trend_settings
 from app.api.schemas.factor_values import FactorValuesRead
 from app.api.schemas.input_configuration import (
     DatasetMaterializationRead,
@@ -57,6 +58,10 @@ from app.core.config import get_settings
 from app.db.session import get_db
 from app.infrastructure.program_runs.catalog import FixedEnvironmentCatalog
 from app.infrastructure.program_runs.repository import SqlExecutionRepository
+from app.infrastructure.wealth_quant.market_chart import (
+    market_chart_warmup_days,
+    project_chart_rows,
+)
 from app.schemas.data_platform import (
     DataPlatformErrorResponse,
     DataSourceCatalogRead,
@@ -77,7 +82,9 @@ from app.schemas.fixed_data import (
     FixedDataPreviewCreate,
     FixedDataPreviewRead,
     FixedDataVersionRead,
+    MarketChartRead,
 )
+from app.schemas.market_trend import MarketTrendParameters
 
 router = APIRouter(prefix="/data", tags=["data"])
 _ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
@@ -580,6 +587,39 @@ def get_fixed_data_version(
     return FixedDataVersionRead.model_validate(
         _execute(lambda: browser.describe(principal, reference_id))
     )
+
+
+@router.get(
+    "/versions/{reference_id}/market-chart",
+    response_model=MarketChartRead,
+    responses=_ERROR_RESPONSES,
+    summary="读取单标的固定日线及同源指标",
+)
+def get_market_chart(
+    reference_id: str,
+    principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
+    browser: Annotated[FixedDataBrowser, Depends(get_fixed_data_browser)],
+    symbol: Annotated[
+        str, Query(min_length=1, max_length=32, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+    ],
+    start: date,
+    end: date,
+    trend: Annotated[MarketTrendParameters | None, Depends(get_market_trend_settings)],
+) -> MarketChartRead:
+    def read() -> MarketChartRead:
+        result = browser.market_series(
+            principal,
+            reference_id,
+            symbol.upper(),
+            start,
+            end,
+            warmup_days=market_chart_warmup_days(trend) if trend else 0,
+        )
+        return MarketChartRead.model_validate(
+            {**result, "rows": project_chart_rows(result["rows"], trend=trend, visible_start=start)}
+        )
+
+    return _execute(read)
 
 
 @router.post(

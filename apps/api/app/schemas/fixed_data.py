@@ -3,9 +3,19 @@
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, StrictStr
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    FiniteFloat,
+    StrictBool,
+    StrictFloat,
+    StrictInt,
+    StrictStr,
+)
 
 from app.schemas.data_platform import DataPlatformReadModel, SourceApiFieldRead
+from app.schemas.market_trend import MarketTrendPointRead
 
 
 class FixedDataReferenceRead(DataPlatformReadModel):
@@ -73,3 +83,25 @@ class FixedDataPreviewRead(BaseModel):
     scanned_rows: int
     scanned_partitions: int
     source_identity: str
+
+
+class MarketChartRowRead(BaseModel):
+    trade_date: date
+    open: FiniteFloat | None
+    high: FiniteFloat | None
+    low: FiniteFloat | None
+    close: FiniteFloat | None
+    volume: FiniteFloat | None
+    amount: FiniteFloat | None
+    sma_5: FiniteFloat | None
+    sma_20: FiniteFloat | None
+    rsi_20: FiniteFloat | None
+    price_momentum_5: FiniteFloat | None
+    trend: MarketTrendPointRead | None = None
+
+
+class MarketChartRead(BaseModel):
+    reference: FixedDataReferenceRead
+    query_hash: str
+    symbol: str
+    rows: list[MarketChartRowRead]

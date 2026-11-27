@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
+import { PageIntroCard } from "@/components/layout/page-intro-card";
 import { PageStack } from "@/components/layout/page-layout";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -36,16 +37,20 @@ export function FactorDetailWorkspace({ name }: { name: string }) {
     retry: false,
   });
   const missing = detail.error instanceof ApiClientError && detail.error.status === 404;
+  const factor = detail.data?.factor;
 
   return (
     <PageStack>
-      <Button asChild variant="ghost" className="w-fit">
-        <Link href="/quant/factors">返回因子目录</Link>
-      </Button>
+      <PageIntroCard
+        actionItems={[{ href: "/quant/factors", label: "返回因子目录", variant: "outline" }]}
+        aside={factor?.availability_reason === null ? <FactorAvailability supported /> : undefined}
+        description={factor?.description}
+        title={factor?.name ?? name}
+      />
       {!accessToken || detail.isPending ? (
         <LoadingState>正在读取因子详情</LoadingState>
       ) : missing ? (
-        <EmptyState title="当前源码未登记该因子">请返回目录并选择已经公开的因子。</EmptyState>
+        <EmptyState title="未找到因子">请核对因子名称，或从目录重新选择。</EmptyState>
       ) : detail.isError ? (
         <FactorReadError error={detail.error} retry={() => void detail.refetch()} />
       ) : (
@@ -62,13 +67,6 @@ function FactorDefinition({ detail }: { detail: OpenApiSchemas["FactorDetailRead
   const parameters = Object.entries(detail.parameters);
   return (
     <>
-      <header className="flex min-w-0 flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="break-all text-3xl font-semibold tracking-tight">{factor.name}</h1>
-          <FactorAvailability supported={factor.availability_reason === null} />
-        </div>
-        <p className="text-sm text-muted-foreground">{factor.description}</p>
-      </header>
       {factor.availability_reason ? (
         <Alert>
           <AlertTitle>自动评估受限</AlertTitle>

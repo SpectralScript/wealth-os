@@ -1,7 +1,6 @@
-import { Suspense } from "react";
-
 import { MainShell } from "@/components/layout/main-shell";
 import { ProtectedRoute } from "@/components/layout/protected-route";
+import { InstrumentMarketProvider } from "@/features/market/instrument-market-dialog";
 
 export default function MainLayout({
   children,
@@ -9,10 +8,10 @@ export default function MainLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <Suspense fallback={null}>
-      <ProtectedRoute>
+    <ProtectedRoute>
+      <InstrumentMarketProvider>
         <MainShell>{children}</MainShell>
-      </ProtectedRoute>
-    </Suspense>
+      </InstrumentMarketProvider>
+    </ProtectedRoute>
   );
 }

@@ -1,8 +1,10 @@
 import { notFound } from "next/navigation";
 
-import { foundationModuleDefinitions } from "@/components/layout/foundation-modules";
+import { foundationModuleDefinitions, workspaceMetadata } from "@/components/layout/foundation-modules";
 import { ModuleFoundationWorkspace } from "@/features/foundation/module-foundation-workspace";
 import { DecisionOutcomesWorkspace } from "@/features/review/decision-outcomes-workspace";
+
+export const generateMetadata = workspaceMetadata("reviews");
 
 export default async function ReviewWorkspacePage({
   params, searchParams,

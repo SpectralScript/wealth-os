@@ -30,7 +30,7 @@ export function StrategyDirectoryWorkspace({ focusPlan, showAutomation = false }
   const openPlans = showAutomation || Boolean(focusPlan);
   return (
     <PageStack>
-      <PageIntroCard title="策略目录与版本" description="登记管理员已安装的策略制品，核对代码、参数和环境，管理本人版本的可用状态。" />
+      <PageIntroCard title="策略目录与版本" />
       {accessToken && user ? <>
         {openPlans && <AutomationPlansPanel key={`${user.id}:${focusPlan ?? ""}`}
           token={accessToken} owner={user.id}

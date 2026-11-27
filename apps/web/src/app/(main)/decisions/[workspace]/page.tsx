@@ -1,10 +1,12 @@
 import { notFound } from "next/navigation";
 
-import { foundationModuleDefinitions } from "@/components/layout/foundation-modules";
+import { foundationModuleDefinitions, workspaceMetadata } from "@/components/layout/foundation-modules";
 import { AdjustmentProposalsWorkspace } from "@/features/decisions/adjustment-proposals-workspace";
 import { ExternalFactsWorkspace } from "@/features/decisions/external-facts-workspace";
 import { InvestmentDecisionsWorkspace } from "@/features/decisions/investment-decisions-workspace";
 import { ModuleFoundationWorkspace } from "@/features/foundation/module-foundation-workspace";
+
+export const generateMetadata = workspaceMetadata("decisions");
 
 export default async function DecisionsWorkspacePage({ params, searchParams }: {
   params: Promise<{ workspace: string }>;

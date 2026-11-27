@@ -1,20 +1,21 @@
 {
   "fixture_id": "fixture-page-state-catalog-v1",
   "expected_counts": {
-    "surfaces": 11,
-    "states": 77,
+    "surfaces": 12,
+    "states": 84,
     "states_per_surface": 7,
     "viewports": 2,
-    "requirement_refs": 66,
+    "requirement_refs": 67,
     "journeys": 5,
     "desktop_journey_steps": 20,
     "narrow_journey_steps": 14,
-    "existing_surfaces": 10,
+    "existing_surfaces": 11,
     "planned_surfaces": 0,
     "global_actions": 1
   },
   "surface_keys": [
     "HOME",
+    "MARKET",
     "DATA",
     "RESEARCH",
     "QUANT",

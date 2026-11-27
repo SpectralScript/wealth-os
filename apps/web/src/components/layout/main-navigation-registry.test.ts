@@ -12,6 +12,7 @@ import {
 
 const expectedNavigation = [
   ["home", "工作台", "/home", "existing"],
+  ["market", "行情分析", "/market/overview", "existing"],
   ["data", "数据管理", "/data/assets", "existing"],
   ["research", "投资研究", "/research/projects", "existing"],
   ["quant", "量化分析", "/quant/projects", "existing"],
@@ -50,7 +51,7 @@ type CatalogSurface = {
 const catalog = catalogDocument as unknown as { surfaces: CatalogSurface[] };
 
 describe("WealthOS 最终一级导航注册表", () => {
-  it("按最终 IA 固定十个一级入口及真实可用性", () => {
+  it("按最终 IA 固定十一个一级入口及真实可用性", () => {
     expect(
       mainNavigationRegistry.map(({ key, label, canonicalHref, availability }) => [
         key,
@@ -93,7 +94,7 @@ describe("WealthOS 最终一级导航注册表", () => {
     expect(new Set(hrefs).size).toBe(hrefs.length);
   });
 
-  it("只有工作台是页面，其余一级入口均为容器", () => {
+  it("工作台直接打开页面，其余一级入口展开子菜单", () => {
     mainNavigationRegistry.forEach((item) => {
       expect(item.navigationType).toBe(item.key === "home" ? "page" : "container");
       expect(item.paths.some((path) => item.canonicalHref.startsWith(path))).toBe(true);

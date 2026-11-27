@@ -59,8 +59,7 @@ function Workspace({ initial, access, mode }: { initial: Selection; access: Acce
   const unavailable = (portfolios.isSuccess && selection.portfolio && !portfolio)
     || (accounts.isSuccess && selection.account && !account);
   return <PageStack>
-    <PageIntroCard title={mode === "exposures" ? "组合风险与暴露" : "组合风险例外"}
-      description="核对同一固定估值的暴露、技术风险与业务处置。" />
+    <PageIntroCard title={mode === "exposures" ? "组合风险与暴露" : "组合风险例外"} />
     {portfolios.isPending && <LoadingState>正在读取真实组合</LoadingState>}
     {portfolios.isError && <ApiErrorAlert error={portfolios.error} onRetry={() => void portfolios.refetch()} />}
     {portfolios.isSuccess && !portfolioOptions.length && <EmptyState title="暂无真实组合"

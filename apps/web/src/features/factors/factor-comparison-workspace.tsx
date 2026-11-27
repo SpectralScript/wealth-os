@@ -33,7 +33,7 @@ export function FactorComparisonWorkspace() {
     <PageStack>
       <PageIntroCard
         title="因子比较与筛选"
-        description="选择两条已保存的固定评估，先核对样本与收益口径，再保存筛选条件和研究判断。"
+        description="解读指标差异前，先核对两次评估的样本范围与收益口径。"
         actions={<Button asChild variant="outline"><Link href="/tasks/runs?operation=factor.evaluate&status=SUCCEEDED">查看评估运行</Link></Button>}
       />
       {user && accessToken ? (

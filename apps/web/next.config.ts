@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import type { NextConfig } from "next";
 
 const configuredApiTarget =
@@ -15,8 +16,13 @@ const apiProxyTarget = parsedApiTarget.toString().replace(/\/$/, "");
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
-  // 开发比较会逐份校验相邻源码与固定制品，允许本地代理等待验真结果。
-  ...(process.env.NODE_ENV === "development" ? { experimental: { proxyTimeout: 120_000 } } : {}),
+  ...(process.env.NODE_ENV === "development" ? {
+    turbopack: { root: resolve(__dirname, "../..") },
+    // 保留 Webpack 开发模式最近编译的工作区，减少跨模块巡检时的重编译。
+    onDemandEntries: { maxInactiveAge: 5 * 60_000, pagesBufferLength: 18 },
+    // 开发比较会逐份校验相邻源码与固定制品，允许本地代理等待验真结果。
+    experimental: { proxyTimeout: 120_000 },
+  } : {}),
   async rewrites() {
     return [
       {

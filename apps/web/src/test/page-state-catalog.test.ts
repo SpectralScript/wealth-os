@@ -103,6 +103,7 @@ const expectedStates: StateCode[] = [
 ];
 const expectedEntries = new Map([
   ["HOME", "/home"],
+  ["MARKET", "/market/overview"],
   ["DATA", "/data/assets"],
   ["RESEARCH", "/research/projects"],
   ["QUANT", "/quant/projects"],
@@ -117,8 +118,8 @@ const expectedEntries = new Map([
 const fixtureRoot = resolve(process.cwd(), "src/test/fixtures/wealth-os/page-state-catalog");
 
 describe("fixture-page-state-catalog-v1 核心页面状态清单", () => {
-  it("按最终 IA 覆盖十个一级入口和全局 AI", () => {
-    expect(catalog.surfaces).toHaveLength(11);
+  it("按最终 IA 覆盖十一个一级入口和全局 AI", () => {
+    expect(catalog.surfaces).toHaveLength(12);
     expect(new Map(catalog.surfaces.map((surface) => [surface.key, surface.canonical_entry]))).toEqual(
       expectedEntries,
     );
@@ -135,6 +136,7 @@ describe("fixture-page-state-catalog-v1 核心页面状态清单", () => {
     expect(planned).toEqual([]);
     expect(existing).toEqual([
       "HOME",
+      "MARKET",
       "DATA",
       "RESEARCH",
       "QUANT",
@@ -145,15 +147,21 @@ describe("fixture-page-state-catalog-v1 核心页面状态清单", () => {
       "TASKS",
       "SETTINGS",
     ]);
+    expect(catalog.surfaces.find((surface) => surface.key === "MARKET")?.current_entries).toEqual([
+      "/market/overview",
+      "/market/indices",
+      "/market/instruments",
+    ]);
     expect(catalog.surfaces.find((surface) => surface.key === "TASKS")?.current_entries).toEqual([
       "/tasks/[workspace]",
+      "/tasks/runs",
     ]);
     expect(catalog.surfaces.find((surface) => surface.key === "AI")?.current_entries).toEqual([]);
   });
 
   it("每个表面按相同顺序覆盖七种正式状态", () => {
     expect(catalog.state_codes).toEqual(expectedStates);
-    expect(catalog.surfaces.flatMap((surface) => surface.states)).toHaveLength(77);
+    expect(catalog.surfaces.flatMap((surface) => surface.states)).toHaveLength(84);
     expect(
       catalog.surfaces.every(
         (surface) => JSON.stringify(surface.states.map((state) => state.code)) === JSON.stringify(expectedStates),
@@ -252,8 +260,8 @@ describe("fixture-page-state-catalog-v1 核心页面状态清单", () => {
   it("需求和事实 owner 在核心表面间没有重复归属", () => {
     const requirements = catalog.surfaces.flatMap((surface) => surface.requirement_ids);
 
-    expect(requirements).toHaveLength(66);
-    expect(new Set(requirements).size).toBe(66);
+    expect(requirements).toHaveLength(67);
+    expect(new Set(requirements).size).toBe(67);
     expect(catalog.surfaces.every((surface) => surface.fact_owner && surface.data_contract.length >= 5)).toBe(
       true,
     );

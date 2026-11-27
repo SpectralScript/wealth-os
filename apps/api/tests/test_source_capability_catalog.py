@@ -135,6 +135,60 @@ def _configure(service):
     )["source"]
 
 
+def test_akshare_can_save_and_edit_without_credentials_or_online_access(tmp_path):
+    service, sessions, gateway = _catalog_service(tmp_path)
+    gateway.describe_sources.return_value = tuple(
+        replace(item, dependency_installed=False) if item.connector_code == "akshare" else item
+        for item in gateway.describe_sources.return_value
+    )
+    app = create_app()
+    app.dependency_overrides[get_source_control_service] = lambda: service
+    app.dependency_overrides[get_data_platform_principal] = lambda: ADMIN
+    url = "/api/v1/data/source-connectors/akshare/configuration"
+    payload = {
+        "connector_revision": 1,
+        "name": "AKShare 公开来源",
+        "environment": "test",
+        "config": {"timeout_seconds": 45},
+        "enabled": False,
+    }
+    with TestClient(app) as client:
+        private_reference = client.put(url, json={**payload, "credential_ref": "vault://private"})
+        assert private_reference.status_code == 422
+        assert client.put(url, json={**payload, "credentials": {}}).status_code == 422
+        created = client.put(url, json=payload)
+        assert created.status_code == 200
+        source = created.json()["source"]
+        assert source["credential_configured"] is False
+        assert source["enabled"] is False
+        assert source["config"]["timeout_seconds"] == 45
+
+        updated = client.put(
+            url,
+            json={
+                **payload,
+                "expected_lock_version": source["lock_version"],
+                "config": {"timeout_seconds": 60},
+                "credential_ref": "vault://public/akshare",
+            },
+        )
+        assert updated.status_code == 200
+        assert updated.json()["source"]["config"]["timeout_seconds"] == 60
+        enabled = client.patch(
+            f"/api/v1/data/sources/{source['id']}/enabled",
+            json={
+                "expected_lock_version": updated.json()["source"]["lock_version"],
+                "enabled": True,
+            },
+        )
+        assert enabled.status_code == 200
+        assert enabled.json()["source"]["enabled"] is True
+        assert "health_check" not in enabled.json()["allowed_actions"]
+    with sessions() as db:
+        assert db.scalar(select(SourceControlConnection)).credential_ref == "vault://public/akshare"
+    gateway.probe_source.assert_not_called()
+
+
 def test_configuration_dependency_and_host_admission_are_independent(tmp_path):
     service, sessions, gateway = _catalog_service(tmp_path)
     catalog = {item["code"]: item for item in service.list_source_connectors(VIEWER)}

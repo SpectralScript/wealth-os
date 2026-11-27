@@ -26,7 +26,7 @@ const child = spawn(
       ...process.env,
       INIT_CWD: repoRoot,
       PWD: repoRoot,
-      WATCHPACK_POLLING: process.env.WATCHPACK_POLLING ?? "true",
+      WATCHPACK_POLLING: process.env.WATCHPACK_POLLING ?? "false",
     },
     stdio: "inherit",
   },
