@@ -14,6 +14,10 @@ type PublicMarketBuilder = {
   fetchTrendPoints: (symbol: string) => Promise<number[]>;
 };
 
+const SINA_FRESH_MS = 30_000;
+const SINA_FAILURE_MS = 5_000;
+let quoteCache: { expiresAt: number; promise: Promise<PublicMarketOverview> } | undefined;
+
 const SINA_SOURCE = "新浪财经公开行情";
 const SINA_QUOTE_URL = "https://hq.sinajs.cn/list=";
 const SINA_TREND_URL =
@@ -214,6 +218,7 @@ async function fetchSinaText(url: string) {
       "User-Agent": "Mozilla/5.0",
     },
     cache: "no-store",
+    signal: AbortSignal.timeout(7_000),
   });
 
   if (!response.ok) {
@@ -245,10 +250,22 @@ async function fetchSinaTrendPoints(symbol: string) {
 }
 
 export function fetchSinaPublicMarketOverview() {
+  if (quoteCache && quoteCache.expiresAt > Date.now()) {
+    return quoteCache.promise;
+  }
   const symbols = publicMarketTargets.map((target) => target.symbol).join(",");
 
-  return buildPublicMarketOverview({
-    fetchQuoteText: () => fetchSinaText(`${SINA_QUOTE_URL}${symbols}`),
-    fetchTrendPoints: fetchSinaTrendPoints,
-  });
+  const entry = {
+    expiresAt: Infinity,
+    promise: buildPublicMarketOverview({
+      fetchQuoteText: () => fetchSinaText(`${SINA_QUOTE_URL}${symbols}`),
+      fetchTrendPoints: fetchSinaTrendPoints,
+    }),
+  };
+  quoteCache = entry;
+  void entry.promise.then(
+    () => { entry.expiresAt = Date.now() + SINA_FRESH_MS; },
+    () => { entry.expiresAt = Date.now() + SINA_FAILURE_MS; },
+  );
+  return entry.promise;
 }

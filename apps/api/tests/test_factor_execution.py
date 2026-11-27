@@ -1,16 +1,18 @@
 """S02 公共固定表评估的两种周期与绑定拒绝。"""
 
 import json
+from contextlib import nullcontext
 from copy import deepcopy
 from dataclasses import asdict
 from datetime import UTC, date, datetime, timedelta
+from types import SimpleNamespace
 
 import pyarrow as pa
 import pytest
 from pydantic import ValidationError
 from wealth_quant import WorkspaceConfig, open_workspace
 from wealth_quant.data import DataVersionId, RawDataRequest
-from wealth_quant.features.diagnostics.factors import get
+from wealth_quant.features.diagnostics.factors import Factor, get
 from wealth_quant.providers.tushare import (
     TushareProvider,
     tushare_market_layouts,
@@ -26,7 +28,7 @@ from app.application.quant_gateway import (
 from app.domain.dataset_readiness import freeze_check_input, freeze_policy
 from app.domain.factor_execution import freeze_factor_input, validate_factor_result
 from app.domain.risk_execution import canonical
-from app.infrastructure.wealth_quant import WealthQuantGateway
+from app.infrastructure.wealth_quant import WealthQuantGateway, market_cache
 
 SYMBOLS = ("000001.SZ", "600000.SH")
 FIRST = date(2026, 9, 1)
@@ -129,7 +131,7 @@ def fixed_store(tmp_path_factory):
 
 
 @pytest.mark.parametrize("horizon", [1, 5])
-def test固定周期与公共评估逐项一致(fixed_store, horizon):
+def test固定周期与公共评估逐项一致(fixed_store, horizon, monkeypatch):
     root, selected, bindings = fixed_store
     gateway = WealthQuantGateway(runtime_root=root)
     definitions = gateway.describe_input_definitions()
@@ -187,8 +189,27 @@ def test固定周期与公共评估逐项一致(fixed_store, horizon):
             direction=-1,
         )
 
+    cache = {}
+    evaluations = []
+    evaluate = Factor.evaluate
+
+    def compute(self, *args, **kwargs):
+        evaluations.append(self)
+        return evaluate(self, *args, **kwargs)
+
+    monkeypatch.setattr(
+        market_cache,
+        "_cache",
+        lambda: SimpleNamespace(
+            get=cache.get, set=lambda key, value, **_kwargs: cache.__setitem__(key, value)
+        ),
+    )
+    monkeypatch.setattr(market_cache, "refresh_lock", lambda *_args, **_kwargs: nullcontext(True))
+    monkeypatch.setattr(Factor, "evaluate", compute)
     text = freeze(fixed, snapshot)
     actual = dict(gateway.evaluate_factor(QuantFactorEvaluationRequest(text)))
+    assert dict(gateway.evaluate_factor(QuantFactorEvaluationRequest(text))) == actual
+    assert len(evaluations) == 1
     validate_factor_result(actual, json.loads(text))
     assert actual["library_input_hash"] == str(direct.input_hash)
     assert actual["summary"] == direct.summary().to_pylist()[0]

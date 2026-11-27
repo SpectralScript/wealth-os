@@ -5,13 +5,16 @@ from datetime import date, timedelta
 
 from pydantic import TypeAdapter
 from wealth_quant.features.market_activity import IndustryMembership
-from wealth_quant.providers.tushare.market_industries import shenwan_level_one, shenwan_memberships
+from wealth_quant.providers.tushare.market_industries import (
+    clip_shenwan_memberships,
+    shenwan_level_one,
+    shenwan_membership_history,
+)
 
+from app.infrastructure.wealth_quant.market_cache import _read_cache, _write_cache, refresh_lock
 from app.infrastructure.wealth_quant.market_monitor import (
     _SERIES_CACHE,
-    _read_cache,
     _Source,
-    _write_cache,
 )
 
 _NAMES = TypeAdapter(dict[str, str])
@@ -31,16 +34,20 @@ def shenwan_catalog(source: _Source, day: date) -> dict[str, str]:
 def shenwan_history(
     source: _Source, day: date, names: dict[str, str]
 ) -> tuple[IndustryMembership, ...]:
-    key = f"{_SERIES_CACHE}:shenwan:v1:{source.key}:{day}:membership"
-    result = _read_cache(key, _MEMBERSHIPS)
-    if result is not None:
-        return result
     start = day - timedelta(days=45)
 
     def load(code: str) -> tuple[IndustryMembership, ...]:
-        return shenwan_memberships(source.provider(), code, start, day)
+        key = f"{_SERIES_CACHE}:shenwan:v2:{source.key}:members:{code}"
+        result = _read_cache(key, _MEMBERSHIPS)
+        if result is None:
+            with refresh_lock(key) as acquired:
+                result = _read_cache(key, _MEMBERSHIPS)
+                if result is None:
+                    if not acquired:
+                        raise ValueError("申万行业成员正在更新，请稍后重试。")
+                    result = shenwan_membership_history(source.provider(), code)
+                    _write_cache(key, _MEMBERSHIPS.dump_json(result), 86_400)
+        return clip_shenwan_memberships(result, start, day)
 
     with ThreadPoolExecutor(max_workers=4) as pool:
-        result = tuple(item for part in pool.map(load, names) for item in part)
-    _write_cache(key, _MEMBERSHIPS.dump_json(result), 345_600)
-    return result
+        return tuple(item for part in pool.map(load, names) for item in part)

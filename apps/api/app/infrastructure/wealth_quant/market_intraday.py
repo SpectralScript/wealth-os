@@ -11,13 +11,13 @@ from redis.exceptions import RedisError
 from redis.lock import Lock
 
 from app.core.time import now_china
+from app.infrastructure.wealth_quant.market_cache import _cache, _read_cache, _write_cache
 from app.infrastructure.wealth_quant.market_monitor import (
     _SERIES_CACHE,
-    _cache,
     _enabled_source,
-    _read_cache,
-    _write_cache,
     read_cached_equity_sessions,
+    read_market_calendar,
+    read_market_listings,
 )
 from app.infrastructure.wealth_quant.sector_memberships import shenwan_catalog, shenwan_history
 from app.schemas.market_intraday import (
@@ -34,7 +34,6 @@ if TYPE_CHECKING:
     from app.infrastructure.wealth_quant.market_monitor import _Source
 
 _CHECKPOINT = TypeAdapter(MarketIntradayCheckpointRead)
-_DATES = TypeAdapter(tuple[date, ...])
 _HISTORY_TTL = 86_400 * 180
 INTRADAY_CHECKPOINTS = (time(10), time(11, 30), time(14, 30))
 
@@ -48,16 +47,9 @@ def _checkpoint_key(source: _Source, day: date, slot: str) -> str:
 
 
 def _calendar(source: _Source, day: date) -> tuple[date, ...]:
-    from wealth_quant.providers.tushare.market_monitor import market_open_dates
-
-    key = f"{_namespace(source)}:calendar:{day}"
-    cached = _read_cache(key, _DATES)
-    if cached is not None:
-        return cached
-    dates = market_open_dates(source.provider(), day - timedelta(days=50), day)
+    dates = read_market_calendar(source, day - timedelta(days=50), day)
     if not dates:
         raise ValueError("盘中观察缺少交易日历。")
-    _write_cache(key, _DATES.dump_json(dates), 86_400)
     return dates
 
 
@@ -186,7 +178,6 @@ def _capture(
         read_market_intraday_rows,
         verified_intraday_equity,
     )
-    from wealth_quant.providers.tushare.market_monitor import EquityListing, market_equity_listings
 
     provider = TushareConfig(
         timeout_seconds=source.timeout,
@@ -197,12 +188,7 @@ def _capture(
     observed_at = now_china()
     if observed_at.date() != day or intraday_minute(observed_at) != slot:
         return None
-    symbol_schema = TypeAdapter(tuple[EquityListing, ...])
-    symbol_key = f"{_SERIES_CACHE}:equal:{source.key}:listings:{day}"
-    listings = _read_cache(symbol_key, symbol_schema)
-    if listings is None:
-        listings = market_equity_listings(provider)
-        _write_cache(symbol_key, symbol_schema.dump_json(listings), 86_400)
+    listings = read_market_listings(source)
     session = verified_intraday_equity(
         quotes,
         observed_at=observed_at,

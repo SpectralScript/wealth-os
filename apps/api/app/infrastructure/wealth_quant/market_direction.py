@@ -12,18 +12,18 @@ from redis.exceptions import RedisError
 from redis.lock import Lock
 
 from app.infrastructure.wealth_quant.market_breadth import market_data_cutoff, read_equal_history
+from app.infrastructure.wealth_quant.market_cache import _cache, _read_cache, _write_cache
 from app.infrastructure.wealth_quant.market_chart import project_market_trends
 from app.infrastructure.wealth_quant.market_monitor import (
     _SERIES_CACHE,
     BENCHMARKS,
     EQUAL_WEIGHT_START,
-    _cache,
     _enabled_source,
     _market_series,
-    _read_cache,
     _wind_series,
-    _write_cache,
     market_equal_weight,
+    project_equal_weight_samples,
+    read_market_calendar,
 )
 from app.schemas.market_direction import (
     MarketDirectionComparisonRead,
@@ -51,8 +51,6 @@ _SCHEMA = TypeAdapter(MarketDirectionRead)
 
 
 def equal_history_points(history: EqualHistory | None) -> tuple[EqualWeightPoint, ...]:
-    from wealth_quant.providers.tushare.market_monitor import chain_equal_weight
-
     if history is None:
         return ()
     days = history.dates
@@ -75,8 +73,8 @@ def equal_history_points(history: EqualHistory | None) -> tuple[EqualWeightPoint
         end += 1
     if end == anchor:
         return ()
-    return chain_equal_weight(
-        (samples[day] for day in days[start:end]),
+    return project_equal_weight_samples(
+        [samples[day] for day in days[start:end]],
         anchor_date=anchor_date,
         anchor_level=anchor_level,
     )
@@ -156,18 +154,12 @@ def _load_direction(
 ) -> tuple[MarketDirectionRead, bool]:
     from wealth_quant.features.market_direction import compare_market_returns
     from wealth_quant.providers.tushare import TushareProviderError
-    from wealth_quant.providers.tushare.market_monitor import market_open_dates
 
     start = end - timedelta(days=420)
     dates: tuple[date, ...] = ()
     if source:
-        calendar = TypeAdapter(tuple[date, ...])
-        calendar_key = f"{_SERIES_CACHE}:calendar:{source.key}:{start}:{end}"
-        dates = _read_cache(calendar_key, calendar) or ()
-        if not dates:
-            with suppress(TushareProviderError, TypeError, ValueError, KeyError):
-                dates = market_open_dates(source.provider(), start, end)
-                _write_cache(calendar_key, calendar.dump_json(dates), 86_400)
+        with suppress(TushareProviderError, TypeError, ValueError, KeyError):
+            dates = read_market_calendar(source, start, end)
     dates = dates or (history.dates if history else ())
 
     symbols = {item.symbol: item.name for item in BENCHMARKS} | _SECTOR_INDICES

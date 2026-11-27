@@ -4,6 +4,8 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
+from pydantic import TypeAdapter
+
 from app.application.quant_gateway import (
     QuantDatasetNotReadyError,
     QuantFactorNoSamplesError,
@@ -11,9 +13,10 @@ from app.application.quant_gateway import (
     QuantGatewayInputError,
 )
 from app.domain.dataset_readiness import require_frozen_policy
-from app.domain.factor_execution import RESULT_CONTRACT, evaluation_identity
+from app.domain.factor_execution import RESULT_CONTRACT, evaluation_identity, validate_factor_result
 from app.infrastructure.wealth_quant.data_preparation import preflight
 from app.infrastructure.wealth_quant.dataset_execution import dataset_root, project
+from app.infrastructure.wealth_quant.market_cache import cached_projection
 
 
 def evaluate(root: Path, values: dict[str, Any], identity: str) -> dict[str, Any]:
@@ -74,31 +77,45 @@ def evaluate(root: Path, values: dict[str, Any], identity: str) -> dict[str, Any
         if not 0 < aligned.num_rows <= 62 or aligned.nbytes > 8 * 1024 * 1024:
             raise QuantFactorNoSamplesError("评估没有可用固定样本或样本超出预算。")
         horizon = values["parameters"]["horizon"]
-        result = factor.evaluate(
-            aligned,
-            value_column=factor_name,
-            return_columns={horizon: label},
-            horizons=(horizon,),
-            groups=values["parameters"]["groups"],
-            direction=values["parameters"]["direction"],
+
+        def calculate() -> dict[str, Any]:
+            result = factor.evaluate(
+                aligned,
+                value_column=factor_name,
+                return_columns={horizon: label},
+                horizons=(horizon,),
+                groups=values["parameters"]["groups"],
+                direction=values["parameters"]["direction"],
+            )
+            summary = result.summary().to_pylist()[0]
+            if not summary["ic_section_count"]:
+                raise QuantFactorNoSamplesError("固定样本没有可用 IC 截面。")
+            payload = {
+                "contract": RESULT_CONTRACT,
+                "input": expected,
+                "library_input_hash": str(result.input_hash),
+                "summary": summary,
+                "ic_series": [point.to_canonical_value() for point in result.ic_series],
+                "group_series": [
+                    {
+                        "cross_section": point.cross_section,
+                        "horizon": point.horizon,
+                        "returns_by_group": {str(k): v for k, v in point.returns_by_group.items()},
+                        "long_short_return": point.long_short_return,
+                    }
+                    for point in result.group_series
+                ],
+                "excluded_sections": dict(result.excluded_sections),
+            }
+            validate_factor_result(payload, values)
+            return payload
+
+        payload = cached_projection(
+            "fixed-factor-evaluation:v1",
+            (str(selected), expected),
+            TypeAdapter(dict[str, Any]),
+            calculate,
+            ttl=86_400 * 7,
         )
-        summary = result.summary().to_pylist()[0]
-        if not summary["ic_section_count"]:
-            raise QuantFactorNoSamplesError("固定样本没有可用 IC 截面。")
-        return {
-            "contract": RESULT_CONTRACT,
-            "input": expected,
-            "library_input_hash": str(result.input_hash),
-            "summary": summary,
-            "ic_series": [point.to_canonical_value() for point in result.ic_series],
-            "group_series": [
-                {
-                    "cross_section": point.cross_section,
-                    "horizon": point.horizon,
-                    "returns_by_group": {str(k): v for k, v in point.returns_by_group.items()},
-                    "long_short_return": point.long_short_return,
-                }
-                for point in result.group_series
-            ],
-            "excluded_sections": dict(result.excluded_sections),
-        }
+        validate_factor_result(payload, values)
+        return payload

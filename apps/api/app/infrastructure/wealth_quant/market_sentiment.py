@@ -13,16 +13,14 @@ from pydantic import TypeAdapter, ValidationError
 from redis.exceptions import RedisError
 from redis.lock import Lock
 
-from app.core.time import now_china
 from app.infrastructure.wealth_quant.market_activity import _activity_dates
 from app.infrastructure.wealth_quant.market_breadth import market_data_cutoff
+from app.infrastructure.wealth_quant.market_cache import _cache, _read_cache, _write_cache
 from app.infrastructure.wealth_quant.market_monitor import (
     _SERIES_CACHE,
-    _cache,
     _enabled_source,
-    _read_cache,
-    _write_cache,
     read_equity_session,
+    read_market_listings,
 )
 from app.schemas.market_sentiment import (
     MarketSentimentPointRead,
@@ -173,18 +171,12 @@ def _load_sessions(
     schema: TypeAdapter[SentimentSession],
 ) -> list[tuple[date, SentimentSession | None]]:
     from wealth_quant.providers.tushare import TushareProviderError
-    from wealth_quant.providers.tushare.market_monitor import EquityListing, market_equity_listings
     from wealth_quant.providers.tushare.market_sentiment import market_sentiment_session
 
     if not batch:
         return []
     equity_namespace = f"{_SERIES_CACHE}:equal:{source.key}"
-    listing_schema = TypeAdapter(tuple[EquityListing, ...])
-    listing_key = f"{equity_namespace}:listings:{now_china().date()}"
-    listings = _read_cache(listing_key, listing_schema)
-    if listings is None:
-        listings = market_equity_listings(source.provider())
-        _write_cache(listing_key, listing_schema.dump_json(listings), 86_400)
+    listings = read_market_listings(source)
 
     def load(day: date) -> tuple[date, SentimentSession | None]:
         try:

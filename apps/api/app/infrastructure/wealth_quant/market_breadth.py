@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
 from dataclasses import dataclass
 from datetime import date, timedelta
+from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 from pydantic import TypeAdapter
@@ -13,17 +14,23 @@ from redis.exceptions import RedisError
 from redis.lock import Lock
 
 from app.core.time import now_china
-from app.infrastructure.wealth_quant.market_monitor import (
-    _SERIES_CACHE,
+from app.infrastructure.wealth_quant.market_cache import (
     _cache,
-    _enabled_source,
-    _market_series,
     _read_cache,
     _write_cache,
+    cached_projection,
+)
+from app.infrastructure.wealth_quant.market_monitor import (
+    _SERIES_CACHE,
+    _enabled_source,
+    _market_series,
     decode_equity_session,
     equity_session_key,
     read_equity_session,
+    read_market_calendar,
+    read_market_listings,
 )
+from app.infrastructure.wealth_quant.source import digest
 from app.schemas.market_breadth import (
     BreadthBenchmarkPointRead,
     BreadthBenchmarkSymbol,
@@ -110,7 +117,7 @@ def _read_snapshot(source: _Source | None) -> tuple[MarketBreadthRead, bool]:
 def read_market_breadth_history(
     symbol: BreadthBenchmarkSymbol,
 ) -> tuple[MarketBreadthHistoryRead, bool]:
-    from wealth_quant.features.market_breadth import compare_breadth_with_benchmark
+    from wealth_quant.features import market_breadth as analytics
 
     source = _enabled_source()
     snapshot, refresh = _read_snapshot(source)
@@ -131,33 +138,39 @@ def read_market_breadth_history(
     history = read_equal_history(source.key)
     calendar = sorted(set(snapshot.trading_days).union(history.dates if history else ()))
     context_dates = [day for day in calendar if day <= visible[-1]]
-    benchmark = compare_breadth_with_benchmark(
-        context_dates,
-        {bar.trade_date: bar.close for bar in series.rows},
-        {
-            row.trade_date: {
-                window: (value.high_count, value.low_count)
-                for window, value in row.extremes.items()
-            }
-            for row in snapshot.rows
-        },
+    close = {bar.trade_date: bar.close for bar in series.rows}
+    extremes = {
+        row.trade_date: {
+            window: (value.high_count, value.low_count) for window, value in row.extremes.items()
+        }
+        for row in snapshot.rows
+    }
+
+    def project() -> list[BreadthBenchmarkPointRead]:
+        return [
+            BreadthBenchmarkPointRead.model_validate(point)
+            for point in analytics.compare_breadth_with_benchmark(context_dates, close, extremes)
+            if point.trade_date >= visible[0]
+        ]
+
+    result.benchmark = cached_projection(
+        "breadth-benchmark:v1",
+        (
+            digest(Path(analytics.__file__)) if analytics.__file__ else "",
+            context_dates,
+            sorted(close.items()),
+            [(day, sorted(values.items())) for day, values in sorted(extremes.items())],
+            visible[0],
+        ),
+        TypeAdapter(list[BreadthBenchmarkPointRead]),
+        project,
     )
-    result.benchmark = [
-        BreadthBenchmarkPointRead.model_validate(point)
-        for point in benchmark
-        if point.trade_date >= visible[0]
-    ]
     return result, refresh
 
 
 def refresh_market_breadth() -> None:
     from wealth_quant.features.market_breadth import HISTORY_SESSIONS, market_breadth_series
     from wealth_quant.providers.tushare import TushareProviderError
-    from wealth_quant.providers.tushare.market_monitor import (
-        EquityListing,
-        market_equity_listings,
-        market_open_dates,
-    )
 
     source = _enabled_source()
     if source is None:
@@ -173,17 +186,11 @@ def refresh_market_breadth() -> None:
         acquired = lock.acquire()
         if not acquired or _cache().exists(retry_key):
             return
-        calendar_key = f"{namespace}:calendar:{end}:{EQUITY_HISTORY_SESSIONS}"
-        calendar_schema = TypeAdapter(tuple[date, ...])
-        dates = _read_cache(calendar_key, calendar_schema)
-        provider = source.provider()
-        if dates is None:
-            dates = market_open_dates(provider, end - timedelta(days=420), end)[
-                -EQUITY_HISTORY_SESSIONS:
-            ]
-            if len(dates) < EQUITY_HISTORY_SESSIONS:
-                raise ValueError("交易日历缺少市场广度所需历史。")
-            _write_cache(calendar_key, calendar_schema.dump_json(dates), 86_400)
+        dates = read_market_calendar(source, end - timedelta(days=420), end)[
+            -EQUITY_HISTORY_SESSIONS:
+        ]
+        if len(dates) < EQUITY_HISTORY_SESSIONS:
+            raise ValueError("交易日历缺少市场广度所需历史。")
         keys = [equity_session_key(equity_namespace, day) for day in dates]
         contents = cast(list[bytes | None], _cache().mget(keys))
         sessions: dict[date, EquityMarketSession] = {}
@@ -198,12 +205,7 @@ def refresh_market_breadth() -> None:
             :_BATCH_SIZE
         ]
         if batch:
-            listing_schema = TypeAdapter(tuple[EquityListing, ...])
-            listing_key = f"{equity_namespace}:listings:{now_china().date()}"
-            listings = _read_cache(listing_key, listing_schema)
-            if listings is None:
-                listings = market_equity_listings(provider)
-                _write_cache(listing_key, listing_schema.dump_json(listings), 86_400)
+            listings = read_market_listings(source)
 
             def load(day: date) -> EquityMarketSession | None:
                 try:

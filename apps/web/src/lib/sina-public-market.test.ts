@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { buildPublicMarketOverview } from "./sina-public-market";
 
@@ -37,4 +37,29 @@ describe("新浪公开行情解析", () => {
       change_percent: -0.02,
     });
   });
+});
+
+it("合并公开行情并发请求，在有效期内复用并在过期后重新读取", async () => {
+  vi.resetModules();
+  const { fetchSinaPublicMarketOverview } = await import("./sina-public-market");
+  const clock = vi.spyOn(Date, "now").mockReturnValue(100_000);
+  const upstream = vi.fn(async (url: string) => new Response(url.includes("hq.sinajs.cn")
+    ? 'var hq_str_sh000300="CSI300,4911.6223,4914.5971,4859.5927,4935.6173,4832.6899,0,0,276967769,887687426985,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2026-05-15,16:15:00,00,";'
+    : '{"result":{"data":[{"p":"4911.62"},{"p":"4859.59"}]}}'));
+  vi.stubGlobal("fetch", upstream);
+
+  try {
+    const first = fetchSinaPublicMarketOverview();
+    expect(fetchSinaPublicMarketOverview()).toBe(first);
+    await first;
+    await fetchSinaPublicMarketOverview();
+    expect(upstream).toHaveBeenCalledTimes(2);
+
+    clock.mockReturnValue(130_001);
+    await fetchSinaPublicMarketOverview();
+    expect(upstream).toHaveBeenCalledTimes(4);
+  } finally {
+    vi.unstubAllGlobals();
+    clock.mockRestore();
+  }
 });

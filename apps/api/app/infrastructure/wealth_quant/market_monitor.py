@@ -2,17 +2,18 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
 from dataclasses import asdict, dataclass, field
 from datetime import date, timedelta
 from functools import lru_cache
+from pathlib import Path
 from typing import TYPE_CHECKING, Literal, cast
 from zlib import compress, decompress
 from zlib import error as CompressionError
 
 from pydantic import TypeAdapter, ValidationError
-from redis import Redis
 from redis.exceptions import RedisError
 from redis.lock import Lock
 from sqlalchemy import select
@@ -22,11 +23,21 @@ from app.core.config import get_settings
 from app.core.time import now_china
 from app.db.session import SessionLocal
 from app.infrastructure.source_control_composition import build_source_credential_resolver
+from app.infrastructure.wealth_quant.market_cache import (
+    _cache,
+    _read_cache,
+    _write_cache,
+    cached_projection,
+    read_cache_batch,
+    refresh_lock,
+)
 from app.infrastructure.wealth_quant.market_chart import (
     market_chart_warmup_days,
     project_market_trends,
     project_price_analytics,
 )
+from app.infrastructure.wealth_quant.market_series_cache import read_daily_series
+from app.infrastructure.wealth_quant.source import digest
 from app.models.source_control import SourceControlConnection
 from app.schemas.instrument_market_details import InstrumentMarketDetailRead, MarketDetailSection
 from app.schemas.market_monitor import (
@@ -42,7 +53,12 @@ from app.schemas.market_trend import MarketTrendParameters
 
 if TYPE_CHECKING:
     from wealth_quant.providers.tushare import TushareProvider
-    from wealth_quant.providers.tushare.market_monitor import EquityListing, EquityMarketSession
+    from wealth_quant.providers.tushare.market_monitor import (
+        EqualWeightPoint,
+        EqualWeightSample,
+        EquityListing,
+        EquityMarketSession,
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,26 +133,6 @@ def _enabled_source() -> _Source | None:
         )
 
 
-@lru_cache(maxsize=1)
-def _cache() -> Redis:
-    return Redis.from_url(get_settings().redis_url, socket_connect_timeout=1, socket_timeout=2)
-
-
-def _read_cache[T](key: str, schema: TypeAdapter[T]) -> T | None:
-    try:
-        content = cast(bytes | None, _cache().get(key))
-        return schema.validate_json(content) if content else None
-    except (RedisError, ValidationError):
-        return None
-
-
-def _write_cache(key: str, content: str | bytes, seconds: int) -> None:
-    try:
-        _cache().set(key, content, ex=seconds)
-    except RedisError:
-        pass
-
-
 def _market_series(
     symbol: str,
     kind: MarketKind,
@@ -152,24 +148,19 @@ def _market_series(
     )
     if source is None:
         return result
-    key = f"{_SERIES_CACHE}:bars:{source.key}:{kind}:{symbol}:{start}:{end}"
-    adapter = TypeAdapter(MarketMonitorSeries)
-    cached = _read_cache(key, adapter)
-    if cached is not None:
-        return cached
-    try:
-        bars = market_daily_bars(source.provider(), kind, symbol, start, end)
-        result.rows = [MarketMonitorBar.model_validate(bar) for bar in bars]
-        result.status = "ok" if bars else "empty"
-        _write_cache(key, result.model_dump_json(), _FRESH_SECONDS)
-        if bars:
-            _write_cache(f"{key}:last-good", result.model_dump_json(), 86_400)
-    except (TushareProviderError, TypeError, ValueError, KeyError):
-        fallback = _read_cache(f"{key}:last-good", adapter)
-        if fallback is not None:
-            result = fallback
-        result.status = "delayed" if result.rows else "unavailable"
-    return result
+    adapter = _tushare_market_source_identity()[:16]
+    namespace = f"{_SERIES_CACHE}:bars-monthly:{adapter}:{source.key}:{kind}:{symbol}"
+
+    def fetch(first: date, last: date) -> list[MarketMonitorBar] | None:
+        try:
+            return [
+                MarketMonitorBar.model_validate(bar)
+                for bar in market_daily_bars(source.provider(), kind, symbol, first, last)
+            ]
+        except (TushareProviderError, TypeError, ValueError, KeyError):
+            return None
+
+    return read_daily_series(result, namespace, start, end, now_china(), fetch)
 
 
 def market_series(
@@ -177,13 +168,15 @@ def market_series(
 ) -> MarketMonitorSeries:
     today = now_china().date()
     visible_start = today - timedelta(days=days - 1)
-    start = visible_start - timedelta(days=max(152, market_chart_warmup_days(trend)) if trend else 0)
+    start = visible_start - timedelta(
+        days=max(152, market_chart_warmup_days(trend)) if trend else 0
+    )
     source = _enabled_source()
     if symbol == "881001.WI" and kind == "index":
         result = _wind_series(start, today, source)
     else:
         result = _market_series(symbol, kind, start, today, source)
-    if not trend:
+    if not trend or not result.rows:
         return result
     closes = [bar.close for bar in result.rows]
     trends = project_market_trends(closes, trend)
@@ -218,30 +211,37 @@ def market_instrument_detail(
         return InstrumentMarketDetailRead(status="unconfigured")
     scope = source.key if source else "wind"
     key = f"{_SERIES_CACHE}:detail:{scope}:{kind}:{symbol}:{section}:{as_of}"
-    cached = _read_cache(key, TypeAdapter(InstrumentMarketDetailRead))
+    schema = TypeAdapter(InstrumentMarketDetailRead)
+    cached = _read_cache(key, schema)
     if cached is not None:
         return cached
-
-    block = None
-    result = InstrumentMarketDetailRead(status="empty")
-    if source is not None:
-        try:
-            block = instrument_details(source.provider(), kind, symbol, section, as_of)
-        except TushareProviderError as error:
-            result.status = (
-                "permission" if error.kind == TushareErrorKind.PERMISSION else "unavailable"
-            )
-        except (TypeError, ValueError, KeyError):
-            result.status = "unavailable"
-    if wind and (block is None or not block.fields):
-        try:
-            block = wind_all_a_profile()
-        except (OSError, TypeError, ValueError, KeyError):
-            result = InstrumentMarketDetailRead(source="Wind", status="unavailable")
-    if block and (block.fields or block.constituents or block.nav_history):
-        result = InstrumentMarketDetailRead.model_validate({**asdict(block), "status": "ok"})
-    _write_cache(key, result.model_dump_json(), 900 if result.status == "ok" else 30)
-    return result
+    with refresh_lock(key) as acquired:
+        cached = _read_cache(key, schema)
+        if cached is not None:
+            return cached
+        if not acquired:
+            return InstrumentMarketDetailRead(status="unavailable")
+        block = None
+        result = InstrumentMarketDetailRead(status="empty")
+        if source is not None:
+            try:
+                block = instrument_details(source.provider(), kind, symbol, section, as_of)
+            except TushareProviderError as error:
+                result.status = (
+                    "permission" if error.kind == TushareErrorKind.PERMISSION else "unavailable"
+                )
+            except (TypeError, ValueError, KeyError):
+                result.status = "unavailable"
+        if wind and (block is None or not block.fields):
+            try:
+                block = wind_all_a_profile()
+            except (OSError, TypeError, ValueError, KeyError):
+                result = InstrumentMarketDetailRead(source="Wind", status="unavailable")
+        if block and (block.fields or block.constituents or block.nav_history):
+            result = InstrumentMarketDetailRead.model_validate({**asdict(block), "status": "ok"})
+        ttl = 21_600 if result.status == "ok" and section in ("profile", "reports") else 900
+        _write_cache(key, result.model_dump_json(), ttl if result.status == "ok" else 30)
+        return result
 
 
 def _wind_series(start: date, end: date, source: _Source | None) -> MarketMonitorSeries:
@@ -250,30 +250,52 @@ def _wind_series(start: date, end: date, source: _Source | None) -> MarketMonito
     result = _market_series("881001.WI", "index", start, end, source)
     if result.rows:
         return result
+    today = now_china().date()
     start = max(start, end - timedelta(days=365))
-    key = f"{_SERIES_CACHE}:bars:wind:881001.WI:{start}:{end}"
+    key = f"{_SERIES_CACHE}:bars:wind:1y:{today}"
     schema = TypeAdapter(MarketMonitorSeries)
+
+    def visible(series: MarketMonitorSeries) -> MarketMonitorSeries:
+        rows = [row for row in series.rows if start <= row.trade_date <= end]
+        status = series.status if rows or series.status != "ok" else "empty"
+        return series.model_copy(update={"rows": rows, "status": status})
+
     cached = _read_cache(key, schema)
     if cached is not None:
-        return cached
-    result.source = "Wind"
-    try:
-        bars = wind_all_a_daily_bars(start, end)
-        result.rows = [MarketMonitorBar.model_validate(bar) for bar in bars]
-        result.status = "ok" if bars else "empty"
-        _write_cache(key, result.model_dump_json(), _FRESH_SECONDS)
-        if bars:
-            _write_cache(f"{key}:last-good", result.model_dump_json(), 86_400)
-    except (OSError, TypeError, ValueError, KeyError, AttributeError):
-        result = _read_cache(f"{key}:last-good", schema) or result
-        result.status = "delayed" if result.rows else "unavailable"
-    return result
+        return visible(cached)
+    with refresh_lock(key) as acquired:
+        cached = _read_cache(key, schema)
+        if cached is not None:
+            return visible(cached)
+        result = MarketMonitorSeries(
+            symbol="881001.WI", kind="index", source="Wind", status="unavailable", rows=[]
+        )
+        fallback = _read_cache(f"{_SERIES_CACHE}:bars:wind:1y:last-good", schema)
+        if not acquired:
+            return (
+                visible(fallback.model_copy(update={"status": "delayed"})) if fallback else result
+            )
+        try:
+            result.rows = [
+                MarketMonitorBar.model_validate(bar)
+                for bar in wind_all_a_daily_bars(today - timedelta(days=365), today)
+            ]
+            result.status = "ok" if result.rows else "empty"
+            if result.rows:
+                _write_cache(
+                    f"{_SERIES_CACHE}:bars:wind:1y:last-good", result.model_dump_json(), 86_400 * 7
+                )
+        except (OSError, TypeError, ValueError, KeyError, AttributeError):
+            if fallback:
+                result = fallback.model_copy(update={"status": "delayed"})
+        _write_cache(key, result.model_dump_json(), _FRESH_SECONDS if result.status == "ok" else 45)
+        return visible(result)
 
 
 def market_overview() -> MarketMonitorRead:
     today = now_china().date()
     source = _enabled_source()
-    key = f"{_SERIES_CACHE}:overview-board:{source.key if source else 'unconfigured'}"
+    key = f"{_SERIES_CACHE}:overview-board:{source.key if source else 'unconfigured'}:{today}"
     schema = TypeAdapter(MarketMonitorRead)
     cached = _read_cache(key, schema)
     if cached is not None:
@@ -327,6 +349,50 @@ def _load_market_overview(today: date, source: _Source | None) -> MarketMonitorR
         if entry.status == "ok" and entry.trade_date != market_date:
             entry.status = "delayed"
     return MarketMonitorRead(trade_date=market_date, checked_at=now_china(), items=items)
+
+
+def read_market_calendar(source: _Source, start: date, end: date) -> tuple[date, ...]:
+    from wealth_quant.providers.tushare.market_monitor import market_open_dates
+
+    schema = TypeAdapter(tuple[date, ...])
+    days: list[date] = []
+    for year in range(start.year, end.year + 1):
+        key = f"{_SERIES_CACHE}:calendar:{source.key}:{year}"
+        dates = _read_cache(key, schema)
+        if dates is None:
+            with refresh_lock(key) as acquired:
+                dates = _read_cache(key, schema)
+                if dates is None:
+                    if not acquired:
+                        raise ValueError("交易日历正在更新，请稍后重试。")
+                    dates = market_open_dates(
+                        source.provider(), date(year, 1, 1), date(year, 12, 31)
+                    )
+                    if dates:
+                        ttl = 86_400 if year >= now_china().year else 86_400 * 30
+                        _write_cache(key, schema.dump_json(dates), ttl)
+        days.extend(day for day in dates if start <= day <= end)
+    return tuple(days)
+
+
+def read_market_listings(source: _Source) -> tuple[EquityListing, ...]:
+    from wealth_quant.providers.tushare.market_monitor import EquityListing, market_equity_listings
+
+    today = now_china().date()
+    key = f"{_SERIES_CACHE}:equal:{source.key}:listings:{today}"
+    schema = TypeAdapter(tuple[EquityListing, ...])
+    listings = _read_cache(key, schema)
+    if listings is not None:
+        return listings
+    with refresh_lock(key) as acquired:
+        listings = _read_cache(key, schema)
+        if listings is not None:
+            return listings
+        if not acquired:
+            raise ValueError("股票上市及退市清单正在更新，请稍后重试。")
+        listings = market_equity_listings(source.provider())
+        _write_cache(key, schema.dump_json(listings), 86_400)
+        return listings
 
 
 def equity_session_key(namespace: str, day: date) -> str:
@@ -401,15 +467,39 @@ def read_equity_session(
                 lock.release()
 
 
+@lru_cache(maxsize=1)
+def _tushare_market_source_identity() -> str:
+    from wealth_quant.providers.tushare import market_monitor
+
+    return digest(Path(market_monitor.__file__)) if market_monitor.__file__ else "unavailable"
+
+
+def project_equal_weight_samples(
+    samples: Sequence[EqualWeightSample],
+    *,
+    anchor_date: date | None = None,
+    anchor_level: float = 1000.0,
+) -> tuple[EqualWeightPoint, ...]:
+    from wealth_quant.providers.tushare.market_monitor import EqualWeightPoint, chain_equal_weight
+
+    if not samples:
+        return ()
+    return cached_projection(
+        "equal-weight-chain:v2",
+        (
+            _tushare_market_source_identity(),
+            [asdict(sample) for sample in samples],
+            anchor_date,
+            anchor_level,
+        ),
+        TypeAdapter(tuple[EqualWeightPoint, ...]),
+        lambda: chain_equal_weight(samples, anchor_date=anchor_date, anchor_level=anchor_level),
+    )
+
+
 def market_equal_weight() -> MarketEqualWeightRead:
     from wealth_quant.providers.tushare import TushareProviderError
-    from wealth_quant.providers.tushare.market_monitor import (
-        EqualWeightSample,
-        EquityListing,
-        chain_equal_weight,
-        market_equity_listings,
-        market_open_dates,
-    )
+    from wealth_quant.providers.tushare.market_monitor import EqualWeightSample
 
     result = MarketEqualWeightRead(
         start_date=EQUAL_WEIGHT_START, status="incomplete", pending_date=None, rows=[]
@@ -423,39 +513,34 @@ def market_equal_weight() -> MarketEqualWeightRead:
         return result
     namespace = f"{_SERIES_CACHE}:equal:{source.key}"
     provider = source.provider()
-    session_dates = TypeAdapter(tuple[date, ...])
-    listing_schema = TypeAdapter(tuple[EquityListing, ...])
     sample_schema = TypeAdapter(EqualWeightSample)
     samples = []
     lock = Lock(_cache(), f"{namespace}:fill", timeout=90, blocking_timeout=0)
     try:
-        days = _read_cache(f"{namespace}:calendar:{today}", session_dates)
-        if days is None:
-            days = market_open_dates(provider, EQUAL_WEIGHT_START, today)
-            _write_cache(f"{namespace}:calendar:{today}", session_dates.dump_json(days), 86_400)
+        days = read_market_calendar(source, EQUAL_WEIGHT_START, today)
         if not days:
             return result
         listing = None
         loaded = 0
-        for day in days:
+        keys = [f"{namespace}:sample:{day}" for day in days]
+        known = read_cache_batch(keys, sample_schema)
+        for day, key in zip(days, keys, strict=True):
             result.pending_date = day
-            key = f"{namespace}:sample:{day}"
-            sample = _read_cache(key, sample_schema)
+            sample = known.get(key)
+            if sample is not None and sample.trade_date != day:
+                sample = None
             if sample is None:
                 if loaded == 8 or (not lock.owned() and not lock.acquire()):
                     result.status = "loading"
                     break
+                sample = _read_cache(key, sample_schema)
+                if sample is not None and sample.trade_date == day:
+                    samples.append(sample)
+                    continue
                 if _read_cache(f"{key}:pending", TypeAdapter(bool)):
                     break
                 if listing is None:
-                    listing = _read_cache(f"{namespace}:listings:{today}", listing_schema)
-                    if listing is None:
-                        listing = market_equity_listings(provider)
-                        _write_cache(
-                            f"{namespace}:listings:{today}",
-                            listing_schema.dump_json(listing),
-                            86_400,
-                        )
+                    listing = read_market_listings(source)
                 try:
                     sample = read_equity_session(namespace, day, provider, listing).equal_weight()
                 except (TushareProviderError, TypeError, ValueError, KeyError):
@@ -476,6 +561,7 @@ def market_equal_weight() -> MarketEqualWeightRead:
         except RedisError:
             pass
     result.rows = [
-        EqualWeightPointRead.model_validate(point) for point in chain_equal_weight(samples)
+        EqualWeightPointRead.model_validate(point)
+        for point in project_equal_weight_samples(samples)
     ]
     return result
