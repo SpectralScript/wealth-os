@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
-import { PageIntroCard } from "@/components/layout/page-intro-card";
+import { PageHeader } from "@/components/layout/page-header";
 import { PageStack } from "@/components/layout/page-layout";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
@@ -65,7 +65,7 @@ function Workspace({ mode, portfolio, account, batch, access }: Props & { access
   const rows = accounts.isError ? [] : accounts.data ?? [];
   const active = selection.account ? rows.find((item) => item.id === selection.account) : rows[0];
   return <PageStack>
-    <PageIntroCard
+    <PageHeader
       title={mode === "external-facts" ? "外部事实" : "账单对账"}
       description={mode === "external-facts"
         ? "查看离线账单导入的成交、费用和公司行动。"

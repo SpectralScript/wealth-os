@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import date, timedelta
 from functools import lru_cache
 from pathlib import Path
@@ -17,6 +17,12 @@ from pydantic import TypeAdapter, ValidationError
 from redis.exceptions import RedisError
 from redis.lock import Lock
 from sqlalchemy import select
+from wealth_quant.features.chart_bars import (
+    ChartBar,
+    ChartBarPeriod,
+    aggregate_chart_bars,
+    chart_period_start,
+)
 
 from app.application.source_credentials import CredentialResolutionError, SourceCredentialRef
 from app.core.config import get_settings
@@ -32,18 +38,23 @@ from app.infrastructure.wealth_quant.market_cache import (
     refresh_lock,
 )
 from app.infrastructure.wealth_quant.market_chart import (
+    CHART_HISTORY_FIRST,
+    chart_history_start,
+    chart_warmup_start,
     market_chart_warmup_days,
     project_market_trends,
     project_price_analytics,
 )
 from app.infrastructure.wealth_quant.market_series_cache import read_daily_series
 from app.infrastructure.wealth_quant.source import digest
+from app.infrastructure.wealth_quant.stock_listing import stock_listing_board
 from app.models.source_control import SourceControlConnection
 from app.schemas.instrument_market_details import InstrumentMarketDetailRead, MarketDetailSection
 from app.schemas.market_monitor import (
     EqualWeightPointRead,
     MarketBenchmarkRead,
     MarketEqualWeightRead,
+    MarketHistoryPageRead,
     MarketKind,
     MarketMonitorBar,
     MarketMonitorRead,
@@ -167,22 +178,44 @@ def market_series(
     symbol: str, kind: MarketKind, days: int, *, trend: MarketTrendParameters | None = None
 ) -> MarketMonitorSeries:
     today = now_china().date()
-    visible_start = today - timedelta(days=days - 1)
-    start = visible_start - timedelta(
-        days=max(152, market_chart_warmup_days(trend)) if trend else 0
+    return _chart_series(symbol, kind, today - timedelta(days=days - 1), today, trend)
+
+
+def _chart_series(
+    symbol: str,
+    kind: MarketKind,
+    visible_start: date,
+    end: date,
+    trend: MarketTrendParameters | None,
+    *,
+    include_analytics: bool = True,
+    period: ChartBarPeriod = "day",
+) -> MarketMonitorSeries:
+    start = (
+        visible_start - timedelta(days=max(152, market_chart_warmup_days(trend)) if trend else 0)
+        if period == "day"
+        else chart_warmup_start(visible_start, period, trend)
     )
     source = _enabled_source()
     if symbol == "881001.WI" and kind == "index":
-        result = _wind_series(start, today, source)
+        result = _wind_series(start, end, source)
     else:
-        result = _market_series(symbol, kind, start, today, source)
-    if not trend or not result.rows:
+        result = _market_series(symbol, kind, start, end, source)
+    if not result.rows or (period == "day" and not trend):
         return result
-    closes = [bar.close for bar in result.rows]
-    trends = project_market_trends(closes, trend)
+    rows = result.rows
+    if period != "day":
+        if result.status == "delayed":
+            return result.model_copy(update={"rows": [], "status": "unavailable"})
+        aggregated = aggregate_chart_bars(
+            [ChartBar(**row.model_dump(exclude={"trend"})) for row in rows], period
+        )
+        rows = [MarketMonitorBar.model_validate(bar) for bar in aggregated]
+    closes = [bar.close for bar in rows]
+    trends = project_market_trends(closes, trend) if trend else [None] * len(rows)
     visible_rows = [
         bar.model_copy(update={"trend": indicators})
-        for bar, indicators in zip(result.rows, trends, strict=True)
+        for bar, indicators in zip(rows, trends, strict=True)
         if bar.trade_date >= visible_start
     ]
     status = "empty" if not visible_rows and result.status == "ok" else result.status
@@ -190,9 +223,56 @@ def market_series(
         update={
             "rows": visible_rows,
             "status": status,
-            "analytics": project_price_analytics(closes) if visible_rows else None,
+            "analytics": project_price_analytics(closes)
+            if visible_rows and include_analytics and trend
+            else None,
         }
     )
+
+
+def market_history_page(
+    symbol: str,
+    kind: MarketKind,
+    before: date | None,
+    *,
+    trend: MarketTrendParameters | None = None,
+    period: ChartBarPeriod = "day",
+) -> MarketHistoryPageRead:
+    """按互不重叠的日期段返回历史行情，每页指标复用标准预热和日线缓存。"""
+    today = now_china().date()
+    if before is not None and before <= today and before > CHART_HISTORY_FIRST:
+        before = chart_period_start(before, period)
+    if before is not None and before <= CHART_HISTORY_FIRST:
+        return MarketHistoryPageRead(
+            symbol=symbol, kind=kind, source="TuShare", status="empty", rows=[]
+        )
+    end = min(today, before - timedelta(days=1)) if before is not None else today
+    start = chart_history_start(end, period)
+    series = _chart_series(
+        symbol,
+        kind,
+        start,
+        end,
+        trend,
+        include_analytics=before is None and period == "day",
+        period=period,
+    )
+    page = MarketHistoryPageRead.model_validate(series, from_attributes=True)
+    if start == CHART_HISTORY_FIRST or series.status not in {"ok", "delayed", "empty"}:
+        return page
+    if series.rows:
+        page.next_before = start
+    elif before is not None and series.status == "empty":
+        # 停牌等原因可能造成整页无成交，已知上市区间仍可继续向前查找。
+        profile = market_instrument_detail(symbol, kind, "profile")
+        fields = {"list_date", "base_date"} if kind == "index" else {"list_date"}
+        for field in profile.fields:
+            if field.code in fields and isinstance(field.value, str):
+                with suppress(ValueError):
+                    if date.fromisoformat(field.value) < start:
+                        page.next_before = start
+                        break
+    return page
 
 
 def market_instrument_detail(
@@ -200,17 +280,24 @@ def market_instrument_detail(
 ) -> InstrumentMarketDetailRead:
     from wealth_quant.providers.tushare import TushareErrorKind, TushareProviderError
     from wealth_quant.providers.tushare.instrument_details import instrument_details
+    from wealth_quant.providers.tushare.market_monitor import equity_listing_names
     from wealth_quant.providers.wind_index import WIND_ALL_A, wind_all_a_profile
 
     source = _enabled_source()
     as_of = now_china().date()
+    listing_board = stock_listing_board(symbol) if kind == "stock" else None
     wind = kind == "index" and symbol == WIND_ALL_A
-    if wind and section != "profile":
+    if wind and (section == "metrics" or (section == "reports" and source is None)):
         return InstrumentMarketDetailRead(source="Wind", status="unsupported")
     if source is None and not wind:
-        return InstrumentMarketDetailRead(status="unconfigured")
+        return InstrumentMarketDetailRead(status="unconfigured", listing_board=listing_board)
     scope = source.key if source else "wind"
-    key = f"{_SERIES_CACHE}:detail:{scope}:{kind}:{symbol}:{section}:{as_of}"
+    cache_version = "detail"
+    if kind == "index" and section == "reports":
+        cache_version = "detail:v4"
+    elif kind == "stock" and section == "profile":
+        cache_version = "detail:stock-profile:v2"
+    key = f"{_SERIES_CACHE}:{cache_version}:{scope}:{kind}:{symbol}:{section}:{as_of}"
     schema = TypeAdapter(InstrumentMarketDetailRead)
     cached = _read_cache(key, schema)
     if cached is not None:
@@ -220,28 +307,87 @@ def market_instrument_detail(
         if cached is not None:
             return cached
         if not acquired:
-            return InstrumentMarketDetailRead(status="unavailable")
+            return InstrumentMarketDetailRead(status="unavailable", listing_board=listing_board)
         block = None
-        result = InstrumentMarketDetailRead(status="empty")
+        board_by_symbol: dict[str, str | None] = {}
+        result = (
+            InstrumentMarketDetailRead(source="Wind", status="unsupported")
+            if wind and section == "reports"
+            else InstrumentMarketDetailRead(status="empty")
+        )
         if source is not None:
+            configured = source
+
+            def load_names() -> dict[str, str]:
+                listings = read_market_listings(configured)
+                board_by_symbol.update((item.symbol, item.board) for item in listings)
+                return equity_listing_names(listings)
+
             try:
-                block = instrument_details(source.provider(), kind, symbol, section, as_of)
+                block = instrument_details(
+                    configured.provider(),
+                    kind,
+                    symbol,
+                    section,
+                    as_of,
+                    load_equity_names=load_names,
+                )
             except TushareProviderError as error:
                 result.status = (
                     "permission" if error.kind == TushareErrorKind.PERMISSION else "unavailable"
                 )
             except (TypeError, ValueError, KeyError):
                 result.status = "unavailable"
-        if wind and (block is None or not block.fields):
+        if wind and section == "profile" and (block is None or not block.fields):
             try:
                 block = wind_all_a_profile()
             except (OSError, TypeError, ValueError, KeyError):
                 result = InstrumentMarketDetailRead(source="Wind", status="unavailable")
         if block and (block.fields or block.constituents or block.nav_history):
+            if any(
+                member.name is None
+                and member.symbol.startswith("900")
+                and member.symbol.endswith(".SH")
+                for member in block.constituents
+            ):
+                with suppress(OSError, TypeError, ValueError, KeyError):
+                    names = _read_sse_b_share_names()
+                    block = replace(
+                        block,
+                        constituents=tuple(
+                            replace(member, name=names.get(member.symbol))
+                            if member.name is None
+                            else member
+                            for member in block.constituents
+                        ),
+                    )
             result = InstrumentMarketDetailRead.model_validate({**asdict(block), "status": "ok"})
-        ttl = 21_600 if result.status == "ok" and section in ("profile", "reports") else 900
+        if kind == "stock":
+            market = next((field.value for field in result.fields if field.code == "market"), None)
+            result.listing_board = stock_listing_board(
+                symbol, market if isinstance(market, str) else None
+            )
+        for member in result.constituents:
+            member.listing_board = stock_listing_board(
+                member.symbol, board_by_symbol.get(member.symbol)
+            )
+        missing_names = any(member.name is None for member in result.constituents)
+        ttl = 21_600 if section in ("profile", "reports") and not missing_names else 900
         _write_cache(key, result.model_dump_json(), ttl if result.status == "ok" else 30)
         return result
+
+
+def _read_sse_b_share_names() -> dict[str, str]:
+    from wealth_quant.providers.sse_reference import sse_b_share_names
+
+    key = f"{_SERIES_CACHE}:sse:b-share-names:{now_china().date()}"
+    schema = TypeAdapter(dict[str, str])
+    names = _read_cache(key, schema)
+    if names is not None:
+        return names
+    names = sse_b_share_names()
+    _write_cache(key, schema.dump_json(names), 86_400)
+    return names
 
 
 def _wind_series(start: date, end: date, source: _Source | None) -> MarketMonitorSeries:
@@ -379,7 +525,7 @@ def read_market_listings(source: _Source) -> tuple[EquityListing, ...]:
     from wealth_quant.providers.tushare.market_monitor import EquityListing, market_equity_listings
 
     today = now_china().date()
-    key = f"{_SERIES_CACHE}:equal:{source.key}:listings:{today}"
+    key = f"{_SERIES_CACHE}:equal:{source.key}:listings:v3:{today}"
     schema = TypeAdapter(tuple[EquityListing, ...])
     listings = _read_cache(key, schema)
     if listings is not None:
@@ -393,6 +539,68 @@ def read_market_listings(source: _Source) -> tuple[EquityListing, ...]:
         listings = market_equity_listings(source.provider())
         _write_cache(key, schema.dump_json(listings), 86_400)
         return listings
+
+
+def market_equal_weight_constituents(day: date | None) -> InstrumentMarketDetailRead:
+    from wealth_quant.providers.tushare import TushareProviderError
+    from wealth_quant.providers.tushare.market_monitor import (
+        EqualWeightSample,
+        equal_weight_constituents,
+        equity_listing_names,
+    )
+
+    source = _enabled_source()
+    if source is None:
+        return InstrumentMarketDetailRead(status="unconfigured")
+    if day is None or not EQUAL_WEIGHT_START <= day <= now_china().date():
+        return InstrumentMarketDetailRead(status="empty")
+    key = f"{_SERIES_CACHE}:equal:{source.key}:constituents:v2:{day}"
+    schema = TypeAdapter(InstrumentMarketDetailRead)
+    cached = _read_cache(key, schema)
+    if cached is not None:
+        return cached
+    with refresh_lock(key) as acquired:
+        cached = _read_cache(key, schema)
+        if cached is not None:
+            return cached
+        if not acquired:
+            return InstrumentMarketDetailRead(status="unavailable")
+        try:
+            session = read_cached_equity_sessions(source, (day,)).get(day)
+            if session is None:
+                namespace = f"{_SERIES_CACHE}:equal:{source.key}"
+                sample = _read_cache(f"{namespace}:sample:{day}", TypeAdapter(EqualWeightSample))
+                if sample is None or sample.trade_date != day:
+                    return InstrumentMarketDetailRead(status="empty")
+                session = read_equity_session(
+                    namespace, day, source.provider(), read_market_listings(source)
+                )
+                if session.equal_weight() != sample:
+                    return InstrumentMarketDetailRead(status="unavailable")
+        except (RedisError, TushareProviderError, TypeError, ValueError, KeyError):
+            return InstrumentMarketDetailRead(status="unavailable")
+        names: dict[str, str] = {}
+        boards: dict[str, str | None] = {}
+        try:
+            listings = read_market_listings(source)
+            names = equity_listing_names(listings)
+            boards = {item.symbol: item.board for item in listings}
+        except (TushareProviderError, TypeError, ValueError, KeyError):
+            pass
+        block = equal_weight_constituents(session, names)
+        result = InstrumentMarketDetailRead.model_validate(
+            {**asdict(block), "status": "ok" if block.constituents else "empty"}
+        )
+        for member in result.constituents:
+            member.listing_board = stock_listing_board(
+                member.symbol, boards.get(member.symbol)
+            )
+        _write_cache(
+            key,
+            result.model_dump_json(),
+            900 if any(member.name is None for member in result.constituents) else 21_600,
+        )
+        return result
 
 
 def equity_session_key(namespace: str, day: date) -> str:
@@ -436,6 +644,7 @@ def read_equity_session(
     listings: tuple[EquityListing, ...],
     *,
     require_amounts: bool = False,
+    require_closes: bool = False,
 ) -> EquityMarketSession:
     from wealth_quant.providers.tushare.market_monitor import (
         enrich_equity_market_amounts,
@@ -445,16 +654,22 @@ def read_equity_session(
     key = equity_session_key(namespace, day)
     lock = Lock(_cache(), f"{key}:fill", timeout=30, blocking_timeout=12)
     acquired = False
+
+    def complete(sample: EquityMarketSession) -> bool:
+        return (not require_amounts or sample.amounts_cny is not None) and (
+            not require_closes or sample.closes is not None
+        )
+
     try:
         cached = decode_equity_session(cast(bytes | None, _cache().get(key)))
-        if cached is not None and (not require_amounts or cached.amounts_cny is not None):
+        if cached is not None and complete(cached):
             return cached
         acquired = lock.acquire()
         if not acquired:
             raise ValueError("全市场行情正在核验。")
         cached = decode_equity_session(cast(bytes | None, _cache().get(key)))
         if cached is not None:
-            if not require_amounts or cached.amounts_cny is not None:
+            if complete(cached):
                 return cached
             sample = enrich_equity_market_amounts(provider, cached, listings)
         else:

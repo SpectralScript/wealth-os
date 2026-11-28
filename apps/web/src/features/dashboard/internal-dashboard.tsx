@@ -13,7 +13,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { ActionList } from "@/components/layout/action-list";
 import { CardGrid, PageStack } from "@/components/layout/page-layout";
-import { PageIntroCard } from "@/components/layout/page-intro-card";
+import { PageHeader } from "@/components/layout/page-header";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -177,7 +177,7 @@ export function InternalDashboard() {
   if (state.status === "error") {
     return (
       <PageStack>
-        <PageIntroCard
+        <PageHeader
           description="今日决策工作流暂时无法读取，请恢复后端投影后再继续处理组合事项。"
           title="工作台"
         />
@@ -206,7 +206,7 @@ export function InternalDashboard() {
 
   return (
     <PageStack>
-      <PageIntroCard
+      <PageHeader
         actionItems={[
           { href: "/decisions/proposals", label: "查看再平衡建议" },
           { href: "/data/sources", label: "同步数据" },

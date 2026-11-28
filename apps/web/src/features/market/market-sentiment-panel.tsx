@@ -10,7 +10,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { TableCell, TableHead, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import { cn } from "@/lib/utils";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
@@ -74,7 +75,8 @@ export function MarketSentimentPanel({ data, pending, error, retry }: {
             action={<Button variant="outline" size="sm" onClick={retry}>重试</Button>} />}
     </CardContent></Card> : <>
       {loading || error || data?.status === "incomplete" ? <p role="status" className="text-xs text-muted-foreground">
-        {loading ? "正在补齐情绪历史，先显示已核验数据。" : "部分交易日尚未核齐，显示已有数据。"}
+        {error ? "情绪行情更新失败，显示上次结果。" :
+          loading ? "正在补齐情绪历史，先显示已核验数据。" : "部分交易日尚未核齐，显示已有数据。"}
       </p> : null}
       <Card>
         <CardContent className="grid gap-3 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
@@ -163,24 +165,30 @@ function CohortTable({ item }: { item: Counts }) {
   ];
   return <Card className="min-w-0">
     <CardHeader className="px-4 py-3"><CardTitle asChild className="text-sm"><h3>昨日股票池今日表现</h3></CardTitle></CardHeader>
-    <Table aria-label="昨日股票池今日收益">
-      <TableHeader><TableRow>
-        <TableHead className="pl-4">股票池</TableHead>
-        {["收盘均值", "中位数", "正收益占比", "开盘溢价", "严重亏损占比", "有效／形成", "其中一字", "剔除一字均值"].map((label) =>
-          <TableHead key={label} className="text-right last:pr-4">{label}</TableHead>)}
-      </TableRow></TableHeader>
-      <TableBody>{cohorts.map(({ name, values }) => <TableRow key={name} className="tabular-nums">
-        <TableHead scope="row" className="pl-4">{name}</TableHead>
-        <TableCell className={cn("text-right font-medium", marketTone(values?.mean ?? null))}>{premium(values?.mean)}</TableCell>
-        <TableCell className="text-right">{premium(values?.median)}</TableCell>
-        <TableCell className="text-right">{ratio(values?.positive_ratio)}</TableCell>
-        <TableCell className="text-right">{premium(values?.opening_mean)}</TableCell>
-        <TableCell className="text-right">{ratio(values?.severe_loss_ratio)}</TableCell>
-        <TableCell className="text-right">{values ? `${size(values.eligible)}／${size(values.formed)}` : "—"}</TableCell>
-        <TableCell className="text-right">{size(values?.locked)}</TableCell>
-        <TableCell className="pr-4 text-right">{premium(values?.mean_excluding_locked)}</TableCell>
-      </TableRow>)}</TableBody>
-    </Table>
+    <DataTable aria-label="昨日股票池今日收益" rows={cohorts}
+      columns={[
+        { label: "股票池", value: r => r.name, className: "pl-4" },
+        { label: "收盘均值", value: r => r.values?.mean },
+        { label: "中位数", value: r => r.values?.median },
+        { label: "正收益占比", value: r => r.values?.positive_ratio, className: "text-right" },
+        { label: "开盘溢价", value: r => r.values?.opening_mean },
+        { label: "严重亏损占比", value: r => r.values?.severe_loss_ratio, className: "text-right" },
+        { label: "有效／形成", value: r => r.values?.eligible },
+        { label: "其中一字", value: r => r.values?.locked },
+        { label: "剔除一字均值", value: r => r.values?.mean_excluding_locked },
+      ]}>
+      {(shown) => shown.map(({ name, values }) => <TableRow key={name} className="tabular-nums">
+          <TableHead scope="row" className="pl-4">{name}</TableHead>
+          <TableCell className={cn("text-right font-medium", marketTone(values?.mean ?? null))}>{premium(values?.mean)}</TableCell>
+          <TableCell className="text-right">{premium(values?.median)}</TableCell>
+          <TableCell className="text-right">{ratio(values?.positive_ratio)}</TableCell>
+          <TableCell className="text-right">{premium(values?.opening_mean)}</TableCell>
+          <TableCell className="text-right">{ratio(values?.severe_loss_ratio)}</TableCell>
+          <TableCell className="text-right">{values ? `${size(values.eligible)}／${size(values.formed)}` : "—"}</TableCell>
+          <TableCell className="text-right">{size(values?.locked)}</TableCell>
+          <TableCell className="pr-4 text-right">{premium(values?.mean_excluding_locked)}</TableCell>
+        </TableRow>)}
+    </DataTable>
   </Card>;
 }
 
@@ -190,27 +198,36 @@ function History({ data, group }: { data: Snapshot; group: string }) {
     <CardContent className="grid grid-cols-1 px-4 pb-3 sm:px-4">
       <details className="min-w-0 text-sm">
         <summary className="cursor-pointer font-medium">历史明细</summary>
-        <div className="mt-2 max-h-64 min-w-0 overflow-y-auto">
-          <Table aria-label="情绪与接力历史">
-            <TableHeader><TableRow>
-              {["交易日", "涨停", "跌停", "触板率", "炸板率", "最高连板", "晋级率", "昨日涨停", "昨日断板", "昨日强势", "全 A 阶段"].map((label) =>
-                <TableHead key={label}>{label}</TableHead>)}
-            </TableRow></TableHeader>
-            <TableBody>{[...data.rows].reverse().map((day: Mood) => {
-              const item = day.groups[group];
-              return <TableRow key={day.trade_date} className="tabular-nums">
-                <TableHead scope="row">{day.trade_date}</TableHead>
-                <TableCell>{size(item?.sealed)}</TableCell><TableCell>{size(item?.limit_down)}</TableCell>
-                <TableCell>{ratio(item?.touch_ratio)}</TableCell><TableCell>{ratio(item?.failure_ratio)}</TableCell>
-                <TableCell>{item ? `${item.streak_lower_bound ? "至少 " : ""}${size(item.max_streak)}` : "—"}</TableCell>
-                <TableCell>{ratio(item?.promotion_ratio)}</TableCell>
-                <TableCell>{premium(item?.sealed_return?.mean)}</TableCell>
-                <TableCell>{premium(item?.broken_return?.mean)}</TableCell>
-                <TableCell>{premium(item?.strong_return?.mean)}</TableCell>
-                <TableCell>{day.phase ? phases[day.phase.state].label : "—"}</TableCell>
-              </TableRow>;
-            })}</TableBody>
-          </Table>
+        <div className="mt-2 min-w-0 [&>div]:max-h-64">
+          <DataTable aria-label="情绪与接力历史" rows={data.rows} pageSize={15} initialSort={{ column: 0, direction: "descending" }} resetKey={group}
+            columns={[
+              { label: "交易日", value: r => r.trade_date },
+              { label: "涨停", value: r => r.groups[group]?.sealed },
+              { label: "跌停", value: r => r.groups[group]?.limit_down },
+              { label: "触板率", value: r => r.groups[group]?.touch_ratio },
+              { label: "炸板率", value: r => r.groups[group]?.failure_ratio },
+              { label: "最高连板", value: r => r.groups[group]?.max_streak },
+              { label: "晋级率", value: r => r.groups[group]?.promotion_ratio },
+              { label: "昨日涨停", value: r => r.groups[group]?.sealed_return?.mean },
+              { label: "昨日断板", value: r => r.groups[group]?.broken_return?.mean },
+              { label: "昨日强势", value: r => r.groups[group]?.strong_return?.mean },
+              { label: "全 A 阶段", value: r => r.phase ? phases[r.phase.state].label : null },
+            ]}>
+            {(shown) => shown.map((day: Mood) => {
+                const item = day.groups[group];
+                return <TableRow key={day.trade_date} className="tabular-nums">
+                  <TableHead scope="row">{day.trade_date}</TableHead>
+                  <TableCell>{size(item?.sealed)}</TableCell><TableCell>{size(item?.limit_down)}</TableCell>
+                  <TableCell>{ratio(item?.touch_ratio)}</TableCell><TableCell>{ratio(item?.failure_ratio)}</TableCell>
+                  <TableCell>{item ? `${item.streak_lower_bound ? "至少 " : ""}${size(item.max_streak)}` : "—"}</TableCell>
+                  <TableCell>{ratio(item?.promotion_ratio)}</TableCell>
+                  <TableCell>{premium(item?.sealed_return?.mean)}</TableCell>
+                  <TableCell>{premium(item?.broken_return?.mean)}</TableCell>
+                  <TableCell>{premium(item?.strong_return?.mean)}</TableCell>
+                  <TableCell>{day.phase ? phases[day.phase.state].label : "—"}</TableCell>
+                </TableRow>;
+              })}
+          </DataTable>
         </div>
       </details>
     </CardContent>

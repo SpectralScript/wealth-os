@@ -1,12 +1,28 @@
 from datetime import datetime
 from decimal import Decimal
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+MAX_STOCK_GROUP_SIZE = 50
+WatchlistName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
+]
+StockSymbol = Annotated[str, StringConstraints(pattern=r"^\d{6}\.(SH|SZ|BJ)$")]
 
 
 class WatchlistCreate(BaseModel):
-    name: str = Field(min_length=1, max_length=120, description="自选股列表名称。")
+    name: WatchlistName
     description: str | None = Field(default=None, description="可选的自选股列表说明。")
+    stock_symbols: list[StockSymbol] = Field(default_factory=list, max_length=MAX_STOCK_GROUP_SIZE)
+
+
+class WatchlistUpdate(BaseModel):
+    name: WatchlistName | None = None
+    add_stock_symbols: list[StockSymbol] = Field(
+        default_factory=list, max_length=MAX_STOCK_GROUP_SIZE
+    )
+    remove_item_ids: list[str] = Field(default_factory=list)
 
 
 class WatchlistItemCreate(BaseModel):
@@ -42,6 +58,7 @@ class WatchlistItemRead(BaseModel):
 class WatchlistRead(BaseModel):
     id: str
     name: str
+    is_default: bool
     description: str | None
     items: list[WatchlistItemRead]
     created_at: datetime

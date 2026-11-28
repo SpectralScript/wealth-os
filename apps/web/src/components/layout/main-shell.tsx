@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ChevronDown,
   ChevronRight,
@@ -24,6 +24,7 @@ import {
   getDailyActionItems,
   getMainContext,
   getSubItemHref,
+  mainNavigationRegistry,
   primaryNavItems,
   type PrimaryNavKey,
 } from "@/components/layout/main-navigation";
@@ -74,12 +75,12 @@ function DailyInvestmentActions({ activeItemKey }: { activeItemKey: PrimaryNavKe
 
   return (
     <>
-      <div className="hidden lg:block">
+      <div className="hidden xl:block">
         <DailyActionLinks activeItemKey={activeItemKey} />
       </div>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <Button aria-label="打开快捷入口" className="lg:hidden" size="icon" type="button" variant="outline">
+          <Button aria-label="打开快捷入口" className="xl:hidden" size="icon" type="button" variant="outline">
             <Ellipsis />
           </Button>
         </PopoverTrigger>
@@ -95,7 +96,7 @@ function DailyActionLinks({ activeItemKey, onNavigate }: { activeItemKey: Primar
   const dailyActions = getDailyActionItems(activeItemKey);
 
   return (
-    <nav aria-label="每日关键入口" className="flex min-w-0 flex-col gap-1 lg:flex-row lg:flex-wrap lg:items-center">
+    <nav aria-label="每日关键入口" className="flex min-w-0 flex-col gap-1 xl:flex-row xl:items-center">
       {dailyActions.map((item) => {
         const Icon = item.icon;
 
@@ -257,12 +258,14 @@ export function MainShell({ children }: MainShellProps) {
   const router = useRouter();
   const { signOut, user } = useSession();
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const contentRef = useRef<HTMLDivElement>(null);
   const context = getMainContext(pathname);
   const activeItem = getActiveItem(pathname);
   const activeItemKey = getActiveItemKey(pathname);
   const activeTab = getActiveTabFromPath(activeItem, pathname);
   const contextDetail = getContextDetail(context, activeTab);
   const hasDistinctContextDetail = contextDetail !== context.title;
+  const moduleHref = mainNavigationRegistry.find((item) => item.key === activeItemKey && !item.disabled)?.canonicalHref;
 
   async function handleLogout() {
     setIsSigningOut(true);
@@ -272,7 +275,13 @@ export function MainShell({ children }: MainShellProps) {
 
   return (
     <SidebarProvider>
-      <a className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:text-foreground" href="#main-content">
+      <a className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:text-foreground"
+        href="#main-content" onClick={(event) => {
+          if (!contentRef.current) return;
+          event.preventDefault();
+          contentRef.current.focus({ preventScroll: true });
+          contentRef.current.scrollIntoView({ block: "start" });
+        }}>
         跳到主要内容
       </a>
       <Sidebar aria-label="主侧边栏" collapsible="icon">
@@ -323,21 +332,22 @@ export function MainShell({ children }: MainShellProps) {
       <SidebarInset className="min-w-0">
         <header
           aria-label="上下文操作栏"
-          className="sticky top-0 z-10 border-b border-border bg-background/86 backdrop-blur"
+          className="sticky top-0 z-10 border-b border-border bg-background/95 backdrop-blur"
         >
-          <div className="flex min-h-16 items-center gap-2 px-4 py-3 sm:px-6 lg:px-8">
+          <PageContainer className="flex min-h-14 items-center gap-2 py-2">
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <SidebarTrigger aria-label="切换侧边栏" />
               <Breadcrumb aria-label="所在页面" className="min-w-0 flex-1">
                 <BreadcrumbList className="min-w-0 flex-nowrap">
                   {hasDistinctContextDetail ? (
                     <>
-                      <BreadcrumbItem className="min-w-0">
-                        <span className="truncate font-medium text-muted-foreground">
-                          {context.title}
-                        </span>
+                      <BreadcrumbItem className="hidden min-w-0 sm:inline-flex">
+                        {moduleHref && moduleHref !== pathname ? (
+                          <Link className="truncate font-medium hover:text-foreground hover:underline"
+                            href={moduleHref}>{context.title}</Link>
+                        ) : <span className="truncate">{context.title}</span>}
                       </BreadcrumbItem>
-                      <BreadcrumbSeparator />
+                      <BreadcrumbSeparator className="hidden sm:block" />
                     </>
                   ) : null}
                   <BreadcrumbItem className="min-w-0">
@@ -352,10 +362,10 @@ export function MainShell({ children }: MainShellProps) {
               )}
               <GlobalAiDrawer contextDetail={contextDetail} contextTitle={context.title} />
             </div>
-          </div>
+          </PageContainer>
         </header>
-        <PageContainer className="flex items-start gap-4 py-6 has-[[data-market-dock]]:max-w-[100rem] max-xl:flex-col lg:py-8">
-          <div className="w-full min-w-0 flex-1 scroll-mt-20" id="main-content" tabIndex={-1}>{children}</div>
+        <PageContainer className="flex items-start gap-4 py-5 has-[[data-market-dock]]:max-w-[100rem] max-xl:flex-col sm:py-6">
+          <div className="w-full min-w-0 flex-1 scroll-mt-20" id="main-content" ref={contentRef} tabIndex={-1}>{children}</div>
           <MarketDock />
         </PageContainer>
       </SidebarInset>

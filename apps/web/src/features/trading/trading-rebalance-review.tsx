@@ -186,7 +186,7 @@ export function RebalanceFxRequirementPanel({
           ) : null}
         </div>
       </CardHeader>
-      <CardContent className="pt-0">
+      <CardContent>
         <div className="mb-3 flex flex-col gap-3">
           {fxPlans
             .filter(

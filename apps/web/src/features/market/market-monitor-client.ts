@@ -1,10 +1,20 @@
-import { getJson } from "@/lib/api/core";
+import { getJson, postJson } from "@/lib/api/core";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 export type MarketBenchmark = OpenApiSchemas["MarketBenchmarkRead"];
 export type MarketKind = OpenApiSchemas["MarketMonitorSeries"]["kind"];
-export type MarketPeriod = 30 | 120 | 365;
 export type MarketDetailSection = "profile" | "metrics" | "reports";
+export type MarketSearchScope = "all" | MarketKind;
+export type MarketInstrumentMatch = OpenApiSchemas["MarketInstrumentMatchRead"];
+
+export function searchMarketInstruments(token: string, keyword: string, scope: MarketSearchScope, signal?: AbortSignal) {
+  const query = new URLSearchParams({ q: keyword, scope });
+  return getJson<OpenApiSchemas["MarketInstrumentSearchRead"]>(`/api/v1/market-monitor/instruments/search?${query}`, token, signal);
+}
+
+export function isMarketIndexSymbol(symbol: string) {
+  return /^[0-9A-Z]{4,8}\.(SH|SZ|BJ|CSI|WI|SI)$/.test(symbol);
+}
 
 export function readMarketEnvironment(token: string, signal?: AbortSignal) {
   return getJson<OpenApiSchemas["MarketEnvironmentRead"]>("/api/v1/market-monitor/environment", token, signal);
@@ -75,6 +85,12 @@ export function readMarketSentiment(token: string, signal?: AbortSignal) {
   return getJson<OpenApiSchemas["MarketSentimentRead"]>("/api/v1/market-monitor/sentiment", token, signal);
 }
 
+export function readMarketStockBoard(token: string, section: "quotes" | "disclosures", date?: string, signal?: AbortSignal) {
+  const query = new URLSearchParams({ section });
+  if (date) query.set("trade_date", date);
+  return getJson<OpenApiSchemas["MarketStockBoardRead"]>(`/api/v1/market-monitor/stock-board?${query}`, token, signal);
+}
+
 export function readMarketRisk(token: string, signal?: AbortSignal) {
   return getJson<OpenApiSchemas["MarketRiskRead"]>("/api/v1/market-monitor/risk", token, signal);
 }
@@ -95,16 +111,32 @@ export function readMarketEqualWeight(token: string, signal?: AbortSignal, trend
   return getJson<OpenApiSchemas["MarketEqualWeightRead"]>(`/api/v1/market-monitor/equal-weight${query}`, token, signal);
 }
 
-export function readMarketSeries(token: string, kind: MarketKind, symbol: string, period: MarketPeriod, signal?: AbortSignal, trend?: Record<string, string>) {
-  const query = new URLSearchParams({ days: String(period), ...trend });
-  return getJson<OpenApiSchemas["MarketMonitorSeries"]>(
-    `/api/v1/market-monitor/series/${kind}/${encodeURIComponent(symbol)}?${query}`, token, signal,
+export function readMarketHistoryPage(token: string, kind: MarketKind, symbol: string, before: string | null,
+  signal?: AbortSignal, trend?: Record<string, string>, period = "day") {
+  const query = new URLSearchParams(trend);
+  if (period !== "day") query.set("period", period);
+  if (before) query.set("before", before);
+  return getJson<OpenApiSchemas["MarketHistoryPageRead"]>(
+    `/api/v1/market-monitor/series/${kind}/${encodeURIComponent(symbol)}/history?${query}`, token, signal,
   );
 }
 
 export function readInstrumentMarketDetail(token: string, kind: MarketKind, symbol: string, section: MarketDetailSection, signal?: AbortSignal) {
   return getJson<OpenApiSchemas["InstrumentMarketDetailRead"]>(
     `/api/v1/market-monitor/details/${kind}/${encodeURIComponent(symbol)}/${section}`, token, signal,
+  );
+}
+
+export function readMarketEquitySnapshot(token: string, request: OpenApiSchemas["MarketEquitySnapshotRequest"], signal?: AbortSignal) {
+  return postJson<OpenApiSchemas["MarketEquitySnapshotRead"], typeof request>(
+    "/api/v1/market-monitor/equity-snapshot", request, token, undefined, signal,
+  );
+}
+
+export function readMarketConstituents(token: string, symbol: string, tradeDate?: string, signal?: AbortSignal) {
+  const query = tradeDate ? `?${new URLSearchParams({ trade_date: tradeDate })}` : "";
+  return getJson<OpenApiSchemas["InstrumentMarketDetailRead"]>(
+    `/api/v1/market-monitor/constituents/${encodeURIComponent(symbol)}${query}`, token, signal,
   );
 }
 

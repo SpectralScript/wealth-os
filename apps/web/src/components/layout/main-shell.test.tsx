@@ -40,8 +40,8 @@ const finalNavigation = [
 const existingNavigationCases = [
   ["/home", "工作台", "工作台", false],
   ["/market/overview", "行情分析", "市场环境", true],
-  ["/market/indices", "行情分析", "指数与板块", true],
-  ["/market/instruments", "行情分析", "个股与基金", true],
+  ["/market/indices", "行情分析", "指数与集合", true],
+  ["/market/instruments", "行情分析", "股票与基金", true],
   ["/data/assets", "数据管理", "标准数据", true],
   ["/research/evidence", "投资研究", "证据", true],
   ["/quant/projects", "量化分析", "量化项目", true],
@@ -108,10 +108,23 @@ describe("WealthOS 主应用导航", () => {
 
       const breadcrumb = screen.getByRole("navigation", { name: "所在页面" });
       expect(within(breadcrumb).getByText(detail).getAttribute("aria-current")).toBe("page");
-      expect(within(breadcrumb).queryByRole("link")).toBeNull();
+      expect(within(breadcrumb).queryByRole("link", { name: detail })).toBeNull();
       if (hasContainer) expect(within(breadcrumb).getByText(label)).toBeTruthy();
     },
   );
+
+  it("次级页面可返回模块首页，并可跳到正文而保留当前视图", () => {
+    navigationMock.pathname = "/market/indices";
+    render(<MainShell><div>内容</div></MainShell>);
+    const breadcrumb = screen.getByRole("navigation", { name: "所在页面" });
+    expect(within(breadcrumb).getByRole("link", { name: "行情分析" }).getAttribute("href"))
+      .toBe("/market/overview");
+
+    const before = window.location.hash;
+    fireEvent.click(screen.getByRole("link", { name: "跳到主要内容" }));
+    expect(document.activeElement?.id).toBe("main-content");
+    expect(window.location.hash).toBe(before);
+  });
 
   it("一级入口保持稳定 DOM 顺序、键盘焦点和可见焦点样式", () => {
     render(<MainShell><div>内容</div></MainShell>);
@@ -193,8 +206,8 @@ describe("WealthOS 主应用导航", () => {
     expect(screen.getByLabelText("量化分析二级导航")).toBeTruthy();
 
     const breadcrumb = screen.getByRole("navigation", { name: "所在页面" });
-    expect(within(breadcrumb).queryByRole("link")).toBeNull();
-    expect(within(breadcrumb).getByText("量化分析")).toBeTruthy();
+    expect(within(breadcrumb).getByRole("link", { name: "量化分析" }).getAttribute("href"))
+      .toBe("/quant/projects");
     expect(within(breadcrumb).getByText("模型评估").getAttribute("aria-current")).toBe("page");
   });
 

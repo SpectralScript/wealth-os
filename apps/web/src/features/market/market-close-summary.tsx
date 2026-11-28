@@ -45,7 +45,7 @@ const marketNames: Record<State["market"], string> = {
 };
 const rangeNames = { M3a: "活跃震荡", M3b: "缩量震荡", M3c: "高波动震荡" };
 
-export function MarketCloseSummary({ state, day, status, activity, sentiment, risk, onViewTrend, overviewChart }: {
+export function MarketCloseSummary({ state, day, status, activity, sentiment, risk, onViewTrend, overviewChart, benchmarks }: {
   state: State;
   day: string;
   status: Snapshot["status"];
@@ -54,6 +54,7 @@ export function MarketCloseSummary({ state, day, status, activity, sentiment, ri
   risk?: Risk;
   onViewTrend?: (view: MarketDirectionView) => void;
   overviewChart?: ReactNode;
+  benchmarks?: ReactNode;
 }) {
   const evidence = state.evidence;
   const turnover = closePoint(activity, day);
@@ -66,10 +67,11 @@ export function MarketCloseSummary({ state, day, status, activity, sentiment, ri
   const riskReasons = [...new Set([...state.risk_triggers, ...(riskPoint?.triggers ?? [])])]
     .map(trigger => marketRiskTriggerNames[trigger]).filter(Boolean);
   return <>
-    <div className="grid min-w-0 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="grid min-w-0 items-stretch gap-3 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <MarketRegimeSummary state={state} day={day} status={status} risk={level} riskReasons={riskReasons} />
       {overviewChart}
     </div>
+    {benchmarks}
     <section aria-labelledby="market-dimensions-title" className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <h3 id="market-dimensions-title" className="text-sm font-semibold sm:col-span-2 xl:col-span-4">七个市场维度</h3>
       <MetricGroup title="趋势方向" href="#market-direction-title" onClick={() => onViewTrend?.("direction")}
@@ -115,7 +117,13 @@ export function MarketCloseSummary({ state, day, status, activity, sentiment, ri
         { label: "昨日涨停溢价", value: signed(evidence.premium), change: evidence.premium },
         { label: "连板晋级率", value: ratio(counts?.promotion_ratio) },
         { label: "炸板率", value: ratio(counts?.failure_ratio) },
-      ]} />
+      ]}>
+        <Button asChild variant="link" size="sm" className="mt-2 h-auto p-0 text-xs">
+          <Link href={`/market/instruments?board=limit_up&day=${encodeURIComponent(day)}#dashboard`} prefetch={false}>
+            查看同日涨停榜<ChevronRight aria-hidden="true" />
+          </Link>
+        </Button>
+      </MetricGroup>
       <MetricGroup title="市场风险" href="#market-risk-title" context={riskNames[level]} metrics={[
         { label: "宽基 60 日最大回撤", value: signed(riskPoint?.index.maximum_drawdown60), change: riskPoint?.index.maximum_drawdown60 },
         { label: "宽基 20 日波动率", value: ratio(riskPoint?.index.volatility20) },
@@ -183,8 +191,8 @@ function MarketRegimeSummary({ state, day, status, risk, riskReasons }: {
     : status === "incomplete" ? "收盘证据待齐" : null;
   const regime = state.range_state ? rangeNames[state.range_state] : marketNames[state.market];
   return <section aria-labelledby="market-regime-title" className="min-w-0">
-    <Card className="border-l-2 border-l-primary shadow-none">
-      <CardHeader className="flex-row flex-wrap items-start justify-between gap-2 px-3 py-3">
+    <Card className={cn("h-full border-l-2 shadow-none", risk === "veto" ? "border-l-danger" : riskRestricted ? "border-l-warning" : "border-l-primary")}>
+      <CardHeader className="flex-row flex-wrap items-start justify-between gap-2 px-4 py-3">
         <div className="grid gap-1">
           <CardTitle asChild className="text-sm"><h3 id="market-regime-title">综合状态与策略路由</h3></CardTitle>
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -199,7 +207,7 @@ function MarketRegimeSummary({ state, day, status, risk, riskReasons }: {
           </a>
         </Button>
       </CardHeader>
-      <CardContent className="grid gap-2 px-3 pb-3 pt-0">
+      <CardContent className="grid content-start gap-3 px-4 pb-4 pt-0">
         <div aria-live="polite">{eligible.length ? <Badge variant="secondary">优先研究</Badge> :
           <Badge variant={risk === "veto" ? "destructive" : "outline"}>{pause}</Badge>}</div>
         {eligible.length ? <ul className="grid gap-x-4 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">

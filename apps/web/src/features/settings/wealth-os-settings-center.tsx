@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { PageIntroCard } from "@/components/layout/page-intro-card";
+import { PageHeader } from "@/components/layout/page-header";
 import { PageStack } from "@/components/layout/page-layout";
 import {
   getWorkflowWorkspaceDefinition,
@@ -121,7 +121,7 @@ export function WealthOsSettingsCenter({
   return (
     <PageStack>
       {showIntro ? (
-        <PageIntroCard
+        <PageHeader
           actionItems={[
             { href: "/portfolio/accounts", label: "管理组合账户" },
             { href: "/settings/connections", label: "管理连接" },

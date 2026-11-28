@@ -1914,13 +1914,17 @@ export type OpenApiSchemas = {
     total: number;
   };
   "InstrumentMarketConstituentRead": {
+    listing_board?: OpenApiSchemas["StockListingBoard"] | null;
+    name?: string | null;
     symbol: string;
-    weight: number;
+    weight: number | null;
   };
   "InstrumentMarketDetailRead": {
+    constituent_basis?: "weight_snapshot" | "industry_membership" | "equal_weight_sample" | null;
     constituent_count?: number | null;
     constituents?: Array<OpenApiSchemas["InstrumentMarketConstituentRead"]>;
     fields?: Array<OpenApiSchemas["InstrumentMarketFieldRead"]>;
+    listing_board?: OpenApiSchemas["StockListingBoard"] | null;
     nav_history?: Array<OpenApiSchemas["InstrumentMarketNavRead"]>;
     observation_date?: string | null;
     published_date?: string | null;
@@ -1950,6 +1954,7 @@ export type OpenApiSchemas = {
     id: string;
     instrument_type: string;
     listed_on: string | null;
+    listing_board?: OpenApiSchemas["StockListingBoard"] | null;
     listing_status: string;
     lot_size: number;
     market: OpenApiSchemas["MarketReferenceRead"];
@@ -2136,6 +2141,13 @@ export type OpenApiSchemas = {
     note: string | null;
     trade_date: string;
   };
+  "MarketChartHistoryRead": {
+    next_before?: string | null;
+    query_hash: string;
+    reference: OpenApiSchemas["FixedDataReferenceRead"];
+    rows: Array<OpenApiSchemas["MarketChartRowRead"]>;
+    symbol: string;
+  };
   "MarketChartRead": {
     query_hash: string;
     reference: OpenApiSchemas["FixedDataReferenceRead"];
@@ -2294,6 +2306,45 @@ export type OpenApiSchemas = {
     start_date: string;
     status: "ok" | "loading" | "incomplete" | "unconfigured";
   };
+  "MarketEquitySnapshotRead": {
+    indicators_status?: "ok" | "empty" | "unavailable" | "permission" | "unconfigured" | null;
+    items?: Record<string, OpenApiSchemas["MarketEquitySnapshotRow"]>;
+    quotes_status?: "ok" | "empty" | "unavailable" | "permission" | "unconfigured" | null;
+    source?: "TuShare";
+    trade_date?: string | null;
+  };
+  "MarketEquitySnapshotRequest": {
+    include?: "all" | "quotes" | "indicators";
+    symbols: Array<string>;
+    trade_date?: string | null;
+  };
+  "MarketEquitySnapshotRow": {
+    amount_cny?: number | null;
+    amplitude?: number | null;
+    change_cny?: number | null;
+    circ_mv?: number | null;
+    close?: number | null;
+    dv_ratio?: number | null;
+    dv_ttm?: number | null;
+    float_share?: number | null;
+    free_share?: number | null;
+    high?: number | null;
+    low?: number | null;
+    open?: number | null;
+    pb?: number | null;
+    pe?: number | null;
+    pe_ttm?: number | null;
+    previous_close?: number | null;
+    ps?: number | null;
+    ps_ttm?: number | null;
+    return_ratio?: number | null;
+    total_mv?: number | null;
+    total_share?: number | null;
+    turnover_rate?: number | null;
+    turnover_rate_f?: number | null;
+    volume_ratio?: number | null;
+    volume_shares?: number | null;
+  };
   "MarketExampleIndustryRead": {
     checks: Record<string, boolean | null>;
     name: string;
@@ -2304,6 +2355,15 @@ export type OpenApiSchemas = {
     previous?: number | null;
     value: number | null;
   };
+  "MarketHistoryPageRead": {
+    analytics?: OpenApiSchemas["MarketPriceAnalyticsRead"] | null;
+    kind: "index" | "stock" | "fund";
+    next_before?: string | null;
+    rows: Array<OpenApiSchemas["MarketMonitorBar"]>;
+    source: "TuShare" | "Wind";
+    status: "ok" | "delayed" | "empty" | "unavailable" | "unconfigured";
+    symbol: string;
+  };
   "MarketIndexRiskRead": {
     atr14_ratio: number | null;
     downside_volatility20: number | null;
@@ -2313,6 +2373,17 @@ export type OpenApiSchemas = {
     return20: number | null;
     volatility20: number | null;
     volatility_baseline: number | null;
+  };
+  "MarketInstrumentMatchRead": {
+    category?: string | null;
+    kind: "index" | "stock" | "fund";
+    listing_board?: OpenApiSchemas["StockListingBoard"] | null;
+    name: string;
+    symbol: string;
+  };
+  "MarketInstrumentSearchRead": {
+    items: Array<OpenApiSchemas["MarketInstrumentMatchRead"]>;
+    status: "ok" | "partial" | "unconfigured" | "unavailable";
   };
   "MarketIntradayCheckpointRead": {
     point?: OpenApiSchemas["MarketIntradayPointRead"] | null;
@@ -2475,6 +2546,14 @@ export type OpenApiSchemas = {
   "MarketShock-Output": {
     market: string;
     shock: string;
+  };
+  "MarketStockBoardRead": {
+    disclosures?: Array<OpenApiSchemas["StockRankRowRead"]> | null;
+    quotes?: OpenApiSchemas["StockQuoteBoardsRead"] | null;
+    source?: "TuShare";
+    status: "ok" | "pending" | "unconfigured" | "unavailable" | "out_of_range";
+    trade_date?: string | null;
+    trading_days: Array<string>;
   };
   "MarketStockRiskRead": {
     correlation20: number | null;
@@ -5049,6 +5128,61 @@ export type OpenApiSchemas = {
     portfolio_id: string;
     source_file_name: string;
   };
+  "StockGroupMarketRead": {
+    analytics?: OpenApiSchemas["MarketPriceAnalyticsRead"] | null;
+    base_level?: number | null;
+    members?: Array<OpenApiSchemas["StockGroupMemberRead"]>;
+    rows?: Array<OpenApiSchemas["StockGroupPointRead"]>;
+    status: "ok" | "incomplete" | "empty" | "unconfigured" | "unavailable";
+    trade_date?: string | null;
+    valid_members?: number;
+  };
+  "StockGroupMemberRead": {
+    close?: number | null;
+    eligible: boolean;
+    listing_board?: OpenApiSchemas["StockListingBoard"] | null;
+    name: string | null;
+    return_ratio?: number | null;
+    symbol: string;
+  };
+  "StockGroupPointRead": {
+    close: number;
+    constituents: number | null;
+    return_ratio: number | null;
+    trade_date: string;
+    trend?: OpenApiSchemas["MarketTrendPointRead"] | null;
+  };
+  "StockListingBoard": "main" | "star" | "chinext" | "beijing";
+  "StockQuoteBoardsRead": {
+    limit_down: Array<OpenApiSchemas["StockRankRowRead"]> | null;
+    limit_up: Array<OpenApiSchemas["StockRankRowRead"]> | null;
+    move_size: number;
+    move_threshold: number;
+    moves: Array<OpenApiSchemas["StockRankRowRead"]>;
+    turnover: Array<OpenApiSchemas["StockRankRowRead"]> | null;
+    turnover_size: number;
+    unverified_limits?: number;
+  };
+  "StockRankRowRead": {
+    amount_cny?: number | null;
+    change: number | null;
+    close: number | null;
+    limit_band?: "5" | "10" | "20" | "30" | null;
+    listing_board?: OpenApiSchemas["StockListingBoard"] | null;
+    name: string | null;
+    net_amount_cny?: number | null;
+    one_price?: boolean | null;
+    reason?: string | null;
+    symbol: string;
+  };
+  "StockSearchItemRead": {
+    name: string | null;
+    symbol: string;
+  };
+  "StockSearchRead": {
+    items?: Array<OpenApiSchemas["StockSearchItemRead"]>;
+    status: "ok" | "unconfigured" | "unavailable";
+  };
   "StrategyApplicationCreate": {
     expected_snapshot_hash: string;
     plan: OpenApiSchemas["StrategyExecutionPlan"];
@@ -5686,6 +5820,7 @@ export type OpenApiSchemas = {
   "WatchlistCreate": {
     description?: string | null;
     name: string;
+    stock_symbols?: Array<string>;
   };
   "WatchlistItemCreate": {
     market: string;
@@ -5716,9 +5851,15 @@ export type OpenApiSchemas = {
     created_at: string;
     description: string | null;
     id: string;
+    is_default: boolean;
     items: Array<OpenApiSchemas["WatchlistItemRead"]>;
     name: string;
     updated_at: string;
+  };
+  "WatchlistUpdate": {
+    add_stock_symbols?: Array<string>;
+    name?: string | null;
+    remove_item_ids?: Array<string>;
   };
   "WealthQuantCompatibilityResponse": {
     automatic_model_adoption: boolean;

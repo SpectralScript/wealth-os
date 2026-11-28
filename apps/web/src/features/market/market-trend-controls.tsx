@@ -49,9 +49,10 @@ const maLabels = ["短均线", "中均线", "长均线", "附加均线 1", "附�
 const slopeLabels = ["短斜率", "中斜率", "长斜率"];
 const accLabels = ["ACC 快线", "ACC 基准线"];
 
-export function MarketTrendControls({ settings, onChange }: {
+export function MarketTrendControls({ settings, onChange, daily = true }: {
   settings: MarketTrendSettings;
   onChange: (settings: MarketTrendSettings) => void;
+  daily?: boolean;
 }) {
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -71,7 +72,7 @@ export function MarketTrendControls({ settings, onChange }: {
         }}>
           <FieldSet className="gap-2">
             <FieldLegend className="mb-1">均线 MA</FieldLegend>
-            <FieldDescription className="leading-5">周期按交易日计，短、中、长用于判断排列。</FieldDescription>
+            <FieldDescription className="leading-5">{daily ? "周期按交易日计，短、中、长用于判断排列。" : "周期按所选 K 线的根数计，短、中、长用于判断排列。"}</FieldDescription>
             <FieldGroup className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {draft.ma.map((item, i) => (
                 <Field key={i} className="gap-1.5">

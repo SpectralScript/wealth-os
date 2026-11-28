@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import { PageIntroCard } from "@/components/layout/page-intro-card";
+import { PageHeader } from "@/components/layout/page-header";
 import { PageStack } from "@/components/layout/page-layout";
 import {
   getWorkflowWorkspaceDefinition,
@@ -105,7 +105,7 @@ export function WealthOsTradingCenter({
   return (
     <PageStack>
       {showIntro ? (
-        <PageIntroCard
+        <PageHeader
           actionItems={[
             { href: "/decisions/proposals", label: "审阅再平衡建议" },
             { href: "/risk/issues", label: "检查组合风险" },

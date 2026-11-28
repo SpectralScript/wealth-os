@@ -1,11 +1,11 @@
-import { PageIntroCard } from "@/components/layout/page-intro-card";
+import { PageHeader } from "@/components/layout/page-header";
 import { PageStack } from "@/components/layout/page-layout";
 import { RunWorkbench } from "@/features/run-workbench/run-workbench";
 
 export function FoundationHomeWorkspace() {
   return (
     <PageStack>
-      <PageIntroCard
+      <PageHeader
         title="运行工作台"
         actionItems={[
           { href: "/tasks/runs", label: "运行控制台" },

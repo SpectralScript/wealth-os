@@ -4,21 +4,19 @@ import { expect, it, vi } from "vitest";
 
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
-import { dashboardBreadth, IntradayReadout, MarketDailyDashboard } from "./market-daily-dashboard";
+import { dashboardBreadth, IntradayReadout, MarketCloseExample, MarketDailyDashboard } from "./market-daily-dashboard";
 
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 
 it("模拟反弹只在示例页显示，并标记为模拟数据", () => {
-  render(<MarketDailyDashboard pending={false} error={false} retry={vi.fn()} />);
+  const { rerender } = render(<MarketDailyDashboard pending={false} error={false} retry={vi.fn()} />);
 
   expect(screen.getByText("暂无可用的收盘状态")).toBeVisible();
   expect(screen.queryByText("M4 阶段性反弹")).not.toBeInTheDocument();
-  fireEvent.mouseDown(screen.getByRole("tab", { name: "模拟示例" }), { button: 0 });
-
-  const example = screen.getByRole("tabpanel", { name: "模拟示例" });
-  expect(within(example).getByText("M4 阶段性反弹")).toBeVisible();
-  expect(within(example).getByText("模拟数据")).toBeVisible();
-  expect(within(example).getByText("C 超跌反弹")).toBeVisible();
+  rerender(<MarketCloseExample />);
+  expect(screen.getByText("M4 阶段性反弹")).toBeVisible();
+  expect(screen.getByText("模拟数据")).toBeVisible();
+  expect(screen.getByText("C 超跌反弹")).toBeVisible();
 });
 
 it("收盘广度按确认日截断并保留缺失交易日", () => {
@@ -43,13 +41,16 @@ it("盘中成交额可比样本不足时保留缺口，并显示有效样本数"
         advance_ratio: 0.57, breadth20: 0.48, breadth20_sample: 4900, extreme_down_ratio: 0.01,
         amount_cny: 150e9, comparable_sessions: 19, vr20_same_time: null, leaders: [],
       },
-    }],
+    }, { slot: "11:30", status: "awaiting" }],
   }} />);
 
   expect(screen.getByText("临时状态")).toBeVisible();
   expect(screen.getByText("10:00:28")).toBeVisible();
   const amount = screen.getByText("同期 19/20 日").closest("td")!;
   expect(within(amount).getByText("—")).toBeVisible();
+  expect(screen.getByRole("button", { name: "10:00" })).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(screen.getByRole("button", { name: "11:30" }));
+  expect(screen.getByRole("status")).toHaveTextContent("11:30 · 等待采集");
 });
 
 const confirmedDay = "2026-11-27";

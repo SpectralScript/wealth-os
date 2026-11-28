@@ -89,7 +89,7 @@ export function MarketEnvironmentPrinciples() {
         </CardHeader>
         <CardContent className="grid gap-2 px-3 pb-3 pt-0 text-sm text-muted-foreground">
           <p>用价格趋势、广度、成交额、板块强弱、波动率、涨跌停与赚钱效应识别市场状态，再由已确认状态和风险约束研究路由。</p>
-          <Button asChild variant="link" size="sm" className="h-auto w-fit p-0"><Link href="#market-state-title" prefetch={false}>核对收盘证据</Link></Button>
+          <Button asChild variant="link" size="sm" className="h-auto w-fit p-0"><Link href="/market/overview#market-state-title" prefetch={false}>核对收盘证据</Link></Button>
         </CardContent>
       </Card>
     </section>

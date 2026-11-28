@@ -3,6 +3,9 @@ import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 export type WealthMarketChartMode = "price" | "close" | "rsi" | "momentum";
 export type WealthMarketPriceView = Extract<WealthMarketChartMode, "price" | "close">;
+export type MarketLogicalRange = { from: number; to: number };
+export type MarketChartViewport = { anchorDate: string; offsets: MarketLogicalRange };
+export type MarketChartViewportRef = { current: MarketChartViewport | null };
 
 export type WealthMarketChartRow = {
   trade_date: string;
@@ -23,6 +26,27 @@ export type WealthMarketChartRow = {
 export function sortMarketChartRows(rows: readonly WealthMarketChartRow[]) {
   const byDate = new Map(rows.map((row) => [row.trade_date, row]));
   return [...byDate.values()].sort((a, b) => a.trade_date.localeCompare(b.trade_date));
+}
+
+export function marketChartViewport(points: readonly WealthMarketChartRow[], range: MarketLogicalRange): MarketChartViewport | null {
+  const anchor = Math.max(0, Math.min(points.length - 1, Math.ceil(range.from)));
+  const anchorDate = points[anchor]?.trade_date;
+  return anchorDate ? { anchorDate, offsets: { from: range.from - anchor, to: range.to - anchor } } : null;
+}
+
+export function restoreMarketChartRange(points: readonly WealthMarketChartRow[], viewport: MarketChartViewport | null) {
+  if (!viewport) return null;
+  const anchor = points.findIndex((point) => point.trade_date === viewport.anchorDate);
+  return anchor < 0 ? null : { from: viewport.offsets.from + anchor, to: viewport.offsets.to + anchor };
+}
+
+export function recentMarketChartRange(count: number): MarketLogicalRange {
+  return { from: Math.max(0, count - 64) - 0.5, to: count + 1.5 };
+}
+
+export function nearMarketHistoryStart(range: MarketLogicalRange): boolean {
+  const prefetchBars = Math.min(64, Math.max(24, (range.to - range.from) * 0.75));
+  return range.from <= prefetchBars;
 }
 
 export function finiteMarketValue(value: number | null | undefined): value is number {

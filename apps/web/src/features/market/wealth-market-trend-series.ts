@@ -1,4 +1,4 @@
-import { HistogramSeries, LineSeries, LineStyle, type AutoscaleInfoProvider, type IChartApi, type PriceFormatBuiltIn } from "lightweight-charts";
+import { HistogramSeries, LineSeries, LineStyle, type AutoscaleInfoProvider, type IChartApi, type ISeriesApi, type PriceFormatBuiltIn } from "lightweight-charts";
 
 import { formatTrendAcceleration, formatTrendQuality, formatTrendSlope } from "./market-trend-presentation";
 import type { MarketTrendSettings } from "./market-trend-settings";
@@ -13,7 +13,7 @@ function trace(
   return { label, color, value, populated: points.some((row) => finiteMarketValue(value(row))) };
 }
 
-export function marketTrendPlots(points: readonly WealthMarketChartRow[], settings: MarketTrendSettings | undefined) {
+export function marketTrendPlots(points: readonly WealthMarketChartRow[], settings: MarketTrendSettings | undefined, daily = true) {
   const qualityWindow = settings && settings.qualityPeriod !== "off" ? settings.slopes[Number(settings.qualityPeriod)] : undefined;
   return {
     ma: settings?.ma.flatMap(({ window, visible }, i) => visible ? [
@@ -26,13 +26,16 @@ export function marketTrendPlots(points: readonly WealthMarketChartRow[], settin
       points, `ACC ${settings.acc.join("−")}`, "#166f63", (row) => row.trend?.acceleration,
     ) : null,
     quality: qualityWindow === undefined ? [] : [
-      trace(points, `R² ${qualityWindow} 日`, "#8854b7", (row) => row.trend?.regression_r2?.[qualityWindow]),
-      trace(points, `ER ${qualityWindow} 日`, "#166f63", (row) => row.trend?.efficiency_ratio?.[qualityWindow]),
+      trace(points, `R² ${qualityWindow} ${daily ? "日" : "期"}`, "#8854b7", (row) => row.trend?.regression_r2?.[qualityWindow]),
+      trace(points, `ER ${qualityWindow} ${daily ? "日" : "期"}`, "#166f63", (row) => row.trend?.efficiency_ratio?.[qualityWindow]),
     ],
   };
 }
 
 export type MarketTrendPlots = ReturnType<typeof marketTrendPlots>;
+export type MarketTrendPane = "slopes" | "acceleration" | "quality";
+export type MarketIndicatorPane = "volume" | MarketTrendPane;
+export type MarketPaneLocation = { id: MarketIndicatorPane; index: number };
 
 function lineData(points: readonly WealthMarketChartRow[], series: ReturnType<typeof trace>) {
   return points.map((row) => {
@@ -50,17 +53,28 @@ const includeZero: AutoscaleInfoProvider = (base) => {
   } };
 };
 
-export function addMarketTrendSeries(
+export function createMarketTrendSeries(
   chart: IChartApi,
-  points: readonly WealthMarketChartRow[],
   plots: MarketTrendPlots,
   {
     startPane, priceFormat, axis, rise, fall,
   }: { startPane: number; priceFormat: PriceFormatBuiltIn; axis: string; rise: string; fall: string },
 ) {
+  const handles: (ISeriesApi<"Line"> | ISeriesApi<"Histogram">)[] = [];
+  const writers: ((points: readonly WealthMarketChartRow[]) => void)[] = [];
+  const panes: MarketPaneLocation[] = [];
+  function writeLine(line: ISeriesApi<"Line">, plot: ReturnType<typeof trace>) {
+    handles.push(line);
+    writers.push((points) => line.setData(lineData(points, plot)));
+  }
   const overlay = { lineWidth: 1 as const, priceLineVisible: false, lastValueVisible: false };
   for (const series of plots.ma.filter((item) => item.populated)) {
-    chart.addSeries(LineSeries, { ...overlay, color: series.color, priceFormat }).setData(lineData(points, series));
+    writeLine(chart.addSeries(LineSeries, { ...overlay, color: series.color, priceFormat }), series);
+  }
+  function addPane(id: MarketTrendPane, pane: number) {
+    panes.push({ id, index: pane });
+    chart.priceScale("right", pane).applyOptions({ scaleMargins: { top: 0.34, bottom: 0.1 } });
+    chart.panes()[pane]?.setStretchFactor(0.38);
   }
   let pane = startPane;
   const slopeSeries = plots.slopes.filter((item) => item.populated);
@@ -71,33 +85,41 @@ export function addMarketTrendSeries(
         priceFormat: { type: "custom", minMove: 0.00001, formatter: formatTrendSlope },
         autoscaleInfoProvider: includeZero,
       }, pane);
-      line.setData(lineData(points, series));
+      writeLine(line, series);
       if (index === 0) line.createPriceLine({ price: 0, color: axis, lineStyle: LineStyle.Dashed, axisLabelVisible: false });
     }
-    chart.panes()[pane]?.setStretchFactor(0.35);
+    addPane("slopes", pane);
     pane++;
   }
-  if (plots.acceleration?.populated) {
+  const acceleration = plots.acceleration;
+  if (acceleration?.populated) {
     const acc = chart.addSeries(HistogramSeries, {
       base: 0, priceLineVisible: false, lastValueVisible: false,
       priceFormat: { type: "custom", minMove: 0.00001, formatter: formatTrendAcceleration },
     }, pane);
-    acc.setData(lineData(points, plots.acceleration).map((item) =>
+    handles.push(acc);
+    writers.push((points) => acc.setData(lineData(points, acceleration).map((item) =>
       item.value === undefined ? item : { ...item, color: item.value > 0 ? rise : item.value < 0 ? fall : axis },
-    ));
-    chart.panes()[pane]?.setStretchFactor(0.3);
+    )));
+    addPane("acceleration", pane);
     pane++;
   }
   const qualitySeries = plots.quality.filter((item) => item.populated);
   if (qualitySeries.length) {
     for (const series of qualitySeries) {
-      chart.addSeries(LineSeries, {
+      const line = chart.addSeries(LineSeries, {
         ...overlay, color: series.color, lineWidth: 2,
         lineStyle: series === plots.quality[0] ? LineStyle.Solid : LineStyle.Dashed,
         priceFormat: { type: "custom", minMove: 0.01, formatter: formatTrendQuality },
-      }, pane).setData(lineData(points, series));
+      }, pane);
+      writeLine(line, series);
     }
+    addPane("quality", pane);
     chart.priceScale("right", pane).setVisibleRange({ from: 0, to: 1 });
-    chart.panes()[pane]?.setStretchFactor(0.35);
   }
+  return {
+    panes,
+    update: (points: readonly WealthMarketChartRow[]) => writers.forEach((write) => write(points)),
+    remove: () => handles.reverse().forEach((series) => chart.removeSeries(series)),
+  };
 }

@@ -4,7 +4,7 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
-import { PageIntroCard, type PageIntroActionItem } from "@/components/layout/page-intro-card";
+import { PageHeader, type PageHeaderActionItem } from "@/components/layout/page-header";
 import { PageStack } from "@/components/layout/page-layout";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
@@ -34,7 +34,7 @@ const titles: Record<Workspace, string> = {
   search: "运行与结果检索",
 };
 
-const taskLinks: PageIntroActionItem[] = [
+const taskLinks: PageHeaderActionItem[] = [
   { href: "/tasks/attention", label: "运行待办", variant: "outline" },
   { href: "/tasks/search", label: "检索运行", variant: "outline" },
   { href: "/tasks/notifications", label: "周期通知", variant: "outline" },
@@ -63,7 +63,7 @@ export function RunTasksWorkspace({ workspace }: { workspace: Workspace }) {
   } : undefined;
 
   return <PageStack>
-    <PageIntroCard title={titles[workspace]} actionItems={taskLinks.filter(({ href }) => href !== `/tasks/${workspace}`)} />
+    <PageHeader title={titles[workspace]} actionItems={taskLinks.filter(({ href }) => href !== `/tasks/${workspace}`)} />
     {status === "loading" ? <LoadingState>正在恢复登录状态</LoadingState> : access ? (
       <TaskView key={`${access.userId}:${access.roleKey}:${workspace}`} access={access} workspace={workspace} />
     ) : <LoginRequiredState>登录后查看本人运行与周期通知。</LoginRequiredState>}

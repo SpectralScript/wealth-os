@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import {
+  ArrowLeft,
   BookOpenText,
   ChevronDown,
   ChevronRight,
@@ -102,6 +103,9 @@ export function DataAssetsWorkspace({
   const [categoryKey, setCategoryKey] = useState("all");
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [selectedCode, setSelectedCode] = useState<string | null>(initialItemCode ?? null);
+  const [narrowView, setNarrowView] = useState<"catalog" | "detail">(initialItemCode ? "detail" : "catalog");
+  const catalogPanel = useRef<HTMLElement>(null);
+  const detailPanel = useRef<HTMLElement>(null);
   const deferredQuery = useDeferredValue(query.trim().toLocaleLowerCase("zh-CN"));
   const catalogQuery = useQuery({
     enabled: Boolean(client),
@@ -138,6 +142,15 @@ export function DataAssetsWorkspace({
   const selectedItem =
     filteredItems.find((item) => item.code === selectedCode) ?? filteredItems[0] ?? null;
 
+  const showingDetail = narrowView === "detail" && selectedItem !== null;
+
+  function openNarrowView(view: "catalog" | "detail") {
+    setNarrowView(view);
+    if (!window.matchMedia("(min-width: 1280px)").matches) {
+      requestAnimationFrame(() => (view === "detail" ? detailPanel : catalogPanel).current?.focus());
+    }
+  }
+
   if (!isAuthenticated || !client) {
     return <LoginRequiredState>登录后才能查看标准数据目录。</LoginRequiredState>;
   }
@@ -162,6 +175,7 @@ export function DataAssetsWorkspace({
                 onChange={(event) => {
                   setQuery(event.target.value);
                   setCategoryKey("all");
+                  setNarrowView("catalog");
                 }}
                 placeholder="搜索标准数据"
                 type="search"
@@ -188,10 +202,11 @@ export function DataAssetsWorkspace({
           </CardContent>
         ) : null}
         {catalogQuery.isSuccess ? (
-          <CardContent className="grid min-h-[640px] p-0 xl:h-[calc(100vh-12rem)] xl:max-h-[800px] xl:grid-cols-[264px_300px_minmax(0,1fr)]">
+          <CardContent className="grid p-0 md:grid-cols-[minmax(10rem,0.7fr)_minmax(0,1fr)] xl:h-[min(48rem,max(28rem,calc(100dvh-13rem)))] xl:grid-cols-[minmax(11rem,0.65fr)_minmax(13rem,0.8fr)_minmax(0,2fr)]">
             <nav
               aria-label="标准数据分类"
-              className="max-h-72 overflow-y-auto border-b p-3 xl:max-h-none xl:border-b-0 xl:border-r"
+              className={cn("max-h-52 min-h-0 overflow-y-auto border-b p-3 md:max-h-96 md:border-b-0 md:border-r xl:max-h-none",
+                showingDetail && "hidden xl:block")}
             >
               <div className="mb-2 flex items-center justify-between gap-2 px-2">
                 <div className="min-w-0">
@@ -255,7 +270,10 @@ export function DataAssetsWorkspace({
 
             <section
               aria-label="标准数据列表"
-              className="max-h-96 overflow-y-auto border-b xl:max-h-none xl:border-b-0 xl:border-r"
+              ref={catalogPanel}
+              tabIndex={-1}
+              className={cn("max-h-96 min-h-0 overflow-y-auto xl:max-h-none xl:border-r",
+                showingDetail && "hidden xl:block")}
             >
               <div className="sticky top-0 z-10 border-b bg-background px-4 py-3 text-sm text-muted-foreground" role="status">
                 {filteredItems.length} 项{deferredQuery ? "搜索结果" : "标准数据"}
@@ -267,7 +285,10 @@ export function DataAssetsWorkspace({
                       aria-pressed={selectedItem?.code === item.code}
                       className="h-auto min-w-0 justify-start whitespace-normal px-3 py-3 text-left"
                       key={item.code}
-                      onClick={() => setSelectedCode(item.code)}
+                      onClick={() => {
+                        setSelectedCode(item.code);
+                        openNarrowView("detail");
+                      }}
                       type="button"
                       variant={selectedItem?.code === item.code ? "secondary" : "ghost"}
                     >
@@ -309,7 +330,15 @@ export function DataAssetsWorkspace({
               )}
             </section>
 
-            <section aria-label="标准数据详情" className="min-w-0 overflow-y-auto p-5 lg:p-6">
+            <section
+              aria-label="标准数据详情"
+              ref={detailPanel}
+              tabIndex={-1}
+              className={cn("min-h-0 min-w-0 p-4 sm:p-5 md:col-span-2 xl:col-auto xl:overflow-y-auto xl:p-6",
+                !showingDetail && "hidden xl:block")}
+            >
+              <Button className="-ml-2 mb-3 xl:hidden" variant="ghost" size="sm" type="button"
+                onClick={() => openNarrowView("catalog")}><ArrowLeft aria-hidden="true" />返回数据目录</Button>
               {selectedItem ? (
                 <StandardDataDetails
                   initialFeature={

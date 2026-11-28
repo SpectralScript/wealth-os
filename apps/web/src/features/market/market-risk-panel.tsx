@@ -7,7 +7,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { TableCell, TableHead, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+import { cn } from "@/lib/utils";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 import { formatMarketNumber, formatMarketPercent, marketRiskTriggerNames } from "./market-monitor-client";
@@ -45,7 +47,7 @@ export function MarketRiskPanel({ data, pending, error, retry }: {
   const [historyOpen, setHistoryOpen] = useState(false);
   const rows = data?.rows ?? [];
   const latest = rows.at(-1);
-  const current = !error && latest != null && latest.trade_date === data?.target_date;
+  const current = !error && data?.status !== "unavailable" && latest != null && latest.trade_date === data?.target_date;
   const risk = riskStates[current && latest ? latest.status : "insufficient"];
   const rules = data?.rules;
   return (
@@ -61,11 +63,12 @@ export function MarketRiskPanel({ data, pending, error, retry }: {
             <EmptyState title="暂无已核验的市场风险数据"
               action={<Button variant="outline" size="sm" onClick={retry}>重试</Button>} />}
       </CardContent></Card> : <>
-        <Card>
+        <Card className={cn("border-l-2", current && latest.status === "veto" ? "border-l-danger" :
+          current && latest.status === "normal" ? "border-l-primary" : "border-l-warning")}>
           <CardContent className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
             <div className="grid gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-sm font-semibold">独立风险判断</h3>
+                <h3 className="text-base font-semibold">独立风险判断</h3>
                 <Badge variant={risk.variant}>{risk.label}</Badge>
               </div>
               <p className="text-sm text-muted-foreground">{current ? risk.detail : "先显示最近一次已核验的行情，当前交易日风险待确认。"}</p>
@@ -155,26 +158,30 @@ function Metric({ label, value, detail }: { label: string; value: string; detail
 function RiskHistory({ rows }: { rows: readonly Point[] }) {
   const labels = ["交易日", "日波动率", "ATR%", "下行波动率", "60 日回撤", "跌停比例", "极端下跌",
     "平均相关性", "向下跳空", "风险状态"];
-  return <Table aria-label="近 30 个交易日风险历史">
-    <TableHeader>
-      <TableRow className="bg-muted/30">
-        {labels.map((label, index) => <TableHead key={label}
-          className={index === 0 ? "whitespace-nowrap pl-4" : "whitespace-nowrap text-right"}>{label}</TableHead>)}
-      </TableRow>
-    </TableHeader>
-    <TableBody>
-      {[...rows].reverse().map((row) => {
-        const cells = [ratio(row.index.volatility20), ratio(row.index.atr14_ratio), ratio(row.index.downside_volatility20),
-          signed(drawdown(row, 60)), ratio(row.stocks.limit_down_ratio), ratio(row.stocks.extreme_down_ratio),
-          formatMarketNumber(row.stocks.correlation20), ratio(row.stocks.gap_down_ratio), riskStates[row.status].label];
-        return <TableRow key={row.trade_date}>
-          <TableCell className="whitespace-nowrap pl-4 tabular-nums">{row.trade_date}</TableCell>
-          {cells.map((cell, index) => <TableCell key={labels[index + 1]}
-            className="whitespace-nowrap text-right tabular-nums">{cell}</TableCell>)}
-        </TableRow>;
-      })}
-    </TableBody>
-  </Table>;
+  return <DataTable aria-label="近 30 个交易日风险历史" rows={rows} pageSize={15} initialSort={{ column: 0, direction: "descending" }} headerRowClassName="bg-muted/30"
+    columns={[
+      { label: "交易日", value: r => r.trade_date, className: "sticky left-0 z-[1] whitespace-nowrap border-r bg-muted pl-4" },
+      { label: "日波动率", value: r => r.index.volatility20, className: "text-right" },
+      { label: "ATR%", value: r => r.index.atr14_ratio, className: "text-right" },
+      { label: "下行波动率", value: r => r.index.downside_volatility20, className: "text-right" },
+      { label: "60 日回撤", value: r => drawdown(r, 60) },
+      { label: "跌停比例", value: r => r.stocks.limit_down_ratio, className: "text-right" },
+      { label: "极端下跌", value: r => r.stocks.extreme_down_ratio, className: "text-right" },
+      { label: "平均相关性", value: r => r.stocks.correlation20, className: "text-right" },
+      { label: "向下跳空", value: r => r.stocks.gap_down_ratio, className: "text-right" },
+      { label: "风险状态", value: r => riskStates[r.status].label },
+    ]}>
+    {(shown) => shown.map((row) => {
+          const cells = [ratio(row.index.volatility20), ratio(row.index.atr14_ratio), ratio(row.index.downside_volatility20),
+            signed(drawdown(row, 60)), ratio(row.stocks.limit_down_ratio), ratio(row.stocks.extreme_down_ratio),
+            formatMarketNumber(row.stocks.correlation20), ratio(row.stocks.gap_down_ratio), riskStates[row.status].label];
+          return <TableRow key={row.trade_date}>
+            <TableHead scope="row" className="sticky left-0 z-[1] whitespace-nowrap border-r bg-card pl-4 tabular-nums">{row.trade_date}</TableHead>
+            {cells.map((cell, index) => <TableCell key={labels[index + 1]}
+              className="whitespace-nowrap text-right tabular-nums">{cell}</TableCell>)}
+          </TableRow>;
+        })}
+  </DataTable>;
 }
 
 function RiskMethods({ rules }: { rules: Rules }) {
@@ -186,7 +193,7 @@ function RiskMethods({ rules }: { rules: Rules }) {
       <p>极端下跌按除权后的个股日收益统计。跌停及跳空样本使用已核验的有效限价和开盘价，排除全天停牌和无有效限价的股票。
         个股相关性取近 20 日收益完整且非恒定的股票两两 Pearson 相关系数的平均值。</p>
       <p>以下任一条件触发「暂缓采用研究信号」。阈值为初始研究设定。</p>
-      <ul className="list-disc space-y-1 pl-4">
+      <ul className="grid list-disc gap-1 pl-4">
         <li>收盘跌停比例 ≥ {ratio(rules.limit_down_ratio)}。</li>
         <li>收盘收益 ≤ {signed(rules.extreme_return_cutoff)} 的股票占比 ≥ {ratio(rules.extreme_down_ratio)}。</li>
         <li>开盘跳空 ≤ {signed(rules.gap_down_cutoff)} 的股票占比 ≥ {ratio(rules.gap_down_ratio)}，且个股平均相关性 ≥ {formatMarketNumber(rules.correlation)}。</li>

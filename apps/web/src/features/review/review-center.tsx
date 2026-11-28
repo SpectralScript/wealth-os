@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { startOfYear, subMonths, subYears } from "date-fns";
 
-import { PageIntroCard } from "@/components/layout/page-intro-card";
+import { PageHeader } from "@/components/layout/page-header";
 import { PageStack } from "@/components/layout/page-layout";
 import {
   getWorkflowWorkspaceDefinition,
@@ -560,7 +560,7 @@ export function ReviewCenter({
   return (
     <PageStack>
       {showIntro ? (
-        <PageIntroCard
+        <PageHeader
           actionItems={[
             { href: "/reviews/periodic", label: "进入每日复盘" },
             { href: "/reviews/decisions", label: "查看交易复盘" },

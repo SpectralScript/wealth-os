@@ -3,12 +3,12 @@ import { describe, expect, it } from "vitest";
 
 import { Button } from "@/components/ui/button";
 
-import { PageIntroCard } from "./page-intro-card";
+import { PageHeader } from "./page-header";
 
-describe("PageIntroCard", () => {
+describe("PageHeader", () => {
   it("统一渲染中心页标题、说明、状态和快捷入口", () => {
     render(
-      <PageIntroCard
+      <PageHeader
         actions={<Button type="button">查看交易计划</Button>}
         aside={<p>今日风险正常</p>}
         description="汇总今日必须先判断的风险、数据、研究信号、交易计划和复盘事项。"
@@ -26,7 +26,7 @@ describe("PageIntroCard", () => {
 
   it("支持业务页面配置快捷入口标签", () => {
     render(
-      <PageIntroCard
+      <PageHeader
         actions={<Button type="button">同步数据</Button>}
         actionsLabel="数据快捷入口"
         description="统一管理数据项、数据源、同步任务和质量问题。"
@@ -40,7 +40,7 @@ describe("PageIntroCard", () => {
 
   it("支持用结构化入口配置生成一致的链接按钮", () => {
     render(
-      <PageIntroCard
+      <PageHeader
         actionItems={[
           { href: "/decisions/proposals", label: "进入投资决策" },
           { href: "/risk/issues", label: "检查风控安全", variant: "outline" },

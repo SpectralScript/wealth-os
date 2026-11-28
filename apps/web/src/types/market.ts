@@ -1,3 +1,5 @@
+import type { OpenApiSchemas } from "@/types/openapi.generated";
+
 export type DailyBarRead = {
   id: string;
   instrument_id?: string | null;
@@ -36,6 +38,7 @@ export type InstrumentRead = {
   symbol: string;
   name: string;
   instrument_type: string;
+  listing_board?: OpenApiSchemas["StockListingBoard"] | null;
   lot_size: number;
   tick_size: string;
   listing_status: string;

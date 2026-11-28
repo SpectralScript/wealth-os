@@ -18,6 +18,7 @@ _RECENT_TTL = 240
 _CONFIRMED_TTL = 21_600
 _FAILURE_TTL = 45
 _RECENT_DAYS = 7
+_MAX_FETCH_DAYS = 1826
 
 
 class _Month(BaseModel):
@@ -133,7 +134,11 @@ def read_daily_series(
         for gap, failed in zip(gaps, failures, strict=True):
             if failed:
                 continue
-            if batches and batches[-1][-1][2] + timedelta(days=1) == gap[1]:
+            if (
+                batches
+                and batches[-1][-1][2] + timedelta(days=1) == gap[1]
+                and (gap[2] - batches[-1][0][1]).days < _MAX_FETCH_DAYS
+            ):
                 batches[-1].append(gap)
             else:
                 batches.append([gap])

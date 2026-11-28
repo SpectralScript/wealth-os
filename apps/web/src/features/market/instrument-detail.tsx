@@ -4,16 +4,18 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { DataRecoveryActionGroup } from "@/components/layout/data-recovery-actions";
+import { PageHeader } from "@/components/layout/page-header";
 import { PageStack } from "@/components/layout/page-layout";
 import { WorkspaceInfoTile, WorkspaceStatusTile } from "@/components/layout/workspace-panel";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { EmptyActionGroup, EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { useNotifications } from "@/components/ui/notification";
 import { StatusPill } from "@/components/ui/status-pill";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { TableCell, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import {
   fetchInstrumentLifecycleEvents,
   processInstrumentLifecycleEvents,
@@ -33,12 +35,14 @@ import type {
 import type { NewsArticleRead } from "@/types/news";
 
 import { useInstrumentMarketDialog } from "./instrument-market-dialog";
+import { MarketStockGroupActions } from "./market-add-to-stock-group";
 import {
   formatMarketMoney,
   formatMarketPrice,
   formatMarketVolume,
   newsEventTypeText,
 } from "./market-format";
+import { isMarketIndexSymbol } from "./market-monitor-client";
 import { SymbolChangeDialog } from "./symbol-change-dialog";
 
 type LoadState =
@@ -53,6 +57,7 @@ type InstrumentDetailProps = {
   onSymbolApplied?: (newSymbol: string) => void;
   symbol: string;
 };
+import { stockBoardLabel, stockListingLabel } from "./stock-listing";
 
 const fieldLabels = {
   instrument_type: "证券类型",
@@ -269,41 +274,37 @@ function InstrumentLifecyclePanel({
           {errorSummary(lifecycleError)}。主档仍可查看，但请先恢复身份事件接口再登记或重试。
         </EmptyState>
       ) : events.length > 0 ? (
-        <Table>
-          <TableHeader className="bg-muted/45">
-            <TableRow>
-              <TableHead>状态</TableHead>
-              <TableHead>代码变化</TableHead>
-              <TableHead>生效日</TableHead>
-              <TableHead>尝试与处置</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {events.map((event) => (
-              <TableRow key={event.id}>
-                <TableCell>
-                  <StatusPill tone={lifecycleStatusTone(event.status)}>
-                    {lifecycleStatusText(event.status)}
-                  </StatusPill>
-                </TableCell>
-                <TableCell className="font-mono">
-                  {String(event.corporate_action.terms.old_symbol ?? "-")} →{" "}
-                  {String(event.corporate_action.terms.new_symbol ?? "-")}
-                </TableCell>
-                <TableCell>{event.effective_date}</TableCell>
-                <TableCell className="max-w-md whitespace-normal">
-                  <p>{event.attempt_count} 次尝试</p>
-                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                    {event.last_error ??
-                      (event.applied_at
-                        ? `应用于 ${formatChinaDateTime(event.applied_at)}`
-                        : "等待系统按生效日处理")}
-                  </p>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <DataTable aria-label="代码变更与处置" rows={events} pageSize={15} headerClassName="bg-muted/45"
+          columns={[
+            { label: "状态", value: r => lifecycleStatusText(r.status) },
+            { label: "代码变化", value: r => String(r.corporate_action.terms.old_symbol ?? "") },
+            { label: "生效日", value: r => r.effective_date },
+            { label: "尝试与处置", value: r => r.attempt_count },
+          ]}>
+          {(shown) => shown.map((event) => (
+                <TableRow key={event.id}>
+                  <TableCell>
+                    <StatusPill tone={lifecycleStatusTone(event.status)}>
+                      {lifecycleStatusText(event.status)}
+                    </StatusPill>
+                  </TableCell>
+                  <TableCell className="font-mono">
+                    {String(event.corporate_action.terms.old_symbol ?? "-")} →{" "}
+                    {String(event.corporate_action.terms.new_symbol ?? "-")}
+                  </TableCell>
+                  <TableCell>{event.effective_date}</TableCell>
+                  <TableCell className="max-w-md whitespace-normal">
+                    <p>{event.attempt_count} 次尝试</p>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                      {event.last_error ??
+                        (event.applied_at
+                          ? `应用于 ${formatChinaDateTime(event.applied_at)}`
+                          : "等待系统按生效日处理")}
+                    </p>
+                  </TableCell>
+                </TableRow>
+              ))}
+        </DataTable>
       ) : (
         <EmptyState title="暂无身份生命周期事件">
           当前证券没有已登记的权威代码变更。
@@ -338,9 +339,11 @@ export function InstrumentDetail({
   const instrumentType = instrument?.instrument_type.toLowerCase();
   const marketKind = instrumentType === "etf" || instrumentType === "fund" ? "fund" :
     instrumentType === "index" || instrumentType === "stock" ? instrumentType : null;
-  const marketSymbol = instrument && suffix
-    ? (/^\d{6}$/.test(instrument.symbol) ? `${instrument.symbol}.${suffix}` : instrument.symbol)
-    : null;
+  const rawSymbol = instrument?.symbol.trim().toUpperCase() ?? "";
+  const marketSymbol = suffix && /^\d{6}$/.test(rawSymbol) ? `${rawSymbol}.${suffix}` : rawSymbol;
+  const listingBoard = stockBoardLabel(instrument?.listing_board);
+  const canOpenMarket = marketKind === "index" ? isMarketIndexSymbol(marketSymbol) :
+    Boolean(suffix) && /^\d{6}\.(SH|SZ|BJ)$/.test(marketSymbol);
 
   useEffect(() => {
     let mounted = true;
@@ -425,25 +428,29 @@ export function InstrumentDetail({
 
   return (
     <PageStack>
-      <Card className="overflow-hidden bg-card/95 shadow-panel">
-        <CardHeader className="flex flex-col items-start justify-between gap-4 border-b border-border/80 bg-muted/10 p-5 sm:flex-row sm:p-6">
-          <div className="min-w-0">
-            <CardTitle asChild className="break-words text-xl">
-              <h1>{instrument?.name ?? "标的详情"}</h1>
-            </CardTitle>
-            <CardDescription className="mt-2 break-words leading-6">
-              {instrument?.market.code ?? marketCode} / {instrument?.symbol ?? symbol}
-            </CardDescription>
-          </div>
-          <div className="flex shrink-0 flex-wrap gap-2">
-            {marketDialog && instrument && marketKind && marketSymbol && /^\d{6}\.(SH|SZ|BJ)$/.test(marketSymbol) ? (
-              <Button variant="outline" size="sm" onClick={() => marketDialog.open({
-                kind: marketKind, symbol: marketSymbol, name: instrument.name,
-              })}>查看最新日线</Button>
-            ) : null}
-            <Button asChild size="sm" variant="outline"><Link href="/research/projects">返回研究项目</Link></Button>
-          </div>
-        </CardHeader>
+      <PageHeader
+        title={instrument?.name ?? "标的详情"}
+        description={marketKind === "stock" && instrument
+          ? [instrument.symbol, stockListingLabel(marketSymbol, instrument.listing_board) || instrument.exchange.name].join(" · ")
+          : `${instrument?.market.code ?? marketCode} / ${instrument?.symbol ?? symbol}`}
+        actions={<>
+          {marketDialog && instrument && marketKind === "stock" && suffix ? (
+            <MarketStockGroupActions key={marketSymbol} symbol={marketSymbol} name={instrument.name} />
+          ) : null}
+          {marketDialog && instrument && marketKind && canOpenMarket ? (
+            <Button variant="outline" size="sm" onClick={() => marketDialog.open({
+              kind: marketKind, symbol: marketSymbol, name: instrument.name, listing_board: instrument.listing_board,
+            })}>查看最新日线</Button>
+          ) : null}
+          {marketDialog && instrument && marketKind === "index" && canOpenMarket ? (
+            <Button variant="outline" size="sm" onClick={() => marketDialog.open({
+              kind: "index", symbol: marketSymbol, name: instrument.name,
+            }, "constituents")}>查看成分</Button>
+          ) : null}
+          <Button asChild size="sm" variant="outline"><Link href="/research/projects">返回研究项目</Link></Button>
+        </>}
+      />
+      <Card>
         <CardContent className="p-5 sm:p-6">
           {state.status === "loading" ? (
             <LoadingState>正在加载标的详情...</LoadingState>
@@ -502,7 +509,7 @@ export function InstrumentDetail({
           <CardHeader className="p-5 pb-0">
             <h2 className="text-base font-semibold text-foreground">市场与交易所</h2>
           </CardHeader>
-          <CardContent className="grid gap-4 p-5 md:grid-cols-2">
+          <CardContent className="grid gap-4 p-5 md:grid-cols-2 lg:grid-cols-3">
             <WorkspaceInfoTile
               detail={`币种：${instrument.market.currency}；时区：${instrument.market.timezone}`}
               label="市场"
@@ -513,6 +520,9 @@ export function InstrumentDetail({
               label="交易所"
               value={instrument.exchange.name}
             />
+            {marketKind === "stock" && listingBoard ? (
+              <WorkspaceInfoTile label="上市板别" value={listingBoard} />
+            ) : null}
           </CardContent>
         </Card>
       ) : null}
@@ -565,37 +575,33 @@ export function InstrumentDetail({
               />
             </div>
             {identifiers.length > 0 ? (
-              <Table>
-                <TableHeader className="bg-muted/45">
-                  <TableRow>
-                    <TableHead>标识</TableHead>
-                    <TableHead>来源</TableHead>
-                    <TableHead>有效期</TableHead>
-                    <TableHead>系统已知</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {identifiers.map((identifier) => (
-                    <TableRow key={identifier.id}>
-                      <TableCell>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono font-medium text-foreground">
-                            {identifier.value}
-                          </span>
-                          <Badge variant="outline">
-                            {identifierTypeText(identifier.identifier_type)}
-                          </Badge>
-                        </div>
-                      </TableCell>
-                      <TableCell>{identifier.provider_code}</TableCell>
-                      <TableCell>
-                        {identifier.valid_from} 至 {identifier.valid_to ?? "当前"}
-                      </TableCell>
-                      <TableCell>{formatChinaDateTime(identifier.known_at)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <DataTable aria-label="历史标识" rows={identifiers} pageSize={15} headerClassName="bg-muted/45"
+                columns={[
+                  { label: "标识", value: r => r.value },
+                  { label: "来源", value: r => r.provider_code },
+                  { label: "有效期", value: r => r.valid_from },
+                  { label: "系统已知", value: r => r.known_at },
+                ]}>
+                {(shown) => shown.map((identifier) => (
+                      <TableRow key={identifier.id}>
+                        <TableCell>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-mono font-medium text-foreground">
+                              {identifier.value}
+                            </span>
+                            <Badge variant="outline">
+                              {identifierTypeText(identifier.identifier_type)}
+                            </Badge>
+                          </div>
+                        </TableCell>
+                        <TableCell>{identifier.provider_code}</TableCell>
+                        <TableCell>
+                          {identifier.valid_from} 至 {identifier.valid_to ?? "当前"}
+                        </TableCell>
+                        <TableCell>{formatChinaDateTime(identifier.known_at)}</TableCell>
+                      </TableRow>
+                    ))}
+              </DataTable>
             ) : (
               <EmptyState title="暂无代码历史">
                 当前证券只有主档代码，等待下一次证券主数据同步补充版本化标识。
@@ -632,42 +638,38 @@ export function InstrumentDetail({
           </CardHeader>
           <CardContent className="p-5">
             {corporateActions.length > 0 ? (
-              <Table>
-                <TableHeader className="bg-muted/45">
-                  <TableRow>
-                    <TableHead>公司行动</TableHead>
-                    <TableHead>除权/生效日</TableHead>
-                    <TableHead>条款</TableHead>
-                    <TableHead>已知时间与来源</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {corporateActions.map((action) => (
-                    <TableRow key={action.id}>
-                      <TableCell>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-medium text-foreground">
-                            {corporateActionTypeText(action.action_type)}
-                          </span>
-                          <Badge variant="outline">
-                            {corporateActionStatusText(action.status)}
-                          </Badge>
-                        </div>
-                      </TableCell>
-                      <TableCell>{action.ex_date}</TableCell>
-                      <TableCell className="max-w-md whitespace-normal leading-6">
-                        {corporateActionTermsText(action.terms)}
-                      </TableCell>
-                      <TableCell>
-                        <p>{formatChinaDateTime(action.known_at)}</p>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {action.provider_code} · {action.source_event_id}
-                        </p>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <DataTable aria-label="公司行动" rows={corporateActions} pageSize={15} headerClassName="bg-muted/45"
+                columns={[
+                  { label: "公司行动", value: r => corporateActionTypeText(r.action_type) },
+                  { label: "除权/生效日", value: r => r.ex_date },
+                  { label: "条款", value: r => corporateActionTermsText(r.terms) },
+                  { label: "已知时间与来源", value: r => r.known_at },
+                ]}>
+                {(shown) => shown.map((action) => (
+                      <TableRow key={action.id}>
+                        <TableCell>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-medium text-foreground">
+                              {corporateActionTypeText(action.action_type)}
+                            </span>
+                            <Badge variant="outline">
+                              {corporateActionStatusText(action.status)}
+                            </Badge>
+                          </div>
+                        </TableCell>
+                        <TableCell>{action.ex_date}</TableCell>
+                        <TableCell className="max-w-md whitespace-normal leading-6">
+                          {corporateActionTermsText(action.terms)}
+                        </TableCell>
+                        <TableCell>
+                          <p>{formatChinaDateTime(action.known_at)}</p>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {action.provider_code} · {action.source_event_id}
+                          </p>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+              </DataTable>
             ) : (
               <EmptyState title="暂无公司行动"
                 action={
@@ -820,34 +822,30 @@ export function InstrumentDetail({
               可在标准数据中核对已准备的行情范围和可用版本。
             </EmptyState>
           ) : (
-            <Table aria-label="最近日 K">
-              <TableHeader className="bg-muted/45">
-                <TableRow>
-                  <TableHead>交易日</TableHead>
-                  <TableHead>开盘</TableHead>
-                  <TableHead>最高</TableHead>
-                  <TableHead>最低</TableHead>
-                  <TableHead>收盘</TableHead>
-                  <TableHead>成交量</TableHead>
-                  <TableHead>成交额</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {dailyBars.map((bar) => (
-                  <TableRow key={bar.id}>
-                    <TableCell className="font-medium text-foreground">{bar.trade_date}</TableCell>
-                    <TableCell className="tabular-nums">{formatMarketPrice(bar.open)}</TableCell>
-                    <TableCell className="tabular-nums">{formatMarketPrice(bar.high)}</TableCell>
-                    <TableCell className="tabular-nums">{formatMarketPrice(bar.low)}</TableCell>
-                    <TableCell className="font-medium text-foreground">
-                      {formatMarketPrice(bar.close)}
-                    </TableCell>
-                    <TableCell className="tabular-nums">{formatMarketVolume(bar.volume)}</TableCell>
-                    <TableCell className="tabular-nums">{formatMarketMoney(bar.amount)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable aria-label="最近日 K" rows={dailyBars} pageSize={15} initialSort={{ column: 0, direction: "descending" }} headerClassName="bg-muted/45"
+              columns={[
+                { label: "交易日", value: r => r.trade_date },
+                { label: "开盘", value: r => r.open },
+                { label: "最高", value: r => r.high },
+                { label: "最低", value: r => r.low },
+                { label: "收盘", value: r => r.close },
+                { label: "成交量", value: r => r.volume },
+                { label: "成交额", value: r => r.amount },
+              ]}>
+              {(shown) => shown.map((bar) => (
+                    <TableRow key={bar.id}>
+                      <TableCell className="font-medium text-foreground">{bar.trade_date}</TableCell>
+                      <TableCell className="tabular-nums">{formatMarketPrice(bar.open)}</TableCell>
+                      <TableCell className="tabular-nums">{formatMarketPrice(bar.high)}</TableCell>
+                      <TableCell className="tabular-nums">{formatMarketPrice(bar.low)}</TableCell>
+                      <TableCell className="font-medium text-foreground">
+                        {formatMarketPrice(bar.close)}
+                      </TableCell>
+                      <TableCell className="tabular-nums">{formatMarketVolume(bar.volume)}</TableCell>
+                      <TableCell className="tabular-nums">{formatMarketMoney(bar.amount)}</TableCell>
+                    </TableRow>
+                  ))}
+            </DataTable>
           )}
           </CardContent>
         </Card>

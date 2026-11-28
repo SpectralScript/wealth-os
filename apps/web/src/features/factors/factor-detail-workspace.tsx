@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
-import { PageIntroCard } from "@/components/layout/page-intro-card";
+import { PageHeader } from "@/components/layout/page-header";
 import { PageStack } from "@/components/layout/page-layout";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -41,7 +41,7 @@ export function FactorDetailWorkspace({ name }: { name: string }) {
 
   return (
     <PageStack>
-      <PageIntroCard
+      <PageHeader
         actionItems={[{ href: "/quant/factors", label: "返回因子目录", variant: "outline" }]}
         aside={factor?.availability_reason === null ? <FactorAvailability supported /> : undefined}
         description={factor?.description}

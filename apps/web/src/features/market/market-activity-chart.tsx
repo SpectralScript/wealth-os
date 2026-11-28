@@ -7,6 +7,7 @@ import { SVGRenderer } from "echarts/renderers";
 import { useEffect, useRef, useState } from "react";
 
 import { EmptyState } from "@/components/ui/feedback-state";
+import { echartsThemeColor } from "@/lib/echarts-theme";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 registerChartModules([BarChart, LineChart, GridComponent, LegendComponent, MarkLineComponent, TooltipComponent, SVGRenderer]);
@@ -25,7 +26,7 @@ export function MarketActivityChart({ days, rows }: { days: readonly string[]; r
     try {
       chart = init(node, undefined, { renderer: "svg" });
       const style = getComputedStyle(node);
-      const color = (token: string) => `hsl(${style.getPropertyValue(token).trim()})`;
+      const color = (token: string) => echartsThemeColor(style, token);
       const byDay = new Map(rows.map((row) => [row.trade_date, row]));
       const display = (value: unknown, unit: string) => typeof value === "number" ? `${value.toFixed(2)} ${unit}` : "—";
       chart.setOption({

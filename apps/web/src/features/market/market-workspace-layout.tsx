@@ -1,33 +1,26 @@
 "use client";
 
-import { type ReactNode, useEffect, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
 
 type MarketView = { value: string; label: string };
 
-export function MarketWorkspaceHeader({ title, context, actions }: {
-  title: string;
-  context?: ReactNode;
-  actions?: ReactNode;
+export function MarketWorkspaceTabs({ label, views, pageNavigation = false }: {
+  label: string; views: readonly MarketView[]; pageNavigation?: boolean;
 }) {
   return (
-    <header className="flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-3">
-      <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        {context ? <p className="text-sm text-muted-foreground tabular-nums">{context}</p> : null}
-      </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
-    </header>
-  );
-}
-
-export function MarketWorkspaceTabs({ label, views }: { label: string; views: readonly MarketView[] }) {
-  return (
-    <TabsList aria-label={label} className="h-auto w-full flex-wrap justify-start gap-x-1 rounded-none border-b bg-transparent p-0 pb-px">
+    <TabsList aria-label={label} className={cn(
+      "h-auto w-full flex-wrap justify-start gap-x-1 rounded-none border-b bg-transparent p-0 pb-px",
+      pageNavigation && "xl:sticky xl:top-14 xl:z-[8] xl:bg-background",
+    )}>
       {views.map(({ value, label }) => (
         <TabsTrigger key={value} value={value}
-          className="rounded-none border-b-2 border-transparent px-3 py-2.5 data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none sm:px-4">
+          className={cn(
+            "min-h-10 rounded-none border-b-2 border-transparent px-3 py-2.5 data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none sm:px-4",
+            pageNavigation && "max-sm:flex-1 max-sm:basis-24 max-sm:px-2",
+          )}>
           {label}
         </TabsTrigger>
       ))}
@@ -38,21 +31,53 @@ export function MarketWorkspaceTabs({ label, views }: { label: string; views: re
 function subscribeToLocation(notify: () => void) {
   window.addEventListener("hashchange", notify);
   window.addEventListener("popstate", notify);
+  window.addEventListener("market-query-change", notify);
   return () => {
     window.removeEventListener("hashchange", notify);
     window.removeEventListener("popstate", notify);
+    window.removeEventListener("market-query-change", notify);
   };
 }
 
 const currentAnchor = () => window.location.hash.slice(1);
 const serverAnchor = () => "";
+const noAliases = {};
 
-export function useMarketWorkspaceView(views: readonly MarketView[], aliases: Readonly<Record<string, string>> = {}) {
+const currentQuery = () => window.location.search;
+
+export function useMarketQuery() {
+  const query = useSyncExternalStore(subscribeToLocation, currentQuery, serverAnchor);
+  return new URLSearchParams(query);
+}
+
+export function updateMarketQuery(values: Record<string, string | undefined>) {
+  const url = new URL(window.location.href);
+  for (const [key, value] of Object.entries(values)) {
+    if (value) url.searchParams.set(key, value);
+    else url.searchParams.delete(key);
+  }
+  if (url.search === currentQuery()) return;
+  window.history.replaceState(null, "", url);
+  window.dispatchEvent(new Event("market-query-change"));
+}
+
+export function openMarketViewInCurrentPage(href: string) {
+  const next = new URL(href, window.location.href);
+  if (next.origin !== window.location.origin || next.pathname !== window.location.pathname) return false;
+  if (next.href !== window.location.href) {
+    window.history.pushState(null, "", next);
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  }
+  return true;
+}
+
+export function useMarketWorkspaceView(views: readonly MarketView[], aliases: Readonly<Record<string, string>> = noAliases,
+  defaultValue = views[0].value) {
   const anchor = useSyncExternalStore(subscribeToLocation, currentAnchor, serverAnchor);
-  const value = views.find((view) => view.value === (aliases[anchor] ?? anchor))?.value ?? views[0].value;
+  const value = views.find((view) => view.value === (aliases[anchor] ?? anchor))?.value ?? defaultValue;
 
   useEffect(() => {
-    if (value === anchor || !anchor) return;
+    if (value === anchor || !Object.hasOwn(aliases, anchor)) return;
     function visitAnchor() {
       const target = document.getElementById(anchor);
       if (!target || target.closest("[hidden]")) return false;
@@ -70,7 +95,7 @@ export function useMarketWorkspaceView(views: readonly MarketView[], aliases: Re
     });
     observer.observe(document.getElementById("main-content") ?? document.body, { childList: true, subtree: true });
     return () => observer.disconnect();
-  }, [anchor, value]);
+  }, [aliases, anchor, value]);
 
   function setValue(next: string) {
     if (currentAnchor() === next) return;

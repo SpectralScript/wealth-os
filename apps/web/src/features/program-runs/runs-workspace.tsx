@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { lazy, Suspense, useRef, useState } from "react";
 
-import { PageIntroCard } from "@/components/layout/page-intro-card";
+import { PageHeader } from "@/components/layout/page-header";
 import { PageStack } from "@/components/layout/page-layout";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
@@ -143,7 +143,7 @@ function Console({ token, owner, canValidate }: { token: string; owner: string; 
   );
   return (
     <PageStack>
-      <PageIntroCard
+      <PageHeader
         title="程序运行"
         description="从原运行查看已保存的结果、失败原因和重试记录。"
         actions={

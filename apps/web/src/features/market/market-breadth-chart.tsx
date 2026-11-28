@@ -7,6 +7,7 @@ import { SVGRenderer } from "echarts/renderers";
 import { useEffect, useRef, useState } from "react";
 
 import { EmptyState } from "@/components/ui/feedback-state";
+import { echartsThemeColor } from "@/lib/echarts-theme";
 
 registerChartModules([BarChart, LineChart, GridComponent, LegendScrollComponent, TooltipComponent, SVGRenderer]);
 
@@ -40,7 +41,7 @@ export function MarketBreadthChart({ dates, benchmark, lines, fixedRatio, separa
     try {
       chart = init(node, undefined, { renderer: "svg" });
       const css = getComputedStyle(node);
-      const color = (token: string) => `hsl(${css.getPropertyValue(token).trim()})`;
+      const color = (token: string) => echartsThemeColor(css, token);
       const hasBenchmark = benchmark.values.some((value) => value != null);
       const panel = hasBenchmark ? 1 : 0;
       const grids = hasBenchmark

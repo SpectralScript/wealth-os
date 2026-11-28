@@ -41,7 +41,32 @@ it("按涨跌幅双向排序并将无行情的指数保留在末尾，可按代�
   expect(open).toHaveBeenCalledWith({ kind: "index", symbol: "000300.SH", name: "沪深300" });
 });
 
-const views = [{ value: "overview", label: "收盘与盘中" }, { value: "risk", label: "市场风险" }];
+it("同一个搜索框可筛选熟悉的指数并直接查询列表以外的完整代码", () => {
+  render(<MarketBenchmarkBoard items={items} pending={false} error={false} retry={vi.fn()} allowLookup initialSymbol="000300.SH" />);
+  const input = screen.getByRole("searchbox", { name: "筛选指数" });
+  const lookup = screen.getByRole("button", { name: "按代码查看" });
+  fireEvent.click(lookup);
+  expect(open).toHaveBeenLastCalledWith({ kind: "index", symbol: "000300.SH", name: "沪深300" });
+
+  fireEvent.change(input, { target: { value: "000680.sh" } });
+  expect(screen.getByText("没有匹配的指数")).toBeTruthy();
+  fireEvent.click(lookup);
+  expect(open).toHaveBeenLastCalledWith({ kind: "index", symbol: "000680.SH", name: "000680.SH" });
+});
+
+it("表格与强弱图共享筛选结果，图块继续打开同一指数", () => {
+  render(<MarketBenchmarkBoard items={items} pending={false} error={false} retry={vi.fn()} />);
+  fireEvent.change(screen.getByRole("searchbox", { name: "筛选指数" }), { target: { value: "沪深300" } });
+  fireEvent.click(screen.getByRole("button", { name: "强弱图" }));
+  const tiles = screen.getByRole("region", { name: "收盘涨跌幅" });
+  expect(within(tiles).getAllByRole("button")).toHaveLength(1);
+  fireEvent.click(within(tiles).getByRole("button", { name: /沪深300/ }));
+  expect(open).toHaveBeenCalledWith({ kind: "index", symbol: "000300.SH", name: "沪深300" });
+  fireEvent.click(screen.getByRole("button", { name: "表格" }));
+  expect(within(screen.getByRole("table", { name: "主要指数行情" })).getAllByRole("row")).toHaveLength(2);
+});
+
+const views = [{ value: "overview", label: "收盘总览" }, { value: "risk", label: "市场风险" }];
 const aliases = { "market-risk-title": "risk" };
 
 function LinkedView() {
@@ -62,7 +87,7 @@ it("旧的风险锚点可打开对应视图，切换时同步地址且支持浏�
     render(<LinkedView />);
     expect(screen.getByRole("tabpanel").textContent).toBe("风险数据");
     expect(scrollIntoView).toHaveBeenCalledOnce();
-    fireEvent.mouseDown(screen.getByRole("tab", { name: "收盘与盘中" }), { button: 0 });
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "收盘总览" }), { button: 0 });
     expect(window.location.hash).toBe("#overview");
     expect(screen.getByRole("tabpanel").textContent).toBe("收盘数据");
 

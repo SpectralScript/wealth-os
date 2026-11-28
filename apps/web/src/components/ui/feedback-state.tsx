@@ -44,7 +44,7 @@ export function EmptyActionGroup({
   return (
     <div
       aria-label={label}
-      className={cn("flex flex-col gap-2 sm:flex-row", className)}
+      className={cn("flex flex-col gap-2 sm:flex-row sm:flex-wrap items-center justify-center", className)}
       role="group"
     >
       {children}
@@ -62,7 +62,7 @@ export function EmptyState({
   const actionContent = action ?? renderEmptyActionItems(actionItems, actionsLabel);
 
   return (
-    <Empty className="border border-border bg-muted/20 p-5 md:p-6">
+    <Empty className="gap-4 border border-border bg-muted/20 px-4 py-5 md:px-6 md:py-6">
       <EmptyHeader>
         <EmptyTitle className="text-sm">{title}</EmptyTitle>
         {children ? <EmptyDescription>{children}</EmptyDescription> : null}
@@ -95,11 +95,9 @@ function renderEmptyActionItems(actionItems: EmptyStateActionItem[] | undefined,
 
 export function LoadingState({ children }: LoadingStateProps) {
   return (
-    <div className="rounded-md border border-border bg-muted/20 p-4">
-      <div className="flex items-center gap-3">
-        <Skeleton className="size-2 rounded-full" />
-        <span className="text-sm text-muted-foreground">{children}</span>
-      </div>
+    <div className="flex items-center gap-3 rounded-md border border-border bg-muted/20 px-4 py-3">
+      <Skeleton className="size-2 shrink-0 rounded-full" aria-hidden="true" />
+      <span className="min-w-0 text-sm text-muted-foreground">{children}</span>
     </div>
   );
 }

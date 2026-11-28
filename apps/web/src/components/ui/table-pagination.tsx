@@ -1,0 +1,69 @@
+"use client";
+
+import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight } from "lucide-react";
+import { useId, useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+export function TablePagination({ label, page, pageCount, pageSize, total, onPageChange, onPageSizeChange }: {
+  label?: string;
+  page: number;
+  pageCount: number;
+  pageSize: number;
+  total: number;
+  onPageChange: (page: number) => void;
+  onPageSizeChange: (size: number) => void;
+}) {
+  const jumpId = useId();
+  const sizeId = useId();
+  const [draft, setDraft] = useState("");
+  const go = (nextPage: number) => { setDraft(""); onPageChange(nextPage); };
+  return <nav aria-label={label ? `${label}分页` : "表格分页"}
+    className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t px-3 py-2 text-xs text-muted-foreground">
+    <span role="status" className="whitespace-nowrap tabular-nums">
+      {page * pageSize + 1}–{Math.min((page + 1) * pageSize, total)} / {total} 条
+      <span className="sr-only">，第 {page + 1} 页，共 {pageCount} 页</span>
+    </span>
+    <FieldGroup className="w-auto">
+      <Field orientation="horizontal" className="w-auto items-center gap-1.5">
+        <FieldLabel htmlFor={sizeId} className="whitespace-nowrap text-xs">每页</FieldLabel>
+        <Select value={String(pageSize)} onValueChange={(value) => { setDraft(""); onPageSizeChange(Number(value)); }}>
+          <SelectTrigger id={sizeId} className="h-8 w-auto tabular-nums"><SelectValue /></SelectTrigger>
+          <SelectContent><SelectGroup>
+            {[...new Set([10, 15, 25, 50, 100, pageSize])].sort((a, b) => a - b)
+              .map(size => <SelectItem key={size} value={String(size)}>{size} 条</SelectItem>)}
+          </SelectGroup></SelectContent>
+        </Select>
+      </Field>
+    </FieldGroup>
+    <div className="flex flex-wrap items-center gap-1">
+      <Button type="button" variant="ghost" size="icon" className="size-7" aria-label="首页" disabled={!page}
+        onClick={() => go(0)}><ChevronFirst aria-hidden="true" /></Button>
+      <Button type="button" variant="ghost" size="icon" className="size-7" aria-label="上一页" disabled={!page}
+        onClick={() => go(page - 1)}><ChevronLeft aria-hidden="true" /></Button>
+      <form onSubmit={(event) => {
+        event.preventDefault();
+        const next = Number(draft || page + 1);
+        if (Number.isInteger(next) && next >= 1 && next <= pageCount) go(next - 1);
+      }}>
+        <FieldGroup className="w-auto">
+          <Field orientation="horizontal" className="w-auto items-center gap-1.5">
+            <FieldLabel htmlFor={jumpId} className="sr-only">跳转到页码</FieldLabel>
+            <Input id={jumpId} type="number" inputMode="numeric" min={1} max={pageCount} step={1} required
+              className="h-8 w-14 px-1.5 tabular-nums" placeholder={String(page + 1)} value={draft}
+              onChange={(event) => setDraft(event.target.value)} />
+            <span aria-hidden="true" className="whitespace-nowrap tabular-nums">/ {pageCount} 页</span>
+            <Button type="submit" variant="ghost" size="sm" className="h-8 px-1.5" disabled={!draft}>跳转</Button>
+          </Field>
+        </FieldGroup>
+      </form>
+      <Button type="button" variant="ghost" size="icon" className="size-7" aria-label="下一页" disabled={page + 1 >= pageCount}
+        onClick={() => go(page + 1)}><ChevronRight aria-hidden="true" /></Button>
+      <Button type="button" variant="ghost" size="icon" className="size-7" aria-label="末页" disabled={page + 1 >= pageCount}
+        onClick={() => go(pageCount - 1)}><ChevronLast aria-hidden="true" /></Button>
+    </div>
+  </nav>;
+}

@@ -5,7 +5,7 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, HTTPException
 
 from app.api.v1.auth import get_current_user
 from app.application.fixed_data import FixedDataBrowser
@@ -30,6 +30,13 @@ def get_data_platform_principal(
         subject=f"user:{current_user.id}",
         roles=frozenset(role.code for role in current_user.roles),
     )
+
+
+def require_market_viewer(
+    principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
+) -> None:
+    if not principal.roles & {"viewer", "researcher", "operator", "trader", "admin"}:
+        raise HTTPException(status_code=403, detail="当前账号没有行情查看权限。")
 
 
 def get_source_control_service() -> SourceControlService:

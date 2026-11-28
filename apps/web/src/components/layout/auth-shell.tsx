@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { BrandMark } from "@/components/layout/brand-mark";
+import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 
 type AuthShellProps = {
@@ -18,8 +19,8 @@ export function AuthShell({
 }: AuthShellProps) {
   return (
     <main className="flex min-h-screen items-center justify-center px-5 py-10">
-      <div className="w-full max-w-md">
-        <div className="mb-6 flex items-center justify-between gap-4">
+      <div className="flex w-full max-w-md flex-col gap-5">
+        <div className="flex items-center justify-between gap-4">
           <Link className="flex items-center gap-3" href="/">
             <BrandMark className="size-9" />
             <span className="text-sm font-semibold text-foreground">WealthOS</span>
@@ -28,7 +29,7 @@ export function AuthShell({
             <Link href={alternateHref}>{alternateLabel}</Link>
           </Button>
         </div>
-        <h1 className="mb-6 text-3xl font-semibold text-foreground">{title}</h1>
+        <PageHeader title={title} className="border-0 pb-0 sm:pb-0" />
         {children}
       </div>
     </main>

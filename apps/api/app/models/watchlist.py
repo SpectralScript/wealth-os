@@ -12,6 +12,8 @@ from app.db.base import Base
 if TYPE_CHECKING:
     from app.models.auth import User
 
+DEFAULT_WATCHLIST_NAME = "自选股"
+
 
 def new_id() -> str:
     return str(uuid4())
@@ -41,6 +43,10 @@ class Watchlist(Base):
         back_populates="watchlist",
         cascade="all, delete-orphan",
     )
+
+    @property
+    def is_default(self) -> bool:
+        return self.name == DEFAULT_WATCHLIST_NAME
 
 
 class WatchlistItem(Base):

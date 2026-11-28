@@ -6,7 +6,8 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { TableCell, TableHead, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import { cn } from "@/lib/utils";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
@@ -57,60 +58,62 @@ export function MarketBreadthPanel({ data, pending, error, retry }: {
       {loading ? <p className="text-sm text-muted-foreground" role="status">
         正在补齐交易日历史{data?.requested_sessions ? `（${data.available_sessions}／${data.requested_sessions} 日）` : "…"}
       </p> : error || data?.status === "incomplete" ? (
-        <p className="text-sm text-muted-foreground" role="status">部分交易日未核齐，显示已有数据。</p>
+        <p className="text-sm text-muted-foreground" role="status">
+          {error ? "广度更新失败，显示上次结果。" : "部分交易日未核齐，显示已有数据。"}
+        </p>
       ) : null}
       <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,6fr)_minmax(0,5fr)_minmax(0,7fr)]">
         <AdvanceCard point={latest} />
         <Card>
           <CardHeader className="px-4 py-3"><CardTitle asChild className="text-sm"><h3>均线以上</h3></CardTitle></CardHeader>
           <CardContent className="p-0 pb-2 sm:p-0 sm:pb-2">
-            <Table aria-label="均线以上股票占比">
-              <TableHeader><TableRow>
-                <TableHead className="pl-4">周期</TableHead>
-                <TableHead className="text-right">占比</TableHead>
-                <TableHead className="pr-4 text-right">站上／有效</TableHead>
-              </TableRow></TableHeader>
-              <TableBody>{maWindows.map((period) => {
-                const row = latest.above_ma[period];
-                return <TableRow key={period} className={cn((period === 20 || period === 60) && "font-semibold")}>
-                  <TableHead scope="row" className="pl-4">B{period}</TableHead>
-                  <TableCell className="text-right tabular-nums">{percentText(row?.ratio)}</TableCell>
-                  <TableCell className="pr-4 text-right text-xs text-muted-foreground tabular-nums">
-                    {row ? `${counts.format(row.count)}／${counts.format(row.eligible)}` : "—"}
-                  </TableCell>
-                </TableRow>;
-              })}</TableBody>
-            </Table>
+            <DataTable aria-label="均线以上股票占比" rows={maWindows}
+              columns={[
+                { label: "周期", value: r => Number(r), className: "pl-4" },
+                { label: "占比", value: r => latest.above_ma[r]?.ratio, className: "text-right" },
+                { label: "站上／有效", value: r => latest.above_ma[r]?.count, className: "pr-4 text-right" },
+              ]}>
+              {(shown) => shown.map((period) => {
+                  const row = latest.above_ma[period];
+                  return <TableRow key={period} className={cn((period === 20 || period === 60) && "font-semibold")}>
+                    <TableHead scope="row" className="pl-4">B{period}</TableHead>
+                    <TableCell className="text-right tabular-nums">{percentText(row?.ratio)}</TableCell>
+                    <TableCell className="pr-4 text-right text-xs text-muted-foreground tabular-nums">
+                      {row ? `${counts.format(row.count)}／${counts.format(row.eligible)}` : "—"}
+                    </TableCell>
+                  </TableRow>;
+                })}
+            </DataTable>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="px-4 py-3"><CardTitle asChild className="text-sm"><h3>新高与新低</h3></CardTitle></CardHeader>
           <CardContent className="p-0 pb-2 sm:p-0 sm:pb-2">
-            <Table aria-label="新高新低股票家数与占比">
-              <TableHeader><TableRow>
-                <TableHead className="pl-4">周期</TableHead>
-                <TableHead className="text-right">新高</TableHead>
-                <TableHead className="text-right">新低</TableHead>
-                <TableHead className="pr-4 text-right">净占比差</TableHead>
-              </TableRow></TableHeader>
-              <TableBody>{extremeWindows.map((period) => {
-                const row = latest.extremes[period];
-                return <TableRow key={period} className="tabular-nums">
-                  <TableHead scope="row" className="pl-4 leading-tight">{period} 日
-                    {row ? <span className="mt-1 block text-xs font-normal text-muted-foreground">{counts.format(row.eligible)} 家有效</span> : null}
-                  </TableHead>
-                  <TableCell className="text-right"><strong className="text-danger">{row ? counts.format(row.high_count) : "—"}</strong>
-                    <span className="block text-xs text-muted-foreground">{percentText(row?.high_ratio)}</span>
-                  </TableCell>
-                  <TableCell className="text-right"><strong className="text-success">{row ? counts.format(row.low_count) : "—"}</strong>
-                    <span className="block text-xs text-muted-foreground">{percentText(row?.low_ratio)}</span>
-                  </TableCell>
-                  <TableCell className={cn("pr-4 text-right font-semibold", marketTone(row?.balance ?? null))}>
-                    {row ? `${pointsText(row.balance)} 个百分点` : "—"}
-                  </TableCell>
-                </TableRow>;
-              })}</TableBody>
-            </Table>
+            <DataTable aria-label="新高新低股票家数与占比" rows={extremeWindows}
+              columns={[
+                { label: "周期", value: r => Number(r), className: "pl-4" },
+                { label: "新高", value: r => latest.extremes[r]?.high_count, className: "text-right" },
+                { label: "新低", value: r => latest.extremes[r]?.low_count, className: "text-right" },
+                { label: "净占比差", value: r => latest.extremes[r]?.balance, className: "pr-4 text-right" },
+              ]}>
+              {(shown) => shown.map((period) => {
+                  const row = latest.extremes[period];
+                  return <TableRow key={period} className="tabular-nums">
+                    <TableHead scope="row" className="pl-4 leading-tight">{period} 日
+                      {row ? <span className="mt-1 block text-xs font-normal text-muted-foreground">{counts.format(row.eligible)} 家有效</span> : null}
+                    </TableHead>
+                    <TableCell className="text-right"><strong className="text-danger">{row ? counts.format(row.high_count) : "—"}</strong>
+                      <span className="block text-xs text-muted-foreground">{percentText(row?.high_ratio)}</span>
+                    </TableCell>
+                    <TableCell className="text-right"><strong className="text-success">{row ? counts.format(row.low_count) : "—"}</strong>
+                      <span className="block text-xs text-muted-foreground">{percentText(row?.low_ratio)}</span>
+                    </TableCell>
+                    <TableCell className={cn("pr-4 text-right font-semibold", marketTone(row?.balance ?? null))}>
+                      {row ? `${pointsText(row.balance)} 个百分点` : "—"}
+                    </TableCell>
+                  </TableRow>;
+                })}
+            </DataTable>
           </CardContent>
         </Card>
       </div>
@@ -121,22 +124,30 @@ export function MarketBreadthPanel({ data, pending, error, retry }: {
         <CardContent className="grid grid-cols-1 gap-3 px-4 py-3 sm:px-4">
           <details className="min-w-0 text-sm">
             <summary className="cursor-pointer font-medium">最近 20 个交易日</summary>
-            <Table aria-label="市场广度历史" className="mt-2">
-              <TableHeader><TableRow>
-                {["交易日", "AR", "AR5", "B5", "B20", "B60", "B120", "B20 五日变动（百分点）", "20 日新高／新低", "60 日新高／新低"].map((label, index) =>
-                  <TableHead key={label} className={cn(index > 0 && "text-right")}>{label}</TableHead>)}
-              </TableRow></TableHeader>
-              <TableBody>{[...(data?.rows ?? [])].reverse().map((day) => <TableRow key={day.trade_date} className="tabular-nums">
-                <TableHead scope="row">{day.trade_date}</TableHead>
-                <TableCell className="text-right">{percentText(day.advance_ratio)}</TableCell>
-                <TableCell className="text-right">{percentText(day.advance_ratio_5)}</TableCell>
-                {maWindows.map((window) => <TableCell key={window} className="text-right">{percentText(day.above_ma[window]?.ratio)}</TableCell>)}
-                <TableCell className={cn("text-right", marketTone(day.breadth_change_20_5))}>{pointsText(day.breadth_change_20_5)}</TableCell>
-                {extremeWindows.map((window) => <TableCell key={window} className="text-right">
-                  {day.extremes[window] ? `${counts.format(day.extremes[window].high_count)}／${counts.format(day.extremes[window].low_count)}` : "—"}
-                </TableCell>)}
-              </TableRow>)}</TableBody>
-            </Table>
+            <DataTable aria-label="市场广度历史" className="mt-2" rows={(data?.rows ?? [])} pageSize={15} initialSort={{ column: 0, direction: "descending" }}
+              columns={[
+                { label: "交易日", value: r => r.trade_date },
+                { label: "AR", value: r => r.advance_ratio },
+                { label: "AR5", value: r => r.advance_ratio_5 },
+                { label: "B5", value: r => r.above_ma["5"]?.ratio },
+                { label: "B20", value: r => r.above_ma["20"]?.ratio },
+                { label: "B60", value: r => r.above_ma["60"]?.ratio },
+                { label: "B120", value: r => r.above_ma["120"]?.ratio },
+                { label: "B20 五日变动（百分点）", value: r => r.breadth_change_20_5 },
+                { label: "20 日新高／新低", value: r => r.extremes["20"]?.high_count },
+                { label: "60 日新高／新低", value: r => r.extremes["60"]?.high_count },
+              ]}>
+              {(shown) => shown.map((day) => <TableRow key={day.trade_date} className="tabular-nums">
+                  <TableHead scope="row">{day.trade_date}</TableHead>
+                  <TableCell className="text-right">{percentText(day.advance_ratio)}</TableCell>
+                  <TableCell className="text-right">{percentText(day.advance_ratio_5)}</TableCell>
+                  {maWindows.map((window) => <TableCell key={window} className="text-right">{percentText(day.above_ma[window]?.ratio)}</TableCell>)}
+                  <TableCell className={cn("text-right", marketTone(day.breadth_change_20_5))}>{pointsText(day.breadth_change_20_5)}</TableCell>
+                  {extremeWindows.map((window) => <TableCell key={window} className="text-right">
+                    {day.extremes[window] ? `${counts.format(day.extremes[window].high_count)}／${counts.format(day.extremes[window].low_count)}` : "—"}
+                  </TableCell>)}
+                </TableRow>)}
+            </DataTable>
           </details>
           <details className="text-xs text-muted-foreground">
             <summary className="cursor-pointer">统计口径</summary>

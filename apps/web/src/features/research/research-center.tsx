@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-import { PageIntroCard } from "@/components/layout/page-intro-card";
+import { PageHeader } from "@/components/layout/page-header";
 import { PageStack } from "@/components/layout/page-layout";
 import {
   getWorkflowWorkspaceDefinition,
@@ -252,7 +252,7 @@ export function ResearchCenter({
   return (
     <PageStack>
       {showIntro ? (
-        <PageIntroCard
+        <PageHeader
           actionItems={[
             { href: "/quant/projects", label: "查看量化项目" },
             { href: "/research/watchlists", label: "管理观察清单" },

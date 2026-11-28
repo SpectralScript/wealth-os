@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
-import { PageIntroCard } from "@/components/layout/page-intro-card";
+import { PageHeader } from "@/components/layout/page-header";
 import { PageStack } from "@/components/layout/page-layout";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
@@ -29,7 +29,7 @@ export function ModelExperimentsWorkspace() {
 
   return (
     <PageStack>
-      <PageIntroCard
+      <PageHeader
         title="实验与回测"
         description={comparing
           ? "核对基线与候选验证的输入和评估口径，确认结果是否可比。"

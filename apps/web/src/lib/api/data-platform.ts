@@ -203,6 +203,12 @@ export class DataPlatformClient {
     );
   }
 
+  getMarketChartHistory(referenceId: string, query: { symbol: string; before: string; period: string }, signal?: AbortSignal, trend?: Record<string, string>) {
+    return this.request<OpenApiSchemas["MarketChartHistoryRead"]>(
+      `/api/v1/data/versions/${encodeURIComponent(referenceId)}/market-chart/history`, { query: { ...query, ...trend }, signal },
+    );
+  }
+
   previewFixedDataVersion(referenceId: string, body: FixedDataPreviewCreate, signal?: AbortSignal) {
     return this.request<FixedDataPreviewRead>(`/api/v1/data/versions/${encodeURIComponent(referenceId)}/preview`, {
       method: "POST", body, signal,

@@ -57,6 +57,13 @@
 - 宽高相等时使用 `size-*`，避免 `h-* w-*` 重复写法。
 - Tailwind 颜色优先使用语义 token，如 `bg-background`、`bg-card`、`bg-muted`、`text-muted-foreground`、`border-border`、`bg-primary`。
 
+## 页面节奏与响应式布局
+
+- 完整页面使用 `PageStack` 与 `PageHeader`，每页一个一级标题。页头可放必要的状态或口径，以及页面级主要操作。区块标题由 `CardTitle` 或 `WorkspaceSection` 表达。
+- `CardContent` 默认带四周内边距，也适用于只有内容的筛选卡片。图表或横向滚动表格确需贴边时显式使用 `p-0`。当一个区块有多个子区时，用容器 `gap` 设置间距。
+- 宽表在表格容器内滚动。目录与详情在桌面可并排，窄屏需要可见的返回入口，并把键盘焦点交给切换后的内容。弹窗过高时在弹窗内滚动，保留关闭和确认操作。
+- 数值使用等宽数字排版，补充说明使用统一的次要文字颜色。主题颜色从语义 token 读取。
+
 ## 表单规范
 
 - 表单内容必须使用 `FieldGroup` 组织，单项使用 `Field`。

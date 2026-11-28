@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { marketCandle, marketLine, marketVolume, sortMarketChartRows } from "./wealth-market-chart-data";
+import {
+  marketCandle, marketChartViewport, marketLine, marketVolume, nearMarketHistoryStart, recentMarketChartRange,
+  restoreMarketChartRange, sortMarketChartRows,
+} from "./wealth-market-chart-data";
 
 const first = { trade_date: "2026-11-26", close: 12 };
 const final = { trade_date: "2026-11-27", open: 12, high: 13.5, low: 11.8, close: 13, volume: 8123 };
@@ -23,5 +26,19 @@ describe("WealthOS 行情图表数据", () => {
       time: final.trade_date, value: 0, color: "gray",
     });
     expect(marketLine({ ...final, rsi_20: NaN }, "rsi_20")).toEqual({ time: final.trade_date });
+  });
+
+  it("补入旧日线时按交易日恢复视窗和小数偏移", () => {
+    const viewport = marketChartViewport([first, final], { from: 0.25, to: 4.5 });
+    const earlier = [{ trade_date: "2026-11-23", close: 10 }, { trade_date: "2026-11-24", close: 11 }];
+    expect(restoreMarketChartRange([...earlier, first, final], viewport)).toEqual({ from: 2.25, to: 6.5 });
+    expect(restoreMarketChartRange(earlier, viewport)).toBeNull();
+  });
+
+  it("初始显示近期交易日，靠近已有历史边界时才继续补页", () => {
+    expect(recentMarketChartRange(130)).toEqual({ from: 65.5, to: 131.5 });
+    expect(nearMarketHistoryStart(recentMarketChartRange(130))).toBe(false);
+    expect(nearMarketHistoryStart({ from: 35, to: 105 })).toBe(true);
+    expect(nearMarketHistoryStart({ from: 25, to: 35 })).toBe(false);
   });
 });

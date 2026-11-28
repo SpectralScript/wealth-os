@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { AppShell } from "@/components/layout/app-shell";
+import { PageHeader } from "@/components/layout/page-header";
 import { PageStack } from "@/components/layout/page-layout";
 import { PublicMarketPanel } from "@/features/market/public-market-panel";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -172,10 +173,7 @@ export function FoundationDashboard() {
   return (
     <AppShell>
       <PageStack>
-        <header className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">投资工作台</h1>
-          <p className="text-sm leading-6 text-muted-foreground">面向个人投资研究、组合管理与决策复盘。</p>
-        </header>
+        <PageHeader title="投资工作台" description="面向个人投资研究、组合管理与决策复盘。" />
         <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
           <PublicMarketPanel />
           <ServiceOverview health={health} serviceStatus={serviceStatus} />

@@ -1,8 +1,10 @@
+from datetime import date
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Path, Query
 
 from app.api.dependencies.data_platform import get_data_platform_principal
+from app.api.dependencies.data_platform import require_market_viewer as _market_viewer
 from app.api.dependencies.market_trend import get_market_trend_settings
 from app.application.source_control_contracts import CatalogPrincipal
 from app.infrastructure.wealth_quant.market_activity import (
@@ -15,6 +17,7 @@ from app.infrastructure.wealth_quant.market_breadth import (
     refresh_market_breadth,
 )
 from app.infrastructure.wealth_quant.market_chart import (
+    ChartBarPeriod,
     project_market_trends,
     project_price_analytics,
 )
@@ -29,12 +32,19 @@ from app.infrastructure.wealth_quant.market_environment import (
     read_market_environment_simulation,
     refresh_market_environment,
 )
+from app.infrastructure.wealth_quant.market_equity_snapshot import read_equity_snapshot
+from app.infrastructure.wealth_quant.market_instrument_search import (
+    search_market_instruments,
+    search_market_stocks,
+)
 from app.infrastructure.wealth_quant.market_intraday import (
     read_market_intraday,
     refresh_market_intraday,
 )
 from app.infrastructure.wealth_quant.market_monitor import (
     market_equal_weight,
+    market_equal_weight_constituents,
+    market_history_page,
     market_instrument_detail,
     market_overview,
     market_series,
@@ -44,6 +54,7 @@ from app.infrastructure.wealth_quant.market_sentiment import (
     read_market_sentiment,
     refresh_market_sentiment,
 )
+from app.infrastructure.wealth_quant.market_stock_board import read_market_stock_board
 from app.infrastructure.wealth_quant.market_structure import (
     read_market_structure,
     refresh_market_structure,
@@ -62,24 +73,26 @@ from app.schemas.market_breadth import (
 from app.schemas.market_direction import MarketDirectionRead
 from app.schemas.market_environment import MarketCode, MarketEnvironmentRead
 from app.schemas.market_environment_examples import MarketEnvironmentExampleRead
+from app.schemas.market_equity_snapshot import MarketEquitySnapshotRead, MarketEquitySnapshotRequest
+from app.schemas.market_instrument_search import InstrumentSearchScope, MarketInstrumentSearchRead
 from app.schemas.market_intraday import MarketIntradayRead
-from app.schemas.market_monitor import MarketEqualWeightRead, MarketMonitorRead, MarketMonitorSeries
+from app.schemas.market_monitor import (
+    MarketEqualWeightRead,
+    MarketHistoryPageRead,
+    MarketMonitorRead,
+    MarketMonitorSeries,
+)
 from app.schemas.market_opportunity import MarketOpportunitiesRead
 from app.schemas.market_risk import MarketRiskRead
 from app.schemas.market_sentiment import MarketSentimentRead
+from app.schemas.market_stock_board import MarketStockBoardRead, StockBoardSection
+from app.schemas.market_stock_group import StockSearchRead
 from app.schemas.market_structure import MarketStructureRead
 from app.schemas.market_trend import MarketTrendParameters
 from app.schemas.market_validation import MarketValidationRead, MarketValidationRequest
 
 router = APIRouter(prefix="/market-monitor", tags=["markets"])
 MarketSymbol = Annotated[str, Path(pattern=r"^[0-9A-Z]{4,8}\.(SH|SZ|BJ|CSI|WI|SI)$")]
-
-
-def _market_viewer(
-    principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
-) -> None:
-    if not principal.roles & {"viewer", "researcher", "operator", "trader", "admin"}:
-        raise HTTPException(status_code=403, detail="当前账号没有行情查看权限。")
 
 
 def _market_researcher(
@@ -212,6 +225,42 @@ def get_market_sentiment(background_tasks: BackgroundTasks) -> MarketSentimentRe
 
 
 @router.get(
+    "/stock-board",
+    response_model=MarketStockBoardRead,
+    dependencies=[Depends(_market_viewer)],
+    summary="查看个股涨跌停、龙虎榜、异动与成交额排行",
+)
+def get_market_stock_board(
+    section: StockBoardSection = "quotes", trade_date: date | None = None
+) -> MarketStockBoardRead:
+    return read_market_stock_board(section, trade_date)
+
+
+@router.get(
+    "/stock-search",
+    response_model=StockSearchRead,
+    dependencies=[Depends(_market_viewer)],
+    summary="按代码或简称搜索当前 A 股",
+)
+def get_market_stock_search(
+    q: Annotated[str, Query(min_length=1, max_length=80)],
+) -> StockSearchRead:
+    return search_market_stocks(q)
+
+
+@router.get(
+    "/instruments/search",
+    response_model=MarketInstrumentSearchRead,
+    dependencies=[Depends(_market_viewer)],
+    summary="搜索 A 股、指数和场内基金",
+)
+def get_market_instrument_search(
+    q: Annotated[str, Query(min_length=1, max_length=64)], scope: InstrumentSearchScope = "all"
+) -> MarketInstrumentSearchRead:
+    return search_market_instruments(q, scope)
+
+
+@router.get(
     "/risk",
     response_model=MarketRiskRead,
     dependencies=[Depends(_market_viewer)],
@@ -309,6 +358,49 @@ def get_market_series(
         if trend
         else market_series(symbol, kind, days)
     )
+
+
+@router.get(
+    "/series/{kind}/{symbol}/history",
+    response_model=MarketHistoryPageRead,
+    dependencies=[Depends(_market_viewer)],
+    summary="按日期游标读取标的历史 K 线",
+)
+def get_market_history_page(
+    kind: Literal["index", "stock", "fund"],
+    symbol: MarketSymbol,
+    trend: Annotated[MarketTrendParameters | None, Depends(get_market_trend_settings)],
+    before: date | None = None,
+    period: ChartBarPeriod = "day",
+) -> MarketHistoryPageRead:
+    _validate_market_symbol(kind, symbol)
+    return market_history_page(symbol, kind, before, trend=trend, period=period)
+
+
+@router.post(
+    "/equity-snapshot",
+    response_model=MarketEquitySnapshotRead,
+    response_model_exclude_none=True,
+    dependencies=[Depends(_market_viewer)],
+    summary="按证券代码批量读取同一交易日的 A 股盘后行情与指标",
+)
+def get_market_equity_snapshot(request: MarketEquitySnapshotRequest) -> MarketEquitySnapshotRead:
+    return read_equity_snapshot(request)
+
+
+@router.get(
+    "/constituents/{symbol}",
+    response_model=InstrumentMarketDetailRead,
+    dependencies=[Depends(_market_viewer)],
+    summary="查看指数或板块的完整成分名单",
+)
+def get_market_constituents(
+    symbol: Annotated[str, Path(pattern=r"^(CN-A-EW|[0-9A-Z]{4,8}\.(SH|SZ|BJ|CSI|WI|SI))$")],
+    trade_date: date | None = None,
+) -> InstrumentMarketDetailRead:
+    if symbol == "CN-A-EW":
+        return market_equal_weight_constituents(trade_date)
+    return market_instrument_detail(symbol, "index", "reports")
 
 
 @router.get(

@@ -13,6 +13,7 @@ from app.core.security import (
 )
 from app.core.time import now_china
 from app.models.auth import AuditLog, LoginSession, Role, User
+from app.models.watchlist import DEFAULT_WATCHLIST_NAME, Watchlist
 from app.schemas.auth import RegisterRequest, TokenResponse, UserRead
 
 DEFAULT_ROLES = {
@@ -94,6 +95,7 @@ def register_user(db: Session, payload: RegisterRequest) -> User:
         display_name=payload.display_name.strip(),
         password_hash=hash_password(payload.password),
         roles=[assigned_role],
+        watchlists=[Watchlist(name=DEFAULT_WATCHLIST_NAME)],
     )
     db.add(user)
     db.flush()

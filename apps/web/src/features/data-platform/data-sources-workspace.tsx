@@ -185,10 +185,10 @@ export function DataSourcesWorkspace() {
           </CardContent>
         ) : null}
         {!pending && !error && connectors.length > 0 ? (
-          <CardContent className="grid min-h-[620px] p-0 lg:grid-cols-[300px_minmax(0,1fr)]">
+          <CardContent className="grid p-0 lg:min-h-[32rem] lg:grid-cols-[minmax(12rem,1fr)_minmax(0,3fr)]">
             <nav
               aria-label="数据源列表"
-              className="max-h-80 overflow-y-auto border-b p-3 lg:max-h-none lg:border-b-0 lg:border-r"
+              className="max-h-64 overflow-y-auto border-b p-3 lg:max-h-none lg:border-b-0 lg:border-r"
             >
               <div className="flex flex-col gap-1">
                 {connectors.map((connector) => {
@@ -220,7 +220,7 @@ export function DataSourcesWorkspace() {
               </div>
             </nav>
 
-            <section aria-label="数据源详情" className="min-w-0 overflow-y-auto p-5 lg:p-6">
+            <section aria-label="数据源详情" className="min-w-0 p-4 sm:p-5 lg:p-6">
               {selectedConnector ? (
                 <ConnectorDetails
                   connector={selectedConnector}

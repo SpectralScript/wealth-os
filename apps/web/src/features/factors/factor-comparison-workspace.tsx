@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 
-import { PageIntroCard } from "@/components/layout/page-intro-card";
+import { PageHeader } from "@/components/layout/page-header";
 import { PageStack } from "@/components/layout/page-layout";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
@@ -31,7 +31,7 @@ export function FactorComparisonWorkspace() {
   const right = params.get("right") ?? "";
   return (
     <PageStack>
-      <PageIntroCard
+      <PageHeader
         title="因子比较与筛选"
         description="解读指标差异前，先核对两次评估的样本范围与收益口径。"
         actions={<Button asChild variant="outline"><Link href="/tasks/runs?operation=factor.evaluate&status=SUCCEEDED">查看评估运行</Link></Button>}

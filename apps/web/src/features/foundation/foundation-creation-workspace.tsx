@@ -1,4 +1,4 @@
-import { PageIntroCard } from "@/components/layout/page-intro-card";
+import { PageHeader } from "@/components/layout/page-header";
 import { PageStack } from "@/components/layout/page-layout";
 import { EmptyState, type EmptyStateActionItem } from "@/components/ui/feedback-state";
 
@@ -11,7 +11,7 @@ export function FoundationCreationWorkspace({
 }) {
   return (
     <PageStack>
-      <PageIntroCard title={title} />
+      <PageHeader title={title} />
       <EmptyState
         actionItems={actionItems}
         title="此功能暂未开放"

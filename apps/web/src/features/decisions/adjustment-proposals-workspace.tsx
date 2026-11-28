@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
-import { PageIntroCard } from "@/components/layout/page-intro-card";
+import { PageHeader } from "@/components/layout/page-header";
 import { PageStack } from "@/components/layout/page-layout";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
@@ -57,7 +57,7 @@ function Workspace({ initial, access }: { initial: Selection; access: Access }) 
   const accountOptions = accounts.data ?? [];
   const account = selection.account ? accountOptions.find((row) => row.id === selection.account) : accountOptions[0];
   return <PageStack>
-    <PageIntroCard title="调整建议" description="以已核对的估值与风险为基础，比较不同换手约束下的权重与交易成本。" />
+    <PageHeader title="调整建议" description="以已核对的估值与风险为基础，比较不同换手约束下的权重与交易成本。" />
     {portfolios.isPending && <LoadingState>正在读取真实组合</LoadingState>}
     {portfolios.isError && <ApiErrorAlert error={portfolios.error} onRetry={() => void portfolios.refetch()} />}
     {portfolios.isSuccess && !portfolioOptions.length && <EmptyState title="暂无真实组合"

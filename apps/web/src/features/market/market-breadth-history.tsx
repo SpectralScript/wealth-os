@@ -10,7 +10,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { TableCell, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import { useSession } from "@/features/auth/session-context";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
@@ -148,24 +149,25 @@ export function MarketBreadthHistory({ overviewDate }: { overviewDate: string })
             </Field>
           </FieldGroup>
         </div>
-        {chart.events.length ? <div className="max-h-64 min-w-0 overflow-y-auto"><Table aria-label="市场广度背离与分化记录">
-          <TableHeader><TableRow>
-            <TableHead>交易日</TableHead><TableHead>观察</TableHead>
-            <TableHead className="text-right">指数涨跌</TableHead>
-            <TableHead className="text-right">新高家数变动</TableHead>
-            <TableHead className="text-right">新低家数变动</TableHead>
-          </TableRow></TableHeader>
-          <TableBody>{chart.events.map(({ day, ratio, change }) => (
-            <TableRow key={day} className="tabular-nums">
-              <TableCell className="py-1"><Button variant="link" className="h-auto p-0" size="sm"
-                onClick={() => setDate(day)}>{day}</Button></TableCell>
-              <TableCell>{change.observations.map((name) => observationLabels[name]).join("、")}</TableCell>
-              <TableCell className="text-right">{formatMarketPercent(ratio)}</TableCell>
-              <TableCell className="text-right">{number.format(change.high_change)}</TableCell>
-              <TableCell className="text-right">{number.format(change.low_change)}</TableCell>
-            </TableRow>
-          ))}</TableBody>
-        </Table></div> : <p className="py-1 text-sm text-muted-foreground">所选区间暂无符合条件的观察记录。</p>}
+        {chart.events.length ? <div className="min-w-0 [&>div]:max-h-64"><DataTable aria-label="市场广度背离与分化记录" rows={chart.events} pageSize={10} initialSort={{ column: 0, direction: "descending" }} resetKey={`${symbol}:${window}:${range}`}
+          columns={[
+            { label: "交易日", value: r => r.day },
+            { label: "观察", value: r => r.change.observations.map(name => observationLabels[name]).join("、") },
+            { label: "指数涨跌", value: r => r.ratio, className: "text-right" },
+            { label: "新高家数变动", value: r => r.change.high_change, className: "text-right" },
+            { label: "新低家数变动", value: r => r.change.low_change, className: "text-right" },
+          ]}>
+          {(shown) => shown.map(({ day, ratio, change }) => (
+              <TableRow key={day} className="tabular-nums">
+                <TableCell className="py-1"><Button variant="link" className="h-auto p-0" size="sm"
+                  onClick={() => setDate(day)}>{day}</Button></TableCell>
+                <TableCell>{change.observations.map((name) => observationLabels[name]).join("、")}</TableCell>
+                <TableCell className="text-right">{formatMarketPercent(ratio)}</TableCell>
+                <TableCell className="text-right">{number.format(change.high_change)}</TableCell>
+                <TableCell className="text-right">{number.format(change.low_change)}</TableCell>
+              </TableRow>
+            ))}
+        </DataTable></div> : <p className="py-1 text-sm text-muted-foreground">所选区间暂无符合条件的观察记录。</p>}
         <p className="text-xs leading-relaxed text-muted-foreground">
           家数变动与前一交易日相比。指数新低按收盘价与此前同窗口比较。背离作为观察提示。
         </p>

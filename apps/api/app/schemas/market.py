@@ -3,6 +3,8 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.stock_listing import StockListingBoard
+
 
 class ExchangeRead(BaseModel):
     id: str
@@ -39,6 +41,7 @@ class InstrumentRead(BaseModel):
     delisted_on: date | None
     market: MarketReferenceRead
     exchange: ExchangeRead
+    listing_board: StockListingBoard | None = None
 
     model_config = ConfigDict(from_attributes=True)
 

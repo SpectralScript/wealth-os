@@ -21,7 +21,7 @@ export function PageContainer({ children, className }: PageContainerProps) {
   return (
     <div
       className={cn(
-        "mx-auto w-full min-w-0 max-w-7xl px-4 sm:px-6 lg:px-8",
+        "mx-auto w-full min-w-0 max-w-[88rem] px-4 sm:px-6 2xl:px-8",
         className,
       )}
     >
@@ -32,7 +32,7 @@ export function PageContainer({ children, className }: PageContainerProps) {
 
 export function PageStack({ children, className }: PageStackProps) {
   return (
-    <section className={cn("flex min-w-0 flex-col gap-6", className)}>
+    <section className={cn("flex min-w-0 flex-col gap-5", className)}>
       {children}
     </section>
   );

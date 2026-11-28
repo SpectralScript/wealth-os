@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { PageStack } from "@/components/layout/page-layout";
-import { PageIntroCard } from "@/components/layout/page-intro-card";
+import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -35,7 +35,7 @@ export function FactorCatalogWorkspace() {
 
   return (
     <PageStack>
-      <PageIntroCard
+      <PageHeader
         actionItems={[{ href: factorComparisonHref(), label: "比较已保存评估", variant: "outline" }]}
         title="因子目录"
       />

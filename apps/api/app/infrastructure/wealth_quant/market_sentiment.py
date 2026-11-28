@@ -15,7 +15,12 @@ from redis.lock import Lock
 
 from app.infrastructure.wealth_quant.market_activity import _activity_dates
 from app.infrastructure.wealth_quant.market_breadth import market_data_cutoff
-from app.infrastructure.wealth_quant.market_cache import _cache, _read_cache, _write_cache
+from app.infrastructure.wealth_quant.market_cache import (
+    _cache,
+    _read_cache,
+    _write_cache,
+    refresh_lock,
+)
 from app.infrastructure.wealth_quant.market_monitor import (
     _SERIES_CACHE,
     _enabled_source,
@@ -30,6 +35,7 @@ from app.schemas.market_sentiment import (
 
 if TYPE_CHECKING:
     from wealth_quant.features.market_sentiment import SentimentSession
+    from wealth_quant.providers.tushare.market_monitor import EquityMarketSession
 
     from app.infrastructure.wealth_quant.market_monitor import _Source
 
@@ -89,10 +95,33 @@ def read_cached_sentiment_sessions(
     }
 
 
+def read_or_load_sentiment_session(
+    source: _Source, market: EquityMarketSession
+) -> SentimentSession:
+    """让情绪统计和个股看板共用同一份限价核验结果。"""
+    from wealth_quant.features.market_sentiment import SentimentSession
+    from wealth_quant.providers.tushare.market_sentiment import market_sentiment_session
+
+    day = market.trade_date
+    key = f"{_key(source)}:session:{day}"
+    schema = TypeAdapter(SentimentSession)
+    cached = _decode_session(cast(bytes | None, _cache().get(key)), schema)
+    if cached is not None and cached.trade_date == day:
+        return cached
+    with refresh_lock(key) as acquired:
+        cached = _decode_session(cast(bytes | None, _cache().get(key)), schema)
+        if cached is not None and cached.trade_date == day:
+            return cached
+        if not acquired:
+            raise ValueError("个股限价正在核验，请稍后重试。")
+        session = market_sentiment_session(source.provider(), market)
+        _write_cache(key, compress(schema.dump_json(session)), 86_400 * 7)
+        return session
+
+
 def refresh_market_sentiment() -> None:
     from wealth_quant.features.market_sentiment import (
         PHASE_LOOKBACK,
-        SentimentSession,
         market_sentiment_series,
     )
     from wealth_quant.providers.tushare import TushareProviderError
@@ -113,7 +142,6 @@ def refresh_market_sentiment() -> None:
         dates = _activity_dates(source, end)[-(_VISIBLE + PHASE_LOOKBACK) :]
         if not dates:
             raise ValueError("市场情绪缺少交易日历。")
-        schema = TypeAdapter(SentimentSession)
         session_by_day = read_cached_sentiment_sessions(source, dates)
         missing = [day for day in reversed(dates) if day not in session_by_day]
         cooldown = (
@@ -122,7 +150,7 @@ def refresh_market_sentiment() -> None:
             else []
         )
         ready = [day for day, blocked in zip(missing, cooldown, strict=True) if not blocked]
-        for day, session in _load_sessions(source, key, ready[:_BATCH], schema):
+        for day, session in _load_sessions(source, key, ready[:_BATCH]):
             if session is not None:
                 session_by_day[day] = session
         points = market_sentiment_series(dates, session_by_day)
@@ -168,10 +196,8 @@ def _load_sessions(
     source: _Source,
     key: str,
     batch: list[date],
-    schema: TypeAdapter[SentimentSession],
 ) -> list[tuple[date, SentimentSession | None]]:
     from wealth_quant.providers.tushare import TushareProviderError
-    from wealth_quant.providers.tushare.market_sentiment import market_sentiment_session
 
     if not batch:
         return []
@@ -182,11 +208,10 @@ def _load_sessions(
         try:
             provider = source.provider()
             market = read_equity_session(equity_namespace, day, provider, listings)
-            session = market_sentiment_session(provider, market)
+            session = read_or_load_sentiment_session(source, market)
         except (TushareProviderError, RedisError, TypeError, ValueError, KeyError):
             _write_cache(f"{key}:pending:{day}", "1", 120)
             return day, None
-        _write_cache(f"{key}:session:{day}", compress(schema.dump_json(session)), 86_400 * 7)
         return day, session
 
     with ThreadPoolExecutor(max_workers=4) as pool:

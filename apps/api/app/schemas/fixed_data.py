@@ -105,3 +105,7 @@ class MarketChartRead(BaseModel):
     query_hash: str
     symbol: str
     rows: list[MarketChartRowRead]
+
+
+class MarketChartHistoryRead(MarketChartRead):
+    next_before: date | None = None

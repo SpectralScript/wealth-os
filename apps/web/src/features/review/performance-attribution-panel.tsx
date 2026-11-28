@@ -752,7 +752,7 @@ function BrinsonAttribution({
           <span>{attribution.model_version}</span>
         </div>
       </CardHeader>
-      <CardContent className="grid gap-5 p-4 pt-0 sm:p-5 sm:pt-0">
+      <CardContent className="grid gap-4">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
           <ReviewMetric
             label="区间主动收益"
@@ -937,7 +937,7 @@ function FactorReturnAttribution({
             ))}
         </div>
       </CardHeader>
-      <CardContent className="grid gap-5 p-4 pt-0 sm:p-5 sm:pt-0">
+      <CardContent className="grid gap-4">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <ReviewMetric
             label="归因对账收益"

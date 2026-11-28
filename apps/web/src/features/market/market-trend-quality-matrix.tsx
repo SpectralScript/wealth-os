@@ -1,6 +1,5 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -8,6 +7,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { sortTableRows, TableSortHead, useTablePager } from "@/components/ui/data-table";
+import { TablePagination } from "@/components/ui/table-pagination";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
@@ -22,7 +23,7 @@ const columns = [
   { key: "regression_r2", label: "拟合优度 R²" },
   { key: "efficiency_ratio", label: "效率比 ER" },
 ] as const;
-type Metric = (typeof columns)[number]["key"];
+type Metric = "name" | (typeof columns)[number]["key"];
 type SortOrder = { metric: Metric; direction: "ascending" | "descending" };
 const windows = ["5", "20", "60"];
 
@@ -37,20 +38,16 @@ export function MarketTrendQualityMatrix({ benchmarks, sectors, onOpen }: {
   function changeSort(metric: Metric) {
     setSort((previous) => ({
       metric,
-      direction: previous?.metric === metric && previous.direction === "descending" ? "ascending" : "descending",
+      direction: previous?.metric === metric ? (previous.direction === "descending" ? "ascending" : "descending") :
+        metric === "name" ? "ascending" : "descending",
     }));
   }
 
   function visibleRows(rows: readonly IndexRow[]) {
     const visible = risingOnly ? rows.filter((row) => (row.trend?.slopes[period] ?? 0) > 0) : rows;
     if (!sort) return visible;
-    return [...visible].sort((first, second) => {
-      const a = first.trend?.[sort.metric]?.[period];
-      const b = second.trend?.[sort.metric]?.[period];
-      if (a == null) return b == null ? 0 : 1;
-      if (b == null) return -1;
-      return sort.direction === "ascending" ? a - b : b - a;
-    });
+    const metric = sort.metric;
+    return sortTableRows(visible, row => metric === "name" ? row.name : row.trend?.[metric]?.[period], sort.direction);
   }
 
   return <>
@@ -70,11 +67,11 @@ export function MarketTrendQualityMatrix({ benchmarks, sectors, onOpen }: {
       </Field>
     </FieldGroup>
     <QualityTable rows={visibleRows(benchmarks)} onOpen={onOpen} period={period}
-      sort={sort} onSort={changeSort} label="主要指数趋势质量" />
+      sort={sort} onSort={changeSort} resetKey={`${risingOnly}:${period}`} label="主要指数趋势质量" />
     {sectors.length ? <details className="min-w-0 border-t border-border pt-2">
       <summary className="mx-4 mb-2 cursor-pointer text-xs font-medium">行业与主题指数</summary>
       <QualityTable rows={visibleRows(sectors)} onOpen={onOpen} period={period}
-        sort={sort} onSort={changeSort} label="行业与主题指数趋势质量" />
+        sort={sort} onSort={changeSort} resetKey={`${risingOnly}:${period}`} label="行业与主题指数趋势质量" />
     </details> : null}
     <p className="px-4 pb-3 pt-2 text-xs leading-relaxed text-muted-foreground">
       方向看斜率。R² 衡量对数价格的线性程度，分级仅供描述。ER 越接近 1，价格折返越少。
@@ -83,36 +80,32 @@ export function MarketTrendQualityMatrix({ benchmarks, sectors, onOpen }: {
   </>;
 }
 
-function QualityTable({ rows, onOpen, period, sort, onSort, label }: {
+function QualityTable({ rows, onOpen, period, sort, onSort, label, resetKey }: {
   rows: readonly IndexRow[]; onOpen: (target: MarketInstrumentTarget) => void; period: string;
-  sort: SortOrder | undefined; onSort: (metric: Metric) => void; label: string;
+  sort: SortOrder | undefined; onSort: (metric: Metric) => void; label: string; resetKey: string;
 }) {
+  const [size, setSize] = useState(15);
+  const pager = useTablePager(rows.length, size, `${resetKey}:${sort?.metric}:${sort?.direction}`);
   if (!rows.length) return <div className="px-4 py-3"><EmptyState title="该周期暂无正斜率指数" /></div>;
-  return <Table aria-label={label}>
+  return <><Table aria-label={label} className="min-w-[24rem]">
     <TableHeader><TableRow>
-      <TableHead scope="col" className="pl-4">指数</TableHead>
-      {columns.map(({ key, label: title }) => {
-        const direction = sort?.metric === key ? sort.direction : undefined;
-        const Icon = direction === "ascending" ? ArrowUp : direction === "descending" ? ArrowDown : ArrowUpDown;
-        return <TableHead key={key} scope="col" aria-sort={direction} className="px-1 text-right last:pr-4">
-          <Button size="sm" variant="ghost" className="h-8 gap-1 px-1.5 text-xs" onClick={() => onSort(key)}>
-            {title}<Icon aria-hidden="true" className={direction ? undefined : "opacity-50"} />
-          </Button>
-        </TableHead>;
-      })}
+      <TableSortHead className="sticky left-0 z-[1] border-r bg-muted pl-4"
+        direction={sort?.metric === "name" ? sort.direction : undefined} onSort={() => onSort("name")}>指数</TableSortHead>
+      {columns.map(({ key, label: title }) => <TableSortHead key={key} className="px-1 text-right last:pr-4"
+        direction={sort?.metric === key ? sort.direction : undefined} onSort={() => onSort(key)}>{title}</TableSortHead>)}
     </TableRow></TableHeader>
-    <TableBody>{rows.map((row) => {
+    <TableBody>{rows.slice(pager.start, pager.start + size).map((row) => {
       const r2 = row.trend?.regression_r2?.[period];
       const er = row.trend?.efficiency_ratio?.[period];
       const slope = row.trend?.slopes[period] ?? null;
       return <TableRow key={row.symbol} className="tabular-nums">
-        <TableCell className="py-1 pl-4">
-          <Button size="sm" variant="link" className="h-auto px-0 py-0 text-foreground"
+        <TableHead scope="row" className="sticky left-0 z-[1] w-32 border-r bg-card py-2 pl-4">
+          <Button size="sm" variant="link" className="h-auto whitespace-normal p-0 text-left text-foreground"
             onClick={() => onOpen(row)}>{row.name}</Button>
           {row.status !== "ok" ? <span className="block text-xs text-muted-foreground">
             {row.trade_date ? `${row.trade_date} · 延迟` : row.status === "unconfigured" ? "待配置数据源" : "暂无数据"}
           </span> : null}
-        </TableCell>
+        </TableHead>
         <TableCell className={cn("text-right", marketTone(slope))}>
           {slope == null ? "—" : formatTrendSlope(slope)}
         </TableCell>
@@ -123,5 +116,8 @@ function QualityTable({ rows, onOpen, period, sort, onSort, label }: {
         <TableCell className="pr-4 text-right">{er == null ? "—" : formatTrendQuality(er)}</TableCell>
       </TableRow>;
     })}</TableBody>
-  </Table>;
+  </Table>
+    {rows.length > 15 ? <TablePagination label={label} page={pager.index} pageCount={pager.pages} pageSize={size}
+      total={rows.length} onPageChange={pager.setPage} onPageSizeChange={next => { setSize(next); pager.setPage(0); }} /> : null}
+  </>;
 }

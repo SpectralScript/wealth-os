@@ -63,9 +63,28 @@ body {
   margin: 0;
   background: hsl(var(--background));
   color: hsl(var(--foreground));
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+@layer components {
+  [data-slot="card-header"],
+  [data-slot="card-content"],
+  [data-slot="card-footer"] {
+    @apply p-4 sm:p-5;
+  }
+
+  [data-slot="card-header"] {
+    @apply pb-2 sm:pb-3;
+  }
+
+  [data-slot="card-content"]:where([data-slot="card-header"] + *) {
+    @apply pt-3;
+  }
+
+  [data-slot="card-footer"]:where([data-slot="card-content"] + *) {
+    @apply pt-0;
+  }
 }
 
 ::selection {

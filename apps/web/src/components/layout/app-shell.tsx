@@ -11,7 +11,7 @@ type AppShellProps = {
 export function AppShell({ children }: AppShellProps) {
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-10 border-b border-border bg-background/86 backdrop-blur">
+      <header className="sticky top-0 z-10 border-b border-border bg-background/95 backdrop-blur">
         <PageContainer className="flex h-14 items-center justify-between gap-4">
           <Link className="flex min-w-0 items-center gap-3" href="/">
             <BrandMark className="size-9" />
@@ -28,7 +28,7 @@ export function AppShell({ children }: AppShellProps) {
         </PageContainer>
       </header>
       <main>
-        <PageContainer className="py-6 sm:py-8">{children}</PageContainer>
+        <PageContainer className="py-5 sm:py-6">{children}</PageContainer>
       </main>
     </div>
   );

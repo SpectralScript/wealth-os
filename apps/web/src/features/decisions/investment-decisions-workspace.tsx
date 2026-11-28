@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
-import { PageIntroCard } from "@/components/layout/page-intro-card";
+import { PageHeader } from "@/components/layout/page-header";
 import { PageStack } from "@/components/layout/page-layout";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
@@ -55,7 +55,7 @@ function Workspace({ initial, access }: { initial: Selection; access: Access }) 
   const accountOptions = accounts.data ?? [];
   const account = selection.account ? accountOptions.find((row) => row.id === selection.account) : accountOptions[0];
   return <PageStack>
-    <PageIntroCard title="决定记录" description="记录采纳、拒绝或暂缓调整的理由，供后续复盘核对。" />
+    <PageHeader title="决定记录" description="记录采纳、拒绝或暂缓调整的理由，供后续复盘核对。" />
     {portfolios.isPending && <LoadingState>正在读取真实组合</LoadingState>}
     {portfolios.isError && <ApiErrorAlert error={portfolios.error} onRetry={() => void portfolios.refetch()} />}
     {portfolios.isSuccess && !portfolioOptions.length && <EmptyState title="暂无真实组合"

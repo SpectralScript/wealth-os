@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from datetime import date
+from datetime import date, timedelta
 from typing import Annotated, Any, Never
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, status
@@ -59,6 +59,10 @@ from app.db.session import get_db
 from app.infrastructure.program_runs.catalog import FixedEnvironmentCatalog
 from app.infrastructure.program_runs.repository import SqlExecutionRepository
 from app.infrastructure.wealth_quant.market_chart import (
+    CHART_HISTORY_FIRST,
+    ChartBarPeriod,
+    chart_history_start,
+    chart_warmup_start,
     market_chart_warmup_days,
     project_chart_rows,
 )
@@ -82,6 +86,7 @@ from app.schemas.fixed_data import (
     FixedDataPreviewCreate,
     FixedDataPreviewRead,
     FixedDataVersionRead,
+    MarketChartHistoryRead,
     MarketChartRead,
 )
 from app.schemas.market_trend import MarketTrendParameters
@@ -617,6 +622,55 @@ def get_market_chart(
         )
         return MarketChartRead.model_validate(
             {**result, "rows": project_chart_rows(result["rows"], trend=trend, visible_start=start)}
+        )
+
+    return _execute(read)
+
+
+@router.get(
+    "/versions/{reference_id}/market-chart/history",
+    response_model=MarketChartHistoryRead,
+    responses=_ERROR_RESPONSES,
+    summary="按自然周期和日期游标读取固定版本 K 线",
+)
+def get_market_chart_history(
+    reference_id: str,
+    principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],
+    browser: Annotated[FixedDataBrowser, Depends(get_fixed_data_browser)],
+    symbol: Annotated[
+        str, Query(min_length=1, max_length=32, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+    ],
+    before: date,
+    period: ChartBarPeriod,
+    trend: Annotated[MarketTrendParameters | None, Depends(get_market_trend_settings)],
+) -> MarketChartHistoryRead:
+    def read() -> MarketChartHistoryRead:
+        detail = browser.describe(principal, reference_id)
+        coverage_start = detail["business_time_start"]
+        coverage_end = detail["business_time_end"]
+        floor = date.fromisoformat(coverage_start[:10]) if coverage_start else CHART_HISTORY_FIRST
+        end = min(before, date.fromisoformat(coverage_end[:10])) if coverage_end else before
+        if end <= floor:
+            raise CatalogValidationError("历史窗口须位于所选版本覆盖范围内。")
+        start = chart_history_start(end - timedelta(days=1), period, floor)
+        warmup = chart_warmup_start(start, period, trend, floor=floor, close_indicators=True)
+        result = browser.market_series(
+            principal,
+            reference_id,
+            symbol.upper(),
+            start,
+            end,
+            warmup_days=(start - warmup).days,
+            chunked=True,
+        )
+        return MarketChartHistoryRead.model_validate(
+            {
+                **result,
+                "rows": project_chart_rows(
+                    result["rows"], trend=trend, visible_start=start, period=period
+                ),
+                "next_before": start if start > floor else None,
+            }
         )
 
     return _execute(read)

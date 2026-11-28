@@ -48,6 +48,19 @@ describe("固定数据版本浏览", () => {
     expect(screen.getByRole("button", { name: /查询预览/ })).toBeTruthy();
   });
 
+  it("窄屏选择数据后将焦点移至详情，返回时回到目录", async () => {
+    useClient({ listStandardData: vi.fn().mockResolvedValue(standardDataPage) });
+    renderWithQuery(<DataAssetsWorkspace />);
+    const catalog = await screen.findByRole("region", { name: "标准数据列表" });
+    const item = within(catalog).getByRole("button", { name: /cn_a_daily_bars/ });
+    fireEvent.click(item);
+    const detail = screen.getByRole("region", { name: "标准数据详情" });
+    await waitFor(() => expect(document.activeElement).toBe(detail));
+
+    fireEvent.click(within(detail).getByRole("button", { name: "返回数据目录" }));
+    await waitFor(() => expect(document.activeElement).toBe(catalog));
+  });
+
   it("展示明确版本、未知单位、缺失与零，并消费签名游标翻页", async () => {
     const previewFixedDataVersion = vi.fn()
       .mockResolvedValueOnce({ version_id: versionId, query_hash: "sha256:query", columns: ["close", "volume"],

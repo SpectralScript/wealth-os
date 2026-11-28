@@ -5,7 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { TableCell, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 import { MarketCoreFactors } from "./market-core-factors";
@@ -70,9 +71,12 @@ export function MarketEnvironmentState({ data, pending, error, retry }: {
   return (
     <section aria-labelledby="market-state-title" className="min-w-0">
       <Card>
-        <CardHeader className="flex-row flex-wrap items-baseline justify-between gap-2 px-4 py-3">
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 px-4 py-3">
           <CardTitle asChild className="text-base"><h2 id="market-state-title" className="scroll-mt-24">市场状态与策略路由</h2></CardTitle>
-          {data?.trade_date && state ? <span className="text-xs text-muted-foreground">{data.trade_date} 收盘</span> : null}
+          {data?.trade_date && state ? <div className="flex flex-wrap items-center gap-2">
+            <time dateTime={data.trade_date} className="text-xs text-muted-foreground">{data.trade_date} 收盘</time>
+            <Button asChild variant="ghost" size="sm"><a href="#market-opportunity-title">策略机会</a></Button>
+          </div> : null}
         </CardHeader>
         <CardContent className="grid min-w-0 gap-4 px-4 pb-4 pt-0">
           {!state ? (
@@ -96,6 +100,7 @@ export function MarketEnvironmentState({ data, pending, error, retry }: {
                 state.reason === "missing" ? <span className="text-sm text-muted-foreground">分类证据有缺口</span> :
                 state.reason === "undecided" ? <span className="text-sm text-muted-foreground">各维度尚未形成一致方向</span> : null}
             </div>
+            <RouteSummary state={state} />
             <dl className="grid grid-cols-2 gap-x-4 gap-y-4 border-y py-3 lg:grid-cols-4">
               <Layer label="L1 长期背景" period="60–250 日" value={marketLongTermNames[state.long_term]} />
               <Layer label="L2 中短期环境" period="5–60 日" value={swingStates[state.swing]} />
@@ -103,7 +108,6 @@ export function MarketEnvironmentState({ data, pending, error, retry }: {
               <Layer label="L4 独立风险" value={riskStates[state.risk]} />
             </dl>
             {state.transition ? <TransitionSummary transition={state.transition} active={state.market} /> : null}
-            <RouteSummary state={state} />
             {data ? <MarketMechanismContext data={data} /> : null}
             {state.rebound_stage ? <p className="text-sm">
               <span className="text-muted-foreground">反弹阶段 · </span>
@@ -240,20 +244,24 @@ function EvidenceDetails({ evidence, crossCheck, hasCoreFactors }: {
 
 function IndustryEvidence({ leaders }: { leaders: Evidence["leaders"] }) {
   return <div className="mt-3">
-    <Table aria-label="强势行业证据">
-      <TableHeader><TableRow>
-        <TableHead>行业</TableHead>
-        {["20 日收益", "超额收益", "Slope20", "成分 B20", "前五持续率", "成交占比变化"].map((label) =>
-          <TableHead key={label} className="whitespace-nowrap text-right">{label}</TableHead>)}
-      </TableRow></TableHeader>
-      <TableBody>{leaders.map((row) => <TableRow key={row.symbol}>
-        <TableCell className="whitespace-nowrap">{row.name}</TableCell>
-        {[formatMarketPercent(row.return20), formatMarketPercent(row.relative20),
-          formatMarketPercent(row.slope20 ?? null), ratio(row.above_ma20), ratio(row.top5_persistence),
-          row.amount_share_change5 == null ? "—" : `${formatMarketNumber(row.amount_share_change5 * 100, true)} 个百分点`,
-        ].map((value, index) => <TableCell key={index} className="whitespace-nowrap text-right tabular-nums">{value}</TableCell>)}
-      </TableRow>)}</TableBody>
-    </Table>
+    <DataTable aria-label="强势行业证据" rows={leaders}
+      columns={[
+        { label: "行业", value: r => r.name },
+        { label: "20 日收益", value: r => r.return20, className: "text-right" },
+        { label: "超额收益", value: r => r.relative20 },
+        { label: "Slope20", value: r => r.slope20 },
+        { label: "成分 B20", value: r => r.above_ma20, className: "text-right" },
+        { label: "前五持续率", value: r => r.top5_persistence },
+        { label: "成交占比变化", value: r => r.amount_share_change5, className: "text-right" },
+      ]}>
+      {(shown) => shown.map((row) => <TableRow key={row.symbol}>
+          <TableCell className="whitespace-nowrap">{row.name}</TableCell>
+          {[formatMarketPercent(row.return20), formatMarketPercent(row.relative20),
+            formatMarketPercent(row.slope20 ?? null), ratio(row.above_ma20), ratio(row.top5_persistence),
+            row.amount_share_change5 == null ? "—" : `${formatMarketNumber(row.amount_share_change5 * 100, true)} 个百分点`,
+          ].map((value, index) => <TableCell key={index} className="whitespace-nowrap text-right tabular-nums">{value}</TableCell>)}
+        </TableRow>)}
+    </DataTable>
   </div>;
 }
 

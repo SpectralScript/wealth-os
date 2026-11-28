@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 
-import { PageIntroCard } from "@/components/layout/page-intro-card";
+import { PageHeader } from "@/components/layout/page-header";
 import { PageStack } from "@/components/layout/page-layout";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
@@ -64,7 +64,7 @@ function ProjectList({ access, mode }: { access: Access; mode: ListMode }) {
   const page = query.data;
   return (
     <PageStack>
-      <PageIntroCard
+      <PageHeader
         title={presentation.title}
         description={presentation.description}
         actionItems={access.canManage ? [mode === "list" ? createLink : { ...createLink, variant: "outline" }] : undefined}
@@ -121,7 +121,7 @@ function ProjectForm({ access }: { access: Access }) {
 
   return (
     <PageStack>
-      <PageIntroCard title="新建研究项目" actionItems={[backLink]} />
+      <PageHeader title="新建研究项目" actionItems={[backLink]} />
       {access.canManage ? (
         <Card className="max-w-3xl">
           <CardContent className="pt-6">
@@ -162,7 +162,7 @@ function ProjectDetail({ access, id, evidenceId, hypothesisId, conclusionId, eve
   const judgments = { id, token: access.token, owner: access.owner, canManage: Boolean(project?.can_manage) };
   return (
     <PageStack>
-      <PageIntroCard
+      <PageHeader
         title={project?.title ?? "研究项目"}
         description={project ? `${project.focus} · ${project.question}` : undefined}
         actionItems={project ? [backLink, { href: "#conclusions", label: "研究结论", variant: "outline" }, { href: "#events", label: "人工事件候选", variant: "outline" }] : [backLink]}

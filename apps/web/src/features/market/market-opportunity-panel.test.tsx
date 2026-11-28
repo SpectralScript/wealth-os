@@ -1,20 +1,24 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 import { readMarketEnvironmentExamples, readMarketOpportunitySimulation } from "./market-monitor-client";
-import { MarketOpportunityPanel, OpportunityResults } from "./market-opportunity-panel";
+import { OpportunityResults } from "./market-opportunity-panel";
 
 vi.mock("@/features/auth/session-context", () => ({
-  useSession: () => ({ accessToken: "viewer", user: { id: "viewer" } }),
+  useSession: () => ({ accessToken: "viewer", user: { id: "viewer", roles: ["viewer"] } }),
 }));
 vi.mock("./market-monitor-client", async (importOriginal) => ({
   ...await importOriginal<typeof import("./market-monitor-client")>(),
   readMarketOpportunitySimulation: vi.fn(),
   readMarketEnvironmentExamples: vi.fn(),
 }));
+
+import { MarketResearchWorkspace } from "./market-research-workspace";
+
+afterEach(() => window.history.replaceState(null, "", "/market/validation"));
 
 const simulation: OpenApiSchemas["MarketOpportunitiesRead"] = {
   version: "market-opportunity/v1", source: "simulation", summary: "priorities", priorities: ["A"],
@@ -32,7 +36,7 @@ it("切换到模拟时才请求合成场景，极高风险保留评分并停止�
       rows: [{ ...simulation.rows[0], status: "veto", reason: "risk" }] } : simulation);
   const client = new QueryClient();
   render(<QueryClientProvider client={client}>
-    <MarketOpportunityPanel pending={false} error={false} retry={vi.fn()} />
+    <MarketResearchWorkspace />
   </QueryClientProvider>);
   expect(mock).not.toHaveBeenCalled();
   fireEvent.mouseDown(screen.getByRole("tab", { name: "路由模拟" }), { button: 0 });
@@ -92,7 +96,7 @@ it("只在典型实例标签打开后读取实例，切换时保留候选假设�
     },
   ]);
   render(<QueryClientProvider client={new QueryClient()}>
-    <MarketOpportunityPanel pending={false} error={false} retry={vi.fn()} />
+    <MarketResearchWorkspace />
   </QueryClientProvider>);
   expect(mock).not.toHaveBeenCalled();
   fireEvent.mouseDown(screen.getByRole("tab", { name: "典型实例" }), { button: 0 });
@@ -117,7 +121,7 @@ it("识别原理展示三层证据用途，四种走势示意独立于行情与�
   const simulationCalls = vi.mocked(readMarketOpportunitySimulation).mock.calls.length;
   const exampleCalls = vi.mocked(readMarketEnvironmentExamples).mock.calls.length;
   render(<QueryClientProvider client={new QueryClient()}>
-    <MarketOpportunityPanel pending={false} error={false} retry={vi.fn()} />
+    <MarketResearchWorkspace />
   </QueryClientProvider>);
 
   expect(screen.queryByRole("region", { name: "市场环境的三个层次" })).toBeNull();
@@ -126,7 +130,7 @@ it("识别原理展示三层证据用途，四种走势示意独立于行情与�
   for (const name of ["市场驱动力", "参与者行为", "可观测市场特征"]) {
     expect(within(layers).getByRole("heading", { name })).toBeTruthy();
   }
-  expect(within(layers).getByRole("link", { name: "核对收盘证据" }).getAttribute("href")).toBe("#market-state-title");
+  expect(within(layers).getByRole("link", { name: "核对收盘证据" }).getAttribute("href")).toBe("/market/overview#market-state-title");
   expect(screen.getByText("模拟走势")).toBeTruthy();
   expect(screen.getByText("动量、突破、主升浪")).toBeTruthy();
 

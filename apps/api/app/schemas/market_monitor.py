@@ -33,6 +33,10 @@ class MarketMonitorSeries(BaseModel):
     analytics: MarketPriceAnalyticsRead | None = None
 
 
+class MarketHistoryPageRead(MarketMonitorSeries):
+    next_before: date | None = None
+
+
 class MarketBenchmarkRead(BaseModel):
     symbol: str
     name: str

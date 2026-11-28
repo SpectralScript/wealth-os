@@ -3,7 +3,8 @@
 import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { TableCell, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 import { formatMarketNumber, formatMarketPercent } from "./market-monitor-client";
@@ -39,34 +40,34 @@ export function MarketCoreFactors({ data }: { data: FactorSet }) {
       {blocking.length ? <p className="text-sm text-muted-foreground">
         P0 缺口 · {blocking.map((row) => row.definition.label).join("、")}
       </p> : null}
-      <Table aria-label="市场环境核心因子">
-        <TableHeader><TableRow className="bg-muted/30">
-          <TableHead>核心因子</TableHead>
-          <TableHead className="whitespace-nowrap">周期</TableHead>
-          <TableHead className="whitespace-nowrap">优先级</TableHead>
-          <TableHead className="whitespace-nowrap text-right">观测值 / 覆盖</TableHead>
-          <TableHead className="whitespace-nowrap">状态</TableHead>
-        </TableRow></TableHeader>
-        <TableBody>{data.factors.map(({ definition, ...row }) => <TableRow key={definition.id}>
-          <TableCell className="min-w-44">
-            <span className="font-medium">{definition.label}</span>
-            <span className="block break-all font-mono text-xs text-muted-foreground">{definition.id}</span>
-            <span className="block text-xs text-muted-foreground">{definition.source}</span>
-          </TableCell>
-          <TableCell className="whitespace-nowrap">
-            {definition.sessions === 1 && definition.unit === "ratio" ? "当日" : `${definition.sessions} 日`}
-          </TableCell>
-          <TableCell>{definition.priority}</TableCell>
-          <TableCell className="whitespace-nowrap text-right tabular-nums">
-            {definition.scope === "industry"
-              ? `${row.observed} 个行业 · 最低 ${row.required}`
-              : displayValue(row.value, definition.unit)}
-          </TableCell>
-          <TableCell className="whitespace-nowrap">
-            <Badge variant={row.status === "invalid" ? "destructive" : "outline"}>{statusNames[row.status]}</Badge>
-          </TableCell>
-        </TableRow>)}</TableBody>
-      </Table>
+      <DataTable aria-label="市场环境核心因子" rows={data.factors} headerRowClassName="bg-muted/30"
+        columns={[
+          { label: "核心因子", value: r => r.definition.label },
+          { label: "周期", value: r => r.definition.sessions, className: "whitespace-nowrap" },
+          { label: "优先级", value: r => r.definition.priority, className: "whitespace-nowrap" },
+          { label: "观测值 / 覆盖", value: r => r.definition.scope === "industry" ? null : r.value, className: "whitespace-nowrap text-right" },
+          { label: "状态", value: r => statusNames[r.status], className: "whitespace-nowrap" },
+        ]}>
+        {(shown) => shown.map(({ definition, ...row }) => <TableRow key={definition.id}>
+            <TableCell className="min-w-44">
+              <span className="font-medium">{definition.label}</span>
+              <span className="block break-all font-mono text-xs text-muted-foreground">{definition.id}</span>
+              <span className="block text-xs text-muted-foreground">{definition.source}</span>
+            </TableCell>
+            <TableCell className="whitespace-nowrap">
+              {definition.sessions === 1 && definition.unit === "ratio" ? "当日" : `${definition.sessions} 日`}
+            </TableCell>
+            <TableCell>{definition.priority}</TableCell>
+            <TableCell className="whitespace-nowrap text-right tabular-nums">
+              {definition.scope === "industry"
+                ? `${row.observed} 个行业 · 最低 ${row.required}`
+                : displayValue(row.value, definition.unit)}
+            </TableCell>
+            <TableCell className="whitespace-nowrap">
+              <Badge variant={row.status === "invalid" ? "destructive" : "outline"}>{statusNames[row.status]}</Badge>
+            </TableCell>
+          </TableRow>)}
+      </DataTable>
       {data.industries.length ? <details onToggle={(event) => setIndustriesOpen(event.currentTarget.open)}>
         <summary className="cursor-pointer font-medium">行业因子明细</summary>
         {industriesOpen ? <IndustryFactors rows={data.industries} /> : null}
@@ -79,21 +80,21 @@ function IndustryFactors({ rows }: { rows: FactorSet["industries"] }) {
   const ordered = [...rows].sort((a, b) =>
     (b.rs20.value ?? -Infinity) - (a.rs20.value ?? -Infinity) || a.symbol.localeCompare(b.symbol),
   );
-  return <Table aria-label="行业相对强度与持续率">
-    <TableHeader><TableRow className="bg-muted/30">
-      <TableHead>行业</TableHead>
-      <TableHead className="whitespace-nowrap text-right">20 日超额</TableHead>
-      <TableHead className="whitespace-nowrap text-right">10 日强势持续率</TableHead>
-    </TableRow></TableHeader>
-    <TableBody>{ordered.map((row) => <TableRow key={row.symbol}>
-      <TableCell className="whitespace-nowrap">{row.name}</TableCell>
-      <TableCell className="whitespace-nowrap text-right tabular-nums">
-        {row.rs20.status === "available" ? displayValue(row.rs20.value, "points") : statusNames[row.rs20.status]}
-      </TableCell>
-      <TableCell className="whitespace-nowrap text-right tabular-nums">
-        {row.persistence10.status === "available"
-          ? displayValue(row.persistence10.value, "ratio") : statusNames[row.persistence10.status]}
-      </TableCell>
-    </TableRow>)}</TableBody>
-  </Table>;
+  return <DataTable aria-label="行业相对强度与持续率" rows={ordered} pageSize={15} initialSort={{ column: 1, direction: "descending" }} headerRowClassName="bg-muted/30"
+    columns={[
+      { label: "行业", value: r => r.name },
+      { label: "20 日超额", value: r => r.rs20.status === "available" ? r.rs20.value : null, className: "whitespace-nowrap text-right" },
+      { label: "10 日强势持续率", value: r => r.persistence10.status === "available" ? r.persistence10.value : null, className: "whitespace-nowrap text-right" },
+    ]}>
+    {(shown) => shown.map((row) => <TableRow key={row.symbol}>
+        <TableCell className="whitespace-nowrap">{row.name}</TableCell>
+        <TableCell className="whitespace-nowrap text-right tabular-nums">
+          {row.rs20.status === "available" ? displayValue(row.rs20.value, "points") : statusNames[row.rs20.status]}
+        </TableCell>
+        <TableCell className="whitespace-nowrap text-right tabular-nums">
+          {row.persistence10.status === "available"
+            ? displayValue(row.persistence10.value, "ratio") : statusNames[row.persistence10.status]}
+        </TableCell>
+      </TableRow>)}
+  </DataTable>;
 }

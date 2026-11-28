@@ -187,9 +187,11 @@ export async function postJson<TResponse, TBody>(
   body: TBody,
   accessToken?: string,
   extraHeaders?: Record<string, string>,
+  signal?: AbortSignal,
 ): Promise<TResponse> {
   const response = await fetch(`${getApiBaseUrl()}${path}`, {
     method: "POST",
+    signal,
     headers: {
       "Content-Type": "application/json",
       ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),

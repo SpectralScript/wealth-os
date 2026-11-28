@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
+from app.infrastructure.wealth_quant.stock_listing import stock_listing_board
 from app.models import (
     CorporateAction,
     Instrument,
@@ -161,6 +162,16 @@ def get_market_rules(
     )
 
 
+def _instrument_read(instrument: Instrument) -> InstrumentRead:
+    result = InstrumentRead.model_validate(instrument)
+    if result.instrument_type.lower() == "stock":
+        suffix = {"SSE": "SH", "SZSE": "SZ", "BSE": "BJ"}.get(result.exchange.code.upper())
+        if suffix:
+            code = result.symbol.split(".", 1)[0]
+            result.listing_board = stock_listing_board(f"{code}.{suffix}")
+    return result
+
+
 @router.get(
     "/instruments",
     response_model=InstrumentListResponse,
@@ -186,7 +197,7 @@ def get_instruments(
     )
     total = count_instruments(db, market_code=market, query=q)
     return InstrumentListResponse(
-        items=[InstrumentRead.model_validate(item) for item in items],
+        items=[_instrument_read(item) for item in items],
         total=total,
         limit=limit,
         offset=offset,
@@ -207,7 +218,7 @@ def get_instrument(
     db: DbSession,
     as_of: date | None = None,
     known_at_lte: datetime | None = None,
-) -> Instrument:
+) -> InstrumentRead:
     instrument = get_instrument_by_market_symbol(
         db,
         market_code=market_code,
@@ -217,7 +228,7 @@ def get_instrument(
     )
     if instrument is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到该证券。")
-    return instrument
+    return _instrument_read(instrument)
 
 
 @router.get(
@@ -245,7 +256,7 @@ def get_profile(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到该证券。")
     instrument, daily_bars, data_freshness, identifiers, corporate_actions = profile
     return InstrumentProfileRead(
-        instrument=InstrumentRead.model_validate(instrument),
+        instrument=_instrument_read(instrument),
         daily_bars=[DailyBarRead.model_validate(bar) for bar in daily_bars],
         data_freshness=InstrumentDataFreshnessRead.model_validate(data_freshness),
         identifiers=[

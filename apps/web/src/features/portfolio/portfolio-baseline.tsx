@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
-import { PageIntroCard } from "@/components/layout/page-intro-card";
+import { PageHeader } from "@/components/layout/page-header";
 import { PageStack } from "@/components/layout/page-layout";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
@@ -71,7 +71,7 @@ function BaselineWorkspace({ mode, initialPortfolio, initialAccount, initialVers
     ]);
   }
   return <PageStack>
-    <PageIntroCard title={isAccountPage ? "组合账户" : "真实持仓"}
+    <PageHeader title={isAccountPage ? "组合账户" : "真实持仓"}
       actions={isAccountPage && canWrite ? <OpenActualAccount token={token} onSaved={saved} /> : undefined} />
     {portfolios.isPending ? <LoadingState>正在读取真实组合</LoadingState> : null}
     {portfolios.isError ? <ApiErrorAlert error={portfolios.error} onRetry={() => void portfolios.refetch()} /> : null}

@@ -32,6 +32,7 @@ from app.application.source_control_contracts import (
     CatalogValidationError,
 )
 from app.application.standard_data_catalog import StandardDataCatalog
+from app.core.canonical import stable_hash
 from app.models.fixed_data import FixedDataAccessReference
 
 _READ_ROLES = frozenset({"viewer", "researcher", "operator", "trader", "admin"})
@@ -206,9 +207,10 @@ class FixedDataBrowser:
         end: date,
         *,
         warmup_days: int = 0,
+        chunked: bool = False,
     ) -> dict[str, Any]:
         ref = self._authorized(principal, reference_id)
-        if not 0 < (end - start).days <= 366:
+        if end <= start or (not chunked and (end - start).days > 366):
             raise CatalogValidationError("行情日期范围须为 1 至 366 天，结束日期不含当天。")
         catalog_key = {
             "cn_a_daily_bars": "ts_code",
@@ -243,22 +245,29 @@ class FixedDataBrowser:
             symbol_field=symbol_field,
             symbols=(symbol,),
         )
-        result = self._query_version(ref, query)
-        rows: list[Mapping[str, object]] = []
-        if result.rows and warmup_days:
-            first_day = date.fromordinal(max(1, start.toordinal() - warmup_days))
-            while first_day < start:
-                next_day = first_day + timedelta(days=min(366, (start - first_day).days))
-                rows.extend(
+
+        def read_chunks(first_day: date, last_day: date) -> list[QuantFixedDataResult]:
+            results = []
+            while first_day < last_day:
+                next_day = first_day + timedelta(days=min(366, (last_day - first_day).days))
+                results.append(
                     self._query_version(
                         ref, replace(query, range_start=first_day, range_end=next_day)
-                    ).rows
+                    )
                 )
                 first_day = next_day
-        rows.extend(result.rows)
+            return results
+
+        results = read_chunks(start, end)
+        rows: list[Mapping[str, object]] = []
+        if any(result.rows for result in results) and warmup_days:
+            first_day = date.fromordinal(max(1, start.toordinal() - warmup_days))
+            rows.extend(row for result in read_chunks(first_day, start) for row in result.rows)
+        rows.extend(row for result in results for row in result.rows)
+        hashes = [result.query_hash for result in results]
         return {
             "reference": self._reference(ref),
-            "query_hash": result.query_hash,
+            "query_hash": hashes[0] if len(hashes) == 1 else stable_hash(hashes).value,
             "symbol": symbol,
             "rows": [{**row, "amount": row.get(amount) if amount else None} for row in rows],
         }

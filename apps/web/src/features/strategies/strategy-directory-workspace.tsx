@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { PageIntroCard } from "@/components/layout/page-intro-card";
+import { PageHeader } from "@/components/layout/page-header";
 import { PageStack } from "@/components/layout/page-layout";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
@@ -30,7 +30,7 @@ export function StrategyDirectoryWorkspace({ focusPlan, showAutomation = false }
   const openPlans = showAutomation || Boolean(focusPlan);
   return (
     <PageStack>
-      <PageIntroCard title="策略目录与版本" />
+      <PageHeader title="策略目录与版本" />
       {accessToken && user ? <>
         {openPlans && <AutomationPlansPanel key={`${user.id}:${focusPlan ?? ""}`}
           token={accessToken} owner={user.id}

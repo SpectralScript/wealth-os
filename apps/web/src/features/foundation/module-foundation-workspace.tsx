@@ -1,5 +1,5 @@
 import { getFoundationModuleDefinition, type FoundationModuleKey } from "@/components/layout/foundation-modules";
-import { PageIntroCard } from "@/components/layout/page-intro-card";
+import { PageHeader } from "@/components/layout/page-header";
 import { PageStack } from "@/components/layout/page-layout";
 import { EmptyState, type EmptyStateActionItem } from "@/components/ui/feedback-state";
 
@@ -29,7 +29,7 @@ export function ModuleFoundationWorkspace({
 
   return (
     <PageStack>
-      <PageIntroCard title={active?.label ?? definition.title} />
+      <PageHeader title={active?.label ?? definition.title} />
       <EmptyState
         actionItems={[
           ...(related ? [related] : []),

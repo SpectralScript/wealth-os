@@ -8,7 +8,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { TableCell, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import { fetchPublicMarketOverview } from "@/lib/api/platform";
 import { formatChinaDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -165,42 +166,38 @@ export function PublicMarketPanel({ linkToIndex = false, overseasOnly = false }:
       </CardHeader>
       <CardContent>
         {market.status === "ready" ? (
-          <Table>
-            <TableHeader className="sr-only sm:not-sr-only">
-              <TableRow className="bg-muted/35">
-                <TableHead>公开基准</TableHead>
-                <TableHead>市场</TableHead>
-                <TableHead>现价</TableHead>
-                <TableHead>涨跌幅</TableHead>
-                <TableHead>走势</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {market.data.items.filter((item) => !overseasOnly || !indexCodes[item.symbol]).map((item) => (
-                <TableRow className="grid grid-cols-3 items-center py-2 sm:table-row" key={item.symbol}>
-                  <TableCell className="col-span-2 px-2 py-1 sm:p-4">
-                    {linkToIndex && indexCodes[item.symbol] ? (
-                      <Link className="font-semibold text-primary underline-offset-4 hover:underline" href={`${marketWorkspaces.indices.href}?symbol=${indexCodes[item.symbol]}`}>
-                        {item.name}
-                      </Link>
-                    ) : <p className="font-semibold text-foreground">{item.name}</p>}
-                    <p className="mt-1 text-xs text-muted-foreground">{formatMarketTime(item.updated_at)}</p>
-                  </TableCell>
-                  <TableCell className="px-2 py-1 text-muted-foreground sm:p-4">{item.market}</TableCell>
-                  <TableCell className="px-2 py-1 font-semibold tabular-nums text-foreground sm:p-4 sm:text-lg">
-                    {formatPrice(item)}
-                  </TableCell>
-                  <TableCell className={cn("px-2 py-1 font-semibold tabular-nums sm:p-4", changeTone(item.change_percent))}>
-                    <p>{formatSignedPercent(item.change_percent)}</p>
-                    <p className="mt-1 text-xs">{formatSignedNumber(item.change, item.price !== null && item.price < 20 ? 4 : 2)}</p>
-                  </TableCell>
-                  <TableCell className="px-2 py-1 sm:p-4">
-                    <MarketSparkline item={item} />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <DataTable aria-label="公开基准行情" className="min-w-[34rem]" rows={market.data.items.filter((item) => !overseasOnly || !indexCodes[item.symbol])} headerRowClassName="bg-muted/35"
+            columns={[
+              { label: "公开基准", value: r => r.name, className: "sticky left-0 z-[1] bg-muted" },
+              { label: "市场", value: r => r.market },
+              { label: "现价", value: r => r.price },
+              { label: "涨跌幅", value: r => r.change_percent },
+              { label: "走势" },
+            ]}>
+            {(shown) => shown.map((item) => (
+                  <TableRow key={item.symbol}>
+                    <TableCell className="sticky left-0 z-[1] bg-card px-2 py-1 sm:p-4">
+                      {linkToIndex && indexCodes[item.symbol] ? (
+                        <Link className="font-semibold text-primary underline-offset-4 hover:underline" href={`${marketWorkspaces.indices.href}?symbol=${indexCodes[item.symbol]}`}>
+                          {item.name}
+                        </Link>
+                      ) : <p className="font-semibold text-foreground">{item.name}</p>}
+                      <p className="mt-1 text-xs text-muted-foreground">{formatMarketTime(item.updated_at)}</p>
+                    </TableCell>
+                    <TableCell className="px-2 py-1 text-muted-foreground sm:p-4">{item.market}</TableCell>
+                    <TableCell className="px-2 py-1 font-semibold tabular-nums text-foreground sm:p-4 sm:text-lg">
+                      {formatPrice(item)}
+                    </TableCell>
+                    <TableCell className={cn("px-2 py-1 font-semibold tabular-nums sm:p-4", changeTone(item.change_percent))}>
+                      <p>{formatSignedPercent(item.change_percent)}</p>
+                      <p className="mt-1 text-xs">{formatSignedNumber(item.change, item.price !== null && item.price < 20 ? 4 : 2)}</p>
+                    </TableCell>
+                    <TableCell className="px-2 py-1 sm:p-4">
+                      <MarketSparkline item={item} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+          </DataTable>
         ) : market.status === "loading" ? (
           <div className="flex flex-col gap-3">
             <Skeleton className="h-12 rounded-lg" />

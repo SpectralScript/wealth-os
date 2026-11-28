@@ -1,6 +1,6 @@
 "use client";
 
-import { PageIntroCard } from "@/components/layout/page-intro-card";
+import { PageHeader } from "@/components/layout/page-header";
 import { PageStack } from "@/components/layout/page-layout";
 import { useSession } from "@/features/auth/session-context";
 import { WealthOsTradingCenter } from "@/features/trading/wealth-os-trading-center";
@@ -10,7 +10,7 @@ export function DecisionsCenter() {
 
   return (
     <PageStack>
-      <PageIntroCard
+      <PageHeader
         actionItems={[
           { href: "/decisions/proposals", label: "审阅调整建议" },
           { href: "/risk/issues", label: "检查风险" },

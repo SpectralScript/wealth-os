@@ -57,28 +57,28 @@ export function WorkspacePanel({
   controlsTestId,
 }: WorkspacePanelProps) {
   return (
-    <Card className="min-w-0 overflow-hidden bg-card/95 shadow-panel" data-testid={testId}>
-      <CardHeader className="border-b border-border/80 bg-muted/10 p-5 sm:p-6">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-          <div className="min-w-0">
-            <CardTitle asChild className="text-xl">
+    <Card className="overflow-hidden" data-testid={testId}>
+      <CardHeader className="border-b bg-muted/20 p-4 sm:p-5">
+        <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
+          <div className="grid min-w-0 gap-1">
+            <CardTitle asChild>
               <h2>{title}</h2>
             </CardTitle>
-            <CardDescription className="mt-2 max-w-4xl leading-6">{description}</CardDescription>
+            <CardDescription className="max-w-prose">{description}</CardDescription>
           </div>
           {badge || headerActions ? (
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               {badge}
               {headerActions}
             </div>
           ) : null}
         </div>
       </CardHeader>
-      <CardContent className="flex min-w-0 flex-col gap-5 p-5 sm:p-6">
+      <CardContent className="flex flex-col gap-4 p-4 sm:p-5">
         {controls ? (
           <Card
             aria-label={controlsLabel}
-            className="bg-muted/20 p-4 shadow-none"
+            className="bg-muted/20 p-3 shadow-none"
             data-testid={controlsTestId}
             role="group"
           >

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { PageIntroCard } from "@/components/layout/page-intro-card";
+import { PageHeader } from "@/components/layout/page-header";
 import { PageStack } from "@/components/layout/page-layout";
 
 export function DataPlatformWorkspaceFrame({
@@ -16,7 +16,7 @@ export function DataPlatformWorkspaceFrame({
 }) {
   return (
     <PageStack>
-      <PageIntroCard
+      <PageHeader
         actions={actions}
         description={description}
         testId="data-platform-workspace"

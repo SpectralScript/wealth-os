@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { ArrowDownWideNarrow, ArrowUpNarrowWide } from "lucide-react";
 import Link from "next/link";
 import { useId, useState } from "react";
 
@@ -13,12 +14,15 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable, sortTableRows, TableSortHead, useTablePager } from "@/components/ui/data-table";
+import { TablePagination } from "@/components/ui/table-pagination";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { useSession } from "@/features/auth/session-context";
 import { cn } from "@/lib/utils";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 import { useInstrumentMarketDialog } from "./instrument-market-dialog";
+import { MarketMovementTiles, MarketScanViewSwitch, type MarketScanView } from "./market-scan-view";
 import { MarketWorkspaceTabs } from "./market-workspace-layout";
 import { formatMarketNumber, formatMarketPercent, marketTone, readMarketStructure } from "./market-monitor-client";
 
@@ -31,6 +35,7 @@ const sectorViews = [
   { value: "styles", label: "风格对照" },
 ] as const;
 const sortOptions = {
+  name: "名称", advance: "上涨占比", breadthChange: "广度五日变化",
   absolute: "绝对收益", relative: "相对收益", breadth: "MA20 以上占比",
   persistence: "强势持续率", amount: "成交额",
 } as const;
@@ -39,8 +44,18 @@ const counts = new Intl.NumberFormat("zh-CN");
 const percent = new Intl.NumberFormat("zh-CN", { style: "percent", maximumFractionDigits: 1 });
 const progressText = (value?: number | null) => value == null ? "—" : percent.format(value);
 const pointsText = (value?: number | null) => value == null ? "—" : formatMarketNumber(value * 100, true);
+const amountText = (value?: number | null) => value == null ? "—" : `${formatMarketNumber(value / 1e8)} 亿`;
+const sortDisplay = {
+  absolute: { format: (value?: number | null) => formatMarketPercent(value ?? null), directional: true },
+  relative: { format: pointsText, directional: true },
+  advance: { format: progressText, directional: false },
+  breadthChange: { format: pointsText, directional: true },
+  breadth: { format: progressText, directional: false },
+  persistence: { format: progressText, directional: false },
+  amount: { format: amountText, directional: false },
+} satisfies Record<Exclude<SortMetric, "name">, { format: (value?: number | null) => string; directional: boolean }>;
 
-export function MarketStructurePanel() {
+export function MarketStructurePanel({ active = true }: { active?: boolean }) {
   const id = useId();
   const { accessToken, user } = useSession();
   const details = useInstrumentMarketDialog();
@@ -48,7 +63,7 @@ export function MarketStructurePanel() {
   const query = useQuery({
     queryKey: ["market-monitor-structure", user?.id],
     queryFn: ({ signal }) => readMarketStructure(accessToken!, signal),
-    enabled: !!accessToken, retry: false, staleTime: 60_000,
+    enabled: active && !!accessToken, retry: false, staleTime: 60_000,
     refetchInterval: (query) => query.state.data?.status === "loading" ? 4_000 : 300_000,
   });
   const data = query.data;
@@ -57,22 +72,23 @@ export function MarketStructurePanel() {
   const open = (row: { name: string; symbol: string }) => details?.open({
     kind: row.symbol === "CN-A-EW" ? "equal-weight" : "index", name: row.name, symbol: row.symbol,
   });
+  const openMembers = (row: Sector) => details?.open({ kind: "index", name: row.name, symbol: row.symbol }, "constituents");
   return <section id="market-structure" aria-labelledby={`${id}-title`} className="grid min-w-0 scroll-mt-24 gap-3">
     <Card className="min-w-0 shadow-none">
       {!available || !data ? <>
-        <CardHeader className="px-4 py-3"><CardTitle asChild className="text-base"><h2 id={`${id}-title`}>板块结构</h2></CardTitle></CardHeader>
+        <CardHeader className="px-4 py-3"><CardTitle asChild className="text-base"><h2 id={`${id}-title`}>集合强弱</h2></CardTitle></CardHeader>
         <CardContent className="px-4 pb-4">
           {pending ? <LoadingState>正在核验板块行情与历史成分…</LoadingState> :
             data?.status === "unconfigured" ? <EmptyState title="TuShare 数据源尚未启用"
               action={<Button asChild variant="outline" size="sm"><Link href="/data/sources">查看数据源</Link></Button>} /> :
-              <EmptyState title="暂无可用的板块结构"
+              <EmptyState title="暂无可用的集合行情"
                 action={<Button variant="outline" size="sm" onClick={() => void query.refetch()}>重试</Button>} />}
         </CardContent>
       </> : <Tabs defaultValue="industries" activationMode="manual" className="min-w-0">
         <CardHeader className="gap-3 px-4 py-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <CardTitle asChild className="text-base"><h2 id={`${id}-title`}>板块结构</h2></CardTitle>
+              <CardTitle asChild className="text-base"><h2 id={`${id}-title`}>集合强弱</h2></CardTitle>
               <p className="text-xs text-muted-foreground">{data.trade_date} 收盘</p>
             </div>
             <FieldGroup className="w-auto">
@@ -87,18 +103,21 @@ export function MarketStructurePanel() {
               </Field>
             </FieldGroup>
           </div>
-          {pending || query.isError || data.status === "incomplete" ? <p className="text-xs text-muted-foreground" role="status">
-            {pending ? "正在更新板块数据，先显示已核验结果。" : "部分日线或成分尚未核齐，缺失指标留空。"}
-          </p> : null}
+          {pending || query.isError || data.status === "incomplete" ? <div
+            className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground" role="status">
+            {query.isError ? "板块数据更新失败，显示上次结果。" :
+              pending ? "正在更新板块数据，先显示已核验结果。" : "部分日线或成分尚未核齐，缺失指标留空。"}
+            {query.isError ? <Button variant="outline" size="sm" onClick={() => void query.refetch()}>重试</Button> : null}
+          </div> : null}
         </CardHeader>
-        <div className="px-4"><MarketWorkspaceTabs label="板块分类" views={sectorViews} /></div>
-        <TabsContent value="industries" className="mt-0">
+        <div className="px-4"><MarketWorkspaceTabs label="集合分类" views={sectorViews} /></div>
+        <TabsContent value="industries" forceMount className="mt-0 data-[state=inactive]:hidden">
           <SectorTable group={data.industries} period={period} dates={data.rank_dates} tradeDate={data.trade_date ?? ""}
-            reference={data.reference_returns[period]} onOpen={open} />
+            reference={data.reference_returns[period]} onOpen={open} onOpenMembers={openMembers} />
         </TabsContent>
-        <TabsContent value="themes" className="mt-0">
+        <TabsContent value="themes" forceMount className="mt-0 data-[state=inactive]:hidden">
           <SectorTable group={data.themes} period={period} dates={data.rank_dates} tradeDate={data.trade_date ?? ""}
-            reference={data.reference_returns[period]} themes onOpen={open} />
+            reference={data.reference_returns[period]} themes onOpen={open} onOpenMembers={openMembers} />
         </TabsContent>
         <TabsContent value="styles" className="mt-0">
           <StyleTable rows={data.styles} period={period} onOpen={open} />
@@ -108,76 +127,121 @@ export function MarketStructurePanel() {
   </section>;
 }
 
-function SectorTable({ group, period, dates, tradeDate, reference, themes = false, onOpen }: {
+function SectorTable({ group, period, dates, tradeDate, reference, themes = false, onOpen, onOpenMembers }: {
   group: Group; period: string; dates: string[]; tradeDate: string; reference?: number | null;
-  themes?: boolean; onOpen: (row: Sector) => void;
+  themes?: boolean; onOpen: (row: Sector) => void; onOpenMembers: (row: Sector) => void;
 }) {
   const id = useId();
   const [sort, setSort] = useState<SortMetric>("absolute");
+  const [ascending, setAscending] = useState(false);
   const [positive, setPositive] = useState(false);
   const [keyword, setKeyword] = useState("");
+  const [display, setDisplay] = useState<MarketScanView>("table");
   const search = keyword.trim().toUpperCase();
+  const label = themes ? "主题强度与内部广度" : "行业强度与内部广度";
+  const displayMetric = sort === "name" ? "absolute" : sort;
+  const [size, setSize] = useState(15);
+  const changeByHeader = (metric: SortMetric) => {
+    if (metric === sort) setAscending(!ascending);
+    else { setSort(metric); setAscending(metric === "name"); }
+  };
+  const column = (metric: SortMetric, title: string = sortOptions[metric], className = "text-right") => (
+    <TableSortHead className={className} direction={sort === metric ? (ascending ? "ascending" : "descending") : undefined}
+      onSort={() => changeByHeader(metric)}>{title}</TableSortHead>
+  );
   function value(row: Sector) {
     return {
       absolute: row.strengths[period]?.absolute_return,
       relative: row.strengths[period]?.relative_return,
       breadth: row.internals?.above_ma20,
+      advance: row.internals?.advance_ratio,
+      breadthChange: row.internals?.above_ma20_change_5,
       persistence: row.persistence.ratio,
       amount: row.internals?.amount_cny,
-    }[sort];
+    }[displayMetric];
   }
-  const rows = group.rows
+  const matching = group.rows
     .filter((row) => !search || row.name.toUpperCase().includes(search) || row.symbol.toUpperCase().includes(search))
     .filter((row) => !positive || ((row.strengths[period]?.absolute_return ?? 0) > 0 &&
-      (row.strengths[period]?.relative_return ?? 0) > 0))
-    .sort((a, b) => (value(b) ?? -Infinity) - (value(a) ?? -Infinity));
+      (row.strengths[period]?.relative_return ?? 0) > 0));
+  const rows = sortTableRows(matching, row => sort === "name" ? row.name : value(row), ascending ? "ascending" : "descending");
+  const pager = useTablePager(rows.length, size, `${search}:${positive}:${sort}:${ascending}:${period}`);
   return <>
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-2.5">
-      <p className="text-xs text-muted-foreground">
-        {themes ? "中证主题观察组" : "申万 2021 一级行业"} · 中证全指同期 {formatMarketPercent(reference ?? null)}
-      </p>
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
+      <div className="grid min-w-0 gap-1 text-xs text-muted-foreground">
+        <p>{themes ? "中证主题观察组" : "申万 2021 一级行业"} · 中证全指同期 {formatMarketPercent(reference ?? null)}</p>
+        <p role="status" className="tabular-nums">{rows.length} / {group.rows.length} 个{themes ? "主题" : "行业"}</p>
+      </div>
       <FieldGroup className="w-auto flex-row flex-wrap items-center gap-x-3 gap-y-2">
         <Input type="search" aria-label={themes ? "筛选主题" : "筛选行业"} placeholder="名称或代码"
           className="h-8 w-40" value={keyword} onChange={(event) => setKeyword(event.target.value)} />
         <Field orientation="horizontal" className="w-auto gap-2">
           <FieldLabel htmlFor={`${id}-sort`}>排序</FieldLabel>
-          <Select value={sort} onValueChange={(value: SortMetric) => setSort(value)}>
+            <Select value={sort} onValueChange={(value: SortMetric) => { setSort(value); setAscending(value === "name"); }}>
             <SelectTrigger className="h-8 w-auto" id={`${id}-sort`}><SelectValue /></SelectTrigger>
             <SelectContent><SelectGroup>{Object.entries(sortOptions).map(([key, label]) => (
               <SelectItem key={key} value={key}>{label}</SelectItem>
             ))}</SelectGroup></SelectContent>
           </Select>
+          <Button type="button" variant="outline" size="icon" className="size-8" onClick={() => setAscending(!ascending)}
+            aria-label={ascending ? "当前升序，切换为降序" : "当前降序，切换为升序"}>
+            {ascending ? <ArrowUpNarrowWide aria-hidden="true" /> : <ArrowDownWideNarrow aria-hidden="true" />}
+          </Button>
         </Field>
         <Field orientation="horizontal" className="w-auto gap-2">
           <Checkbox id={`${id}-positive`} checked={positive} onCheckedChange={(state) => setPositive(state === true)} />
           <FieldLabel htmlFor={`${id}-positive`}>仅看绝对与相对均为正</FieldLabel>
         </Field>
+        <MarketScanViewSwitch value={display} onChange={setDisplay} />
       </FieldGroup>
     </div>
-    {rows.length ? <div className="min-w-0 [&>div]:max-h-[35rem]">
-      <Table aria-label={themes ? "主题强度与内部广度" : "行业强度与内部广度"}
+    {rows.length && display === "tiles" ? <MarketMovementTiles
+      metric={displayMetric === "absolute" || displayMetric === "relative"
+        ? `近 ${period} 日${sortOptions[displayMetric]}${displayMetric === "relative" ? "（百分点）" : ""}` : sortOptions[displayMetric]}
+      directional={sortDisplay[displayMetric].directional}
+      items={rows.map((row) => {
+        const strength = row.strengths[period];
+        const metricValue = value(row) ?? null;
+        return {
+          id: row.symbol,
+          name: row.name,
+          value: metricValue,
+          display: sortDisplay[displayMetric].format(metricValue),
+          secondary: displayMetric === "absolute" ? (strength?.relative_return == null ? undefined : `超额 ${pointsText(strength.relative_return)} 个百分点`) :
+            `绝对 ${formatMarketPercent(strength?.absolute_return ?? null)}`,
+          note: row.trade_date !== tradeDate ? (row.trade_date ? `${row.trade_date} · 延迟` : "暂无指数行情") :
+            `B20 ${progressText(row.internals?.above_ma20)} · 持续率 ${progressText(row.persistence.ratio)}`,
+          open: () => onOpen(row),
+        };
+      })} /> : rows.length ? <div className="min-w-0 [&>div]:max-h-[35rem]">
+      <Table aria-label={label}
         className="min-w-[54rem] [&_td]:px-3 [&_td]:py-2 [&_th]:h-9 [&_th]:whitespace-nowrap [&_th]:px-3">
         <TableHeader className="sticky top-0 z-10 bg-muted"><TableRow>
-          <TableHead className="pl-4">{themes ? "主题" : "行业"}</TableHead>
-          <TableHead className="text-right">绝对收益</TableHead>
-          <TableHead className="text-right">相对收益（百分点）</TableHead>
-          <TableHead className="text-right">上涨占比</TableHead>
-          <TableHead className="text-right">MA20 以上</TableHead>
-          <TableHead className="text-right">广度五日变化</TableHead>
-          <TableHead className="text-right">成交额</TableHead>
-          <TableHead className="pr-4">近 10 日前 {group.top_k}</TableHead>
+          {column("name", themes ? "主题" : "行业", "sticky left-0 z-[1] border-r bg-muted pl-4")}
+          {column("absolute")}
+          {column("relative", "相对收益（百分点）")}
+          {column("advance")}
+          {column("breadth", "MA20 以上")}
+          {column("breadthChange")}
+          {column("amount")}
+          {column("persistence", `近 10 日前 ${group.top_k}`)}
         </TableRow></TableHeader>
-        <TableBody>{rows.map((row) => {
+        <TableBody>{rows.slice(pager.start, pager.start + size).map((row) => {
           const result = row.strengths[period];
           const details = row.internals;
           return <TableRow key={row.symbol} className="tabular-nums">
-            <TableCell className="pl-4">
-              <Button size="sm" variant="link" className="h-auto p-0 text-foreground" onClick={() => onOpen(row)}>{row.name}</Button>
+            <TableHead scope="row" className="sticky left-0 z-[1] min-w-28 border-r bg-card pl-4">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <Button size="sm" variant="link" className="h-7 whitespace-normal p-0 text-left text-foreground"
+                  onClick={() => onOpen(row)}>{row.name}</Button>
+                <Button size="sm" variant="ghost" className="h-7 px-1.5 text-xs text-muted-foreground" aria-label={`查看${row.name}成分`}
+                  onClick={() => onOpenMembers(row)}>成分</Button>
+              </div>
               {row.trade_date !== tradeDate ? <span className="block text-xs text-muted-foreground">
                 {row.trade_date ? `${row.trade_date} · 延迟` : "暂无指数行情"}
               </span> : null}
               {themes && row.membership_date ? <span className="block text-xs text-muted-foreground">成分 {row.membership_date}</span> : null}
-            </TableCell>
+            </TableHead>
             <TableCell className={cn("text-right font-medium", marketTone(result?.absolute_return ?? null))}>
               {formatMarketPercent(result?.absolute_return ?? null)}
             </TableCell>
@@ -192,11 +256,13 @@ function SectorTable({ group, period, dates, tradeDate, reference, themes = fals
               {pointsText(details?.above_ma20_change_5)}
               {row.breadth_weakening ? <Badge variant="secondary" className="ml-2">指数涨、广度降</Badge> : null}
             </TableCell>
-            <TableCell className="text-right">{details?.amount_cny == null ? "—" : `${formatMarketNumber(details.amount_cny / 1e8)} 亿`}</TableCell>
+            <TableCell className="text-right">{amountText(details?.amount_cny)}</TableCell>
             <TableCell className="pr-4"><RankStrip ranks={row.persistence.ranks} days={dates} top={group.top_k} ratio={row.persistence.ratio} /></TableCell>
           </TableRow>;
         })}</TableBody>
       </Table>
+      {rows.length > 15 ? <TablePagination label={label} page={pager.index} pageCount={pager.pages} pageSize={size}
+        total={rows.length} onPageChange={pager.setPage} onPageSizeChange={next => { setSize(next); pager.setPage(0); }} /> : null}
     </div> : <CardContent className="p-4">
       <EmptyState title={group.rows.length ? "没有条件匹配的板块" : "暂无可用的板块数据"}
         action={search || positive ? <Button variant="outline" size="sm" onClick={() => { setKeyword(""); setPositive(false); }}>
@@ -204,7 +270,9 @@ function SectorTable({ group, period, dates, tradeDate, reference, themes = fals
         </Button> : undefined} />
     </CardContent>}
     <p className="px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+      {display === "table" ? <>
       近 10 个交易日逐日按 5 日收益排名，深色代表进入组内前 {group.top_k}。广度变化以百分点计。
+      </> : <>持续率为近 10 日进入组内前 {group.top_k} 的比例。 </>}
       {themes ? " 主题采用各观察日最近可用的成分权重快照，主题间可有重叠。" : " 行业广度按当日生效的申万成分及有效日线计算。"}
     </p>
   </>;
@@ -228,29 +296,31 @@ function StyleTable({ rows, period, onOpen }: {
   rows: readonly Style[]; period: string; onOpen: (row: { name: string; symbol: string }) => void;
 }) {
   return <>
-    <Table aria-label="市场风格同期收益对照" className="min-w-[36rem] [&_td]:px-3 [&_td]:py-2 [&_th]:h-9">
-      <TableHeader><TableRow>
-        <TableHead className="pl-4">风格</TableHead><TableHead>第一基准</TableHead><TableHead>第二基准</TableHead>
-        <TableHead className="pr-4 text-right">第一减第二（百分点）</TableHead>
-      </TableRow></TableHeader>
-      <TableBody>{rows.map((row) => {
-        const outcome = row.windows[period];
-        return <TableRow key={row.key} className="tabular-nums">
-          <TableHead scope="row" className="pl-4">{row.name}</TableHead>
-          <TableCell>
-            <Button size="sm" variant="link" className="h-auto p-0 text-foreground"
-              onClick={() => onOpen({ name: row.first_name, symbol: row.first_symbol })}>{row.first_name}</Button>
-            <span className={cn("block", marketTone(outcome?.first_return ?? null))}>{formatMarketPercent(outcome?.first_return ?? null)}</span>
-          </TableCell>
-          <TableCell>
-            <Button size="sm" variant="link" className="h-auto p-0 text-foreground"
-              onClick={() => onOpen({ name: row.second_name, symbol: row.second_symbol })}>{row.second_name}</Button>
-            <span className={cn("block", marketTone(outcome?.second_return ?? null))}>{formatMarketPercent(outcome?.second_return ?? null)}</span>
-          </TableCell>
-          <TableCell className={cn("pr-4 text-right font-medium", marketTone(outcome?.spread ?? null))}>{pointsText(outcome?.spread)}</TableCell>
-        </TableRow>;
-      })}</TableBody>
-    </Table>
+    <DataTable aria-label="市场风格同期收益对照" className="min-w-[36rem] [&_td]:px-3 [&_td]:py-2 [&_th]:h-9" rows={rows}
+      columns={[
+        { label: "风格", value: r => r.name, className: "sticky left-0 z-[1] border-r bg-muted pl-4" },
+        { label: "第一基准", value: r => r.windows[period]?.first_return },
+        { label: "第二基准", value: r => r.windows[period]?.second_return },
+        { label: "第一减第二（百分点）", value: r => r.windows[period]?.spread, className: "pr-4 text-right" },
+      ]}>
+      {(shown) => shown.map((row) => {
+          const outcome = row.windows[period];
+          return <TableRow key={row.key} className="tabular-nums">
+            <TableHead scope="row" className="sticky left-0 z-[1] w-28 border-r bg-card pl-4 sm:w-36">{row.name}</TableHead>
+            <TableCell>
+              <Button size="sm" variant="link" className="h-auto p-0 text-foreground"
+                onClick={() => onOpen({ name: row.first_name, symbol: row.first_symbol })}>{row.first_name}</Button>
+              <span className={cn("block", marketTone(outcome?.first_return ?? null))}>{formatMarketPercent(outcome?.first_return ?? null)}</span>
+            </TableCell>
+            <TableCell>
+              <Button size="sm" variant="link" className="h-auto p-0 text-foreground"
+                onClick={() => onOpen({ name: row.second_name, symbol: row.second_symbol })}>{row.second_name}</Button>
+              <span className={cn("block", marketTone(outcome?.second_return ?? null))}>{formatMarketPercent(outcome?.second_return ?? null)}</span>
+            </TableCell>
+            <TableCell className={cn("pr-4 text-right font-medium", marketTone(outcome?.spread ?? null))}>{pointsText(outcome?.spread)}</TableCell>
+          </TableRow>;
+        })}
+    </DataTable>
     <p className="px-4 py-3 text-xs text-muted-foreground">每组使用固定基准和相同交易日区间。</p>
   </>;
 }

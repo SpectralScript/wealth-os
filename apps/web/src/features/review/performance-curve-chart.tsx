@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
+import { echartsThemeColor } from "@/lib/echarts-theme";
 import type { PerformanceAnalyticsPoint } from "@/types/review";
 
 type PerformanceCurveChartProps = {
@@ -33,10 +34,7 @@ export function PerformanceCurveChart({
         return;
       }
       const styles = getComputedStyle(document.documentElement);
-      const color = (token: string, fallback: string) => {
-        const value = styles.getPropertyValue(token).trim();
-        return value ? `hsl(${value})` : fallback;
-      };
+      const color = (token: string, fallback: string) => echartsThemeColor(styles, token, fallback);
       const foreground = color("--foreground", "#0f172a");
       const muted = color("--muted-foreground", "#64748b");
       const border = color("--border", "#e2e8f0");

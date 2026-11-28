@@ -6,6 +6,7 @@ import { init, use as registerChartModules } from "echarts/core";
 import { SVGRenderer } from "echarts/renderers";
 import { useEffect, useRef, useState } from "react";
 
+import { echartsThemeColor } from "@/lib/echarts-theme";
 import type { FactorICPoint } from "@/types/program-run";
 
 registerChartModules([ScatterChart, GridComponent, TitleComponent, TooltipComponent, SVGRenderer]);
@@ -21,10 +22,7 @@ export function FactorICPlot({ dates, points }: { dates: string[]; points: Facto
     try {
       chart = init(node, undefined, { renderer: "svg" });
       const style = getComputedStyle(node);
-      const color = (token: string, fallback: string) => {
-        const channels = style.getPropertyValue(token).trim();
-        return channels ? `hsl(${channels})` : fallback;
-      };
+      const color = (token: string, fallback: string) => echartsThemeColor(style, token, fallback);
       const foreground = color("--foreground", "#172033");
       const muted = color("--muted-foreground", "#52647c");
       const primary = color("--primary", "#125fb0");

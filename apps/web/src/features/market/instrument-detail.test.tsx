@@ -296,7 +296,7 @@ describe("标的详情", () => {
     );
 
     expect(await screen.findByText("身份生命周期事件")).toBeTruthy();
-    expect(screen.getByText("已阻断")).toBeTruthy();
+    expect(await screen.findByText("已阻断")).toBeTruthy();
     expect(screen.getByText("600000.SS → 600001.SS")).toBeTruthy();
     expect(screen.getByText(/存在已提交活动订单/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "重试到期事件" }));

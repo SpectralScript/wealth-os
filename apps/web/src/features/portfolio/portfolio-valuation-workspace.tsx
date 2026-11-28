@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
-import { PageIntroCard } from "@/components/layout/page-intro-card";
+import { PageHeader } from "@/components/layout/page-header";
 import { PageStack } from "@/components/layout/page-layout";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
@@ -61,7 +61,7 @@ function Workspace({ initial, access }: { initial: Selection; access: Access }) 
   const unavailable = (portfolios.isSuccess && selection.portfolio && !portfolio)
     || (accounts.isSuccess && selection.account && !account);
   return <PageStack>
-    <PageIntroCard title="组合估值" description="以已确认的账本与固定日收盘价保存日终估值，供风险核对与复盘使用。" />
+    <PageHeader title="组合估值" description="以已确认的账本与固定日收盘价保存日终估值，供风险核对与复盘使用。" />
     {portfolios.isPending && <LoadingState>正在读取真实组合</LoadingState>}
     {portfolios.isError && <ApiErrorAlert error={portfolios.error} onRetry={() => void portfolios.refetch()} />}
     {portfolios.isSuccess && !portfolioOptions.length && <EmptyState title="暂无真实组合"

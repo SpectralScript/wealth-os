@@ -88,8 +88,8 @@ const authenticatedNavigationPermission = {
 
 export const marketWorkspaces = {
   overview: { value: "overview", label: "市场环境", href: "/market/overview" },
-  indices: { value: "indices", label: "指数与板块", href: "/market/indices" },
-  instruments: { value: "instruments", label: "个股与基金", href: "/market/instruments" },
+  indices: { value: "indices", label: "指数与集合", href: "/market/indices" },
+  instruments: { value: "instruments", label: "股票与基金", href: "/market/instruments" },
 } as const;
 
 /**
@@ -750,6 +750,7 @@ export function isNavItemActive(pathname: string, paths: readonly string[]) {
 
 export function getMainContext(pathname: string) {
   if (pathname === "/") return centerContext.home;
+  if (pathname === "/market/validation") return { title: "行情分析", defaultDetail: "行情研究验证", tabs: {} };
   const item = getActiveItem(pathname);
   return {
     title: item.label,
