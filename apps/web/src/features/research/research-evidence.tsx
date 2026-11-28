@@ -26,7 +26,7 @@ import { ReferenceLink } from "./research-references";
 export type JudgmentAccess = { id: string; token: string; owner: string; canManage: boolean };
 export const evidenceKey = ({ id, owner }: JudgmentAccess) => ["research-evidence", owner, id];
 const directions = { support: "支持", oppose: "反对" };
-const categories = { fact: "事实", inference: "推论", opinion: "观点" };
+export const evidenceCategories = { fact: "事实", inference: "推测", opinion: "观点", question: "待验证问题" };
 const sourceStates = { available: "来源可用", unverified: "来源待核对", unavailable: "来源不可用", withdrawn: "来源已撤回" };
 
 export function ResearchEvidence({ access, focused }: { access: JudgmentAccess; focused?: string }) {
@@ -82,14 +82,17 @@ export function ResearchEvidence({ access, focused }: { access: JudgmentAccess; 
         {page && page.items.length === 0 ? <EmptyState title="暂无研究证据">从已核对的材料或固定量化结果登记证据。</EmptyState> : null}
         {page?.items.length ? (
           <div className="grid gap-5 lg:grid-cols-2">
-            {(Object.keys(directions) as Evidence["direction"][]).map((direction) => {
-              const items = page.items.filter((item) => item.direction === direction);
+            {(["support", "oppose", "question"] as const).map((kind) => {
+              const items = page.items.filter((item) => kind === "question"
+                ? item.category === "question"
+                : item.category !== "question" && item.direction === kind);
+              const title = kind === "question" ? "待验证问题" : `${directions[kind]}证据`;
               if (focused && !items.length) return null;
               return (
-                <section key={direction} aria-label={`${directions[direction]}证据`} className="min-w-0">
-                  <h3 className="text-sm font-semibold">{directions[direction]}证据</h3>
+                <section key={kind} aria-label={title} className="min-w-0">
+                  <h3 className="text-sm font-semibold">{title}</h3>
                   {items.length ? <ul className="divide-y">{items.map((item) => <EvidenceItem key={item.id} item={item} />)}</ul>
-                    : <p className="py-2 text-sm text-muted-foreground">本页暂无{directions[direction]}证据</p>}
+                    : <p className="py-2 text-sm text-muted-foreground">本页暂无{title}</p>}
                 </section>
               );
             })}
@@ -106,7 +109,7 @@ function EvidenceItem({ item }: { item: Evidence }) {
     <li className="flex min-w-0 flex-col gap-2 py-3">
       <div className="flex flex-wrap items-center gap-2">
         <h4 className="break-words font-medium">{item.title}</h4>
-        <Badge variant="secondary">{categories[item.category]}</Badge>
+        <Badge variant="secondary">{evidenceCategories[item.category]}</Badge>
         <Badge variant={item.source.state === "available" ? "outline" : "destructive"}>{sourceStates[item.source.state]}</Badge>
       </div>
       <p className="whitespace-pre-wrap break-words text-sm">{item.statement}</p>
@@ -115,6 +118,10 @@ function EvidenceItem({ item }: { item: Evidence }) {
         {item.effective_on ? ` · 证据对应日期 ${item.effective_on}` : ""}
       </p>
       {item.source.state === "available" ? <div><ReferenceLink reference={item.source} /></div> : null}
+      <details className="text-sm text-muted-foreground">
+        <summary className="cursor-pointer">研究资料引用编号</summary>
+        <code className="select-all break-all">{item.id}</code>
+      </details>
     </li>
   );
 }
@@ -139,7 +146,7 @@ function EvidenceForm({ access, onSaved }: { access: JudgmentAccess; onSaved: (i
     const direction = fields.get("direction");
     const category = fields.get("category");
     if (!available.some((item) => item.id === reference) || (direction !== "support" && direction !== "oppose")
-      || (category !== "fact" && category !== "inference" && category !== "opinion")) return;
+      || (category !== "fact" && category !== "inference" && category !== "opinion" && category !== "question")) return;
     command.mutate({
       reference_id: reference, direction, category, title: String(fields.get("title") ?? ""),
       statement: String(fields.get("statement") ?? ""), effective_on: effectiveOn || null,
@@ -173,7 +180,8 @@ function EvidenceForm({ access, onSaved }: { access: JudgmentAccess; onSaved: (i
           <Field><FieldLabel htmlFor="evidence-category">证据类型</FieldLabel>
             <Select name="category" defaultValue="fact" disabled={command.isPending}>
               <SelectTrigger id="evidence-category" className="w-full"><SelectValue /></SelectTrigger>
-              <SelectContent><SelectGroup><SelectItem value="fact">事实</SelectItem><SelectItem value="inference">推论</SelectItem><SelectItem value="opinion">观点</SelectItem></SelectGroup></SelectContent>
+              <SelectContent><SelectGroup>{Object.entries(evidenceCategories).map(([value, label]) =>
+                <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectGroup></SelectContent>
             </Select>
           </Field>
         </div>

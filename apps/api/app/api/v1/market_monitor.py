@@ -83,6 +83,7 @@ from app.schemas.market_monitor import (
     MarketMonitorSeries,
 )
 from app.schemas.market_opportunity import MarketOpportunitiesRead
+from app.schemas.market_regime_v5 import LocalRegimeRead
 from app.schemas.market_risk import MarketRiskRead
 from app.schemas.market_sentiment import MarketSentimentRead
 from app.schemas.market_stock_board import MarketStockBoardRead, StockBoardSection
@@ -145,6 +146,20 @@ def get_market_environment(background_tasks: BackgroundTasks) -> MarketEnvironme
     if refresh:
         background_tasks.add_task(refresh_market_environment)
     return snapshot
+
+
+@router.get(
+    "/environment/local/{symbol}",
+    dependencies=[Depends(_market_viewer)],
+    summary="查看同一收盘日证券的局部市场状态",
+)
+def get_local_regime(
+    symbol: Annotated[str, Path(pattern=r"^\d{6}\.(SH|SZ|BJ)$")],
+) -> LocalRegimeRead:
+    from app.infrastructure.wealth_quant.market_regime_v5 import read_local_regime
+
+    snapshot, _ = read_market_environment()
+    return read_local_regime(symbol, snapshot.trade_date if snapshot.regime_v5 else None)
 
 
 @router.get(

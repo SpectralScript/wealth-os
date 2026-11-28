@@ -297,3 +297,70 @@ def test_并发重复提交复用风险记录和平台运行(evaluation, databas
     with Session(database) as db:
         assert db.scalar(select(func.count()).select_from(ProgramRunRecord)) == 1
         assert db.scalar(select(func.count()).select_from(PortfolioRiskAssessment)) == 1
+
+
+def test_组合模拟先否决共同暴露_放宽合成阈值后按约束取整(evaluation, database):
+    client = evaluation[0][0]
+    client.app.include_router(router, prefix="/api/v1")
+    endpoint = f"{PATH}/simulations"
+    sample = client.get(f"{endpoint}/example")
+    assert sample.status_code == 200, sample.text
+    packet = sample.json()
+    blocked = client.post(endpoint, json=packet)
+    assert blocked.status_code == 200, blocked.text
+    result = blocked.json()["result"]
+    assert result["mode"] == "cash"
+    assert result["maximum_quantity"] == 0
+    assert result["exposure"]["theme"]["AI"] == "0.80"
+    assert result["position_overlap"]["合成甲"] == {"合成甲": "0.3", "合成行业ETF": "0.15"}
+    assert result["gates"][2]["status"] == "veto"
+    assert len(result["scenarios"]) == 7
+    assert blocked.json()["input_hash"] == client.post(endpoint, json=packet).json()["input_hash"]
+
+    packet["policy"]["theme_limit"] = "0.95"
+    ready = client.post(endpoint, json=packet)
+    assert ready.status_code == 200, ready.text
+    assert ready.json()["input_hash"] != blocked.json()["input_hash"]
+    assert ready.json()["result"]["maximum_quantity"] == 400
+    assert all(gate["status"] == "pass" for gate in ready.json()["result"]["gates"])
+    packet["inputs"]["market_state"] = "veto"
+    assert client.post(endpoint, json=packet).json()["result"]["maximum_quantity"] == 0
+    with Session(database) as db:
+        assert db.scalar(select(func.count()).select_from(PortfolioRiskAssessment)) == 0
+        assert db.scalar(select(func.count()).select_from(ProgramRunRecord)) == 0
+
+
+def test_组合模拟引用本人固定估值_历史可用现金不可修改(evaluation):
+    opening, terminal, _, scope = run_two_valuations(evaluation)
+    client, actor, _, _ = evaluation[0]
+    client.app.include_router(router, prefix="/api/v1")
+    endpoint = f"{PATH}/simulations"
+    seed_early = client.get(
+        f"{endpoint}/valuation", params={**scope, "valuation_id": opening["id"]}
+    )
+    assert seed_early.status_code == 200, seed_early.text
+    assert seed_early.json()["available_cash"] == seed_early.json()["opening_cash"]
+    params = {**scope, "valuation_id": terminal["id"]}
+    response = client.get(f"{endpoint}/valuation", params=params)
+    assert response.status_code == 200, response.text
+    seed = response.json()
+    packet = client.get(f"{endpoint}/example").json()
+    packet.update(origin="frozen_valuation", valuation=seed["reference"])
+    packet["inputs"].update(
+        cutoff=seed["cutoff"],
+        opening_cash=seed["opening_cash"],
+        available_cash=seed["available_cash"],
+        positions=seed["positions"],
+        candidate=None,
+        expected_sessions=[],
+        sessions=[],
+    )
+    review = client.post(endpoint, json=packet)
+    assert review.status_code == 200, review.text
+    assert review.json()["valuation_hash"] == terminal["valuation_hash"]
+    assert review.json()["result"]["maximum_quantity"] == 0
+    packet["inputs"]["available_cash"] = "123"
+    assert client.post(endpoint, json=packet).status_code == 409
+    actor.id = "bob"
+    assert client.get(f"{endpoint}/valuation", params=params).status_code == 404
+    assert client.post(endpoint, json=packet).status_code == 404

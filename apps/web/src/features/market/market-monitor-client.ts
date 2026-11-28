@@ -20,6 +20,10 @@ export function readMarketEnvironment(token: string, signal?: AbortSignal) {
   return getJson<OpenApiSchemas["MarketEnvironmentRead"]>("/api/v1/market-monitor/environment", token, signal);
 }
 
+export function readLocalMarketRegime(token: string, symbol: string, signal?: AbortSignal) {
+  return getJson<OpenApiSchemas["LocalRegimeRead"]>(`/api/v1/market-monitor/environment/local/${encodeURIComponent(symbol)}`, token, signal);
+}
+
 export const marketStrategyNames: Record<OpenApiSchemas["StrategyOpportunityRead"]["strategy"], string> = {
   A: "强势股短周期波段", B: "主升浪加速", C: "超跌反弹", D: "情绪周期与超短", E: "事件驱动",
 };

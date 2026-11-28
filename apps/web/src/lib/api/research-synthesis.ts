@@ -13,10 +13,16 @@ export type EvidenceLocator = OpenApiSchemas["ResearchEvidenceLocator"];
 
 const headers = (key: string) => ({ "Idempotency-Key": key });
 
-export const fetchConclusions = (token: string, id: string, cursor: string, signal: AbortSignal) =>
-  getJson<OpenApiSchemas["ResearchConclusionPage"]>(
-    `/api/v1/research-projects/${encodeURIComponent(id)}/conclusions${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`, token, signal,
+export type EvidenceLevelFilter = NonNullable<Conclusion["evidence_level"]> | "unclassified";
+
+export function fetchConclusions(token: string, id: string, cursor: string, signal: AbortSignal, level?: EvidenceLevelFilter) {
+  const params = new URLSearchParams();
+  if (cursor) params.set("cursor", cursor);
+  if (level) params.set("evidence_level", level);
+  return getJson<OpenApiSchemas["ResearchConclusionPage"]>(
+    `/api/v1/research-projects/${encodeURIComponent(id)}/conclusions${params.size ? `?${params}` : ""}`, token, signal,
   );
+}
 
 export const fetchConclusion = (token: string, id: string, item: string, signal: AbortSignal) =>
   getJson<ConclusionDetail>(`/api/v1/research-projects/${encodeURIComponent(id)}/conclusions/${encodeURIComponent(item)}`, token, signal);

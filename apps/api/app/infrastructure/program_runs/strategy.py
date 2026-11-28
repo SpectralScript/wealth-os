@@ -149,7 +149,10 @@ def require_strategy_access(db: Session, record: ExecutionRecord, *, execute: bo
 def _require_sources(service: StrategyApplications, current: StrategyPreflight) -> None:
     for expected in current.snapshot.datasets.values():
         found: dict[str, Any] = service.configurations.get(
-            service.principal, str(expected.configuration_id), include_dataset=False
+            service.principal,
+            str(expected.configuration_id),
+            include_dataset=False,
+            historical_values=True,
         )
         if (
             found["configuration_hash"] != expected.configuration_hash

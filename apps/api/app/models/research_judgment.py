@@ -1,8 +1,10 @@
 """私有研究项目的结构化证据和假设版本事实。"""
 
 from datetime import date, datetime
+from typing import Any
 
 from sqlalchemy import (
+    JSON,
     CheckConstraint,
     Date,
     DateTime,
@@ -30,7 +32,8 @@ class ResearchEvidence(Base):
         ),
         CheckConstraint("direction IN ('support','oppose')", name="ck_research_evidence_direction"),
         CheckConstraint(
-            "category IN ('fact','inference','opinion')", name="ck_research_evidence_category"
+            "category IN ('fact','inference','opinion','question')",
+            name="ck_research_evidence_category",
         ),
     )
 
@@ -97,6 +100,18 @@ class ResearchHypothesis(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     basis_evidence_id: Mapped[str | None] = mapped_column(String(36))
+    validation_plan: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    fundamental_research: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    rotation_research: Mapped[dict[str, Any] | None] = mapped_column(JSON, deferred=True)
+    rotation_summary: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    leading_research: Mapped[dict[str, Any] | None] = mapped_column(JSON, deferred=True)
+    leading_summary: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    recovery_research: Mapped[dict[str, Any] | None] = mapped_column(JSON, deferred=True)
+    recovery_summary: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    reversal_research: Mapped[dict[str, Any] | None] = mapped_column(JSON, deferred=True)
+    reversal_summary: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    sentiment_research: Mapped[dict[str, Any] | None] = mapped_column(JSON, deferred=True)
+    sentiment_summary: Mapped[dict[str, Any] | None] = mapped_column(JSON)
     disposition: Mapped[str | None] = mapped_column(String(12))
     disposed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     disposal_evidence_id: Mapped[str | None] = mapped_column(String(36))

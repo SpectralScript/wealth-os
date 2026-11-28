@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState } from "react";
 
 import { PageHeader } from "@/components/layout/page-header";
@@ -21,7 +22,9 @@ import { fetchStrategyDirectory, registerStrategyVersion, setStrategyAvailabilit
 import { AutomationPlansPanel } from "./automation-plans-panel";
 import { ModelDecisionPanel } from "./model-decision-panel";
 import { StrategyApplicationHistory } from "./strategy-application-history";
+import { StrategyEvidencePanel } from "./strategy-evidence-panel";
 import { StrategyExecutionPanel } from "./strategy-execution-panel";
+import { TradingEdgeSimulator } from "./trading-edge-simulator";
 
 export function StrategyDirectoryWorkspace({ focusPlan, showAutomation = false }: {
   focusPlan?: string; showAutomation?: boolean;
@@ -30,7 +33,11 @@ export function StrategyDirectoryWorkspace({ focusPlan, showAutomation = false }
   const openPlans = showAutomation || Boolean(focusPlan);
   return (
     <PageStack>
-      <PageHeader title="策略目录与版本" />
+      <PageHeader title="策略目录与版本" actions={accessToken && user ? <>
+        <Button asChild variant="outline"><Link href="/quant/routing">策略路由</Link></Button>
+        <Button asChild variant="outline"><Link href="/research/projects">交易优势研究</Link></Button>
+        <TradingEdgeSimulator key={user.id} token={accessToken} owner={user.id} />
+      </> : null} />
       {accessToken && user ? <>
         {openPlans && <AutomationPlansPanel key={`${user.id}:${focusPlan ?? ""}`}
           token={accessToken} owner={user.id}
@@ -166,6 +173,7 @@ function Directory({ token, owner, showPlans }: { token: string; owner: string; 
                   aria-expanded={model?.id === item.id} onClick={() => selectModelVersion(item.id)}>
                   管理模型
                 </Button>
+                <StrategyEvidencePanel token={token} owner={owner} version={{ id: item.id, ...item.receipt.package }} />
                 {directory.can_manage ? (
                   <Button type="button" variant="outline" className="w-fit" disabled={command.isPending}
                     aria-label={`${item.enabled ? "禁用" : "启用"} ${item.receipt.package.name} ${item.receipt.package.version}`}

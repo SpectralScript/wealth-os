@@ -36,7 +36,10 @@ export function FactorCatalogWorkspace() {
   return (
     <PageStack>
       <PageHeader
-        actionItems={[{ href: factorComparisonHref(), label: "比较已保存评估", variant: "outline" }]}
+        actionItems={[
+          { href: "/quant/factors/research", label: "因子研究卡片", variant: "outline" },
+          { href: factorComparisonHref(), label: "比较已保存评估", variant: "outline" },
+        ]}
         title="因子目录"
       />
       {!accessToken || catalog.isPending ? (

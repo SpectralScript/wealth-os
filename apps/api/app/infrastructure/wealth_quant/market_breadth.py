@@ -60,7 +60,7 @@ def market_data_cutoff() -> date:
 
 
 def _namespace(source_key: str) -> str:
-    return f"{_SERIES_CACHE}:breadth:v1:{source_key}"
+    return f"{_SERIES_CACHE}:breadth:v2:{source_key}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,7 +78,10 @@ def _equal_history_schema() -> TypeAdapter[EqualHistory]:
 
 
 def read_equal_history(source_key: str) -> EqualHistory | None:
-    return _read_cache(f"{_namespace(source_key)}:equal-history", _equal_history_schema())
+    schema = _equal_history_schema()
+    return _read_cache(f"{_namespace(source_key)}:equal-history", schema) or _read_cache(
+        f"{_SERIES_CACHE}:breadth:v1:{source_key}:equal-history", schema
+    )
 
 
 def read_market_breadth() -> tuple[MarketBreadthRead, bool]:
@@ -98,7 +101,12 @@ def _read_snapshot(source: _Source | None) -> tuple[MarketBreadthRead, bool]:
         return MarketBreadthRead(status="unconfigured", rows=[]), False
     namespace = _namespace(source.key)
     latest = _read_cache(f"{namespace}:snapshot:{_STORED_SESSIONS}", _SCHEMA)
-    latest = latest or _read_cache(f"{namespace}:snapshot", _SCHEMA)
+    legacy = f"{_SERIES_CACHE}:breadth:v1:{source.key}:snapshot"
+    latest = (
+        latest
+        or _read_cache(f"{legacy}:{_STORED_SESSIONS}", _SCHEMA)
+        or _read_cache(legacy, _SCHEMA)
+    )
     try:
         waiting = bool(
             _cache().exists(
@@ -229,6 +237,16 @@ def refresh_market_breadth() -> None:
         )
         if not sessions and status == "incomplete":
             status = "unavailable"
+        latest = sessions.get(dates[-1])
+        if latest is not None and latest.volumes_shares is None:
+            with suppress(TushareProviderError, RedisError, TypeError, ValueError, KeyError):
+                sessions[dates[-1]] = read_equity_session(
+                    equity_namespace,
+                    dates[-1],
+                    source.provider(),
+                    listings,
+                    require_volumes=True,
+                )
         if sessions:
             samples = tuple(sessions[day].equal_weight() for day in dates if day in sessions)
             _write_cache(

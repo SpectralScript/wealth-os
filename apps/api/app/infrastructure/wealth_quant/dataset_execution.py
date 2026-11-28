@@ -296,5 +296,18 @@ def read(
                 manifest_environment_id=dataset.manifest.environment.get(
                     "execution_environment_id"
                 ),
+                research_components=[
+                    {
+                        "kind": item.kind,
+                        "name": item.name,
+                        "version_ids": [str(version) for version in item.version_ids],
+                        "definition_hash": definition.get("definition_hash")
+                        if isinstance(definition := item.provenance.get("definition"), Mapping)
+                        else None,
+                        "content_hash": str(item.content_hash),
+                    }
+                    for item in dataset.components.values()
+                    if item.kind in {"features", "labels", "universes"}
+                ],
             )
         return result

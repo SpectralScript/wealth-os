@@ -8,6 +8,7 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, Field, StringConstraints
 
+from app.domain.research_validation import ResearchBacktestTrace
 from app.domain.strategy_applications import FixedFields
 from app.domain.strategy_versions import Hash
 
@@ -109,6 +110,7 @@ class ResearchResultIdentity(FixedFields):
     operation: Operation
     artifact_hash: Hash
     known_at: datetime
+    backtest: ResearchBacktestTrace | None = Field(default=None, exclude=True)
 
 
 class ResearchReferenceRead(FixedFields):
@@ -123,6 +125,9 @@ class ResearchReferenceRead(FixedFields):
     run_id: UUID | None = None
     operation: Operation | None = None
     artifact_hash: Hash | None = None
+    backtest: ResearchBacktestTrace | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class ResearchReferencePage(FixedFields):

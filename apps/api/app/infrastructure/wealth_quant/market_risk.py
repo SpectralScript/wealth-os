@@ -37,7 +37,7 @@ if TYPE_CHECKING:
 _VISIBLE = 30
 _BENCHMARK = "000985.CSI"
 _SCHEMA = TypeAdapter(MarketRiskRead)
-_CACHE_PREFIX = f"{_SERIES_CACHE}:risk:v2"
+_CACHE_PREFIX = f"{_SERIES_CACHE}:risk:v3"
 
 
 def read_market_risk() -> tuple[MarketRiskRead, bool]:
@@ -55,11 +55,13 @@ def read_market_risk_for_source(source: _Source, end: date) -> tuple[MarketRiskR
         current = _cache().exists(f"{key}:fresh:{end}")
         running = _cache().exists(f"{key}:fill")
         if snapshot is None:
-            legacy_key = f"{_SERIES_CACHE}:risk:v1:{source.key}"
-            legacy = _read_cache(legacy_key, _SCHEMA)
-            if legacy is not None and _cache().exists(f"{legacy_key}:fresh:{end}"):
-                return legacy, not running
-            snapshot = legacy
+            for version in (2, 1):
+                legacy_key = f"{_SERIES_CACHE}:risk:v{version}:{source.key}"
+                legacy = _read_cache(legacy_key, _SCHEMA)
+                if legacy is not None:
+                    if _cache().exists(f"{legacy_key}:fresh:{end}"):
+                        return legacy, not running
+                    snapshot = snapshot or legacy
     except RedisError:
         fallback = snapshot or MarketRiskRead(status="unavailable", rows=[])
         return fallback.model_copy(update={"status": "unavailable", "target_date": None}), False

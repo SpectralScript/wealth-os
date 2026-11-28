@@ -41,6 +41,7 @@ from app.application.strategy_versions import EDITORS
 from app.core.config import get_settings
 from app.core.time import now_china
 from app.db.session import get_db
+from app.domain.backtest_provenance import BacktestProvenanceRead
 from app.domain.data_preparation import DataPreparationSubmission, freeze_preparation_input
 from app.domain.fixed_backtest import OPERATION as BACKTEST_OPERATION
 from app.domain.fixed_backtest import (
@@ -65,6 +66,7 @@ from app.domain.program_run import (
     ProgramRunTransitionError,
 )
 from app.domain.strategy_runs import OPERATION as STRATEGY_OPERATION
+from app.infrastructure.program_runs.backtest_provenance import read_backtest_provenance
 from app.infrastructure.program_runs.catalog import FixedEnvironmentCatalog
 from app.infrastructure.program_runs.console import events as console_events
 from app.infrastructure.program_runs.console import list_runs
@@ -480,6 +482,25 @@ def backtest_details(
         raise HTTPException(410, "已保存的回测制品未通过明细契约校验。") from error
 
 
+@router.get(
+    "/{run_id}/backtest-provenance",
+    response_model=BacktestProvenanceRead,
+    summary="追溯本人固定回测的策略、数据、执行及原生制品版本",
+)
+def backtest_provenance(
+    run_id: UUID, response: Response, user: CurrentUser, db: DbSession
+) -> BacktestProvenanceRead:
+    record, value = read_saved_result(
+        str(run_id), user, db, max_bytes=32768, operation=BACKTEST_OPERATION
+    )
+    try:
+        result = read_backtest_provenance(db, record, value)
+    except (ValueError, TypeError, KeyError) as error:
+        raise HTTPException(410, "无法校验已保存回测的版本链。") from error
+    response.headers["Cache-Control"] = "private, no-store"
+    return result
+
+
 @contextmanager
 def strategy_comparison_errors() -> Iterator[None]:
     try:
@@ -494,6 +515,10 @@ def strategy_comparison_errors() -> Iterator[None]:
         raise HTTPException(413, str(error)) from error
     except ResultUnavailable as error:
         raise HTTPException(410, str(error)) from error
+    except QuantGatewayArtifactError as error:
+        raise HTTPException(410, str(error)) from error
+    except (QuantGatewayDependencyError, QuantGatewayIncompatibleError) as error:
+        raise HTTPException(503, str(error)) from error
     except IsolationUnavailable as error:
         raise HTTPException(503, str(error)) from error
 
@@ -507,7 +532,7 @@ def strategy_comparison(
     run_id: UUID, variant_run_id: UUID, user: CurrentUser, db: DbSession
 ) -> StrategyComparisonRead:
     service = StrategyComparisons(
-        db, ManagedResults(get_settings().program_run_result_root), user=user
+        db, ManagedResults(get_settings().program_run_result_root), get_quant_gateway(), user=user
     )
     with strategy_comparison_errors():
         return service.compare(str(run_id), str(variant_run_id))
@@ -526,7 +551,7 @@ def save_strategy_review(
     db: DbSession,
 ) -> StrategyReviewRead:
     service = StrategyComparisons(
-        db, ManagedResults(get_settings().program_run_result_root), user=user
+        db, ManagedResults(get_settings().program_run_result_root), get_quant_gateway(), user=user
     )
     with strategy_comparison_errors():
         return service.save(str(run_id), str(variant_run_id), payload)

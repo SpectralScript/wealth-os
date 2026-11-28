@@ -19,11 +19,27 @@ import { Textarea } from "@/components/ui/textarea";
 import { createRequestId } from "@/lib/api/core";
 import {
   createResearchHypothesis, falsifyResearchHypothesis, fetchResearchEvidencePage, fetchResearchHypotheses,
-  fetchResearchHypothesis, supersedeResearchHypothesis, type ResearchHypothesis,
+  fetchLeadingStudy, fetchRecoveryStudy, fetchResearchHypothesis, fetchReversalStudy, fetchRotationStudy, fetchSentimentStudy, supersedeResearchHypothesis, type ResearchHypothesis,
 } from "@/lib/api/research-judgments";
 import { formatChinaDateTime } from "@/lib/time";
 
 import { evidenceKey, type JudgmentAccess } from "./research-evidence";
+import { FundamentalPlanFields, initialFundamentalDraft, submittedFundamentalPlan } from "./fundamental-plan-fields";
+import { FundamentalPlanSummary } from "./fundamental-plan-summary";
+import { initialLeadingDraft, LeadingPlanFields, submittedLeadingPlan } from "./leading-plan-fields";
+import { LeadingMomentumSummary } from "./leading-plan-summary";
+import { initialRecoveryDraft, RecoveryPlanFields, submittedRecoveryPlan } from "./recovery-plan-fields";
+import { MarketRecoverySummary } from "./recovery-plan-summary";
+import { initialReversalDraft, ReversalPlanFields, submittedReversalPlan } from "./reversal-plan-fields";
+import { ReversalSummary } from "./reversal-plan-summary";
+import { initialSentimentDraft, SentimentPlanFields, submittedSentimentPlan } from "./sentiment-plan-fields";
+import { SentimentStudy } from "./sentiment-study";
+import { emptyPlan, submittedValidationPlan, ValidationPlanFields, ValidationPlanSummary } from "./research-validation-plan";
+import { initialRotationDraft, RotationPlanFields, submittedRotationPlan } from "./rotation-plan-fields";
+import { SectorRotationSummary } from "./rotation-plan-summary";
+
+const researchFamilies = { general: "通用假设", fundamental: "A · 基本面重估", rotation: "B · 行业 ETF 轮动",
+  leading: "C · 主线龙头", recovery: "D · 超跌修复", reversal: "E · 个股残差反转", sentiment: "F · 情绪与短线事件" } as const;
 
 const statuses = { active: "有效", expired: "已到期", falsified: "已证伪", superseded: "已取代" };
 const actionLabels = { create: "新建假设", supersede: "取代此版本", falsify: "证伪此版本" };
@@ -104,6 +120,13 @@ function HypothesisItem({ access, item, onSaved }: {
           <dd className="whitespace-pre-wrap break-words">{item.disposal_reason}</dd>
         </div> : null}
       </dl>
+      {item.validation_plan ? <ValidationPlanSummary plan={item.validation_plan} /> : null}
+      {item.fundamental_plan ? <FundamentalPlanSummary item={item} projectUrl={base} /> : null}
+      {item.leading_review ? <LeadingMomentumSummary access={access} versionId={item.id} review={item.leading_review} /> : null}
+      {item.sentiment_review ? <SentimentStudy access={access} versionId={item.id} review={item.sentiment_review} /> : null}
+      {item.reversal_review ? <ReversalSummary access={access} versionId={item.id} review={item.reversal_review} /> : null}
+      {item.recovery_review ? <MarketRecoverySummary access={access} versionId={item.id} review={item.recovery_review} /> : null}
+      {item.rotation_review ? <SectorRotationSummary access={access} versionId={item.id} review={item.rotation_review} /> : null}
       <div className="flex flex-wrap gap-2">
         {item.basis_evidence_id ? <Button asChild size="sm" variant="outline"><Link href={`${base}?evidence=${item.basis_evidence_id}#evidence`}>查看版本依据</Link></Button> : null}
         {item.disposal_evidence_id ? <Button asChild size="sm" variant="outline"><Link href={`${base}?evidence=${item.disposal_evidence_id}#evidence`}>查看处置依据</Link></Button> : null}
@@ -150,15 +173,69 @@ function HypothesisForm({ access, action, onSaved }: {
   const [evidence, setEvidence] = useState("");
   const [cursor, setCursor] = useState("");
   const [key] = useState(createRequestId);
+  const [plan, setPlan] = useState(emptyPlan);
+  const [fundamentals, setFundamentals] = useState(() => initialFundamentalDraft(previous?.fundamental_plan));
+  const [leading, setLeading] = useState(() => initialLeadingDraft(previous?.leading_review?.shape));
+  const [rotation, setRotation] = useState(() => initialRotationDraft(previous?.rotation_review?.version));
+  const [recovery, setRecovery] = useState(() => initialRecoveryDraft(undefined, previous?.recovery_review?.scope));
+  const [reversal, setReversal] = useState(() => initialReversalDraft(undefined, previous?.reversal_review?.scope));
+  const [sentiment, setSentiment] = useState(() => initialSentimentDraft(undefined, previous?.sentiment_review?.scope));
+  const [family, setFamily] = useState<keyof typeof researchFamilies>(() => previous?.sentiment_review ? "sentiment" : previous?.reversal_review ? "reversal" : previous?.recovery_review ? "recovery"
+    : previous?.leading_review ? "leading" : previous?.rotation_review ? "rotation" : previous?.fundamental_plan ? "fundamental" : "general");
+  const importSentiment = useQuery({
+    queryKey: ["sentiment-events-study", access.owner, id, previous?.id],
+    enabled: false,
+    queryFn: ({ signal }) => fetchSentimentStudy(token, id, previous?.id ?? "", signal),
+    retry: false,
+  });
+  const importReversal = useQuery({
+    queryKey: ["residual-reversal-study", access.owner, id, previous?.id],
+    enabled: false,
+    queryFn: ({ signal }) => fetchReversalStudy(token, id, previous?.id ?? "", signal),
+    retry: false,
+  });
+  const importRecovery = useQuery({
+    queryKey: ["market-recovery-study", access.owner, id, previous?.id],
+    enabled: false,
+    queryFn: ({ signal }) => fetchRecoveryStudy(token, id, previous?.id ?? "", signal),
+    retry: false,
+  });
+  const importPrevious = useQuery({
+    queryKey: ["sector-rotation-study", access.owner, id, previous?.id],
+    enabled: false,
+    queryFn: ({ signal }) => fetchRotationStudy(token, id, previous?.id ?? "", signal),
+    retry: false,
+  });
+  const importLeading = useQuery({
+    queryKey: ["leading-momentum-study", access.owner, id, previous?.id],
+    enabled: false,
+    queryFn: ({ signal }) => fetchLeadingStudy(token, id, previous?.id ?? "", signal),
+    retry: false,
+  });
   const source = useQuery({
     queryKey: [...evidenceKey(access), "page", cursor],
     queryFn: ({ signal }) => fetchResearchEvidencePage(token, id, cursor, signal),
     retry: false,
   });
-  const available = source.isError ? [] : source.data?.items.filter((item) => item.source.state === "available") ?? [];
+  const available = source.isError ? [] : source.data?.items.filter((item) =>
+    item.source.state === "available" && item.category !== "question") ?? [];
   const evidenceId = available.some((item) => item.id === evidence) ? evidence : null;
   const changesDefinition = action.kind !== "falsify";
-  const canSave = (!changesDefinition || Boolean(deadline)) && (action.kind === "create" || Boolean(evidenceId));
+  const validation = submittedValidationPlan(plan);
+  const fundamental = submittedFundamentalPlan(fundamentals);
+  const rotationPlan = submittedRotationPlan(rotation);
+  const leadingPlan = submittedLeadingPlan(leading);
+  const recoveryPlan = submittedRecoveryPlan(recovery);
+  const reversalPlan = submittedReversalPlan(reversal);
+  const sentimentPlan = submittedSentimentPlan(sentiment);
+  const canSave = (!changesDefinition || (Boolean(deadline) && (!plan.mode || Boolean(validation))))
+    && (!changesDefinition || family !== "fundamental" || Boolean(fundamental))
+    && (!changesDefinition || family !== "rotation" || Boolean(rotationPlan))
+    && (!changesDefinition || family !== "leading" || Boolean(leadingPlan))
+    && (!changesDefinition || family !== "recovery" || Boolean(recoveryPlan))
+    && (!changesDefinition || family !== "reversal" || Boolean(reversalPlan))
+    && (!changesDefinition || family !== "sentiment" || Boolean(sentimentPlan))
+    && (action.kind === "create" || Boolean(evidenceId));
   const command = useMutation({
     mutationFn: (fields: FormData) => {
       const reason = String(fields.get("reason") ?? "");
@@ -171,6 +248,13 @@ function HypothesisForm({ access, action, onSaved }: {
         falsification: String(fields.get("falsification") ?? ""),
         expires_on: deadline,
         basis_evidence_id: evidenceId,
+        ...(validation ? { validation_plan: validation } : {}),
+        ...(family === "fundamental" && fundamental ? { fundamental_plan: fundamental } : {}),
+        ...(family === "rotation" && rotationPlan ? { rotation_plan: rotationPlan } : {}),
+        ...(family === "leading" && leadingPlan ? { leading_plan: leadingPlan } : {}),
+        ...(family === "sentiment" && sentimentPlan ? { sentiment_plan: sentimentPlan } : {}),
+        ...(family === "reversal" && reversalPlan ? { reversal_plan: reversalPlan } : {}),
+        ...(family === "recovery" && recoveryPlan ? { recovery_plan: recoveryPlan } : {}),
       };
       if (action.kind === "supersede" && evidenceId) {
         return supersedeResearchHypothesis(token, id, action.version.id, { ...definition, reason, basis_evidence_id: evidenceId }, key);
@@ -197,6 +281,50 @@ function HypothesisForm({ access, action, onSaved }: {
             <Textarea id="hypothesis-condition" name="falsification" defaultValue={previous?.falsification} required maxLength={1000} disabled={command.isPending} /></Field>
           <Field><FieldLabel htmlFor="hypothesis-end">检验期限（北京时间日末）</FieldLabel>
             <DatePicker id="hypothesis-end" aria-label="检验期限（北京时间日末）" value={deadline} onChange={setDeadline} disabled={command.isPending} /></Field>
+          <ValidationPlanFields token={token} owner={access.owner} draft={plan} onChange={setPlan} disabled={command.isPending} />
+          <Field><FieldLabel htmlFor="hypothesis-family">研究方向</FieldLabel>
+            <Select value={family} onValueChange={(value) => setFamily(value as typeof family)} disabled={command.isPending}>
+              <SelectTrigger id="hypothesis-family" className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectGroup>{Object.entries(researchFamilies).map(([value, label]) =>
+                <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectGroup></SelectContent>
+            </Select>
+          </Field>
+          {family === "fundamental" ? <FundamentalPlanFields draft={fundamentals} onChange={setFundamentals} evidence={available} disabled={command.isPending} /> : null}
+          {family === "rotation" ? <RotationPlanFields draft={rotation} onChange={setRotation} evidence={available} disabled={command.isPending}
+            loading={importPrevious.isFetching} onLoad={previous?.rotation_review ? () => {
+              void importPrevious.refetch().then(({ data }) => {
+                if (data) setRotation((draft) => draft.packet ? draft : initialRotationDraft(draft.version, data.plan));
+              });
+            } : undefined} /> : null}
+          {family === "leading" ? <LeadingPlanFields draft={leading} onChange={setLeading} evidence={available} disabled={command.isPending}
+            loading={importLeading.isFetching} onLoad={previous?.leading_review ? () => {
+              void importLeading.refetch().then(({ data }) => {
+                if (data) setLeading((draft) => draft.packet ? draft : initialLeadingDraft(draft.shape, data.plan));
+              });
+            } : undefined} /> : null}
+          {family === "recovery" ? <RecoveryPlanFields draft={recovery} onChange={setRecovery} evidence={available} disabled={command.isPending}
+            loading={importRecovery.isFetching} onLoad={previous?.recovery_review ? () => {
+              void importRecovery.refetch().then(({ data }) => {
+                if (data) setRecovery((draft) => draft.packet ? draft : initialRecoveryDraft(data.plan));
+              });
+            } : undefined} /> : null}
+          {family === "sentiment" ? <SentimentPlanFields draft={sentiment} onChange={setSentiment} evidence={available} disabled={command.isPending}
+            loading={importSentiment.isFetching} onLoad={previous?.sentiment_review ? () => {
+              void importSentiment.refetch().then(({ data }) => {
+                if (data) setSentiment((draft) => draft.packet ? draft : initialSentimentDraft(data.plan));
+              });
+            } : undefined} /> : null}
+          {family === "sentiment" && importSentiment.isError ? <ApiErrorAlert error={importSentiment.error} /> : null}
+          {family === "reversal" ? <ReversalPlanFields draft={reversal} onChange={setReversal} evidence={available} disabled={command.isPending}
+            loading={importReversal.isFetching} onLoad={previous?.reversal_review ? () => {
+              void importReversal.refetch().then(({ data }) => {
+                if (data) setReversal((draft) => draft.packet ? draft : initialReversalDraft(data.plan));
+              });
+            } : undefined} /> : null}
+          {family === "reversal" && importReversal.isError ? <ApiErrorAlert error={importReversal.error} /> : null}
+          {family === "recovery" && importRecovery.isError ? <ApiErrorAlert error={importRecovery.error} /> : null}
+          {family === "rotation" && importPrevious.isError ? <ApiErrorAlert error={importPrevious.error} /> : null}
+          {family === "leading" && importLeading.isError ? <ApiErrorAlert error={importLeading.error} /> : null}
         </> : null}
         <Field>
           <FieldLabel htmlFor="hypothesis-evidence">{action.kind === "create" ? "版本依据（可选）" : "处置依据"}</FieldLabel>

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from collections.abc import Callable, Mapping
 from dataclasses import asdict
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
@@ -100,6 +100,7 @@ from app.domain.fixed_backtest import (
 from app.domain.model_baseline import ModelBaselineInput
 from app.domain.model_experiments import ModelExperimentPlan, ModelExperimentReceipt
 from app.domain.model_validation import ModelDevelopmentValidation, ModelValidationInput
+from app.domain.portfolio_admission import AdmissionResult, AdmissionSource, AdmissionStudyRequest
 from app.domain.portfolio_risk import CASH_ASSET
 from app.domain.risk_execution import content_hash
 from app.domain.strategy_applications import (
@@ -107,7 +108,23 @@ from app.domain.strategy_applications import (
     StrategyPolicySnapshot,
     StrategyPortfolioSnapshot,
 )
+from app.domain.strategy_certification import (
+    CertificationPlan,
+    CertificationReport,
+    CertificationSubmission,
+)
+from app.domain.strategy_comparison import StrategyRelativeReturns
 from app.domain.strategy_runs import ARTIFACT_KIND, StrategyRunInput
+from app.domain.trading_edge import (
+    EarningsValuationRead,
+    EarningsValuationScenario,
+    ExpectancyRead,
+    ExpectancyScenario,
+    FundamentalRepricingRead,
+    FundamentalRepricingScenario,
+    ResidualReturnRead,
+    ResidualReturnScenario,
+)
 from app.infrastructure.wealth_quant.source import verify_source_runtime
 
 T = TypeVar("T")
@@ -130,6 +147,7 @@ class WealthQuantGateway(QuantGateway):
         self._source_root = environment_root
         self._expected_environment_id = expected_environment_id
         self._loaded_environment_id: str | None = None
+        self._loaded_source: AdmissionSource | None = None
 
     def _require_risk_operation(self) -> bool:
         try:
@@ -140,6 +158,11 @@ class WealthQuantGateway(QuantGateway):
             if self._loaded_environment_id is not None and self._loaded_environment_id != identity:
                 raise ValueError("量化模块加载后源码已经变化，请重启进程。")
             self._loaded_environment_id = identity
+            self._loaded_source = AdmissionSource(
+                git_commit=current["git_commit"],
+                source_tree_sha256=current["source_tree_sha256"],
+                execution_environment_id=identity,
+            )
         except (PackageNotFoundError, ImportError) as error:
             raise QuantGatewayDependencyError(
                 "WealthQuant 源码依赖不可用，请同步开发环境。"
@@ -157,6 +180,8 @@ class WealthQuantGateway(QuantGateway):
             public_api_version="wealth-os.quant-consumption/v2",
             capabilities=(
                 "risk.calculate",
+                "research.strategy_certification",
+                "risk.portfolio_admission",
                 "risk.covariance",
                 "risk.close_covariance",
                 "artifact.risk",
@@ -184,6 +209,104 @@ class WealthQuantGateway(QuantGateway):
 
     def require_compatible(self) -> QuantCompatibilityReport:
         return self.compatibility()
+
+    def certification_windows(self, plan: CertificationPlan) -> dict[str, tuple[date, ...]]:
+        from app.infrastructure.wealth_quant.strategy_certification import windows
+
+        self._require_risk_operation()
+        try:
+            return windows(plan)
+        except ImportError as exc:
+            raise QuantGatewayDependencyError("认证窗口需要对应的 WealthQuant 公共接口。") from exc
+        except (ValueError, ArithmeticError) as exc:
+            raise QuantGatewayInputError(str(exc)) from exc
+
+    def evaluate_certification(
+        self, plan: CertificationPlan, packet: CertificationSubmission
+    ) -> tuple[CertificationReport, str]:
+        from app.infrastructure.wealth_quant.strategy_certification import evaluate
+
+        self._require_risk_operation()
+        assert self._loaded_environment_id is not None
+        try:
+            return evaluate(plan, packet), self._loaded_environment_id
+        except ImportError as exc:
+            raise QuantGatewayDependencyError(
+                "交易优势认证需要对应的 WealthQuant 公共接口。"
+            ) from exc
+        except (ValueError, ArithmeticError) as exc:
+            raise QuantGatewayInputError(str(exc)) from exc
+
+    def assess_portfolio_admission(
+        self, request: AdmissionStudyRequest
+    ) -> tuple[AdmissionResult, AdmissionSource]:
+        from app.infrastructure.wealth_quant.portfolio_admission import assess
+
+        self._require_risk_operation()
+        assert self._loaded_source is not None
+        try:
+            return assess(request), self._loaded_source
+        except ImportError as error:
+            raise QuantGatewayDependencyError(
+                "组合风控模拟需要对应的 WealthQuant 公共接口。"
+            ) from error
+        except (ValueError, ArithmeticError) as error:
+            raise QuantGatewayInputError(str(error)) from error
+
+    def simulate_trade_expectancy(self, scenario: ExpectancyScenario) -> ExpectancyRead:
+        from app.infrastructure.wealth_quant.trading_edge import simulate_expectancy
+
+        try:
+            return simulate_expectancy(scenario)
+        except ImportError as error:
+            raise QuantGatewayDependencyError(
+                "交易优势演示需要对应的 WealthQuant 公共接口。"
+            ) from error
+        except (ValueError, ArithmeticError) as error:
+            raise QuantGatewayInputError(str(error)) from error
+
+    def compare_fixed_backtest_returns(
+        self, baseline: Mapping[str, object], variant: Mapping[str, object]
+    ) -> StrategyRelativeReturns:
+        from app.infrastructure.wealth_quant.fixed_backtest import compare_returns
+
+        return compare_returns(baseline, variant)
+
+    def simulate_earnings_valuation(
+        self, scenario: EarningsValuationScenario
+    ) -> EarningsValuationRead:
+        from app.infrastructure.wealth_quant.trading_edge import simulate_earnings_valuation
+
+        try:
+            return simulate_earnings_valuation(scenario)
+        except ImportError as error:
+            raise QuantGatewayDependencyError(
+                "收益分解演示需要对应的 WealthQuant 公共接口。"
+            ) from error
+        except (ValueError, ArithmeticError) as error:
+            raise QuantGatewayInputError(str(error)) from error
+
+    def simulate_residual_return(self, scenario: ResidualReturnScenario) -> ResidualReturnRead:
+        from app.infrastructure.wealth_quant.trading_edge import simulate_residual_return
+
+        try:
+            return simulate_residual_return(scenario)
+        except (ValueError, ArithmeticError) as error:
+            raise QuantGatewayInputError(str(error)) from error
+
+    def simulate_fundamental_repricing(
+        self, scenario: FundamentalRepricingScenario
+    ) -> FundamentalRepricingRead:
+        from app.infrastructure.wealth_quant.trading_edge import simulate_fundamental_repricing
+
+        try:
+            return simulate_fundamental_repricing(scenario)
+        except ImportError as error:
+            raise QuantGatewayDependencyError(
+                "产业重估演示需要对应的 WealthQuant 公共接口。"
+            ) from error
+        except (ValueError, ArithmeticError) as error:
+            raise QuantGatewayInputError(str(error)) from error
 
     def evaluate_portfolio_performance(
         self, request: QuantPortfolioPerformanceRequest

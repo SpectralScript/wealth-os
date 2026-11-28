@@ -1,6 +1,7 @@
 """核对固定回测的研究条件，单独保存人工复核。"""
 
 import json
+from collections.abc import Mapping
 from typing import Any
 
 from sqlalchemy import update
@@ -15,6 +16,7 @@ from app.application.program_runs import (
     ExecutionRecord,
     query_result,
 )
+from app.application.quant_gateway import QuantGateway
 from app.application.strategy_versions import EDITORS
 from app.core.time import now_china
 from app.domain.fixed_backtest import OPERATION, FixedBacktestInput
@@ -59,15 +61,18 @@ CONDITION_LABELS = {
 
 
 class StrategyComparisons:
-    def __init__(self, db: Session, reader: ResultPort, *, user: User):
+    def __init__(self, db: Session, reader: ResultPort, gateway: QuantGateway, *, user: User):
         self.db = db
         self.reader = reader
+        self.gateway = gateway
         self.user = user
         self.repository = SqlExecutionRepository(db)
 
     def _read(
         self, run_id: str
-    ) -> tuple[StrategyComparisonSide, dict[str, str], StrategyComparisonMetrics]:
+    ) -> tuple[
+        StrategyComparisonSide, dict[str, str], StrategyComparisonMetrics, Mapping[str, object]
+    ]:
         def authorize(record: ExecutionRecord) -> None:
             if record.run.runner.name != OPERATION:
                 raise ExecutionNotFoundError("该运行没有固定回测结果。")
@@ -93,15 +98,18 @@ class StrategyComparisons:
                 "strategy": json.loads(upstream.environment_json)["profile_id"],
                 "backtest": json.loads(record.environment_json)["profile_id"],
             }
-            return compare_side(run_id, inputs, snapshot, profiles, reference, value)
+            return (
+                *compare_side(run_id, inputs, snapshot, profiles, reference, value),
+                value["performance"],
+            )
         except (KeyError, TypeError, ValueError) as error:
             raise ResultUnavailable("固定回测的比较证据未通过完整性校验。") from error
 
     def compare(self, baseline_id: str, variant_id: str) -> StrategyComparisonRead:
         if baseline_id == variant_id:
             raise StrategyComparisonConflict("请选择两次不同的固定回测。")
-        baseline, base_scope, base_metrics = self._read(baseline_id)
-        variant, variant_scope, variant_metrics = self._read(variant_id)
+        baseline, base_scope, base_metrics, base_performance = self._read(baseline_id)
+        variant, variant_scope, variant_metrics, variant_performance = self._read(variant_id)
         conditions = [
             StrategyComparisonCondition(
                 key=key,
@@ -132,6 +140,11 @@ class StrategyComparisons:
             currency="CNY",
             baseline_metrics=base_metrics if comparable else None,
             variant_metrics=variant_metrics if comparable else None,
+            relative_returns=self.gateway.compare_fixed_backtest_returns(
+                base_performance, variant_performance
+            )
+            if comparable
+            else None,
             can_review=bool({role.code for role in self.user.roles} & EDITORS),
             review_revision=saved.revision if saved else 0,
             review=StrategyReviewRead.model_validate(saved)

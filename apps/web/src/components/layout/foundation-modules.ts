@@ -31,6 +31,8 @@ export const foundationModuleDefinitions: Record<FoundationModuleKey, Foundation
     title: "投资研究",
     workspaces: [
       { value: "projects", label: "研究项目", href: "/research/projects", description: "围绕关注对象记录研究问题，关联材料和量化结果。" },
+      { value: "daily", label: "日常研究", href: "/research/daily", description: "核对市场路由、机会证据及历次处置。" },
+      { value: "training", label: "研究训练", href: "/research/training", description: "查看训练路线、历史盲测和复盘案例。" },
       { value: "materials", label: "材料", href: "/research/materials", description: "保存来源定位、可得时间和引用关系。" },
       { value: "evidence", label: "证据", href: "/research/evidence", description: "记录支持与反对证据，区分事实、推论和观点。" },
       { value: "hypotheses", label: "假设", href: "/research/hypotheses", description: "记录期限、证伪条件和版本。" },
@@ -47,6 +49,7 @@ export const foundationModuleDefinitions: Record<FoundationModuleKey, Foundation
     workspaces: [
       { value: "projects", label: "量化项目", href: "/quant/projects", description: "组织研究目标、数据版本与候选方案。" },
       { value: "factors", label: "因子目录", href: "/quant/factors", description: "查看公开因子定义、计算参数和数据依赖。" },
+      { value: "routing", label: "策略路由", href: "/quant/routing", description: "核对市场状态、策略证据及现金观察原因。" },
       { value: "strategies", label: "策略目录", href: "/quant/strategies", description: "登记和管理受控策略版本。" },
       { value: "experiments", label: "实验与回测", href: "/quant/experiments", description: "运行、比较和恢复可复现实验。" },
       { value: "models", label: "模型评估", href: "/quant/models", description: "核对样本外、成本、容量与稳定性。" },
@@ -74,6 +77,7 @@ export const foundationModuleDefinitions: Record<FoundationModuleKey, Foundation
       { value: "issues", label: "风险事项", href: "/risk/issues", description: "跟踪阻断、影响范围和解除条件。" },
       { value: "alerts", label: "风险警报", href: "/risk/alerts", description: "查看集中度、流动性、回撤与异常变化。" },
       { value: "exposures", label: "暴露与情景", href: "/risk/exposures", description: "核对冻结估值的暴露、技术风险和业务阈值。" },
+      { value: "simulations", label: "风控模拟", href: "/risk/simulations", description: "对组合穿透、压力场景与新增风险进行模拟审核。" },
       { value: "exceptions", label: "风险例外", href: "/risk/exceptions", description: "保存理由、范围、期限和人工批准证据。" },
     ],
   },

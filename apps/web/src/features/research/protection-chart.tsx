@@ -1,0 +1,48 @@
+"use client";
+
+import { LineChart, ScatterChart } from "echarts/charts";
+import { GridComponent, LegendComponent, TooltipComponent } from "echarts/components";
+import { init, use as registerCharts } from "echarts/core";
+import { SVGRenderer } from "echarts/renderers";
+import { useEffect, useRef } from "react";
+
+import { echartsThemeColor } from "@/lib/echarts-theme";
+
+registerCharts([LineChart, ScatterChart, GridComponent, LegendComponent, TooltipComponent, SVGRenderer]);
+
+export type ProtectionChartPoint = { label: string; price: number | null; line: number | null; trigger: boolean };
+
+export function ProtectionChart({ points }: { points: ProtectionChartPoint[] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || !points.length || navigator.userAgent.includes("jsdom")) return;
+    const chart = init(element, undefined, { renderer: "svg" });
+    const styles = getComputedStyle(document.documentElement);
+    const color = (token: string, fallback: string) => echartsThemeColor(styles, token, fallback);
+    const tick = color("--muted-foreground", "#64748b");
+    const border = color("--border", "#cbd5e1");
+    const labels = points.map((item) => item.label);
+    chart.setOption({
+      animation: false,
+      textStyle: { fontFamily: "inherit", color: tick },
+      legend: { top: 0, textStyle: { color: tick }, data: ["收盘价", "当期有效保护线", "首次触发"] },
+      tooltip: { trigger: "axis" },
+      grid: { left: 54, right: 18, top: 38, bottom: 28 },
+      xAxis: { type: "category", data: labels, axisLabel: { hideOverlap: true, color: tick } },
+      yAxis: { type: "value", scale: true, axisLabel: { color: tick }, splitLine: { lineStyle: { color: border } } },
+      series: [
+        { name: "收盘价", type: "line", showSymbol: false, connectNulls: false, data: points.map((item) => item.price),
+          itemStyle: { color: color("--primary", "#2563eb") } },
+        { name: "当期有效保护线", type: "line", showSymbol: false, connectNulls: false, step: "end", data: points.map((item) => item.line),
+          lineStyle: { type: "dashed" }, itemStyle: { color: color("--warning", "#b45309") } },
+        { name: "首次触发", type: "scatter", data: points.map((item, index) => item.trigger ? [index, item.price] : null),
+          symbolSize: 9, itemStyle: { color: color("--destructive", "#dc2626") } },
+      ],
+    });
+    const observer = new ResizeObserver(() => chart.resize());
+    observer.observe(element);
+    return () => { observer.disconnect(); chart.dispose(); };
+  }, [points]);
+  return <div ref={ref} className="h-64 min-w-0" role="img" aria-label="收盘价、上一期保护线和首次触发时点" />;
+}

@@ -74,6 +74,7 @@ class ResearchConclusion(Base):
     summary: Mapped[str] = mapped_column(Text)
     scope: Mapped[str] = mapped_column(Text)
     invalidation_condition: Mapped[str] = mapped_column(Text)
+    evidence_level: Mapped[str | None] = mapped_column(String(32))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     decision: Mapped[str | None] = mapped_column(String(12))
     review_reason: Mapped[str | None] = mapped_column(Text)

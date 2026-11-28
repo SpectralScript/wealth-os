@@ -31,6 +31,7 @@ from app.infrastructure.wealth_quant.market_monitor import (
     _enabled_source,
     _market_series,
 )
+from app.infrastructure.wealth_quant.market_regime_v5 import project_regime
 from app.infrastructure.wealth_quant.market_risk import (
     read_market_risk_for_source,
     refresh_market_risk,
@@ -95,22 +96,24 @@ def _namespace(source: _Source) -> str:
 
 
 def _cache_key(source: _Source, end: date) -> str:
-    return f"{_namespace(source)}:{end}"
+    return f"{_namespace(source)}:v5:{end}"
 
 
-def _checkpoint_key(source: _Source, day: date) -> str:
-    return f"{_namespace(source)}:transition:{day}"
+def _checkpoint_key(source: _Source, day: date, *, v5: bool = False) -> str:
+    return f"{_namespace(source)}:{'transition-v5' if v5 else 'transition'}:{day}"
 
 
 def _previous_transition(
-    source: _Source, prior_days: tuple[date, ...]
+    source: _Source, prior_days: tuple[date, ...], *, v5: bool = False
 ) -> MarketTransitionMemory | None:
     from wealth_quant.features.market_environment_transition import MarketTransitionMemory
 
     if not prior_days:
         return None
     days = prior_days[-30:][::-1]
-    values = cast(list[bytes | None], _cache().mget([_checkpoint_key(source, day) for day in days]))
+    values = cast(
+        list[bytes | None], _cache().mget([_checkpoint_key(source, day, v5=v5) for day in days])
+    )
     schema = TypeAdapter(MarketTransitionMemory)
     for day, content in zip(days, values, strict=True):
         if content is None:
@@ -188,7 +191,7 @@ def _apply_live_risk(
         )
     elif state.risk != "veto" and (point is None or point.status in ("insufficient", "review")):
         high = point is not None and point.status == "review"
-        if high or state.route.mode == "research":
+        if high or state.risk != "unknown" or state.route.mode == "research":
             route = state.route.model_copy(
                 update={
                     "mode": "review" if high else "pending",
@@ -205,7 +208,18 @@ def _apply_live_risk(
             )
     if state != original and state.opportunities:
         state = _score_opportunities(state, state.opportunities.metrics)
-    return snapshot.model_copy(update={"state": state})
+    regime = snapshot.regime_v5
+    if regime and state.risk == "veto" and regime.market != "M6":
+        regime = regime.model_copy(
+            update={
+                "market": "M6",
+                "proposed": "M6",
+                "transition": "risk_override",
+                "candidate_days": 0,
+                "labels": ("M6", *regime.labels),
+            }
+        )
+    return snapshot.model_copy(update={"state": state, "regime_v5": regime})
 
 
 def read_market_environment() -> tuple[MarketEnvironmentRead, bool]:
@@ -257,12 +271,17 @@ def refresh_market_environment(*, scheduled: bool = False) -> None:
         dates = _activity_dates(source, end)
         if scheduled and dates[-1:] != (end,):
             return
-        snapshot, tasks, memory = _load_environment(source, end, dates)
+        snapshot, tasks, memory, v5_memory = _load_environment(source, end, dates)
         # 快照与检查点一并提交，避免并发读取看到两个批次的状态。
         with _cache().pipeline(transaction=True) as transaction:
             transaction.set(
                 _checkpoint_key(source, memory.trade_date),
                 TypeAdapter(type(memory)).dump_json(memory),
+                ex=_CHECKPOINT_TTL,
+            )
+            transaction.set(
+                _checkpoint_key(source, v5_memory.trade_date, v5=True),
+                TypeAdapter(type(v5_memory)).dump_json(v5_memory),
                 ex=_CHECKPOINT_TTL,
             )
             transaction.set(key, snapshot.model_dump_json(), ex=86_400)
@@ -283,7 +302,11 @@ def refresh_market_environment(*, scheduled: bool = False) -> None:
 
 
 def _industry_evidence(
-    structure: MarketStructureRead, amounts: IndustryActivityRead | None, days: tuple[date, ...]
+    structure: MarketStructureRead,
+    amounts: IndustryActivityRead | None,
+    days: tuple[date, ...],
+    *,
+    themes: bool = False,
 ) -> tuple[IndustryState, ...]:
     from wealth_quant.features.market_environment import IndustryState
 
@@ -300,7 +323,8 @@ def _industry_evidence(
     )
     ranks_current = tuple(structure.rank_dates) == days[-10:]
     result = []
-    for row in structure.industries.rows:
+    group = structure.themes if themes else structure.industries
+    for row in group.rows:
         if row.trade_date != day:
             continue
         strength = row.strengths.get(20)
@@ -327,7 +351,9 @@ def _industry_evidence(
 
 def _load_environment(
     source: _Source, end: date, dates: tuple[date, ...]
-) -> tuple[MarketEnvironmentRead, list[Callable[[], None]], MarketTransitionMemory]:
+) -> tuple[
+    MarketEnvironmentRead, list[Callable[[], None]], MarketTransitionMemory, MarketTransitionMemory
+]:
     from wealth_quant.features.market_environment import (
         MODEL_VERSION,
         EnvironmentEvidence,
@@ -335,7 +361,11 @@ def _load_environment(
         equal_weight_environment,
     )
     from wealth_quant.features.market_environment_engine import evaluate_market_environment
-    from wealth_quant.features.market_environment_transition import TRANSITION_VERSION
+    from wealth_quant.features.market_environment_transition import (
+        TRANSITION_VERSION,
+        MarketTransitionMemory,
+    )
+    from wealth_quant.features.market_regime_v5 import evaluate_regime_v5
 
     if not dates:
         raise ValueError("市场环境分类缺少交易日历。")
@@ -351,7 +381,9 @@ def _load_environment(
     activity, load_activity = read_market_activity()
     structure, load_structure = read_market_structure()
     sentiment, load_sentiment = read_market_sentiment()
-    danger, load_risk = _risk_point(source, end, target)
+    risk, load_risk = read_market_risk_for_source(source, end)
+    risk_by_day = {row.trade_date: row for row in risk.rows} if risk.target_date == target else {}
+    danger = risk_by_day.get(target)
 
     broad_by_day = {row.trade_date: row for row in breadth.rows}
     volume_by_day = {row.trade_date: row for row in activity.rows}
@@ -411,11 +443,32 @@ def _load_environment(
     )
     transition = evaluated.transition
     result = transition.environment
+    prior_day = dates[-2] if len(dates) > 1 else None
+    prior_risk = risk_by_day.get(prior_day) if prior_day else None
+    prior_v5 = _previous_transition(source, dates[:-1], v5=True)
+    if prior_risk is not None and prior_risk.status == "veto":
+        prior_v5 = MarketTransitionMemory(prior_risk.trade_date, "M0", None, 0)
+    regime, v5_memory = evaluate_regime_v5(
+        evidence,
+        result,
+        trade_date=target,
+        previous_trade_date=prior_day,
+        previous=prior_v5,
+    )
     snapshot = MarketEnvironmentRead(
         status="incomplete" if result.missing or not evaluated.factors.quality_passed else "ok",
         trade_date=target,
         model_version=MODEL_VERSION,
         engine_version=evaluated.version,
+        regime_v5=project_regime(
+            regime,
+            evidence,
+            broad,
+            danger,
+            {bar.trade_date: bar for bar in benchmark.rows},
+            dates,
+            themes=_industry_evidence(structure, None, dates, themes=True),
+        ),
         state=MarketEnvironmentStateRead(
             market=result.market,
             long_term=result.long_term,
@@ -484,4 +537,4 @@ def _load_environment(
         )
         if required
     ]
-    return snapshot, tasks, transition.memory
+    return snapshot, tasks, transition.memory, v5_memory

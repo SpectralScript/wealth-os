@@ -43,6 +43,7 @@ import { FactorEvaluationFacts } from "@/features/factors/factor-evaluation-fact
 import { duration, Fact, failureMessage, RunPhase } from "./run-presenters";
 import { BacktestDetails } from "./backtest-details";
 import { BacktestOverview } from "./backtest-overview";
+import { BacktestProvenance } from "./backtest-provenance";
 import { FixedRunReport } from "./fixed-run-report";
 import { FixedBacktestFacts, FixedBacktestLauncher } from "./fixed-backtest";
 import { reportOperation, validateReportResult } from "./run-report-export";
@@ -299,7 +300,10 @@ export function RunDetailPanel({
             available={run.status === "SUCCEEDED" && run.has_result}
           />
           {run.status === "SUCCEEDED" && run.has_result ? (
-            <StrategyComparison token={token} owner={owner} baseline={runId} />
+            <>
+              <BacktestProvenance key={runId} token={token} owner={owner} runId={runId} />
+              <StrategyComparison token={token} owner={owner} baseline={runId} />
+            </>
           ) : null}
         </>
       ) : null}

@@ -1,7 +1,16 @@
-from datetime import date
+from datetime import date, timedelta
+from math import log, log1p
 from types import SimpleNamespace
 
-from app.infrastructure.wealth_quant import market_environment
+import pytest
+from wealth_quant.features.market_environment import (
+    BenchmarkState,
+    EnvironmentEvidence,
+    classify_market_environment,
+)
+from wealth_quant.features.market_regime_v5 import evaluate_regime_v5
+
+from app.infrastructure.wealth_quant import market_environment, market_regime_v5
 from app.schemas.market_environment import (
     MarketEnvironmentEvidenceRead,
     MarketEnvironmentRead,
@@ -9,6 +18,7 @@ from app.schemas.market_environment import (
     MarketResearchRouteRead,
     MarketTransitionRead,
 )
+from app.schemas.market_monitor import MarketMonitorBar
 
 
 def _snapshot() -> MarketEnvironmentRead:
@@ -46,6 +56,60 @@ def _snapshot() -> MarketEnvironmentRead:
         risk_triggers=(),
     )
     return MarketEnvironmentRead(status="ok", trade_date=target, state=state)
+
+
+def test_V5同日快照映射真实指标且缺少历史时保持留空():
+    day = date(2026, 11, 27)
+    previous = day - timedelta(days=1)
+    evidence = EnvironmentEvidence(benchmark=BenchmarkState(slope20=0.01, r2_20=0.6))
+    regime, _ = evaluate_regime_v5(
+        evidence,
+        classify_market_environment(evidence),
+        trade_date=day,
+        previous_trade_date=previous,
+        previous=None,
+    )
+    bars = {
+        previous: MarketMonitorBar(
+            trade_date=previous,
+            open=98,
+            high=101,
+            low=98,
+            close=100,
+            previous_close=98,
+            volume=None,
+        ),
+        day: MarketMonitorBar(
+            trade_date=day, open=105, high=112, low=104, close=110, previous_close=100, volume=None
+        ),
+    }
+    result = market_regime_v5.project_regime(regime, evidence, None, None, bars, (previous, day))
+    assert result.market == "M0"
+    m = result.measurements
+    assert m.trend_rate20 == 0.01 and m.r2_20 == 0.6
+    assert m.log_slope20 == log1p(0.01)
+    assert m.benchmark_overnight_return + m.benchmark_intraday_return == pytest.approx(log(1.10))
+    assert m.drawdown_percentile is None
+
+
+def test_证券只读取同日已核验复权收益并保留未知(monkeypatch):
+    day = date(2026, 11, 27)
+    previous = day - timedelta(days=1)
+    monkeypatch.setattr(market_regime_v5, "_enabled_source", lambda: SimpleNamespace(key="test"))
+    monkeypatch.setattr(
+        market_regime_v5, "read_equal_history", lambda _: SimpleNamespace(dates=(previous, day))
+    )
+    observed = []
+
+    def read(_source, days):
+        observed.extend(days)
+        return {day: SimpleNamespace(returns={"600000.SH": 0.03})}
+
+    monkeypatch.setattr(market_regime_v5, "read_cached_equity_sessions", read)
+    local = market_regime_v5.read_local_regime("600000.SH", day)
+    assert local.trade_date == day and local.state is not None and local.state.labels == ("M0",)
+    assert observed == [previous, day]
+    assert market_regime_v5.read_local_regime("000001.SZ", day).state is None
 
 
 def test_日内快照待刷新时保留分类并暂停路由(monkeypatch):

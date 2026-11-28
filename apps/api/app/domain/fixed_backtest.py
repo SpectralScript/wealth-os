@@ -241,6 +241,13 @@ class BacktestRiskSummary(BaseModel):
     drawdown_episode: BacktestDrawdownEpisode | None
 
 
+class BacktestReturnSummary(BaseModel):
+    observations: int
+    mean_net_return: Decimal
+    mean_excess_return: Decimal | None
+    mean_log_growth: Decimal | None
+
+
 class FixedBacktestOverview(BaseModel):
     request_hash: Digest
     result_hash: Digest
@@ -249,6 +256,7 @@ class FixedBacktestOverview(BaseModel):
     benchmark_status: Literal["not_bound"] = "not_bound"
     total_return: Decimal
     maximum_drawdown: Decimal
+    return_summary: BacktestReturnSummary | None = None
     risk: BacktestRiskSummary | None
     points: Annotated[tuple[BacktestOverviewPoint, ...], Field(max_length=3)]
 

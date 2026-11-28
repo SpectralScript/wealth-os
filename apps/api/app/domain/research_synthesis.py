@@ -6,8 +6,19 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, Field, field_validator
 
+from app.domain.fundamental_research import FundamentalReview
+from app.domain.leading_momentum import LeadingReview
+from app.domain.market_recovery import RecoveryReview
 from app.domain.research_judgments import EvidenceCategory, EvidenceDirection, RequiredText
-from app.domain.research_projects import ReferenceState, ShortText
+from app.domain.research_projects import Operation, ReferenceState, ShortText
+from app.domain.research_validation import (
+    FrozenResearchValidation,
+    ResearchBacktestTrace,
+    ResearchEvidenceLevel,
+)
+from app.domain.residual_reversal import ReversalReview
+from app.domain.sector_rotation import RotationReview
+from app.domain.sentiment_research import SentimentReview
 from app.domain.strategy_applications import FixedFields
 
 ReviewDecision = Literal["approved", "rejected"]
@@ -47,6 +58,11 @@ class ResearchEvidenceLocator(FixedFields):
     reference_id: UUID
     known_at: AwareDatetime
     source_state: ReferenceState
+    operation: Operation | None = Field(default=None, exclude_if=lambda value: value is None)
+    run_id: UUID | None = Field(default=None, exclude_if=lambda value: value is None)
+    backtest: ResearchBacktestTrace | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class ResearchConclusionCreate(FixedFields):
@@ -57,6 +73,9 @@ class ResearchConclusionCreate(FixedFields):
     hypothesis_id: UUID
     evidence_ids: Annotated[list[UUID], Field(min_length=2, max_length=8)]
     predecessor_id: UUID | None = None
+    evidence_level: ResearchEvidenceLevel | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
     @field_validator("evidence_ids")
     @classmethod
@@ -82,6 +101,28 @@ class ResearchConclusionRead(ResearchConclusionCreate):
 class ResearchConclusionDetail(ResearchConclusionRead):
     evidence: list[ResearchEvidenceLocator]
     review_blockers: list[str]
+    fundamental_review: FundamentalReview | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    rotation_review: RotationReview | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    leading_review: LeadingReview | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    sentiment_review: SentimentReview | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    reversal_review: ReversalReview | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    recovery_review: RecoveryReview | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    validation_results: list[ResearchEvidenceLocator] = Field(default_factory=list, exclude=True)
+    validation_plan: FrozenResearchValidation | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class ResearchConclusionPage(FixedFields):

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
@@ -9,7 +10,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { PageStack } from "@/components/layout/page-layout";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Pager } from "@/components/ui/cursor-pager";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -20,7 +21,8 @@ import { useSession } from "@/features/auth/session-context";
 import { createRequestId } from "@/lib/api/core";
 import { createResearchProject, fetchResearchProject, fetchResearchProjects } from "@/lib/api/research-projects";
 
-import { ResearchEvidence } from "./research-evidence";
+import { ResearchEvidence, type JudgmentAccess } from "./research-evidence";
+import { AdvantageWorkbench } from "./advantage-workbench";
 import { ResearchHypotheses } from "./research-hypotheses";
 import { ResearchReferences } from "./research-references";
 import { ResearchConclusions, ResearchEvents } from "./research-synthesis";
@@ -36,7 +38,34 @@ type ListMode = keyof typeof projectLists;
 type Access = { token: string; owner: string; canManage: boolean };
 const createLink = { href: "/research/projects/new", label: "新建研究项目" };
 const backLink = { href: "/research/projects", label: "返回研究项目", variant: "outline" as const };
+const dailyLink = { href: "/research/daily", label: "日常研究", variant: "outline" as const };
 const projectListKey = (owner: string) => ["research-projects", owner];
+
+const FusionWorkspace = dynamic(() => import("./fusion-workbench").then((module) => module.FusionWorkspace), {
+  loading: () => <LoadingState>正在打开融合研究</LoadingState>,
+});
+const HoldingWorkspace = dynamic(() => import("./holding-workbench").then((module) => module.HoldingWorkspace), {
+  loading: () => <LoadingState>正在打开持有研究</LoadingState>,
+});
+
+const deferredStudies = {
+  fusion: { id: "fusion-studies", title: "量化与主观融合", Workspace: FusionWorkspace },
+  holding: { id: "holding-studies", title: "右侧确认与多周期持有", Workspace: HoldingWorkspace },
+};
+
+function DeferredResearchPanel({ access, kind }: { access: JudgmentAccess; kind: keyof typeof deferredStudies }) {
+  const [opened, setOpened] = useState(false);
+  const { id, title, Workspace } = deferredStudies[kind];
+  return <Card id={id} className="scroll-mt-24">
+    <CardHeader><div className="flex flex-wrap items-center justify-between gap-2">
+      <CardTitle asChild><h2>{title}</h2></CardTitle>
+      <Button type="button" variant="outline" aria-expanded={opened} onClick={() => setOpened((value) => !value)}>
+        {opened ? "收起研究" : "打开研究"}
+      </Button>
+    </div></CardHeader>
+    {opened ? <CardContent><Workspace access={access} /></CardContent> : null}
+  </Card>;
+}
 
 export function ResearchProjectsWorkspace({ mode, projectId, evidenceId, hypothesisId, conclusionId, eventId }: {
   mode: ListMode | "create" | "detail"; projectId?: string; evidenceId?: string; hypothesisId?: string; conclusionId?: string; eventId?: string;
@@ -67,7 +96,7 @@ function ProjectList({ access, mode }: { access: Access; mode: ListMode }) {
       <PageHeader
         title={presentation.title}
         description={presentation.description}
-        actionItems={access.canManage ? [mode === "list" ? createLink : { ...createLink, variant: "outline" }] : undefined}
+        actionItems={[dailyLink, ...(access.canManage ? [mode === "list" ? createLink : { ...createLink, variant: "outline" as const }] : [])]}
       />
       {query.isPending ? <LoadingState>正在读取研究项目</LoadingState> : null}
       {query.isError ? <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} /> : null}
@@ -165,7 +194,14 @@ function ProjectDetail({ access, id, evidenceId, hypothesisId, conclusionId, eve
       <PageHeader
         title={project?.title ?? "研究项目"}
         description={project ? `${project.focus} · ${project.question}` : undefined}
-        actionItems={project ? [backLink, { href: "#conclusions", label: "研究结论", variant: "outline" }, { href: "#events", label: "人工事件候选", variant: "outline" }] : [backLink]}
+        actionItems={project ? [
+          backLink, { ...dailyLink, href: `/research/daily?project=${project.id}`, label: "本项目研究机会" },
+          { href: "#advantage-studies", label: "交易优势研究", variant: "outline" },
+          { href: "#fusion-studies", label: "量化与主观融合", variant: "outline" },
+          { href: "#holding-studies", label: "右侧确认与多周期持有", variant: "outline" },
+          { href: "#conclusions", label: "研究结论", variant: "outline" },
+          { href: "#events", label: "人工事件候选", variant: "outline" },
+        ] : [backLink]}
       />
       {query.isPending ? <LoadingState>正在读取研究项目</LoadingState> : null}
       {query.isError ? <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} /> : null}
@@ -174,6 +210,9 @@ function ProjectDetail({ access, id, evidenceId, hypothesisId, conclusionId, eve
         <ResearchReferences {...judgments} />
         <ResearchEvidence key={evidenceId ?? "evidence"} access={judgments} focused={evidenceId} />
         <ResearchHypotheses key={hypothesisId ?? "hypotheses"} access={judgments} focused={hypothesisId} />
+        <AdvantageWorkbench access={judgments} />
+        <DeferredResearchPanel access={judgments} kind="fusion" />
+        <DeferredResearchPanel access={judgments} kind="holding" />
         <ResearchConclusions key={conclusionId ?? "conclusions"} access={judgments} focused={conclusionId} />
         <ResearchEvents key={eventId ?? "events"} access={judgments} focused={eventId} />
       </> : null}

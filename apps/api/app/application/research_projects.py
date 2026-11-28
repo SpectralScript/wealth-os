@@ -4,7 +4,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import select, update
+from sqlalchemy import and_, select, update
 from sqlalchemy.dialects.postgresql import insert as postgres_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
@@ -24,6 +24,7 @@ from app.domain.research_projects import (
     material_uri,
 )
 from app.domain.risk_execution import content_hash
+from app.models.research_judgment import ResearchEvidence
 from app.models.research_project import ResearchProject, ResearchReference
 from app.services.auth import write_audit
 
@@ -59,6 +60,39 @@ class ResearchProjects:
     def require_editor(self) -> None:
         if not self.can_manage:
             raise ExecutionForbiddenError("当前账号只能查看研究项目。")
+
+    def evidence_source(
+        self, project_id: str, identifier: UUID, *, verify: bool = False
+    ) -> tuple[ResearchEvidence, ResearchReferenceRead]:
+        return self.evidence_sources(project_id, (identifier,), verify=verify)[identifier]
+
+    def evidence_sources(
+        self, project_id: str, identifiers: tuple[UUID, ...], *, verify: bool = False
+    ) -> dict[UUID, tuple[ResearchEvidence, ResearchReferenceRead]]:
+        evidence, reference = ResearchEvidence, ResearchReference
+        keys = {str(item) for item in identifiers}
+        if not keys:
+            return {}
+        rows = self.db.execute(
+            select(evidence, reference)
+            .join(
+                reference,
+                and_(
+                    reference.project_id == evidence.project_id,
+                    reference.id == evidence.reference_id,
+                ),
+            )
+            .where(evidence.project_id == project_id, evidence.id.in_(keys))
+        ).all()
+        if len(rows) != len(keys):
+            raise ExecutionNotFoundError("未找到该研究项目的证据来源。")
+        references = {}
+        result = {}
+        for fact, source in rows:
+            if source.id not in references:
+                references[source.id] = self.read_reference(source, verify_result=verify)
+            result[UUID(fact.id)] = (fact, references[source.id])
+        return result
 
     def require_project(self, identifier: UUID, *, lock: bool = False) -> ResearchProject:
         statement = select(ResearchProject).where(
@@ -139,13 +173,18 @@ class ResearchProjects:
         self.db.commit()
         return result
 
-    def read_reference(self, row: ResearchReference) -> ResearchReferenceRead:
+    def read_reference(
+        self, row: ResearchReference, *, verify_result: bool = False
+    ) -> ResearchReferenceRead:
         state = row.state
+        backtest = None
         if row.run_id is not None and state != "withdrawn":
             try:
-                current = self.inspect_result(row.run_id, False)
+                current = self.inspect_result(row.run_id, verify_result)
                 if current.artifact_hash != row.artifact_hash or current.operation != row.operation:
                     state = "unavailable"
+                elif verify_result:
+                    backtest = current.backtest
             except (ExecutionNotFoundError, ExecutionForbiddenError, ResearchResultUnavailable):
                 state = "unavailable"
         return ResearchReferenceRead.model_validate(
@@ -161,6 +200,7 @@ class ResearchProjects:
                 "run_id": row.run_id,
                 "operation": row.operation,
                 "artifact_hash": row.artifact_hash,
+                "backtest": backtest,
             }
         )
 

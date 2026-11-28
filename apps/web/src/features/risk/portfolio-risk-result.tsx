@@ -97,6 +97,7 @@ export function PortfolioRiskResult({ report, token, canApprove, onApproved }: {
       </>}
       <div className="flex flex-wrap gap-2">
         <Button asChild variant="outline" size="sm"><Link href={`/portfolio/performance?${params}&valuation=${report.valuation_id}`}>查看固定估值</Link></Button>
+        <Button asChild variant="outline" size="sm"><Link href={`/risk/simulations?${params}&valuation=${report.valuation_id}`}>用该估值做风控模拟</Link></Button>
         {report.run_id && <Button asChild variant="outline" size="sm"><Link href={`/tasks/runs?runId=${report.run_id}#run-detail`}>查看风险运行</Link></Button>}
         {(report.decision === "within_limits" || report.decision === "exception_active") &&
           <Button asChild variant="outline" size="sm"><Link href={`/decisions/proposals?${params}&risk=${report.id}`}>比较调整候选</Link></Button>}

@@ -10,7 +10,7 @@ import { Pager } from "@/components/ui/cursor-pager";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { LoadingState } from "@/components/ui/feedback-state";
-import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -19,6 +19,7 @@ import { fetchResearchEvidencePage, fetchResearchHypotheses } from "@/lib/api/re
 import { addConclusion, addEvent, type Conclusion, type EventInput } from "@/lib/api/research-synthesis";
 
 import { evidenceKey, type JudgmentAccess } from "./research-evidence";
+import { evidenceLevelLabels, evidenceLevelScope, type ResearchEvidenceLevel } from "./research-evidence-levels";
 
 export const eventTypes: Record<EventInput["event_type"], string> = {
   EARNINGS: "业绩", ORDER_DEMAND: "订单与需求", CAPEX: "资本开支",
@@ -119,17 +120,19 @@ function ConclusionForm({ access, previous, onSaved }: {
 }) {
   const [hypothesis, setHypothesis] = useState("");
   const [proof, setProof] = useState<string[]>(previous?.evidence_ids ?? []);
+  const [level, setLevel] = useState<ResearchEvidenceLevel | "">(previous?.evidence_level ?? "");
   const [key] = useState(createRequestId);
   const mutation = useMutation({
     mutationFn: (values: FormData) => addConclusion(access.token, access.id, {
       title: String(values.get("title")), summary: String(values.get("summary")), scope: String(values.get("scope")),
       invalidation_condition: String(values.get("condition")), predecessor_id: previous?.id,
       hypothesis_id: hypothesis, evidence_ids: proof,
+      ...(level ? { evidence_level: level } : {}),
     }, key),
     onSuccess: (value) => onSaved(value.id),
   });
   const disabled = mutation.isPending;
-  const ready = Boolean(hypothesis) && proof.length >= 2;
+  const ready = Boolean(level && hypothesis) && proof.length >= 2;
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (ready) mutation.mutate(new FormData(event.currentTarget));
@@ -139,6 +142,17 @@ function ConclusionForm({ access, previous, onSaved }: {
       <FieldGroup className="gap-4">
         <Field><FieldLabel htmlFor="conclusion-title">结论标题</FieldLabel>
           <Input id="conclusion-title" name="title" required maxLength={160} disabled={disabled} defaultValue={previous?.title} /></Field>
+        <Field>
+          <FieldLabel htmlFor="conclusion-evidence-level">证据层次</FieldLabel>
+          <Select value={level || "none"} disabled={disabled} onValueChange={(value) => setLevel(value === "none" ? "" : value as ResearchEvidenceLevel)}>
+            <SelectTrigger id="conclusion-evidence-level" aria-describedby="conclusion-level-help" className="w-full"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectGroup>
+              <SelectItem value="none">选择证据层次</SelectItem>
+              {Object.entries(evidenceLevelLabels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+            </SelectGroup></SelectContent>
+          </Select>
+          <FieldDescription id="conclusion-level-help">{level ? evidenceLevelScope[level] : "请按证据实际覆盖的研究阶段选择。"}</FieldDescription>
+        </Field>
         <Field><FieldLabel htmlFor="conclusion-summary">结论陈述</FieldLabel>
           <Textarea id="conclusion-summary" name="summary" required maxLength={1000} disabled={disabled} defaultValue={previous?.summary} /></Field>
         <Field><FieldLabel htmlFor="conclusion-scope">适用范围</FieldLabel>

@@ -67,6 +67,13 @@ class StrategyComparisonMetrics(BaseModel):
     blocked_count: int
 
 
+class StrategyRelativeReturns(BaseModel):
+    observations: int
+    mean_net_return: Decimal
+    mean_baseline_return: Decimal
+    mean_excess_return: Decimal
+
+
 class StrategyComparisonRead(BaseModel):
     baseline: StrategyComparisonSide
     variant: StrategyComparisonSide
@@ -77,6 +84,7 @@ class StrategyComparisonRead(BaseModel):
     benchmark_status: Literal["not_bound"] = "not_bound"
     baseline_metrics: StrategyComparisonMetrics | None
     variant_metrics: StrategyComparisonMetrics | None
+    relative_returns: StrategyRelativeReturns | None = None
     can_review: bool
     review_revision: int
     review: StrategyReviewRead | None

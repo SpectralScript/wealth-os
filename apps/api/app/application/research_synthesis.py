@@ -6,9 +6,18 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import and_, select, update
 
+from app.application.fundamental_research import FundamentalResearch
+from app.application.leading_momentum import LeadingMomentumResearch
+from app.application.market_recovery import MarketRecoveryResearch
 from app.application.program_runs import ExecutionNotFoundError
 from app.application.research_judgments import current_time
 from app.application.research_projects import PAGE_SIZE, ResearchProjects, utc
+from app.application.residual_reversal import ResidualReversalResearch
+from app.application.sector_rotation import SectorRotationResearch
+from app.application.sentiment_research import ShortTermSentimentResearch
+from app.domain.fundamental_research import FrozenFundamentalResearch
+from app.domain.leading_momentum import LeadingReview
+from app.domain.market_recovery import RecoveryReview
 from app.domain.program_run import IdempotencyConflictError
 from app.domain.research_judgments import CHINA
 from app.domain.research_synthesis import (
@@ -24,7 +33,15 @@ from app.domain.research_synthesis import (
     ResearchReviewCommand,
     ResearchReviewRead,
 )
+from app.domain.research_validation import (
+    FrozenResearchValidation,
+    ResearchEvidenceFilter,
+    matches_frozen_validation,
+)
+from app.domain.residual_reversal import ReversalReview
 from app.domain.risk_execution import content_hash
+from app.domain.sector_rotation import RotationReview
+from app.domain.sentiment_research import SentimentReview
 from app.models.research_judgment import ResearchEvidence, ResearchHypothesis
 from app.models.research_project import ResearchReference
 from app.models.research_synthesis import ResearchConclusion, ResearchEventCandidate
@@ -36,6 +53,12 @@ class ResearchSynthesis:
         self, projects: ResearchProjects, clock: Callable[[], datetime] = current_time
     ) -> None:
         self.projects = projects
+        self.fundamentals = FundamentalResearch(projects)
+        self.leading = LeadingMomentumResearch(projects)
+        self.recovery = MarketRecoveryResearch(projects)
+        self.reversal = ResidualReversalResearch(projects)
+        self.sentiment = ShortTermSentimentResearch(projects)
+        self.rotation = SectorRotationResearch(projects)
         self.db = projects.db
         self.clock = clock
 
@@ -78,7 +101,7 @@ class ResearchSynthesis:
         return row
 
     def _evidence(
-        self, project_id: str, ids: list[str], *, lock: bool = False
+        self, project_id: str, ids: list[str], *, lock: bool = False, verify_results: bool = False
     ) -> list[ResearchEvidenceLocator]:
         statement = (
             select(ResearchEvidence, ResearchReference)
@@ -101,7 +124,9 @@ class ResearchSynthesis:
         locators = {}
         for entry, reference in rows:
             if reference.id not in sources:
-                sources[reference.id] = self.projects.read_reference(reference)
+                sources[reference.id] = self.projects.read_reference(
+                    reference, verify_result=verify_results
+                )
             source = sources[reference.id]
             locators[entry.id] = ResearchEvidenceLocator.model_validate(
                 {
@@ -113,6 +138,9 @@ class ResearchSynthesis:
                     "reference_id": reference.id,
                     "known_at": source.known_at,
                     "source_state": source.state,
+                    "operation": source.operation,
+                    "run_id": source.run_id,
+                    "backtest": source.backtest,
                 }
             )
         return [locators[item] for item in ids]
@@ -125,14 +153,117 @@ class ResearchSynthesis:
         ]
 
     def _conclusion_context(
-        self, row: ResearchConclusion, *, lock: bool = False
-    ) -> tuple[list[ResearchEvidenceLocator], list[str]]:
+        self, row: ResearchConclusion, *, lock: bool = False, verify_results: bool = False
+    ) -> tuple[
+        list[ResearchEvidenceLocator],
+        list[str],
+        FrozenResearchValidation | None,
+        list[ResearchEvidenceLocator],
+        FrozenFundamentalResearch | None,
+        RotationReview | None,
+        LeadingReview | None,
+        RecoveryReview | None,
+        ReversalReview | None,
+        SentimentReview | None,
+    ]:
         hypothesis = self._hypothesis(row.project_id, row.hypothesis_id, lock=lock)
-        evidence = self._evidence(row.project_id, row.evidence_ids, lock=lock)
+        plan = (
+            FrozenResearchValidation.model_validate(hypothesis.validation_plan)
+            if hypothesis.validation_plan is not None
+            else None
+        )
+        evidence = self._evidence(
+            row.project_id,
+            row.evidence_ids,
+            lock=lock,
+            verify_results=verify_results
+            or row.evidence_level in {"strategy_backtest", "out_of_sample_forward"},
+        )
         blockers = self._source_blockers(evidence)
+        if all(item.category == "question" for item in evidence):
+            blockers.append("待验证问题须与能够支持或反驳判断的证据共同复核。")
         if hypothesis.disposition is not None or utc(hypothesis.expires_at) <= self.clock():
             blockers.append("关联假设版本已到期、证伪或被取代。")
-        return evidence, blockers
+        results = []
+        if row.evidence_level == "out_of_sample_forward":
+            if plan is None:
+                blockers.append("该证据层次须关联已登记样本外或前向验证计划的假设。")
+            else:
+                results = [
+                    item
+                    for item in evidence
+                    if item.direction == "support"
+                    and item.category != "question"
+                    and item.source_state == "available"
+                    and item.backtest is not None
+                    and matches_frozen_validation(plan, utc(hypothesis.created_at), item.backtest)
+                ]
+                if not results:
+                    blockers.append(
+                        "请关联匹配冻结版本、参数、验证期和信号时点的真实归档行情回测支持证据。"
+                    )
+        fundamental = (
+            FrozenFundamentalResearch.model_validate(hypothesis.fundamental_research)
+            if hypothesis.fundamental_research
+            else None
+        )
+        rotation = (
+            self.rotation.review(
+                row.project_id,
+                RotationReview.model_validate(hypothesis.rotation_summary),
+                verify=verify_results,
+            )
+            if hypothesis.rotation_summary
+            else None
+        )
+        leading = (
+            self.leading.review(
+                row.project_id,
+                LeadingReview.model_validate(hypothesis.leading_summary),
+                verify=verify_results,
+            )
+            if hypothesis.leading_summary
+            else None
+        )
+        recovery = (
+            self.recovery.review(
+                row.project_id,
+                RecoveryReview.model_validate(hypothesis.recovery_summary),
+                verify=verify_results,
+            )
+            if hypothesis.recovery_summary
+            else None
+        )
+        reversal = (
+            self.reversal.review(
+                row.project_id,
+                ReversalReview.model_validate(hypothesis.reversal_summary),
+                verify=verify_results,
+            )
+            if hypothesis.reversal_summary
+            else None
+        )
+        sentiment = (
+            self.sentiment.review(
+                row.project_id,
+                SentimentReview.model_validate(hypothesis.sentiment_summary),
+                verify=verify_results,
+            )
+            if hypothesis.sentiment_summary
+            else None
+        )
+        return (
+            evidence,
+            blockers,
+            plan,
+            results,
+            fundamental,
+            rotation,
+            leading,
+            recovery,
+            reversal,
+            sentiment,
+        )
 
     @staticmethod
     def _read_review(row: ResearchConclusion | ResearchEventCandidate) -> ResearchReviewRead | None:
@@ -163,6 +294,7 @@ class ResearchSynthesis:
                 "scope": row.scope,
                 "invalidation_condition": row.invalidation_condition,
                 "hypothesis_id": row.hypothesis_id,
+                "evidence_level": row.evidence_level,
                 "evidence_ids": row.evidence_ids,
                 "predecessor_id": row.predecessor_id,
                 "version": row.version,
@@ -203,12 +335,35 @@ class ResearchSynthesis:
         )
 
     def _conclusion_detail(
-        self, row: ResearchConclusion, *, lock: bool = False
+        self, row: ResearchConclusion, *, lock: bool = False, verify_results: bool = False
     ) -> ResearchConclusionDetail:
-        evidence, blockers = self._conclusion_context(row, lock=lock)
+        (
+            evidence,
+            blockers,
+            plan,
+            results,
+            fundamental,
+            rotation,
+            leading,
+            recovery,
+            reversal,
+            sentiment,
+        ) = self._conclusion_context(row, lock=lock, verify_results=verify_results)
         result = self._read_conclusion(row, self._successor(row))
         return ResearchConclusionDetail(
-            **result.model_dump(), evidence=evidence, review_blockers=blockers
+            **result.model_dump(),
+            evidence=evidence,
+            review_blockers=blockers,
+            validation_results=results,
+            fundamental_review=self.fundamentals.review(
+                row.project_id, fundamental, verify=verify_results
+            ),
+            rotation_review=rotation,
+            leading_review=leading,
+            recovery_review=recovery,
+            reversal_review=reversal,
+            sentiment_review=sentiment,
+            validation_plan=plan if result.evidence_level == "out_of_sample_forward" else None,
         )
 
     def _event_detail(self, row: ResearchEventCandidate) -> ResearchEventDetail:
@@ -220,26 +375,33 @@ class ResearchSynthesis:
         )
 
     def get_conclusion(
-        self, identifier: UUID, item: UUID, *, lock: bool = False
+        self, identifier: UUID, item: UUID, *, lock: bool = False, verify_results: bool = False
     ) -> ResearchConclusionDetail:
         project = self.projects.require_project(identifier, lock=lock)
-        return self._conclusion_detail(self._conclusion(project.id, item), lock=lock)
+        return self._conclusion_detail(
+            self._conclusion(project.id, item), lock=lock, verify_results=verify_results
+        )
 
     def get_event(self, identifier: UUID, item: UUID) -> ResearchEventDetail:
         project = self.projects.require_project(identifier)
         return self._event_detail(self._event(project.id, item))
 
-    def list_conclusions(self, identifier: UUID, cursor: UUID | None) -> ResearchConclusionPage:
+    def list_conclusions(
+        self,
+        identifier: UUID,
+        cursor: UUID | None,
+        evidence_level: ResearchEvidenceFilter | None = None,
+    ) -> ResearchConclusionPage:
         project = self.projects.require_project(identifier)
-        rows = self.db.scalars(
-            select(ResearchConclusion)
-            .where(
-                ResearchConclusion.project_id == project.id,
-                ResearchConclusion.id > str(cursor or ""),
-            )
-            .order_by(ResearchConclusion.id)
-            .limit(PAGE_SIZE + 1)
-        ).all()
+        query = select(ResearchConclusion).where(
+            ResearchConclusion.project_id == project.id,
+            ResearchConclusion.id > str(cursor or ""),
+        )
+        if evidence_level == "unclassified":
+            query = query.where(ResearchConclusion.evidence_level.is_(None))
+        elif evidence_level is not None:
+            query = query.where(ResearchConclusion.evidence_level == evidence_level)
+        rows = self.db.scalars(query.order_by(ResearchConclusion.id).limit(PAGE_SIZE + 1)).all()
         successors = {
             predecessor: successor
             for predecessor, successor in self.db.execute(
@@ -367,7 +529,7 @@ class ResearchSynthesis:
         if self._review_pending(row, command):
             now = self.clock()
             if command.decision == "approved":
-                _, blockers = self._conclusion_context(row, lock=True)
+                _, blockers, _, _, _, _, _, _, _, _ = self._conclusion_context(row, lock=True)
                 if blockers:
                     raise IdempotencyConflictError(blockers[0])
                 replaced = self.db.scalars(

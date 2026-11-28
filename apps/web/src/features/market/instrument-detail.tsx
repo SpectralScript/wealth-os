@@ -35,6 +35,7 @@ import type {
 import type { NewsArticleRead } from "@/types/news";
 
 import { useInstrumentMarketDialog } from "./instrument-market-dialog";
+import { InstrumentResearchIdentity } from "./instrument-research-identity";
 import { MarketStockGroupActions } from "./market-add-to-stock-group";
 import {
   formatMarketMoney,
@@ -72,6 +73,8 @@ function instrumentTypeText(type: string) {
     etf: "ETF",
     fund: "基金",
     index: "指数",
+    depositary_receipt: "存托凭证",
+    other: "类型待核实",
     stock: "股票",
   };
   return labels[type] ?? labels[type.toLowerCase()] ?? type;
@@ -336,7 +339,10 @@ export function InstrumentDetail({
   const [reloadVersion, setReloadVersion] = useState(0);
   const exchange = instrument?.exchange.code.toUpperCase();
   const suffix = exchange === "SSE" ? "SH" : exchange === "SZSE" ? "SZ" : exchange === "BSE" ? "BJ" : null;
-  const instrumentType = instrument?.instrument_type.toLowerCase();
+  const instrumentType = instrument?.research_object?.kind ?? instrument?.instrument_type.toLowerCase();
+  const hasTradingUnits = instrument?.research_object
+    ? instrument.research_object.trading_access === "direct"
+    : instrumentType === "stock" || instrumentType === "etf";
   const marketKind = instrumentType === "etf" || instrumentType === "fund" ? "fund" :
     instrumentType === "index" || instrumentType === "stock" ? instrumentType : null;
   const rawSymbol = instrument?.symbol.trim().toUpperCase() ?? "";
@@ -475,13 +481,13 @@ export function InstrumentDetail({
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <WorkspaceInfoTile
                   label={fieldLabels.instrument_type}
-                  value={instrumentTypeText(instrument.instrument_type)}
+                  value={instrumentTypeText(instrumentType ?? instrument.instrument_type)}
                 />
-                <WorkspaceInfoTile
+                {hasTradingUnits ? <><WorkspaceInfoTile
                   label={fieldLabels.lot_size}
                   value={String(instrument.lot_size)}
                 />
-                <WorkspaceInfoTile label={fieldLabels.tick_size} value={instrument.tick_size} />
+                <WorkspaceInfoTile label={fieldLabels.tick_size} value={instrument.tick_size} /></> : null}
                 <WorkspaceInfoTile
                   label={fieldLabels.listing_status}
                   value={listingStatusText(instrument.listing_status)}
@@ -491,6 +497,10 @@ export function InstrumentDetail({
           ) : null}
         </CardContent>
       </Card>
+
+      {instrument?.research_object && accessToken && (state.status === "ready" || state.status === "partial")
+        ? <InstrumentResearchIdentity key={instrument.id} instrument={instrument} token={accessToken} />
+        : null}
 
       {state.status === "partial" ? (
         <Alert>

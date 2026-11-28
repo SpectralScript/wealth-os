@@ -40,6 +40,7 @@ from app.domain.portfolio_valuation import (
     ValuationSummary,
 )
 from app.models import Account, Exchange, Instrument, Market, PortfolioValuationRecord
+from app.models.external_fact import ExternalLedgerPosting
 from app.services.auth import write_audit
 from app.services.position_lots import PositionLotError
 
@@ -165,6 +166,29 @@ class PortfolioValuations:
     def get(self, portfolio: str, account_id: str, identity: str) -> ValuationDetails:
         account = self.opening.require_account(portfolio, account_id)
         return self._details(account, self._owned_record(account, identity))
+
+    def confirmed_available_cash(self, valuation: ValuationDetails) -> Decimal:
+        checkpoint = valuation.business_input.checkpoint
+        if checkpoint.external_import_id:
+            posted = self.db.scalar(
+                select(ExternalLedgerPosting).where(
+                    ExternalLedgerPosting.id == checkpoint.id,
+                    ExternalLedgerPosting.import_id == checkpoint.external_import_id,
+                    ExternalLedgerPosting.action == "confirm",
+                )
+            )
+            if posted is None:
+                raise OpeningConflict("固定估值缺少已确认的现金证据。")
+            image = LedgerImage.model_validate(posted.after)
+            if _ledger_hash(image) != valuation.business_input.ledger_hash:
+                raise OpeningConflict("现金证据与固定估值账本摘要不一致。")
+            return image.available_cash
+        opening = self.opening.read(
+            valuation.portfolio_id, valuation.account_id, checkpoint.opening_version
+        )
+        if opening.id != checkpoint.id:
+            raise OpeningConflict("期初现金证据与固定估值账本不一致。")
+        return opening.available_cash
 
     def _owned_record(self, account: Account, identity: str) -> PortfolioValuationRecord:
         row = self.db.scalar(

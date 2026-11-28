@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Literal
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.application.trading_data import (
@@ -14,6 +14,7 @@ from app.application.trading_data import (
     resolve_trading_dataset_reference,
 )
 from app.core.config import get_settings
+from app.domain.financial_objects import INSTRUMENT_KINDS, ObjectKind
 from app.models import (
     CorporateAction,
     Exchange,
@@ -145,21 +146,12 @@ def list_market_rules(
     return list(db.scalars(statement.order_by(MarketRule.rule_code, MarketRule.effective_from)))
 
 
-def list_instruments(
-    db: Session,
-    market_code: str | None = None,
-    query: str | None = None,
-    limit: int = 100,
-    offset: int = 0,
-    sort: InstrumentSort = "market",
-) -> list[Instrument]:
-    statement = (
-        select(Instrument)
-        .join(Instrument.market)
-        .options(selectinload(Instrument.market), selectinload(Instrument.exchange))
-        .offset(offset)
-        .limit(limit)
-    )
+def _instrument_filters[InstrumentQueryRow: tuple[object, ...]](
+    statement: Select[InstrumentQueryRow],
+    market_code: str | None,
+    query: str | None,
+    kind: ObjectKind | None,
+) -> Select[InstrumentQueryRow]:
     if market_code is not None:
         statement = statement.where(Market.code == market_code)
     if query:
@@ -171,6 +163,32 @@ def list_instruments(
                 Instrument.identifiers.any(InstrumentIdentifier.value.ilike(pattern)),
             )
         )
+    if kind is not None:
+        column = func.lower(func.trim(Instrument.instrument_type))
+        if kind == "other":
+            return statement.where(column.not_in(INSTRUMENT_KINDS))
+        aliases = [raw for raw, mapped in INSTRUMENT_KINDS.items() if mapped == kind]
+        statement = statement.where(column.in_(aliases))
+    return statement
+
+
+def list_instruments(
+    db: Session,
+    market_code: str | None = None,
+    query: str | None = None,
+    limit: int = 100,
+    offset: int = 0,
+    sort: InstrumentSort = "market",
+    kind: ObjectKind | None = None,
+) -> list[Instrument]:
+    statement = (
+        select(Instrument)
+        .join(Instrument.market)
+        .options(selectinload(Instrument.market), selectinload(Instrument.exchange))
+        .offset(offset)
+        .limit(limit)
+    )
+    statement = _instrument_filters(statement, market_code, query, kind)
     match sort:
         case "market":
             statement = statement.order_by(Market.code, Instrument.symbol)
@@ -191,19 +209,10 @@ def count_instruments(
     db: Session,
     market_code: str | None = None,
     query: str | None = None,
+    kind: ObjectKind | None = None,
 ) -> int:
     statement = select(func.count()).select_from(Instrument).join(Instrument.market)
-    if market_code is not None:
-        statement = statement.where(Market.code == market_code)
-    if query:
-        pattern = f"%{query}%"
-        statement = statement.where(
-            or_(
-                Instrument.symbol.ilike(pattern),
-                Instrument.name.ilike(pattern),
-                Instrument.identifiers.any(InstrumentIdentifier.value.ilike(pattern)),
-            )
-        )
+    statement = _instrument_filters(statement, market_code, query, kind)
     return db.scalar(statement) or 0
 
 
@@ -339,9 +348,7 @@ def get_instrument_profile(
 
     identifiers = list_instrument_identifiers(db, instrument_id=instrument.id)
     ticker_symbols = {
-        identifier.value
-        for identifier in identifiers
-        if identifier.identifier_type == "ticker"
+        identifier.value for identifier in identifiers if identifier.identifier_type == "ticker"
     }
     ticker_symbols.add(instrument.symbol)
     requested_as_of = as_of or date.today()
@@ -367,9 +374,7 @@ def get_instrument_profile(
         end_date=requested_as_of,
         settings=get_settings(),
     )
-    daily_bars = sorted(
-        loaded_bars, key=lambda row: row.trade_date, reverse=True
-    )[:daily_bar_limit]
+    daily_bars = sorted(loaded_bars, key=lambda row: row.trade_date, reverse=True)[:daily_bar_limit]
     return (
         instrument,
         daily_bars,

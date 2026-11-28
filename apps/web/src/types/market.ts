@@ -38,6 +38,7 @@ export type InstrumentRead = {
   symbol: string;
   name: string;
   instrument_type: string;
+  research_object?: OpenApiSchemas["FinancialObjectRead"];
   listing_board?: OpenApiSchemas["StockListingBoard"] | null;
   lot_size: number;
   tick_size: string;

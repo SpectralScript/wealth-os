@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 API_ROOT = Path(__file__).resolve().parents[1]
-FINAL_REVISION = "20261125_0156"
+FINAL_REVISION = "20261128_0173"
 PRE_CLEANUP_REVISION = "20260724_0092"
 
 LEGACY_TABLES = frozenset(
@@ -147,6 +147,7 @@ def _assert_pure_target_schema(database_path: Path) -> None:
         assert "strategy_versions" in tables
         assert "strategy_execution_applications" in tables
         assert "strategy_comparison_reviews" in tables
+        assert "strategy_evidence_reviews" in tables
         assert "model_experiments" in tables
         assert "model_comparisons" in tables
         assert "strategy_model_decisions" in tables

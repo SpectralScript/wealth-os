@@ -32,6 +32,7 @@ const MarketActivityPanel = dynamic(() => import("./market-activity-panel").then
 const MarketBreadthPanel = dynamic(() => import("./market-breadth-panel").then((module) => module.MarketBreadthPanel), { loading: panelLoading });
 const MarketDirectionPanel = dynamic(() => import("./market-direction-panel").then((module) => module.MarketDirectionPanel), { loading: panelLoading });
 const MarketEnvironmentState = dynamic(() => import("./market-environment-state").then((module) => module.MarketEnvironmentState), { loading: panelLoading });
+const MarketRegimeV5Panel = dynamic(() => import("./market-regime-v5").then((module) => module.MarketRegimeV5Panel), { loading: panelLoading });
 const MarketOpportunityPanel = dynamic(() => import("./market-opportunity-panel").then((module) => module.MarketOpportunityPanel), { loading: panelLoading });
 const MarketRiskPanel = dynamic(() => import("./market-risk-panel").then((module) => module.MarketRiskPanel), { loading: panelLoading });
 const MarketSentimentPanel = dynamic(() => import("./market-sentiment-panel").then((module) => module.MarketSentimentPanel), { loading: panelLoading });
@@ -57,6 +58,7 @@ const aliases = {
   "market-sentiment-title": "activity",
   "market-risk-title": "risk",
   "market-state-title": "strategy",
+  "v5-market-regime": "strategy",
   "market-opportunity-title": "strategy",
 } as const;
 const sectionLinks: Readonly<Record<string, readonly { label: string; anchor: keyof typeof aliases }[]>> = {
@@ -147,6 +149,10 @@ export function MarketEnvironment() {
           observingClose && snapshotDay ? `A 股市场 · ${snapshotDay} 收盘快照` : undefined}
         actions={<>
           {accessToken ? <MarketInstrumentSearchButton /> : null}
+          {accessToken && <Button asChild variant="outline" size="sm"><Link href="/research/daily">日常研究</Link></Button>}
+          {accessToken && view.value === "strategy" ? <Button asChild variant="outline" size="sm">
+            <Link href="/quant/routing">V5.0 策略路由</Link>
+          </Button> : null}
           {refreshQueries.length ? <Button variant="outline" size="sm" onClick={() => refreshQueries.forEach((query) => void query.refetch())}
             disabled={!accessToken || refreshQueries.some((query) => query.isFetching)} aria-label="刷新当前视图">
             <RefreshCw aria-hidden="true" />刷新
@@ -191,6 +197,8 @@ export function MarketEnvironment() {
           <MarketRiskPanel data={risk.data} pending={risk.isPending} error={risk.isError} retry={() => void risk.refetch()} />
         </TabsContent>
         <TabsContent value="strategy" className="mt-4 min-w-0 gap-4 data-[state=active]:grid">
+          {environment.data?.regime_v5 ? <MarketRegimeV5Panel data={environment.data.regime_v5}
+            tradeDate={environment.data.trade_date} status={environment.data.status} token={accessToken} owner={user?.id} /> : null}
           <MarketEnvironmentState data={environment.data} pending={environment.isPending} error={environment.isError}
             retry={() => void environment.refetch()} />
           <MarketOpportunityPanel data={environment.data?.state?.opportunities} tradeDate={environment.data?.trade_date}

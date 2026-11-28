@@ -76,6 +76,18 @@ function OverviewContent({ data }: { data: BacktestOverviewRead }) {
           {episode.recovery_date ? `${episode.recovery_date} 恢复。` : "截至期末仍未恢复。"}
         </p> : null}
       </section>
+      {overview.return_summary ? <section aria-label="样本收益" className="flex flex-col gap-2">
+        <h3 className="text-sm font-semibold">样本收益</h3>
+        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Fact label="日均净收益">{percent.format(Number(overview.return_summary.mean_net_return))}</Fact>
+          <Fact label="日均超额收益">{overview.return_summary.mean_excess_return == null
+            ? "未绑定基准" : percent.format(Number(overview.return_summary.mean_excess_return))}</Fact>
+          <Fact label="日均对数增长">{overview.return_summary.mean_log_growth == null
+            ? "净值归零" : percent.format(Number(overview.return_summary.mean_log_growth))}</Fact>
+          <Fact label="观测会话">{overview.return_summary.observations}</Fact>
+        </dl>
+        <p className="text-xs text-muted-foreground">按全区间的固定回测会话计算，净收益包含该回测采用的交易成本。</p>
+      </section> : null}
       {points.length ? (
         <section aria-label="权益与逐日收益" className="flex min-w-0 flex-col gap-3">
           <h3 className="text-sm font-semibold">每日收盘权益（{overview.currency}）</h3>

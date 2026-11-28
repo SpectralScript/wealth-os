@@ -26,3 +26,19 @@ it("结论读取展示加载与恢复，查阅角色不显示起草操作", asyn
   fireEvent.click(screen.getByRole("button", { name: "重试" }));
   expect(await screen.findByText("暂无研究结论")).toBeTruthy();
 });
+
+it("切换证据层次后使用服务端筛选并显示对应空态", async () => {
+  const fetch = vi.mocked(fetchConclusions).mockResolvedValue({ items: [], next_cursor: null });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ResearchConclusions access={{ id: "sample", owner: "alice:viewer", token: "sample", canManage: false }} />
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByText("暂无研究结论")).toBeTruthy();
+  fireEvent.pointerDown(screen.getByRole("combobox", { name: "证据层次筛选" }), {
+    button: 0, pointerType: "mouse", ctrlKey: false,
+  });
+  fireEvent.click(await screen.findByRole("option", { name: "样本外及前向验证" }));
+  expect(await screen.findByText("该层次暂无结论")).toBeTruthy();
+  expect(fetch).toHaveBeenLastCalledWith("sample", "sample", "", expect.any(AbortSignal), "out_of_sample_forward");
+});

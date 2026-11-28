@@ -175,7 +175,11 @@ def test_strategy_dispatch_idempotency_revocation_and_recovery(database, runtime
         assert record.run.status == "SUCCEEDED"
         assert record.result_projection == strategy_result_view(good)
         assert record.result_projection["signals"][0]["targets"] == {"600000.SH": "0.35"}
+        configs.drifted = True
         require_strategy_access(db, record, execute=False)
+        with pytest.raises(ValueError, match="固定来源"):
+            require_strategy_access(db, record, execute=True)
+        configs.drifted = False
 
     blocked = dispatch(client, endpoint, application, "run-2").json()["run_id"]
     configs.revoked = True

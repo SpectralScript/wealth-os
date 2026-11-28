@@ -40,6 +40,8 @@ class MarketBreadthPointRead(BaseModel):
     breadth_change_20_5: FiniteFloat | None
     above_ma: dict[int, BreadthShareRead]
     extremes: dict[int, BreadthExtremesRead]
+    median_return: FiniteFloat | None = None
+    up_down_volume_ratio: FiniteFloat | None = None
 
 
 class MarketBreadthRead(BaseModel):

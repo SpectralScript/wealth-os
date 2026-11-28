@@ -1,8 +1,9 @@
 from datetime import date, datetime, time
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 
+from app.domain.financial_objects import FinancialObjectRead, financial_object, instrument_kind
 from app.schemas.stock_listing import StockListingBoard
 
 
@@ -44,6 +45,13 @@ class InstrumentRead(BaseModel):
     listing_board: StockListingBoard | None = None
 
     model_config = ConfigDict(from_attributes=True)
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def research_object(self) -> FinancialObjectRead:
+        return financial_object(
+            instrument_kind(self.instrument_type), self.market.code, self.symbol, self.name
+        )
 
 
 class InstrumentListResponse(BaseModel):

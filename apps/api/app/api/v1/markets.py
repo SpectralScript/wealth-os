@@ -1,11 +1,21 @@
 from calendar import monthrange
 from datetime import date, datetime
 from typing import Annotated, Literal
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
+from app.application.financial_objects import instrument_research_identity
+from app.application.program_runs import ExecutionNotFoundError
 from app.db.session import get_db
+from app.domain.financial_objects import (
+    OBJECT_CAPABILITIES,
+    FinancialObjectRead,
+    InstrumentResearchIdentity,
+    ObjectKind,
+    financial_object,
+)
 from app.infrastructure.wealth_quant.stock_listing import stock_listing_board
 from app.models import (
     CorporateAction,
@@ -164,7 +174,7 @@ def get_market_rules(
 
 def _instrument_read(instrument: Instrument) -> InstrumentRead:
     result = InstrumentRead.model_validate(instrument)
-    if result.instrument_type.lower() == "stock":
+    if result.research_object.kind == "stock":
         suffix = {"SSE": "SH", "SZSE": "SZ", "BSE": "BJ"}.get(result.exchange.code.upper())
         if suffix:
             code = result.symbol.split(".", 1)[0]
@@ -186,6 +196,7 @@ def get_instruments(
     limit: InstrumentLimit = 100,
     offset: InstrumentOffset = 0,
     sort: InstrumentSort = "market",
+    kind: ObjectKind | None = None,
 ) -> InstrumentListResponse:
     items = list_instruments(
         db,
@@ -194,8 +205,9 @@ def get_instruments(
         limit=limit,
         offset=offset,
         sort=sort,
+        kind=kind,
     )
-    total = count_instruments(db, market_code=market, query=q)
+    total = count_instruments(db, market_code=market, query=q, kind=kind)
     return InstrumentListResponse(
         items=[_instrument_read(item) for item in items],
         total=total,
@@ -203,6 +215,45 @@ def get_instruments(
         offset=offset,
         has_next=offset + len(items) < total,
     )
+
+
+@router.get("/financial-objects/kinds", tags=["instruments"], summary="读取金融对象能力定义")
+def get_financial_object_kinds() -> list[FinancialObjectRead]:
+    names: dict[ObjectKind, str] = {
+        "company": "企业",
+        "stock": "股票",
+        "etf": "ETF",
+        "fund": "基金",
+        "index": "指数",
+        "industry": "行业",
+        "theme": "专题",
+        "universe": "研究对象集合",
+        "portfolio": "投资组合",
+        "time_series": "时间序列",
+        "bond": "债券",
+        "depositary_receipt": "存托凭证",
+        "other": "待确认类型",
+    }
+    return [financial_object(kind, "taxonomy", None, names[kind]) for kind in OBJECT_CAPABILITIES]
+
+
+@router.get(
+    "/financial-objects/instruments/{instrument_id}",
+    tags=["instruments"],
+    summary="读回永久证券标识与历史时点行业关系",
+)
+def get_instrument_research_identity(
+    instrument_id: UUID,
+    db: DbSession,
+    as_of: date | None = None,
+    known_at: datetime | None = None,
+) -> InstrumentResearchIdentity:
+    try:
+        return instrument_research_identity(db, instrument_id, as_of=as_of, known_at=known_at)
+    except ExecutionNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 @router.get(

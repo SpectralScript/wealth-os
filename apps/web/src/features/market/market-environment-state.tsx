@@ -11,6 +11,7 @@ import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 import { MarketCoreFactors } from "./market-core-factors";
 import { MarketMechanismContext } from "./market-mechanism-context";
+import { marketRegimeNames as marketNames } from "./market-mechanisms";
 import {
   formatMarketNumber, formatMarketPercent, marketLongTermNames, marketRiskTriggerNames, marketSentimentNames,
 } from "./market-monitor-client";
@@ -20,10 +21,6 @@ type State = OpenApiSchemas["MarketEnvironmentStateRead"];
 type Route = OpenApiSchemas["MarketResearchRouteRead"];
 type Evidence = OpenApiSchemas["MarketEnvironmentEvidenceRead"];
 
-const marketNames: Record<State["market"], string> = {
-  M0: "未知或混合", M1: "普涨牛市", M2: "结构性牛市",
-  M3: "震荡市场", M4: "下跌后的反弹", M5: "持续下跌市场",
-};
 const rangeNames = { M3a: "活跃震荡", M3b: "缩量震荡", M3c: "高波动震荡" } as const;
 const reboundNames = { decline: "下跌", exhaustion: "衰竭", repair: "修复", expansion: "扩散", fade: "衰退" } as const;
 const crossCheckNames = { aligned: "趋势同向", divergent: "趋势分歧", mixed: "方向待确认", unknown: "数据待齐" } as const;

@@ -1,4 +1,5 @@
 from app.models.adjustment_proposal import AdjustmentProposal
+from app.models.advantage_study import AdvantageStudy
 from app.models.auth import AuditLog, LoginSession, Role, User, UserRole
 from app.models.automation_plan import AutomationOccurrence, AutomationPlan
 from app.models.broker import (
@@ -30,6 +31,7 @@ from app.models.fx_conversion import (
     FxConversionPlan,
     FxConversionSubmission,
 )
+from app.models.holding_study import HoldingObservation, HoldingStudy
 from app.models.input_configuration import InputConfiguration
 from app.models.investment_decision import Decision
 from app.models.job import JobRun, JobStep
@@ -76,6 +78,7 @@ from app.models.portfolio_opening import PortfolioOpeningFact
 from app.models.portfolio_risk import PortfolioRiskAssessment, PortfolioRiskException
 from app.models.portfolio_valuation import PortfolioValuationRecord
 from app.models.program_run import ProgramRunRecord
+from app.models.protection_study import ProtectionReentry, ProtectionStudy
 from app.models.rebalance import (
     RebalanceAdjustment,
     RebalanceFxRequirement,
@@ -85,9 +88,16 @@ from app.models.rebalance import (
     TargetPosition,
     TargetPositionFactorExposure,
 )
+from app.models.research_fusion import FusionCase, FusionStudy
 from app.models.research_judgment import ResearchEvidence, ResearchHypothesis
+from app.models.research_opportunity import (
+    ResearchOpportunity,
+    ResearchOpportunityEvent,
+    ResearchRoutineEntry,
+)
 from app.models.research_project import ResearchProject, ResearchReference
 from app.models.research_synthesis import ResearchConclusion, ResearchEventCandidate
+from app.models.research_training import TrainingAttempt, TrainingCase, TrainingMilestone
 from app.models.review import (
     DailyReview,
     DrawdownReview,
@@ -103,7 +113,9 @@ from app.models.source_control import (
     SourceControlHealthObservation,
 )
 from app.models.strategy_application import StrategyExecutionApplication
+from app.models.strategy_certification import StrategyCertification
 from app.models.strategy_comparison import StrategyComparisonReview
+from app.models.strategy_evidence import StrategyEvidenceReview
 from app.models.strategy_model_decision import StrategyModelDecision
 from app.models.strategy_version import StrategyVersion
 from app.models.watchlist import Watchlist, WatchlistItem
@@ -115,10 +127,25 @@ from app.models.workflow import (
 )
 
 __all__ = [
+    "AdvantageStudy",
+    "StrategyCertification",
+    "StrategyEvidenceReview",
     "ResearchConclusion",
     "ResearchEventCandidate",
     "ResearchEvidence",
     "ResearchHypothesis",
+    "FusionCase",
+    "FusionStudy",
+    "HoldingObservation",
+    "HoldingStudy",
+    "TrainingAttempt",
+    "TrainingCase",
+    "TrainingMilestone",
+    "ProtectionStudy",
+    "ProtectionReentry",
+    "ResearchOpportunity",
+    "ResearchOpportunityEvent",
+    "ResearchRoutineEntry",
     "ResearchProject",
     "ResearchReference",
     "InputConfiguration",

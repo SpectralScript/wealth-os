@@ -163,6 +163,15 @@ function ComparisonReport({ result, token, onSaved, refresh, refreshing }: {
           {result.baseline_metrics && result.variant_metrics ? (
             <MetricTable baseline={result.baseline_metrics} variant={result.variant_metrics} />
           ) : null}
+          {result.relative_returns ? <section className="flex flex-col gap-2" aria-label="逐日净收益对照">
+            <h4 className="text-sm font-medium">逐日净收益对照</h4>
+            <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <Fact label="基线日均净收益">{percentage.format(Number(result.relative_returns.mean_baseline_return))}</Fact>
+              <Fact label="对照日均净收益">{percentage.format(Number(result.relative_returns.mean_net_return))}</Fact>
+              <Fact label="相对基线日均净收益差">{percentage.format(Number(result.relative_returns.mean_excess_return))}</Fact>
+              <Fact label="对齐会话">{result.relative_returns.observations}</Fact>
+            </dl>
+          </section> : null}
           <details className="min-w-0">
             <summary className="w-fit cursor-pointer text-sm">查看固定条件</summary>
             <ConditionTable rows={result.conditions} />

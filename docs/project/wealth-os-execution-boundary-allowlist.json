@@ -144,6 +144,12 @@
         "api_route_mounts": [
           "apps/api/app/main.py:trading_router"
         ],
+        "web_mutation_clients": [
+          "apps/web/src/lib/api/trading-edge.ts:previewEarningsValuation",
+          "apps/web/src/lib/api/trading-edge.ts:previewFundamentalRepricing",
+          "apps/web/src/lib/api/trading-edge.ts:previewResidualReturn",
+          "apps/web/src/lib/api/trading-edge.ts:previewTradeExpectancy"
+        ],
         "web_navigation": []
       }
     },

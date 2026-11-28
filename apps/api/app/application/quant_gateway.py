@@ -21,6 +21,7 @@ from app.domain.fixed_backtest import (
 from app.domain.model_baseline import ModelBaselineInput
 from app.domain.model_experiments import ModelExperimentPlan, ModelExperimentReceipt
 from app.domain.model_validation import ModelValidationInput
+from app.domain.portfolio_admission import AdmissionResult, AdmissionSource, AdmissionStudyRequest
 from app.domain.portfolio_performance import PerformanceBenchmark, PerformanceFacts
 from app.domain.portfolio_valuation import ValuationNative
 from app.domain.strategy_applications import (
@@ -28,7 +29,23 @@ from app.domain.strategy_applications import (
     StrategyPolicySnapshot,
     StrategyPortfolioSnapshot,
 )
+from app.domain.strategy_certification import (
+    CertificationPlan,
+    CertificationReport,
+    CertificationSubmission,
+)
+from app.domain.strategy_comparison import StrategyRelativeReturns
 from app.domain.strategy_runs import StrategyRunInput
+from app.domain.trading_edge import (
+    EarningsValuationRead,
+    EarningsValuationScenario,
+    ExpectancyRead,
+    ExpectancyScenario,
+    FundamentalRepricingRead,
+    FundamentalRepricingScenario,
+    ResidualReturnRead,
+    ResidualReturnScenario,
+)
 
 
 class QuantGatewayError(RuntimeError):
@@ -838,9 +855,35 @@ class QuantPITSignalBacktestResult:
 
 
 class QuantGateway(Protocol):
+    def certification_windows(self, plan: CertificationPlan) -> dict[str, tuple[date, ...]]: ...
+
+    def evaluate_certification(
+        self, plan: CertificationPlan, packet: CertificationSubmission
+    ) -> tuple[CertificationReport, str]: ...
+
+    def assess_portfolio_admission(
+        self, request: AdmissionStudyRequest
+    ) -> tuple[AdmissionResult, AdmissionSource]: ...
+
+    def simulate_trade_expectancy(self, scenario: ExpectancyScenario) -> ExpectancyRead: ...
+
+    def simulate_earnings_valuation(
+        self, scenario: EarningsValuationScenario
+    ) -> EarningsValuationRead: ...
+
+    def simulate_residual_return(self, scenario: ResidualReturnScenario) -> ResidualReturnRead: ...
+
+    def simulate_fundamental_repricing(
+        self, scenario: FundamentalRepricingScenario
+    ) -> FundamentalRepricingRead: ...
+
     def propose_adjustments(self, inputs: AdjustmentInput) -> AdjustmentResult: ...
 
     def describe_fixed_backtest(self, payload: Mapping[str, object]) -> FixedBacktestOverview: ...
+
+    def compare_fixed_backtest_returns(
+        self, baseline: Mapping[str, object], variant: Mapping[str, object]
+    ) -> StrategyRelativeReturns: ...
 
     def read_fixed_backtest(
         self, reference: Mapping[str, object], *, store_root: Path

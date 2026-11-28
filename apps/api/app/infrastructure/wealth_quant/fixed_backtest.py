@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import asdict
 from datetime import datetime, time
 from decimal import Decimal
 from pathlib import Path
@@ -23,6 +24,8 @@ from app.domain.fixed_backtest import (
     RealMarketSnapshot,
 )
 from app.domain.risk_execution import content_hash
+from app.domain.strategy_comparison import StrategyRelativeReturns
+from app.domain.strategy_routing import ResearchReturnDistribution
 
 if TYPE_CHECKING:
     from wealth_quant.backtest import BacktestRunRequest
@@ -284,9 +287,51 @@ def run(request: BacktestRunRequest, *, scratch: Path) -> dict[str, Any]:
         raise QuantGatewayArtifactError("回测执行或结果编码失败。") from error
 
 
+def return_distribution(performance: Mapping[str, object]) -> ResearchReturnDistribution:
+    from wealth_quant.backtest.account.accounting import BacktestPerformance
+    from wealth_quant.backtest.evaluation.metrics import summarize_backtest_distribution
+
+    result = summarize_backtest_distribution(BacktestPerformance.from_dict(performance))
+    return ResearchReturnDistribution.model_validate(asdict(result))
+
+
+def compare_returns(
+    baseline: Mapping[str, object], variant: Mapping[str, object]
+) -> StrategyRelativeReturns:
+    try:
+        from wealth_quant.backtest.account.accounting import BacktestPerformance
+        from wealth_quant.backtest.evaluation.metrics import (
+            summarize_backtest_relative_returns,
+            summarize_backtest_returns,
+        )
+    except ImportError as error:
+        from app.application.quant_gateway import QuantGatewayDependencyError
+
+        raise QuantGatewayDependencyError(
+            "固定回测对照需要对应的 WealthQuant 公共接口。"
+        ) from error
+    try:
+        reference = BacktestPerformance.from_dict(baseline)
+        performance = BacktestPerformance.from_dict(variant)
+        baseline_result = summarize_backtest_returns(reference)
+        result = summarize_backtest_relative_returns(performance, reference)
+        assert result.mean_excess_return is not None
+        return StrategyRelativeReturns(
+            observations=result.observations,
+            mean_net_return=result.mean_net_return,
+            mean_baseline_return=baseline_result.mean_net_return,
+            mean_excess_return=result.mean_excess_return,
+        )
+    except (TypeError, ValueError, KeyError, ArithmeticError) as error:
+        raise QuantGatewayArtifactError("回测的逐日收益或对照会话未通过核对。") from error
+
+
 def describe_overview(payload: Mapping[str, object]) -> FixedBacktestOverview:
     from wealth_quant.backtest import BacktestResult
-    from wealth_quant.backtest.evaluation.metrics import build_performance_metrics_report
+    from wealth_quant.backtest.evaluation.metrics import (
+        build_performance_metrics_report,
+        summarize_backtest_returns,
+    )
 
     try:
         result = BacktestResult.from_dict(payload)
@@ -330,6 +375,7 @@ def describe_overview(payload: Mapping[str, object]) -> FixedBacktestOverview:
                 "currency": result.spec.base_currency,
                 "total_return": performance.total_return,
                 "maximum_drawdown": performance.maximum_drawdown,
+                "return_summary": asdict(summarize_backtest_returns(performance)),
                 "risk": risk,
                 "points": points,
             }

@@ -2,11 +2,19 @@
 
 import { CalendarIcon } from "lucide-react";
 import { useState } from "react";
+import { zhCN } from "react-day-picker/locale";
 
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+
+const navigationLabels = {
+  labelMonthDropdown: () => "选择月份",
+  labelYearDropdown: () => "选择年份",
+  labelNext: () => "下个月",
+  labelPrevious: () => "上个月",
+};
 
 function parseLocalDate(value: string) {
   if (!value) {
@@ -52,6 +60,7 @@ type PickerBaseProps = {
 };
 
 type DatePickerProps = PickerBaseProps & {
+  maxDate?: string;
   onChange: (value: string) => void;
   value: string;
 };
@@ -61,12 +70,14 @@ function DatePicker({
   className,
   disabled,
   id,
+  maxDate,
   onChange,
   placeholder = "选择日期",
   value,
 }: DatePickerProps) {
   const [open, setOpen] = useState(false);
   const selected = parseLocalDate(value);
+  const maximum = maxDate ? parseLocalDate(maxDate) : undefined;
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -86,6 +97,10 @@ function DatePicker({
       <PopoverContent align="start" className="w-auto p-0">
         <Calendar
           captionLayout="dropdown"
+          defaultMonth={selected}
+          disabled={maximum ? { after: maximum } : undefined}
+          labels={navigationLabels}
+          locale={zhCN}
           mode="single"
           onSelect={(date) => {
             if (date) {
@@ -135,6 +150,8 @@ function MonthPicker({
       <PopoverContent align="start" className="w-auto p-0">
         <Calendar
           captionLayout="dropdown"
+          labels={navigationLabels}
+          locale={zhCN}
           mode="single"
           onSelect={(date) => {
             if (date) {

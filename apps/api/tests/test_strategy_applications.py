@@ -59,14 +59,17 @@ class Configurations:
         self.identifier = identifier
         self.identity = identity
         self.revoked = False
+        self.drifted = False
         self.reference_id = str(uuid4())
 
-    def get(self, principal, identifier, *, include_dataset=True):
+    def get(self, principal, identifier, *, include_dataset=True, historical_values=False):
         assert include_dataset is False
         if principal.subject != "user:alice" or identifier != self.identifier:
             raise CatalogNotFoundError("冻结配置不存在或不可见。")
         if self.revoked:
             raise InputConfigurationConflictError("冻结来源授权已变化。")
+        if self.drifted and not historical_values:
+            raise InputConfigurationConflictError("源码环境已漂移。")
         return {
             "name": "verified_prices",
             "dataset_id": DATASET,

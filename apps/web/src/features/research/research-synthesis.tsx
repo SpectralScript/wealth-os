@@ -3,7 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
@@ -12,14 +12,18 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Pager } from "@/components/ui/cursor-pager";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   fetchConclusion, fetchConclusions, fetchEvent, fetchEvents, invalidateConclusion, reviewConclusion, reviewEvent,
-  type Conclusion, type ConclusionDetail, type EventDetail, type EvidenceLocator,
+  type Conclusion, type ConclusionDetail, type EventDetail, type EvidenceLevelFilter, type EvidenceLocator,
 } from "@/lib/api/research-synthesis";
 import { formatChinaDateTime } from "@/lib/time";
 
 import type { JudgmentAccess } from "./research-evidence";
+import { evidenceLevelLabels } from "./research-evidence-levels";
 import { DraftConclusion, DraftEvent, eventTypes, ResearchReviewDialog } from "./research-synthesis-forms";
+import { ValidationPlanSummary } from "./research-validation-plan";
 
 const statuses = { pending: "待人工复核", approved: "已批准", rejected: "已拒绝", superseded: "已取代", invalidated: "已失效" };
 const states: Record<EvidenceLocator["source_state"], string> = {
@@ -31,13 +35,15 @@ const eventLink = (id: string, item: string) => `${base(id)}?event=${item}#event
 
 export function ResearchConclusions({ access, focused }: { access: JudgmentAccess; focused?: string }) {
   const { id, owner, token, canManage } = access;
+  const filterId = useId();
   const [cursor, setCursor] = useState("");
+  const [level, setLevel] = useState<EvidenceLevelFilter | undefined>();
   const router = useRouter();
   const client = useQueryClient();
   const key = ["research-conclusions", owner, id];
   const list = useQuery({
-    queryKey: [...key, "page", cursor],
-    queryFn: ({ signal }) => fetchConclusions(token, id, cursor, signal), enabled: !focused, retry: false,
+    queryKey: [...key, "page", cursor, level],
+    queryFn: ({ signal }) => fetchConclusions(token, id, cursor, signal, level), enabled: !focused, retry: false,
   });
   const selected = useQuery({
     queryKey: [...key, "detail", focused],
@@ -55,9 +61,25 @@ export function ResearchConclusions({ access, focused }: { access: JudgmentAcces
         <Button variant="outline" disabled={current.isFetching} onClick={() => void current.refetch()}>刷新结论</Button>
         {canManage && !focused ? <DraftConclusion access={access} onSaved={open} /> : null}
       </>}>
+      {!focused ? <Field className="max-w-xs">
+        <FieldLabel htmlFor={filterId}>证据层次筛选</FieldLabel>
+        <Select value={level ?? "all"} onValueChange={(value) => {
+          setLevel(value === "all" ? undefined : value as EvidenceLevelFilter);
+          setCursor("");
+        }}>
+          <SelectTrigger id={filterId} className="w-full"><SelectValue /></SelectTrigger>
+          <SelectContent><SelectGroup>
+            <SelectItem value="all">全部层次</SelectItem>
+            {Object.entries(evidenceLevelLabels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+            <SelectItem value="unclassified">待分级</SelectItem>
+          </SelectGroup></SelectContent>
+        </Select>
+      </Field> : null}
       {current.isPending ? <LoadingState>正在读取结论</LoadingState> : null}
       {current.isError ? <ApiErrorAlert error={current.error} onRetry={() => void current.refetch()} /> : null}
-      {page && !page.items.length ? <EmptyState title="暂无研究结论">先登记假设版本与正反证据，再起草结论。</EmptyState> : null}
+      {page && !page.items.length ? <EmptyState title={level ? "该层次暂无结论" : "暂无研究结论"}>
+        {level ? "可切换筛选查看其他层次。" : "先登记假设版本与正反证据，再起草结论。"}
+      </EmptyState> : null}
       {page?.items.length ? <ul className="divide-y">{page.items.map((item) => (
         <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
           <ConclusionHeading item={item} />
@@ -74,6 +96,7 @@ function ConclusionHeading({ item }: { item: Conclusion }) {
   return <div className="flex min-w-0 flex-wrap items-center gap-2">
     <h3 className="break-words font-semibold">{item.title}</h3>
     <Badge variant="outline">第 {item.version} 版</Badge>
+    <Badge variant="outline">{item.evidence_level ? evidenceLevelLabels[item.evidence_level] : "待分级"}</Badge>
     <Badge variant="secondary">{statuses[item.status]}</Badge>
   </div>;
 }
@@ -90,6 +113,7 @@ function ConclusionRead({ access, item, refresh, open }: {
         <div className="min-w-0"><dt className="text-muted-foreground">适用范围</dt><dd className="whitespace-pre-wrap break-words">{item.scope}</dd></div>
         <div className="min-w-0"><dt className="text-muted-foreground">失效条件</dt><dd className="whitespace-pre-wrap break-words">{item.invalidation_condition}</dd></div>
       </dl>
+      {item.validation_plan ? <ValidationPlanSummary plan={item.validation_plan} /> : null}
       <div className="flex flex-wrap gap-2">
         <Button asChild size="sm" variant="outline"><Link href={`${base(id)}?hypothesis=${item.hypothesis_id}#hypotheses`}>查看假设版本</Link></Button>
         {item.predecessor_id ? <Button asChild size="sm" variant="outline"><Link href={conclusionLink(id, item.predecessor_id)}>查看上一版结论</Link></Button> : null}
@@ -195,6 +219,11 @@ function EvidenceLocators({ id, entries, facts }: { id: string; entries: Evidenc
         </Link>
         <Badge variant={entry.source_state === "available" ? "outline" : "destructive"}>{states[entry.source_state]}</Badge>
         <span className="text-muted-foreground">可得于 {formatChinaDateTime(entry.known_at)}</span>
+        {entry.run_id ? <Link className="underline underline-offset-4"
+          href={`/tasks/runs?runId=${entry.run_id}#run-detail`}>查看固定运行</Link> : null}
+        {entry.backtest ? <p className="basis-full text-muted-foreground">
+          {entry.backtest.market_policy === "archived_sse_main_v1" ? "真实归档行情回测" : "合成行情回测"} · {entry.backtest.start} 至 {entry.backtest.end}（不含）
+        </p> : null}
         {facts ? <p className="basis-full whitespace-pre-wrap break-words">{entry.statement}</p> : null}
       </li>
     ))}</ul>

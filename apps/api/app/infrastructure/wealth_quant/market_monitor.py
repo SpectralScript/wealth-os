@@ -592,9 +592,7 @@ def market_equal_weight_constituents(day: date | None) -> InstrumentMarketDetail
             {**asdict(block), "status": "ok" if block.constituents else "empty"}
         )
         for member in result.constituents:
-            member.listing_board = stock_listing_board(
-                member.symbol, boards.get(member.symbol)
-            )
+            member.listing_board = stock_listing_board(member.symbol, boards.get(member.symbol))
         _write_cache(
             key,
             result.model_dump_json(),
@@ -645,6 +643,7 @@ def read_equity_session(
     *,
     require_amounts: bool = False,
     require_closes: bool = False,
+    require_volumes: bool = False,
 ) -> EquityMarketSession:
     from wealth_quant.providers.tushare.market_monitor import (
         enrich_equity_market_amounts,
@@ -656,8 +655,10 @@ def read_equity_session(
     acquired = False
 
     def complete(sample: EquityMarketSession) -> bool:
-        return (not require_amounts or sample.amounts_cny is not None) and (
-            not require_closes or sample.closes is not None
+        return (
+            (not require_amounts or sample.amounts_cny is not None)
+            and (not require_closes or sample.closes is not None)
+            and (not require_volumes or sample.volumes_shares is not None)
         )
 
     try:

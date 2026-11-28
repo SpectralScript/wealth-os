@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from functools import cached_property
 from types import FunctionType
 from typing import Any
 from uuid import uuid4
@@ -111,6 +112,25 @@ class StrategyVersions:
         if current.source_identity != current_source_identity():
             raise StrategyVersionConflict("策略制品绑定的源码环境已变化，请安装新版本。")
         return current
+
+    @cached_property
+    def _inspection_source_identity(self) -> str | None:
+        try:
+            return current_source_identity()
+        except StrategyPackageError:
+            return None
+
+    def is_available(self, version: StrategyVersion) -> bool:
+        identity = self._inspection_source_identity if version.enabled else None
+        if identity is None:
+            return False
+        try:
+            current = self.packages.inspect(version.artifact_id)
+        except StrategyPackageError:
+            return False
+        return current.source_identity == identity and version.receipt == current.model_dump(
+            mode="json"
+        )
 
     def register(self, artifact_id: str) -> dict[str, Any]:
         self._require_editor()

@@ -35,6 +35,18 @@ from app.application.quant_gateway import (
 )
 from app.core.config import get_settings
 from app.db.session import get_db
+from app.domain.advantage_research import AtlasFactorCardRead
+from app.domain.trading_edge import (
+    EarningsValuationRead,
+    EarningsValuationScenario,
+    ExpectancyRead,
+    ExpectancyScenario,
+    FundamentalRepricingRead,
+    FundamentalRepricingScenario,
+    ResidualReturnRead,
+    ResidualReturnScenario,
+)
+from app.infrastructure.wealth_quant.advantage_research import factor_cards
 from app.infrastructure.wealth_quant.dependencies import get_quant_gateway
 from app.models import User
 from app.schemas.job import JobRunRead
@@ -75,6 +87,51 @@ IdempotencyKey = Annotated[
     str | None,
     Header(alias="Idempotency-Key", max_length=128),
 ]
+
+
+@router.post("/trading-edge/expectancy", summary="演示成本后的单笔交易期望")
+def preview_trade_expectancy(
+    scenario: ExpectancyScenario, _current_user: CurrentUser, gateway: Gateway
+) -> ExpectancyRead:
+    try:
+        return gateway.simulate_trade_expectancy(scenario)
+    except QuantGatewayError as error:
+        raise _gateway_http_error(error) from error
+
+
+@router.post("/trading-edge/earnings-valuation", summary="演示盈利、估值与现金股息的收益拆解")
+def preview_earnings_valuation(
+    scenario: EarningsValuationScenario, _current_user: CurrentUser, gateway: Gateway
+) -> EarningsValuationRead:
+    try:
+        return gateway.simulate_earnings_valuation(scenario)
+    except QuantGatewayError as error:
+        raise _gateway_http_error(error) from error
+
+
+@router.post("/trading-edge/fundamental-repricing", summary="演示产业重估情景与隐含盈利要求")
+def preview_fundamental_repricing(
+    scenario: FundamentalRepricingScenario, _current_user: CurrentUser, gateway: Gateway
+) -> FundamentalRepricingRead:
+    try:
+        return gateway.simulate_fundamental_repricing(scenario)
+    except QuantGatewayError as error:
+        raise _gateway_http_error(error) from error
+
+
+@router.post("/trading-edge/residual-return", summary="演示共同因素与累计残差收益")
+def preview_residual_return(
+    scenario: ResidualReturnScenario, _current_user: CurrentUser, gateway: Gateway
+) -> ResidualReturnRead:
+    try:
+        return gateway.simulate_residual_return(scenario)
+    except QuantGatewayError as error:
+        raise _gateway_http_error(error) from error
+
+
+@router.get("/factor-research-cards", summary="查看统一变量角色及因子研究卡片")
+def list_factor_research_cards(_current_user: CurrentUser) -> list[AtlasFactorCardRead]:
+    return factor_cards()
 
 
 @router.get("/factors", response_model=FactorCatalogRead, summary="查看因子目录")

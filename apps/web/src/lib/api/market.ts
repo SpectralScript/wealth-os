@@ -7,6 +7,7 @@ import type {
   MarketRuleRead,
   MarketSessionRead,
 } from "@/types/market";
+import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 import { getJson } from "./core";
 
@@ -71,6 +72,7 @@ export function fetchInstruments(
   filters?: {
     market?: string;
     q?: string;
+    kind?: OpenApiSchemas["FinancialObjectRead"]["kind"];
     limit?: number;
     offset?: number;
     sort?: "market" | "-market" | "symbol" | "-symbol" | "name" | "-name";
@@ -83,6 +85,7 @@ export function fetchInstruments(
   if (filters?.q) {
     params.set("q", filters.q);
   }
+  if (filters?.kind) params.set("kind", filters.kind);
   if (filters?.limit) {
     params.set("limit", String(filters.limit));
   }
@@ -96,6 +99,18 @@ export function fetchInstruments(
   return getJson<InstrumentListResponse>(
     `/api/v1/instruments${query ? `?${query}` : ""}`,
     accessToken,
+  );
+}
+
+export const fetchFinancialObjectKinds = (token: string) =>
+  getJson<OpenApiSchemas["FinancialObjectRead"][]>("/api/v1/financial-objects/kinds", token);
+
+export function fetchInstrumentResearchIdentity(
+  token: string, id: string, asOf: string, signal?: AbortSignal,
+) {
+  const query = new URLSearchParams({ as_of: asOf });
+  return getJson<OpenApiSchemas["InstrumentResearchIdentity"]>(
+    `/api/v1/financial-objects/instruments/${encodeURIComponent(id)}?${query}`, token, signal,
   );
 }
 

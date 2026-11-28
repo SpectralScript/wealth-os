@@ -31,8 +31,10 @@ from app.api.v1.portfolios import router as portfolios_router
 from app.api.v1.program_runs import router as program_runs_router
 from app.api.v1.quant_runtime import router as quant_runtime_router
 from app.api.v1.rebalance import router as rebalance_router
+from app.api.v1.research_opportunities import router as research_opportunities_router
 from app.api.v1.research_overview import router as research_overview_router
 from app.api.v1.research_projects import router as research_projects_router
+from app.api.v1.research_training import router as research_training_router
 from app.api.v1.reviews import router as reviews_router
 from app.api.v1.risk import router as risk_router
 from app.api.v1.risk_budgets import router as risk_budgets_router
@@ -185,8 +187,10 @@ def create_app() -> FastAPI:
     app.include_router(watchlists_router, prefix=settings.api_v1_prefix)
     app.include_router(news_router, prefix=settings.api_v1_prefix)
     app.include_router(jobs_router, prefix=settings.api_v1_prefix)
+    app.include_router(research_opportunities_router, prefix=settings.api_v1_prefix)
     app.include_router(research_overview_router, prefix=settings.api_v1_prefix)
     app.include_router(research_projects_router, prefix=settings.api_v1_prefix)
+    app.include_router(research_training_router, prefix=settings.api_v1_prefix)
     app.include_router(dashboard_router, prefix=settings.api_v1_prefix)
     app.include_router(portfolios_router, prefix=settings.api_v1_prefix)
     app.include_router(corporate_actions_router, prefix=settings.api_v1_prefix)

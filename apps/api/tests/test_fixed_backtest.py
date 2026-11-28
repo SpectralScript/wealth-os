@@ -4,10 +4,12 @@ import json
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
-from uuid import UUID
+from types import SimpleNamespace
+from uuid import UUID, uuid4
 
 import pytest
 from pydantic import ValidationError
+from sqlalchemy.orm import Session
 from wealth_quant.artifacts import ArtifactKind, ArtifactRef, LocalArtifactStore
 from wealth_quant.backtest import BacktestResult
 from wealth_quant.backtest.evaluation.metrics import build_performance_metrics_report
@@ -18,12 +20,26 @@ from wealth_quant.strategy import Runner, hold, quantities, weights
 from app.application.quant_gateway import QuantGatewayArtifactError, QuantGatewayInputError
 from app.domain.fixed_backtest import FixedBacktestCreate, FixedBacktestInput, backtest_result_view
 from app.domain.fixed_backtest_details import backtest_details_view
+from app.domain.risk_execution import canonical
+from app.domain.strategy_applications import (
+    StrategyDatasetSnapshot,
+    StrategyExecutionPlan,
+    StrategyExecutionSnapshot,
+    StrategyPolicySnapshot,
+    StrategyPreflight,
+)
+from app.domain.strategy_runs import StrategyRunInput
+from app.infrastructure.program_runs.backtest_provenance import read_backtest_provenance
+from app.infrastructure.program_runs.repository import SqlExecutionRepository
 from app.infrastructure.wealth_quant.gateway import WealthQuantGateway
 from app.infrastructure.wealth_quant.source import verify_source_runtime
+from app.models.input_configuration import InputConfiguration
+from tests.test_strategy_versions import installed  # noqa: F401
 
 CLOCK = datetime(2026, 11, 25, 12, tzinfo=UTC)
 ASSET = "600000.SH"
 SOURCE_RUN = UUID("9e5a3e59-e302-4e06-bc6d-07612f48aaf8")
+pytest_plugins = ["tests.test_program_run_execution"]
 
 
 def integer_target(context):
@@ -175,10 +191,150 @@ def test_delayed_fill_portfolio_cost_and_native_roundtrip(source, tmp_path):
     )
     persisted = gateway.read_fixed_backtest(saved, store_root=tmp_path / "out")
     assert persisted == result
-    assert str(BacktestResult.from_dict(persisted).request_hash) == first
+    verified = BacktestResult.from_dict(persisted)
+    assert str(verified.request_hash) == first
+    assert datetime.fromisoformat(persisted["execution_policy"]["rule_policy"]["known_at"]) == CLOCK
+    from app.infrastructure.wealth_quant.fixed_backtest import return_distribution
+
+    distribution = return_distribution(persisted["performance"])
+    assert (distribution.positive_sessions, distribution.flat_sessions) == (1, 1)
     changed = inputs.model_copy(update={"setup": setup_for(native, delay=0)})
     with pytest.raises(QuantGatewayArtifactError, match="摘要"):
         gateway.run_fixed_backtest(changed, source_store=tmp_path / "source", scratch=tmp_path)
+
+
+def test_从真实原生制品投影冻结代码参数行情及执行版本(
+    source,
+    tmp_path,
+    installed,  # noqa: F811
+    monkeypatch,
+    database,
+):
+    gateway, ref, native = source()
+    _, _, receipt = installed
+    inputs = frozen_inputs(gateway, ref, native, setup_for(native))
+    result = gateway.run_fixed_backtest(inputs, source_store=tmp_path / "source", scratch=tmp_path)
+    dataset_id = next(iter(native["signals"][0]["dataset_inputs"].values()))
+    configuration_id = uuid4()
+    configuration_hash = "sha256:" + "b" * 64
+    snapshot_id = "sha256:" + "c" * 64
+    version_id = "sha256:" + "d" * 64
+    workspace_key = "e" * 64
+    original = StrategyDatasetSnapshot(
+        configuration_id=configuration_id,
+        configuration_hash=configuration_hash,
+        dataset_id=dataset_id,
+        workspace_key=workspace_key,
+        snapshot_id=snapshot_id,
+        name="market",
+        as_of=CLOCK,
+        start=CLOCK.date(),
+        end=CLOCK.date(),
+        source_versions=[version_id],
+        input_versions=[],
+    )
+    plan = StrategyExecutionPlan(
+        strategy_version_id=uuid4(),
+        strategy_revision=3,
+        datasets={"market": {"configuration_id": configuration_id, "dataset_id": dataset_id}},
+        random_seed=17,
+        logical_time=CLOCK,
+    )
+    snapshot = StrategyExecutionSnapshot(
+        artifact_id=receipt.artifact_id,
+        receipt=receipt,
+        dataset_mode="single",
+        datasets={"market": original},
+        parameters={"lookback_sessions": 35},
+        logical_time=CLOCK,
+        portfolio=None,
+        policy=StrategyPolicySnapshot(
+            profile="research",
+            random_seed=17,
+            maximum_observed_steps=16,
+            cooperative_timeout_seconds=None,
+        ),
+    )
+    strategy_input = StrategyRunInput(
+        **StrategyPreflight.freeze(plan, snapshot).model_dump(),
+        application_id=uuid4(),
+    )
+    environment = canonical(
+        {"execution_environment_id": inputs.source_identity, "source_commit": "frozen"}
+    )
+    strategy = SimpleNamespace(
+        input_json=canonical(strategy_input.model_dump(mode="json")),
+        environment_json=environment,
+        run=SimpleNamespace(environment_hash="3" * 64),
+    )
+    record = SimpleNamespace(
+        input_json=canonical(inputs.model_dump(mode="json")),
+        environment_json=environment,
+        run=SimpleNamespace(run_id=str(uuid4()), owner_ref="researcher", environment_hash="1" * 64),
+        result_reference={"artifact_hash": "sha256:" + "a" * 64},
+    )
+    monkeypatch.setattr(
+        SqlExecutionRepository,
+        "owned",
+        lambda _, owner, run_id: (
+            strategy if (owner, run_id) == ("researcher", str(SOURCE_RUN)) else None
+        ),
+    )
+
+    class Archive:
+        available = True
+
+        def read_dataset(self, dataset, *, workspace_key, include_rows, expanded):
+            assert dataset == dataset_id and workspace_key == original.workspace_key
+            assert not include_rows and expanded
+            if not self.available:
+                raise QuantGatewayArtifactError("测试 Dataset 来源不可用。")
+            return {
+                "snapshot_id": snapshot_id,
+                "research_components": [
+                    {
+                        "kind": "universes",
+                        "name": "market_pool",
+                        "version_ids": [version_id],
+                        "definition_hash": configuration_hash,
+                        "content_hash": snapshot_id,
+                    },
+                ],
+            }
+
+    archive = Archive()
+    monkeypatch.setattr(
+        "app.infrastructure.program_runs.backtest_provenance.get_quant_gateway", lambda: archive
+    )
+    with Session(database) as db, db.begin():
+        db.add(
+            InputConfiguration(
+                id=str(configuration_id),
+                owner_subject="user:researcher",
+                name="market",
+                configuration_hash=configuration_hash,
+                snapshot_json=canonical({"selection": {"observation_profile": "fixed"}}),
+            )
+        )
+        db.flush()
+        trace = read_backtest_provenance(db, record, dict(result))
+        archive.available = False
+        unavailable = read_backtest_provenance(db, record, dict(result))
+    assert trace.datasets[0].snapshot_id == unavailable.datasets[0].snapshot_id == snapshot_id
+    assert trace.datasets[0].components[0].version_ids == (version_id,)
+    assert unavailable.datasets[0].components is None
+    assert trace.strategy.id == plan.strategy_version_id and trace.strategy.revision == 3
+    assert trace.strategy.random_seed == 17 and trace.strategy.parameters == {
+        "lookback_sessions": 35
+    }
+    assert trace.market.policy == "synthetic_sse_main_v1"
+    assert trace.market.first_session.isoformat() == "2026-11-26" and trace.market.archive is None
+    assert trace.execution.additional_delay_sessions == 1
+    assert trace.execution.fees[0].fee_hash.startswith("sha256:")
+    assert trace.execution.slippage_bps == "0"
+    assert trace.strategy.code.environment_hash != trace.code.environment_hash
+    assert trace.source_record_hash == native["record_hash"]
+    assert trace.result_hash == result["result_hash"] and trace.validation_split == "not_applicable"
 
 
 @pytest.mark.parametrize("entry", [fractional_target, weight_target])
@@ -213,6 +369,15 @@ def test_总览与公开绩效使用同一会话和原生结果(source, tmp_path
     assert overview.total_return == metrics.total_return
     assert overview.maximum_drawdown == metrics.maximum_drawdown > 0
     assert overview.benchmark_status == "not_bound"
+    assert overview.return_summary is not None
+    assert overview.return_summary.observations == len(overview.points)
+    assert overview.return_summary.mean_excess_return is None
+    assert overview.return_summary.mean_log_growth is not None
+    same_performance = gateway.compare_fixed_backtest_returns(
+        result["performance"], result["performance"]
+    )
+    assert same_performance.mean_net_return == overview.return_summary.mean_net_return
+    assert same_performance.mean_excess_return == 0
     assert overview.risk is not None
     assert overview.risk.report_hash == str(metrics.report_hash)
     assert overview.risk.annualized_volatility == metrics.annualized_volatility

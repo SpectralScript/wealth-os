@@ -17,6 +17,8 @@ class MarketIndexRiskRead(BaseModel):
     drawdowns: dict[int, FiniteFloat | None]
     regime: Literal["low_vol_up", "high_vol_up", "low_vol_down", "high_vol_down", "flat"] | None
     maximum_drawdown60: FiniteFloat | None = None
+    drawdown_percentile: FiniteFloat | None = None
+    volatility_percentile: FiniteFloat | None = None
 
 
 class MarketStockRiskRead(BaseModel):

@@ -5,6 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field, FiniteFloat
 
 from app.schemas.market_core_factors import MarketCoreFactorsRead
 from app.schemas.market_opportunity import MarketOpportunitiesRead, StrategyCode
+from app.schemas.market_regime_v5 import MarketRegimeV5Read
 
 MarketEnvironmentStatus = Literal["loading", "ok", "incomplete", "unconfigured", "unavailable"]
 MarketCode = Literal["M0", "M1", "M2", "M3", "M4", "M5"]
@@ -108,3 +109,6 @@ class MarketEnvironmentRead(BaseModel):
     model_version: str | None = None
     engine_version: str | None = None
     state: MarketEnvironmentStateRead | None = None
+    regime_v5: MarketRegimeV5Read | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )

@@ -33,6 +33,8 @@ def test_current_source_capabilities_do_not_advertise_legacy_domains():
     assert report.package_version == "0.2.0"
     assert set(report.capabilities) == {
         "risk.calculate",
+        "research.strategy_certification",
+        "risk.portfolio_admission",
         "risk.covariance",
         "risk.close_covariance",
         "artifact.risk",
@@ -129,6 +131,15 @@ def test_current_public_reader_preserves_original_s07_bytes_and_references(tmp_p
 
 
 MIGRATED = {
+    "certification_windows",
+    "evaluate_certification",
+    "assess_portfolio_admission",
+    "compare_fixed_backtest_returns",
+    "describe_prepared_dataset",
+    "simulate_earnings_valuation",
+    "simulate_fundamental_repricing",
+    "simulate_residual_return",
+    "simulate_trade_expectancy",
     "read_factor_values",
     "evaluate_factor",
     "save_factor_result",

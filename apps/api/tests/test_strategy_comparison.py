@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
+from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import func, select
@@ -13,6 +14,7 @@ from app.application.strategy_comparison import (
     StrategyComparisonConflict,
     StrategyComparisons,
 )
+from app.domain.strategy_comparison import StrategyRelativeReturns
 from app.infrastructure.program_runs.catalog import FixedEnvironmentCatalog
 from app.infrastructure.program_runs.repository import SqlExecutionRepository
 from app.models import AuditLog, User
@@ -50,7 +52,17 @@ def pair(database):
 
 
 def comparisons(db, *, different=None, owner="alice"):
-    service = StrategyComparisons(db, None, user=db.get(User, owner))
+    def compare_returns(baseline, variant):
+        assert baseline != variant
+        return StrategyRelativeReturns(
+            observations=2,
+            mean_net_return="0.01",
+            mean_baseline_return="0.02",
+            mean_excess_return="-0.01",
+        )
+
+    gateway = SimpleNamespace(compare_fixed_backtest_returns=compare_returns)
+    service = StrategyComparisons(db, None, gateway, user=db.get(User, owner))
     calls = []
 
     def read(run_id):
@@ -80,6 +92,7 @@ def comparisons(db, *, different=None, owner="alice"):
                 fill_count=0,
                 blocked_count=0,
             ),
+            {"run_id": run_id},
         )
 
     service._read = read
@@ -110,6 +123,9 @@ def test_review_is_versioned_audited_and_idempotent(database, pair):
         service = comparisons(db)
         result = service.compare(*pair)
         assert result.comparable and result.review is None
+        assert (
+            result.relative_returns is not None and result.relative_returns.mean_excess_return < 0
+        )
         payload = review(result)
         saved = service.save(*pair, payload)
         assert saved.revision == 1 and saved.reason == "待核对出样本表现"
@@ -126,7 +142,11 @@ def test_incompatible_comparison_exposes_conditions_and_blocks_review(database, 
     with Session(database) as db:
         service = comparisons(db, different="market")
         result = service.compare(*pair)
-        assert not result.comparable and result.baseline_metrics is None
+        assert (
+            not result.comparable
+            and result.baseline_metrics is None
+            and result.relative_returns is None
+        )
         assert [item.key for item in result.conditions if not item.matches] == ["market"]
         with pytest.raises(StrategyComparisonConflict, match="条件不一致"):
             service.save(*pair, review(result))

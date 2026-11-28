@@ -153,6 +153,11 @@ export const fetchBacktestOverview = (token: string, runId: string, signal?: Abo
     signal,
   );
 
+export const fetchBacktestProvenance = (token: string, runId: string, signal?: AbortSignal) =>
+  getJson<OpenApiSchemas["BacktestProvenanceRead"]>(
+    `/api/v1/program-runs/${encodeURIComponent(runId)}/backtest-provenance`, token, signal,
+  );
+
 export function fetchBacktestDetails(
   token: string, runId: string, section: BacktestDetailSection, page: number, signal?: AbortSignal,
 ) {
