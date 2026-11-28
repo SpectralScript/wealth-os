@@ -5214,6 +5214,45 @@
         ]
       }
     },
+    "/api/v1/market-monitor/global-macro/{section}": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_global_macro_api_v1_market_monitor_global_macro__section__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section",
+            "required": true,
+            "schema": {
+              "enum": [
+                "assets",
+                "rates",
+                "futures",
+                "balance"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/GlobalMacroRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/market-monitor/instruments/search": {
       "get": {
         "deprecated": false,
@@ -35592,6 +35631,142 @@
       ],
       "type": "object"
     },
+    "GlobalMacroIssueRead": {
+      "properties": {
+        "source": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "unavailable",
+            "delayed",
+            "unconfigured"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "status"
+      ],
+      "type": "object"
+    },
+    "GlobalMacroRead": {
+      "properties": {
+        "curves": {
+          "items": {
+            "$ref": "#/components/schemas/SovereignCurveRead"
+          },
+          "type": "array"
+        },
+        "issues": {
+          "items": {
+            "$ref": "#/components/schemas/GlobalMacroIssueRead"
+          },
+          "type": "array"
+        },
+        "quotes": {
+          "items": {
+            "$ref": "#/components/schemas/GlobalQuoteRead"
+          },
+          "type": "array"
+        },
+        "section": {
+          "enum": [
+            "assets",
+            "rates",
+            "futures",
+            "balance"
+          ],
+          "type": "string"
+        },
+        "series": {
+          "items": {
+            "$ref": "#/components/schemas/MacroSeriesRead"
+          },
+          "type": "array"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "partial",
+            "unavailable"
+          ],
+          "type": "string"
+        },
+        "treasury": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TreasuryStructureRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "section"
+      ],
+      "type": "object"
+    },
+    "GlobalQuoteRead": {
+      "properties": {
+        "asset": {
+          "type": "string"
+        },
+        "change_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "code": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "observed_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "price": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unit": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "name",
+        "asset",
+        "unit",
+        "price",
+        "change_pct",
+        "observed_at"
+      ],
+      "type": "object"
+    },
     "HTTPValidationError": {
       "properties": {
         "detail": {
@@ -41867,6 +42042,60 @@
       "required": [
         "loss_percent",
         "required_return"
+      ],
+      "type": "object"
+    },
+    "MacroPointRead": {
+      "properties": {
+        "date": {
+          "format": "date",
+          "type": "string"
+        },
+        "value": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "date",
+        "value"
+      ],
+      "type": "object"
+    },
+    "MacroSeriesRead": {
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "frequency": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "points": {
+          "items": {
+            "$ref": "#/components/schemas/MacroPointRead"
+          },
+          "type": "array"
+        },
+        "source": {
+          "type": "string"
+        },
+        "source_url": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "name",
+        "unit",
+        "frequency",
+        "source",
+        "source_url",
+        "points"
       ],
       "type": "object"
     },
@@ -69928,6 +70157,42 @@
       ],
       "type": "object"
     },
+    "SovereignCurveRead": {
+      "properties": {
+        "frames": {
+          "items": {
+            "$ref": "#/components/schemas/YieldFrameRead"
+          },
+          "type": "array"
+        },
+        "market": {
+          "enum": [
+            "CN",
+            "US",
+            "JP",
+            "US_REAL"
+          ],
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "source_url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "market",
+        "name",
+        "source",
+        "source_url",
+        "frames"
+      ],
+      "type": "object"
+    },
     "StandardDataExpirationPolicyRead": {
       "properties": {
         "cutoff_time": {
@@ -76611,6 +76876,121 @@
       ],
       "type": "object"
     },
+    "TreasuryContractRead": {
+      "properties": {
+        "delivery": {
+          "type": "string"
+        },
+        "open_interest": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "settlement": {
+          "type": "number"
+        },
+        "symbol": {
+          "type": "string"
+        },
+        "tenor_years": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "symbol",
+        "tenor_years",
+        "delivery",
+        "settlement",
+        "open_interest"
+      ],
+      "type": "object"
+    },
+    "TreasuryStructureRead": {
+      "properties": {
+        "contracts": {
+          "items": {
+            "$ref": "#/components/schemas/TreasuryContractRead"
+          },
+          "type": "array"
+        },
+        "date": {
+          "format": "date",
+          "type": "string"
+        },
+        "rows": {
+          "items": {
+            "$ref": "#/components/schemas/TreasuryStructureRowRead"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "date",
+        "rows",
+        "contracts"
+      ],
+      "type": "object"
+    },
+    "TreasuryStructureRowRead": {
+      "properties": {
+        "calendar_spread": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cash_yield": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "near": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TreasuryContractRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "next": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TreasuryContractRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tenor_years": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "tenor_years",
+        "cash_yield",
+        "near",
+        "next",
+        "calendar_spread"
+      ],
+      "type": "object"
+    },
     "TriggerRead": {
       "additionalProperties": false,
       "properties": {
@@ -77551,6 +77931,40 @@
         "missing_capabilities",
         "broker_write_capability",
         "automatic_model_adoption"
+      ],
+      "type": "object"
+    },
+    "YieldFrameRead": {
+      "properties": {
+        "date": {
+          "format": "date",
+          "type": "string"
+        },
+        "points": {
+          "items": {
+            "$ref": "#/components/schemas/YieldPointRead"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "date",
+        "points"
+      ],
+      "type": "object"
+    },
+    "YieldPointRead": {
+      "properties": {
+        "months": {
+          "type": "integer"
+        },
+        "value": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "months",
+        "value"
       ],
       "type": "object"
     }

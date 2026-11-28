@@ -41,9 +41,9 @@ const MarketStructurePanel = dynamic(
   () => import("./market-structure-panel").then((module) => module.MarketStructurePanel),
   { loading: () => <LoadingState>正在打开集合分析…</LoadingState> },
 );
-const PublicMarketPanel = dynamic(
-  () => import("./public-market-panel").then((module) => module.PublicMarketPanel),
-  { loading: () => <LoadingState>正在打开海外行情…</LoadingState> },
+const GlobalMacroWorkspace = dynamic(
+  () => import("./global-macro-workspace").then((module) => module.GlobalMacroWorkspace),
+  { loading: () => <LoadingState>正在打开全球市场…</LoadingState> },
 );
 const MarketStockBoard = dynamic(
   () => import("./market-stock-board").then((module) => module.MarketStockBoard),
@@ -75,7 +75,7 @@ const marketViews = {
   indices: [
     { value: "quotes", label: "指数行情" },
     { value: "structure", label: "集合分析" },
-    { value: "global", label: "海外市场" },
+    { value: "global", label: "全球市场" },
   ],
   instruments: [
     { value: "quotes", label: "标的行情" },
@@ -222,7 +222,7 @@ export function MarketAnalysisWorkspace({ mode, initialSymbol, initialKind }: {
             {viewingStructure || visitedStructure ? <MarketStructurePanel active={viewingStructure} /> : null}
           </TabsContent> : null}
           {mode === "indices" ? <TabsContent value="global" className="mt-4">
-            <PublicMarketPanel overseasOnly />
+            <GlobalMacroWorkspace />
           </TabsContent> : null}
           <TabsContent value="versions" forceMount aria-labelledby="market-fixed-versions-title"
             className="min-w-0 gap-4 data-[state=active]:grid data-[state=inactive]:hidden">

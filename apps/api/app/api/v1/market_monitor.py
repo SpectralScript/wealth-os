@@ -7,6 +7,7 @@ from app.api.dependencies.data_platform import get_data_platform_principal
 from app.api.dependencies.data_platform import require_market_viewer as _market_viewer
 from app.api.dependencies.market_trend import get_market_trend_settings
 from app.application.source_control_contracts import CatalogPrincipal
+from app.infrastructure.wealth_quant.global_macro import read_global_macro
 from app.infrastructure.wealth_quant.market_activity import (
     read_market_activity,
     refresh_market_activity,
@@ -63,6 +64,7 @@ from app.infrastructure.wealth_quant.market_validation import (
     market_validation_input_schema,
     run_market_validation,
 )
+from app.schemas.global_macro import GlobalMacroRead, GlobalMacroSection
 from app.schemas.instrument_market_details import InstrumentMarketDetailRead, MarketDetailSection
 from app.schemas.market_activity import MarketActivityRead
 from app.schemas.market_breadth import (
@@ -101,6 +103,16 @@ def _market_researcher(
 ) -> None:
     if not principal.roles & {"researcher", "admin"}:
         raise HTTPException(status_code=403, detail="当前账号没有运行市场验证的权限。")
+
+
+@router.get(
+    "/global-macro/{section}",
+    response_model=GlobalMacroRead,
+    dependencies=[Depends(_market_viewer)],
+    summary="查看全球股债汇商品与宏观行情",
+)
+def get_global_macro(section: GlobalMacroSection) -> GlobalMacroRead:
+    return read_global_macro(section)
 
 
 @router.get(
