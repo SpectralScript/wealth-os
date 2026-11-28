@@ -3296,6 +3296,49 @@
         ]
       }
     },
+    "/api/v1/external-facts/manual": {
+      "post": {
+        "deprecated": false,
+        "operation_id": "record_manual_facts_api_v1_external_facts_manual_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/ManualFactBatch"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "application/json": {
+              "$ref": "#/components/schemas/FactImportDetail"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/external-facts/{identity}": {
       "get": {
         "deprecated": false,
@@ -30644,6 +30687,16 @@
         "id": {
           "type": "string"
         },
+        "manual_balances": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ManualBalances"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "period_end": {
           "anyOf": [
             {
@@ -30688,6 +30741,14 @@
           "type": "array"
         },
         "source_file_name": {
+          "type": "string"
+        },
+        "source_kind": {
+          "default": "statement",
+          "enum": [
+            "statement",
+            "manual"
+          ],
           "type": "string"
         },
         "source_sha256": {
@@ -30806,6 +30867,14 @@
           "type": "integer"
         },
         "source_file_name": {
+          "type": "string"
+        },
+        "source_kind": {
+          "default": "statement",
+          "enum": [
+            "statement",
+            "manual"
+          ],
           "type": "string"
         },
         "source_sha256": {
@@ -42287,6 +42356,345 @@
         "source",
         "source_url",
         "points"
+      ],
+      "type": "object"
+    },
+    "ManualBalances": {
+      "additionalProperties": false,
+      "properties": {
+        "available_cash": {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+          "type": "string"
+        },
+        "cash_balance": {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cash_balance",
+        "available_cash"
+      ],
+      "type": "object"
+    },
+    "ManualCashFlow": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "maximum": 1000000000000.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ]
+        },
+        "cash_flow_type": {
+          "enum": [
+            "deposit",
+            "withdrawal"
+          ],
+          "type": "string"
+        },
+        "external_id": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "kind": {
+          "const": "cash_flow",
+          "type": "string"
+        },
+        "occurred_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "external_id",
+        "kind",
+        "cash_flow_type",
+        "occurred_at",
+        "amount"
+      ],
+      "type": "object"
+    },
+    "ManualDividend": {
+      "additionalProperties": false,
+      "properties": {
+        "entitlement_id": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "external_id": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "gross_cash_amount": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "maximum": 1000000000000.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ]
+        },
+        "kind": {
+          "const": "dividend",
+          "type": "string"
+        },
+        "market": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "symbol": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "tax": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ],
+          "default": "0"
+        }
+      },
+      "required": [
+        "external_id",
+        "market",
+        "symbol",
+        "kind",
+        "gross_cash_amount"
+      ],
+      "type": "object"
+    },
+    "ManualFactBatch": {
+      "additionalProperties": false,
+      "properties": {
+        "account_id": {
+          "type": "string"
+        },
+        "available_cash": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ]
+        },
+        "cash_balance": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ]
+        },
+        "entries": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "cash_flow": "#/components/schemas/ManualCashFlow",
+                "dividend": "#/components/schemas/ManualDividend",
+                "trade": "#/components/schemas/ManualTrade"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ManualTrade"
+              },
+              {
+                "$ref": "#/components/schemas/ManualDividend"
+              },
+              {
+                "$ref": "#/components/schemas/ManualCashFlow"
+              }
+            ]
+          },
+          "maxItems": 250,
+          "minItems": 1,
+          "type": "array"
+        },
+        "portfolio_id": {
+          "type": "string"
+        },
+        "record_date": {
+          "format": "date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cash_balance",
+        "available_cash",
+        "portfolio_id",
+        "account_id",
+        "record_date",
+        "entries"
+      ],
+      "type": "object"
+    },
+    "ManualTrade": {
+      "additionalProperties": false,
+      "properties": {
+        "available_quantity": {
+          "anyOf": [
+            {
+              "maximum": 100000000.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ]
+        },
+        "commission": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ],
+          "default": "0"
+        },
+        "external_id": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "kind": {
+          "const": "trade",
+          "type": "string"
+        },
+        "market": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "other_fee": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ],
+          "default": "0"
+        },
+        "price": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "maximum": 10000000000.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ]
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "maximum": 100000000.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ]
+        },
+        "side": {
+          "enum": [
+            "buy",
+            "sell"
+          ],
+          "type": "string"
+        },
+        "symbol": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "tax": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ],
+          "default": "0"
+        },
+        "traded_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "external_id",
+        "market",
+        "symbol",
+        "kind",
+        "side",
+        "traded_at",
+        "quantity",
+        "price",
+        "available_quantity"
       ],
       "type": "object"
     },

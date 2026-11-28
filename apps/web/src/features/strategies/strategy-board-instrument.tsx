@@ -47,13 +47,17 @@ export function StrategyBoardInstrument({ access, code, target, quote }: {
   const latest = rows.at(-1);
   const analytics = history.data?.analytics;
   const marketHref = `/market/instruments?kind=${fund ? "fund" : "stock"}&symbol=${encodeURIComponent(selectedMarket.symbol)}`;
+  const brokerHref = `/decisions/external-facts?${new URLSearchParams({ market: target.market, symbol: target.symbol })}`;
 
   return <>
     <Card>
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle asChild><h2>{target.name} · 跟踪指标</h2></CardTitle>
-          <Button asChild variant="outline" size="sm"><Link href={live ? marketHref : instrumentPath(target)}>查看完整行情</Link></Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline" size="sm"><Link href={live ? marketHref : instrumentPath(target)}>查看完整行情</Link></Button>
+            <Button asChild variant="outline" size="sm"><Link href={brokerHref}>记录该标的成交</Link></Button>
+          </div>
         </div>
         {latest ? <CardDescription>{latest.trade_date} 收盘 · {history.data?.source}
           {history.data?.status === "delayed" ? " · 行情延迟" : ""}</CardDescription> : null}

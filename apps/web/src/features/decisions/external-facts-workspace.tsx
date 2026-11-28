@@ -23,13 +23,14 @@ import { fetchActualAccounts, fetchActualPortfolios, type ActualAccount } from "
 import { formatChinaDateTime } from "@/lib/time";
 
 import { StatementDecisionDialog, UploadStatementDialog } from "./external-fact-forms";
+import { ManualFactsDialog } from "./manual-fact-form";
 
 const statuses = { review: "待人工确认", blocked: "存在阻断", confirmed: "已确认", reversed: "已冲销" };
 const rowLabels = { balance: "现金余额", position: "持仓", trade: "成交", cash_flow: "资金流水", corporate_action: "公司行动" };
 
 type Mode = "external-facts" | "reconciliation";
 type Selection = { portfolio?: string; account?: string; batch?: string };
-type Props = Selection & { mode: Mode };
+type Props = Selection & { mode: Mode; prefill?: { market?: string; symbol?: string } };
 type Access = { token: string; owner: string; canWrite: boolean };
 
 function batchHref(mode: Mode, account: ActualAccount, batch: string) {
@@ -49,7 +50,7 @@ export function ExternalFactsWorkspace(props: Props) {
   return <Workspace key={`${access.owner}:${props.mode}:${props.portfolio ?? ""}:${props.account ?? ""}:${props.batch ?? ""}`} {...props} access={access} />;
 }
 
-function Workspace({ mode, portfolio, account, batch, access }: Props & { access: Access }) {
+function Workspace({ mode, portfolio, account, batch, prefill, access }: Props & { access: Access }) {
   const [selection, setSelection] = useState<Selection>({ portfolio, account, batch });
   const { token, owner } = access;
   const portfolios = useQuery({
@@ -66,10 +67,10 @@ function Workspace({ mode, portfolio, account, batch, access }: Props & { access
   const active = selection.account ? rows.find((item) => item.id === selection.account) : rows[0];
   return <PageStack>
     <PageHeader
-      title={mode === "external-facts" ? "外部事实" : "账单对账"}
+      title={mode === "external-facts" ? "券商流水" : "账单对账"}
       description={mode === "external-facts"
-        ? "查看离线账单导入的成交、费用和公司行动。"
-        : "核对账单与现有账本的差异，人工确认后才会更新账本。"}
+        ? "记录券商 App 已发生的买卖、费用、现金分红和出入金。人工确认后更新账户账本。"
+        : "核对券商流水与现有账本的差异，人工确认后更新账本。"}
     />
     {portfolios.isPending ? <LoadingState>正在读取真实组合</LoadingState> : null}
     {portfolios.isError ? <ApiErrorAlert error={portfolios.error} onRetry={() => void portfolios.refetch()} /> : null}
@@ -88,7 +89,8 @@ function Workspace({ mode, portfolio, account, batch, access }: Props & { access
     {chosen && accounts.isError ? <ApiErrorAlert error={accounts.error} onRetry={() => void accounts.refetch()} /> : null}
     {portfolios.isSuccess && items.length && !chosen || accounts.isSuccess && selection.account && !active ?
       <EmptyState title="未找到所选账本">请选择本人名下的真实账户。</EmptyState> : null}
-    {active ? <BatchWorkspace key={active.id} mode={mode} account={active} access={access} initialBatch={selection.batch} /> : null}
+    {active ? <BatchWorkspace key={active.id} mode={mode} account={active} access={access}
+      initialBatch={selection.batch} prefill={prefill} /> : null}
   </PageStack>;
 }
 
@@ -104,8 +106,8 @@ function OwnerSelect({ id, label, options, value, onChange }: {
   </Field>;
 }
 
-function BatchWorkspace({ mode, access, account, initialBatch }: {
-  mode: Mode; access: Access; account: ActualAccount; initialBatch?: string;
+function BatchWorkspace({ mode, access, account, initialBatch, prefill }: {
+  mode: Mode; access: Access; account: ActualAccount; initialBatch?: string; prefill?: Props["prefill"];
 }) {
   const client = useQueryClient();
   const [cursor, setCursor] = useState("");
@@ -140,13 +142,17 @@ function BatchWorkspace({ mode, access, account, initialBatch }: {
   return <>
     <Card>
       <CardHeader><div className="flex flex-wrap items-center justify-between gap-3">
-        <CardTitle asChild><h2>离线账单批次</h2></CardTitle>
-        {canWrite ? <UploadStatementDialog token={token} portfolio={portfolio} account={id} onSaved={saved} /> : null}
+        <CardTitle asChild><h2>账户流水批次</h2></CardTitle>
+        {canWrite ? <div className="flex flex-wrap gap-2">
+          <ManualFactsDialog token={token} portfolio={portfolio} account={id} currency={account.currency}
+            accountName={account.name} onSaved={saved} prefill={prefill} />
+          <UploadStatementDialog token={token} portfolio={portfolio} account={id} onSaved={saved} />
+        </div> : null}
       </div></CardHeader>
       <CardContent className="flex min-w-0 flex-col gap-4">
-        {list.isPending ? <LoadingState>正在读取离线账单</LoadingState> : null}
+        {list.isPending ? <LoadingState>正在读取账户流水</LoadingState> : null}
         {list.isError ? <ApiErrorAlert error={list.error} onRetry={() => void list.refetch()} /> : null}
-        {page && !page.items.length ? <EmptyState title="暂无离线账单">可导入与当前期初相接的本币 CSV。</EmptyState> : null}
+        {page && !page.items.length ? <EmptyState title="暂无账户流水">可手工登记券商流水，也可导入与当前账本相接的本币 CSV。</EmptyState> : null}
         {page?.items.length ? <ul className="divide-y">{page.items.map((item) => <li key={item.id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 py-3">
           <div className="min-w-0">
             <p className="break-words font-medium">{item.source_file_name}</p>
@@ -192,7 +198,11 @@ function BatchFacts({ account, batch }: { account: ActualAccount; batch: BatchDe
     </div>
     <dl className="grid min-w-0 gap-3 text-sm sm:grid-cols-2">
       <div><dt className="text-muted-foreground">账单期间</dt><dd>{batch.period_start ?? "待核对"} 至 {batch.period_end ?? "待核对"} · {batch.currency}</dd></div>
-      <div className="min-w-0"><dt className="text-muted-foreground">源文件 SHA-256</dt><dd className="break-all">{batch.source_sha256}</dd></div>
+      <div className="min-w-0"><dt className="text-muted-foreground">{batch.source_kind === "manual" ? "手工原文 SHA-256" : "源文件 SHA-256"}</dt><dd className="break-all">{batch.source_sha256}</dd></div>
+      {batch.manual_balances ? <div>
+        <dt className="text-muted-foreground">券商期末现金</dt>
+        <dd>余额 {batch.manual_balances.cash_balance} · 可用 {batch.manual_balances.available_cash} {batch.currency}</dd>
+      </div> : null}
       {batch.baseline_id ? <div>
         <dt className="text-muted-foreground">匹配依据</dt>
         <dd className="break-all">{batch.baseline_kind === "opening" ? "已确认期初" : "已确认外部账单"} · {batch.baseline_id}</dd>
@@ -205,7 +215,9 @@ function BatchFacts({ account, batch }: { account: ActualAccount; batch: BatchDe
         <ul className="list-disc pl-4">{batch.findings.map((item, index) => (
           <li className="break-words" key={`${item.code}:${index}`}>{item.row_number ? `第 ${item.row_number} 行 · ` : ""}{item.message}</li>
         ))}</ul>
-        {batch.blocking_count ? <p>来源数据补齐后可重新核对。改正账单内容时请导入修订文件，原批次继续保留。</p> : null}
+        {batch.blocking_count ? <p>{batch.source_kind === "manual"
+          ? "可重新核对本批次，也可补正后保存新批次。"
+          : "来源数据补齐后可重新核对。改正账单内容时请导入修订文件，原批次继续保留。"}</p> : null}
       </AlertDescription>
     </Alert> : null}
     {batch.rows.length ? <Table className="block sm:table">
@@ -235,7 +247,7 @@ function describeRow(row: FactRow) {
   const data = row.normalized_data;
   if (row.record_type === "balance") return `余额 ${data.cash_balance} · 可用 ${data.available_cash}`;
   if (row.record_type === "position") return `${data.symbol ?? "待识别"} · 数量 ${data.quantity} · 单位成本 ${data.average_cost}`;
-  if (row.record_type === "trade") return `${data.symbol ?? "待识别"} · ${data.side === "buy" ? "买入" : "卖出"} ${data.quantity} · 费用 ${data.fee} · 现金变动 ${data.net_cash_effect}`;
+  if (row.record_type === "trade") return `${data.symbol ?? "待识别"} · ${data.side === "buy" ? "买入" : "卖出"} ${data.quantity} · 成交单价 ${data.price} · 费用 ${data.fee}（佣金 ${data.commission}、税费 ${data.tax}、其他 ${data.other_fee}） · 现金变动 ${data.net_cash_effect}`;
   if (row.record_type === "cash_flow") return `${data.cash_flow_type === "deposit" ? "入金" : "出金"} · ${data.amount}`;
   if (row.record_type === "corporate_action") {
     const expected = data.expected_entitlement;

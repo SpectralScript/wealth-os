@@ -7,6 +7,7 @@ export type BatchDetail = OpenApiSchemas["FactImportDetail"];
 export type FactRow = OpenApiSchemas["FactRow"];
 export type FactUpload = OpenApiSchemas["StatementUpload"];
 export type FactDecision = OpenApiSchemas["FactDecision"];
+export type ManualFactBatch = OpenApiSchemas["ManualFactBatch"];
 
 function scope(portfolio: string, account: string) {
   return new URLSearchParams({ portfolio_id: portfolio, account_id: account }).toString();
@@ -23,6 +24,9 @@ export const fetchExternalFact = (token: string, portfolio: string, account: str
 
 export const uploadStatement = (token: string, input: FactUpload, key: string) =>
   postJson<BatchDetail, FactUpload>("/api/v1/external-facts", input, token, { "Idempotency-Key": key });
+
+export const recordManualFacts = (token: string, input: ManualFactBatch, key: string) =>
+  postJson<BatchDetail, ManualFactBatch>("/api/v1/external-facts/manual", input, token, { "Idempotency-Key": key });
 
 export const recheckStatement = (token: string, batch: Batch) =>
   putJson<BatchDetail, OpenApiSchemas["FactReviewVersion"]>(

@@ -90,7 +90,7 @@ export const foundationModuleDefinitions: Record<FoundationModuleKey, Foundation
     workspaces: [
       { value: "proposals", label: "调整建议", href: "/decisions/proposals", description: "比较建议、备选方案、成本和影响。" },
       { value: "records", label: "决定记录", href: "/decisions/records", description: "保存接受、拒绝、推迟、撤回和取代。" },
-      { value: "external-facts", label: "外部事实", href: "/decisions/external-facts", description: "登记用户在系统外已经完成的事实。" },
+      { value: "external-facts", label: "券商流水", href: "/decisions/external-facts", description: "登记券商 App 已成交的买卖、费用、分红及出入金。" },
       { value: "reconciliation", label: "对账", href: "/decisions/reconciliation", description: "核对外部事实与组合追加记录的差异。" },
     ],
   },

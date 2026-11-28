@@ -18,7 +18,7 @@ export function UploadStatementDialog({ token, portfolio, account, onSaved }: {
 }) {
   const [open, setOpen] = useState(false);
   return <Dialog open={open} onOpenChange={setOpen}>
-    <DialogTrigger asChild><Button>导入离线账单</Button></DialogTrigger>
+    <DialogTrigger asChild><Button variant="outline">导入离线账单</Button></DialogTrigger>
     <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
       <DialogHeader>
         <DialogTitle>导入离线账单</DialogTitle>
@@ -103,8 +103,8 @@ export function StatementDecisionDialog({ token, batch, action, onSaved }: {
     <DialogTrigger asChild><Button variant={action === "confirm" ? "default" : "outline"}>{title}</Button></DialogTrigger>
     <DialogContent>
       <DialogHeader><DialogTitle>{title}</DialogTitle><DialogDescription>
-        {action === "confirm" ? "按实际账单更新账户现金、持仓和成本批次，保存确认回执。"
-          : "最新批次可追加相反流水，恢复确认前的账本。原账单与确认回执保留。"}
+        {action === "confirm" ? "按已核对的券商记录更新账户现金、持仓和成本批次，保存确认回执。"
+          : "最新批次可追加相反流水，恢复确认前的账本。原始记录与确认回执保留。"}
       </DialogDescription></DialogHeader>
       <form className="flex flex-col gap-4" onSubmit={submit}>
         <FieldGroup>
@@ -113,7 +113,7 @@ export function StatementDecisionDialog({ token, batch, action, onSaved }: {
           {warning ? <Field orientation="horizontal" className="items-start">
             <Checkbox id="statement-differences" checked={acknowledged} disabled={request.isPending}
               onCheckedChange={(checked) => setAcknowledged(checked === true)} />
-            <FieldLabel htmlFor="statement-differences">已核对差异并确认采用账单实际金额</FieldLabel>
+            <FieldLabel htmlFor="statement-differences">已核对差异并确认采用实际金额</FieldLabel>
           </Field> : null}
         </FieldGroup>
         {request.isError ? <ApiErrorAlert error={request.error} /> : null}

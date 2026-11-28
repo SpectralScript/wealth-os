@@ -79,8 +79,8 @@ def plan_bookkeeping(
     identity: str,
     cash_balance: Decimal,
     available_cash: Decimal,
-    closing: list[LedgerPosition],
     trades: list[FactRow],
+    closing: list[LedgerPosition] | None = None,
 ) -> LedgerPlan:
     lots = [lot.model_copy() for lot in before.lots]
     totals: dict[str, Decimal] = defaultdict(lambda: ZERO)
@@ -90,7 +90,8 @@ def plan_bookkeeping(
         raise PositionLotError("当前持仓与开放成本批次的数量不一致。")
     allocations: list[dict[str, object]] = []
     bought: list[LedgerLot] = []
-    for trade in sorted(trades, key=lambda item: (_trade_time(item), item.row_number)):
+    ordered_trades = sorted(trades, key=lambda item: (_trade_time(item), item.row_number))
+    for trade in ordered_trades:
         data = trade.normalized_data
         instrument = str(data["instrument_id"])
         quantity = Decimal(str(data["quantity"]))
@@ -143,6 +144,10 @@ def plan_bookkeeping(
     for lot in open_lots:
         quantity_by_instrument[lot.instrument_id] += lot.remaining_quantity
         cost_by_instrument[lot.instrument_id] += lot.remaining_cost_basis
+    if closing is None:
+        closing = _manual_positions(
+            before, ordered_trades, quantity_by_instrument, cost_by_instrument
+        )
     if dict(quantity_by_instrument) != {row.instrument_id: row.quantity for row in closing}:
         raise PositionLotError("账单期末持仓与复核后的成本批次数量不一致。")
     for row in closing:
@@ -162,6 +167,49 @@ def plan_bookkeeping(
         allocations,
         bought,
     )
+
+
+def _manual_positions(
+    before: LedgerImage,
+    trades: list[FactRow],
+    quantities: dict[str, Decimal],
+    costs: dict[str, Decimal],
+) -> list[LedgerPosition]:
+    previous = {row.instrument_id: row for row in before.positions}
+    latest_trade = {
+        str(row.normalized_data["instrument_id"]): row.normalized_data for row in trades
+    }
+    rows = []
+    for instrument, trade_data in latest_trade.items():
+        available = Decimal(str(trade_data["available_quantity"]))
+        if available > quantities.get(instrument, ZERO):
+            raise PositionLotError(
+                f"{trade_data['symbol']} 的可卖数量高于账本持仓，请核对券商可卖数量。"
+            )
+    for instrument, quantity in quantities.items():
+        prior = previous.get(instrument)
+        data = latest_trade.get(instrument)
+        if data is None:
+            assert prior is not None
+            rows.append(prior)
+            continue
+        price = Decimal(str(data["price"]))
+        if quantity > 10**8 or costs[instrument] > 10**12 or quantity * price > 10**12:
+            raise PositionLotError(f"{data['symbol']} 的持仓金额或数量超出支持范围。")
+        rows.append(
+            LedgerPosition(
+                instrument_id=instrument,
+                market=str(data["market"]),
+                symbol=str(data["symbol"]),
+                quantity=quantity,
+                available_quantity=Decimal(str(data["available_quantity"])),
+                average_cost=(costs[instrument] / quantity).quantize(MONEY_STEP),
+                last_price=price,
+                market_value=(quantity * price).quantize(MONEY_STEP),
+                industry=prior.industry if prior else None,
+            )
+        )
+    return rows
 
 
 def _trade_time(trade: FactRow) -> datetime:

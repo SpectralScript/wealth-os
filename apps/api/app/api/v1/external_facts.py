@@ -11,6 +11,7 @@ from app.domain.external_facts import (
     FactImportDetail,
     FactImportPage,
     FactReviewVersion,
+    ManualFactBatch,
     StatementUpload,
 )
 
@@ -32,6 +33,16 @@ def upload_external_statement(
 ) -> FactImportDetail:
     with opening_errors():
         return facts.upload(payload, key)
+
+
+@router.post("/manual", status_code=201, summary="登记本人券商已发生的成交和资金事实")
+def record_manual_facts(
+    payload: ManualFactBatch,
+    facts: Facts,
+    key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=128)],
+) -> FactImportDetail:
+    with opening_errors():
+        return facts.manual(payload, key)
 
 
 @router.get("", summary="分页列出本人真实账户的离线账单")

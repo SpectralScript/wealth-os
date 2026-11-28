@@ -22,6 +22,11 @@ from app.application.external_fact_ledger import (
     project_ledger,
     read_ledger,
 )
+from app.application.manual_fact_source import (
+    activity_cash_delta,
+    manual_activity_csv,
+    manual_trade_availability,
+)
 from app.application.portfolio_opening import (
     ORIGIN,
     OpeningConflict,
@@ -39,8 +44,11 @@ from app.domain.external_facts import (
     FactImportRead,
     FactPostingRead,
     FactRow,
+    FactSource,
     LedgerImage,
     LedgerPosition,
+    ManualBalances,
+    ManualFactBatch,
     StatementUpload,
 )
 from app.domain.risk_execution import content_hash
@@ -49,6 +57,7 @@ from app.models.external_fact import ExternalFactImport, ExternalLedgerPosting
 from app.services.auth import write_audit
 from app.services.broker_statement_imports import (
     BrokerStatementImportError,
+    parse_manual_activity,
     parse_statement_for_reconciliation,
 )
 from app.services.portfolio import record_cash_movement
@@ -161,6 +170,7 @@ class ExternalFacts:
                 "account_id": ledger.id,
                 "currency": row.currency,
                 "source_file_name": row.source_file_name,
+                "source_kind": row.source_kind,
                 "source_sha256": row.source_sha256,
                 "status": row.status,
                 "review_version": row.review_version,
@@ -179,6 +189,11 @@ class ExternalFacts:
             .where(ExternalLedgerPosting.import_id == row.id)
             .order_by(ExternalLedgerPosting.recorded_at)
         ).all()
+        command = (
+            ManualFactBatch.model_validate_json(row.source_text)
+            if row.source_kind == "manual"
+            else None
+        )
         return FactImportDetail.model_validate(
             {
                 **self._summary(ledger, row).model_dump(),
@@ -186,6 +201,11 @@ class ExternalFacts:
                 "baseline_kind": row.baseline_kind,
                 "findings": row.findings,
                 "rows": row.rows,
+                "manual_balances": ManualBalances(
+                    cash_balance=command.cash_balance, available_cash=command.available_cash
+                )
+                if command
+                else None,
                 "postings": [
                     FactPostingRead.model_validate(item, from_attributes=True) for item in postings
                 ],
@@ -194,23 +214,37 @@ class ExternalFacts:
 
     def upload(self, command: StatementUpload, key: str) -> FactImportDetail:
         account = self._account(command.portfolio_id, command.account_id, write=True)
-        digest = sha256(command.csv_content.encode("utf-8")).hexdigest()
+        name = PurePosixPath(command.source_file_name.replace("\\", "/")).name or "账单.csv"
+        return self._record(account, key, "statement", name, command.csv_content)
+
+    def manual(self, command: ManualFactBatch, key: str) -> FactImportDetail:
+        account = self._account(command.portfolio_id, command.account_id, write=True)
+        return self._record(
+            account, key, "manual", f"手工录入 · {command.record_date}", command.model_dump_json()
+        )
+
+    def _record(
+        self, account: Account, key: str, kind: FactSource, name: str, source: str
+    ) -> FactImportDetail:
+        digest = sha256(source.encode("utf-8")).hexdigest()
         lookup_key = select(ExternalFactImport).where(
             ExternalFactImport.account_id == account.id, ExternalFactImport.request_key == key
         )
         existing = self.db.scalar(lookup_key)
         if existing is not None:
-            if existing.source_sha256 != digest:
-                raise OpeningConflict("该请求编号已用于另一份账单。")
+            if existing.source_sha256 != digest or existing.source_kind != kind:
+                raise OpeningConflict("该请求编号已用于另一份账户记录。")
             return self._detail(account, existing)
         lookup_source = select(ExternalFactImport).where(
             ExternalFactImport.account_id == account.id, ExternalFactImport.source_sha256 == digest
         )
         existing = self.db.scalar(lookup_source)
         if existing is not None:
+            if existing.source_kind != kind:
+                raise OpeningConflict("同一原文已登记为其他来源。")
             return self._detail(account, existing)
         identity = str(uuid4())
-        review = self._review(account, identity, command.csv_content)
+        review = self._review(account, identity, source, manual=kind == "manual")
         insert = sqlite_insert if self.db.get_bind().dialect.name == "sqlite" else postgres_insert
         created = self.db.scalar(
             insert(ExternalFactImport)
@@ -219,10 +253,10 @@ class ExternalFacts:
                 account_id=account.id,
                 request_key=key,
                 currency=account.currency,
-                source_file_name=PurePosixPath(command.source_file_name.replace("\\", "/")).name
-                or "账单.csv",
+                source_file_name=name,
+                source_kind=kind,
                 source_sha256=digest,
-                source_text=command.csv_content,
+                source_text=source,
                 created_at=now_china(),
                 review_version=0,
                 **self._review_values(review),
@@ -231,10 +265,10 @@ class ExternalFacts:
             .returning(ExternalFactImport.id)
         )
         row = self.db.scalar(lookup_key) or self.db.scalar(lookup_source)
-        if row is None or row.source_sha256 != digest:
-            raise OpeningConflict("该请求编号已用于另一份账单。")
+        if row is None or row.source_sha256 != digest or row.source_kind != kind:
+            raise OpeningConflict("该请求编号已用于另一份账户记录。")
         if created:
-            self._audit(row, "imported", "已登记离线账单及其复核结果。")
+            self._audit(row, "imported", "已登记账户记录及其复核结果。")
         result = self._detail(account, row)
         self.db.commit()
         return result
@@ -245,7 +279,7 @@ class ExternalFacts:
         account = self._account(portfolio, account_id, write=True)
         row = self._item(account, identity)
         self._require_pending(row, expected)
-        review = self._review(account, row.id, row.source_text)
+        review = self._review(account, row.id, row.source_text, manual=row.source_kind == "manual")
         previous = row.findings
         self._claim(row, **self._review_values(review))
         self._audit(
@@ -264,7 +298,7 @@ class ExternalFacts:
         self._require_pending(row, command.expected_version)
         if row.status != "review":
             raise OpeningConflict("请先处理全部阻断差异，再确认入账。")
-        review = self._review(account, row.id, row.source_text)
+        review = self._review(account, row.id, row.source_text, manual=row.source_kind == "manual")
         if review.fingerprint() != row.review_hash:
             raise OpeningConflict("账本或复核依据已变化，请重新核对同一账单。")
         if review.is_blocked or review.before is None or review.plan is None:
@@ -452,12 +486,18 @@ class ExternalFacts:
         trade = self.db.scalar(select(Trade.id).where(Trade.account_id == account.id).limit(1))
         return outside is not None or trade is not None
 
-    def _review(self, account: Account, identity: str, text: str) -> StatementReview:
+    def _review(
+        self, account: Account, identity: str, text: str, *, manual: bool = False
+    ) -> StatementReview:
         review = StatementReview()
         portfolio = account.portfolio
         if account.currency != portfolio.base_currency:
             review.finding("currency_scope", "本轮对账支持账户原币与组合基准币种一致的账单。")
             return review
+        if manual:
+            return self._review_manual(
+                account, identity, ManualFactBatch.model_validate_json(text), review
+            )
         try:
             parsed = parse_statement_for_reconciliation(
                 self.db,
@@ -499,7 +539,7 @@ class ExternalFacts:
             review.finding("lot_or_cost_mismatch", str(error))
         return review
 
-    def _match_and_plan(self, account: Account, identity: str, review: StatementReview) -> None:
+    def _baseline(self, account: Account, review: StatementReview) -> date | None:
         latest = self.latest_confirmed(account)
         if latest:
             review.baseline_id, review.baseline_kind, baseline_date = (
@@ -511,12 +551,79 @@ class ExternalFacts:
             opening = self.opening.latest_fact(account.id)
             if opening is None:
                 review.finding("opening_missing", "请先确认该账户的期初事实。")
-                return
+                return None
             review.baseline_id, review.baseline_kind, baseline_date = (
                 opening.id,
                 "opening",
                 opening.effective_on,
             )
+        return baseline_date
+
+    def _review_manual(
+        self, account: Account, identity: str, command: ManualFactBatch, review: StatementReview
+    ) -> StatementReview:
+        review.period_start = self._baseline(account, review)
+        review.period_end = command.record_date
+        if review.period_start is None:
+            return review
+        if not review.period_start < command.record_date <= now_china().date():
+            review.finding(
+                "manual_date",
+                "录入日期须晚于当前账本日期，且不得晚于今天。请一次核对同一天的全部记录。",
+            )
+        if account.portfolio.status != "active" or self.has_untracked_movements(account):
+            review.finding(
+                "ledger_outside_scope", "账户存在其他来源的后续事实或组合未生效，请先核对账本。"
+            )
+        if review.is_blocked:
+            return review
+        try:
+            parsed = parse_manual_activity(
+                self.db,
+                account=account,
+                csv_content=manual_activity_csv(command, account.currency),
+                max_rows=MAX_STATEMENT_ROWS,
+            )
+            review.rows = [
+                FactRow.model_validate(
+                    {k: v for k, v in row.items() if k not in {"raw_data", "findings"}}
+                )
+                for row in parsed["entries"]
+            ]
+            review.findings = [FactFinding.model_validate(item) for item in parsed["findings"]]
+            if review.is_blocked:
+                return review
+            manual_trade_availability(command, review.rows)
+            self._match_events(account, review.rows, review, allow_unmatched_dividend=True)
+            if review.is_blocked:
+                return review
+            before = read_ledger(self.db, account)
+            expected = before.cash_balance + activity_cash_delta(review.rows)
+            if command.cash_balance != expected or command.available_cash > command.cash_balance:
+                review.finding(
+                    "manual_cash_mismatch",
+                    f"按逐笔流水计算的现金余额为 {expected} {account.currency}。"
+                    "请核对实际现金余额、可用现金及费用。",
+                )
+                return review
+            review.before = before
+            review.plan = plan_bookkeeping(
+                before,
+                identity=identity,
+                cash_balance=command.cash_balance,
+                available_cash=command.available_cash,
+                trades=[row for row in review.rows if row.record_type == "trade"],
+            )
+        except (BrokerStatementImportError, PositionLotError) as error:
+            review.finding("manual_activity", str(error))
+        except ArithmeticError:
+            review.finding("manual_number", "录入含超出支持范围的数值，请核对金额及数量。")
+        return review
+
+    def _match_and_plan(self, account: Account, identity: str, review: StatementReview) -> None:
+        baseline_date = self._baseline(account, review)
+        if baseline_date is None:
+            return
         first = [row for row in review.rows if row.record_date == review.period_start]
         last = [row for row in review.rows if row.record_date == review.period_end]
         self._match_events(account, last, review)
@@ -582,7 +689,14 @@ class ExternalFacts:
             positions.append(row)
         return balance, available, positions
 
-    def _match_events(self, account: Account, rows: list[FactRow], review: StatementReview) -> None:
+    def _match_events(
+        self,
+        account: Account,
+        rows: list[FactRow],
+        review: StatementReview,
+        *,
+        allow_unmatched_dividend: bool = False,
+    ) -> None:
         past = self.db.scalars(
             select(ExternalFactImport.rows).where(
                 ExternalFactImport.account_id == account.id,
@@ -608,7 +722,9 @@ class ExternalFacts:
                     "event_duplicate_in_statement", "同一结算事实在账单重复出现。", row.row_number
                 )
             in_batch.update(keys)
-            if row.record_type == "corporate_action":
+            if row.record_type == "corporate_action" and (
+                not allow_unmatched_dividend or row.normalized_data.get("matched_entitlement_id")
+            ):
                 self._match_dividend(account, row, review)
 
     @staticmethod

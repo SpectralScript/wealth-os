@@ -2074,6 +2074,7 @@ export type OpenApiSchemas = {
     currency: string;
     findings: Array<OpenApiSchemas["FactFinding"]>;
     id: string;
+    manual_balances?: OpenApiSchemas["ManualBalances"] | null;
     period_end: string | null;
     period_start: string | null;
     portfolio_id: string;
@@ -2082,6 +2083,7 @@ export type OpenApiSchemas = {
     row_count: number;
     rows: Array<OpenApiSchemas["FactRow"]>;
     source_file_name: string;
+    source_kind?: "statement" | "manual";
     source_sha256: string;
     status: "review" | "blocked" | "confirmed" | "reversed";
     warning_count: number;
@@ -2102,6 +2104,7 @@ export type OpenApiSchemas = {
     review_version: number;
     row_count: number;
     source_file_name: string;
+    source_kind?: "statement" | "manual";
     source_sha256: string;
     status: "review" | "blocked" | "confirmed" | "reversed";
     warning_count: number;
@@ -3924,6 +3927,48 @@ export type OpenApiSchemas = {
     source: string;
     source_url: string;
     unit: string;
+  };
+  "ManualBalances": {
+    available_cash: string;
+    cash_balance: string;
+  };
+  "ManualCashFlow": {
+    amount: number | string;
+    cash_flow_type: "deposit" | "withdrawal";
+    external_id: string;
+    kind: "cash_flow";
+    occurred_at: string;
+  };
+  "ManualDividend": {
+    entitlement_id?: string | null;
+    external_id: string;
+    gross_cash_amount: number | string;
+    kind: "dividend";
+    market: string;
+    symbol: string;
+    tax?: number | string;
+  };
+  "ManualFactBatch": {
+    account_id: string;
+    available_cash: number | string;
+    cash_balance: number | string;
+    entries: Array<OpenApiSchemas["ManualTrade"] | OpenApiSchemas["ManualDividend"] | OpenApiSchemas["ManualCashFlow"]>;
+    portfolio_id: string;
+    record_date: string;
+  };
+  "ManualTrade": {
+    available_quantity: number | string;
+    commission?: number | string;
+    external_id: string;
+    kind: "trade";
+    market: string;
+    other_fee?: number | string;
+    price: number | string;
+    quantity: number | string;
+    side: "buy" | "sell";
+    symbol: string;
+    tax?: number | string;
+    traded_at: string;
   };
   "MarketActivityPointRead": {
     advance_ratio: number;

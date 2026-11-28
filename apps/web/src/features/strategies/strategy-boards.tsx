@@ -78,13 +78,13 @@ function Board({ code, access }: { code: StrategyWatchCode; access: BoardAccess 
     <BoardProjects code={code} access={access} />
     <Card>
       <CardHeader>
-        <CardTitle asChild><h2>交易前复核与成交记录</h2></CardTitle>
-        <CardDescription>复核组合风险并记录人工决定。真实买卖由你在券商完成，成交后回这里核对并登记。</CardDescription>
+        <CardTitle asChild><h2>交易复核与账户跟踪</h2></CardTitle>
+        <CardDescription>在券商 App 完成买卖，再把实际成交、费用和分红录入 Wealth OS，核对现金、持仓和成本。</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-wrap gap-2">
         <Button asChild variant="outline" size="sm"><Link href="/risk/exposures">复核组合风险</Link></Button>
         <Button asChild variant="outline" size="sm"><Link href="/decisions/records">查看决定记录</Link></Button>
-        <Button asChild variant="outline" size="sm"><Link href="/decisions/external-facts">核对真实成交</Link></Button>
+        <Button asChild variant="outline" size="sm"><Link href="/decisions/external-facts">录入券商流水</Link></Button>
       </CardContent>
     </Card>
   </PageStack>;
