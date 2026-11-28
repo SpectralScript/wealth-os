@@ -21,6 +21,7 @@ import {
   createResearchHypothesis, falsifyResearchHypothesis, fetchResearchEvidencePage, fetchResearchHypotheses,
   fetchLeadingStudy, fetchRecoveryStudy, fetchResearchHypothesis, fetchReversalStudy, fetchRotationStudy, fetchSentimentStudy, supersedeResearchHypothesis, type ResearchHypothesis,
 } from "@/lib/api/research-judgments";
+import type { StrategyWatchCode } from "@/lib/api/strategy-watch";
 import { formatChinaDateTime } from "@/lib/time";
 
 import { evidenceKey, type JudgmentAccess } from "./research-evidence";
@@ -40,6 +41,9 @@ import { SectorRotationSummary } from "./rotation-plan-summary";
 
 const researchFamilies = { general: "通用假设", fundamental: "A · 基本面重估", rotation: "B · 行业 ETF 轮动",
   leading: "C · 主线龙头", recovery: "D · 超跌修复", reversal: "E · 个股残差反转", sentiment: "F · 情绪与短线事件" } as const;
+const familyByPrefix: Record<string, keyof typeof researchFamilies> = {
+  A: "fundamental", B: "rotation", C: "leading", D: "recovery", E: "reversal", F: "sentiment",
+};
 
 const statuses = { active: "有效", expired: "已到期", falsified: "已证伪", superseded: "已取代" };
 const actionLabels = { create: "新建假设", supersede: "取代此版本", falsify: "证伪此版本" };
@@ -49,9 +53,12 @@ const descriptions = {
   supersede: "新版本将独立保存，原版本保留陈述、依据和处置历史。",
   falsify: "登记触发证伪的证据和理由，原版本将保留在历史中。",
 };
-type Action = { kind: "create" } | { kind: "supersede" | "falsify"; version: ResearchHypothesis };
+type Action = { kind: "create"; strategy?: StrategyWatchCode }
+  | { kind: "supersede" | "falsify"; version: ResearchHypothesis };
 
-export function ResearchHypotheses({ access, focused }: { access: JudgmentAccess; focused?: string }) {
+export function ResearchHypotheses({ access, focused, initialStrategy }: {
+  access: JudgmentAccess; focused?: string; initialStrategy?: StrategyWatchCode;
+}) {
   const { id, token, canManage } = access;
   const [cursor, setCursor] = useState("");
   const [notice, setNotice] = useState("");
@@ -77,7 +84,7 @@ export function ResearchHypotheses({ access, focused }: { access: JudgmentAccess
           <div className="flex flex-wrap gap-2">
             {focused ? <Button asChild variant="outline"><Link href={`/research/projects/${id}#hypotheses`}>查看全部假设</Link></Button> : null}
             <Button variant="outline" disabled={query.isFetching} onClick={() => void query.refetch()}>刷新假设</Button>
-            {canManage ? <HypothesisDialog access={access} action={{ kind: "create" }} onSaved={(item) => {
+            {canManage ? <HypothesisDialog access={access} action={{ kind: "create", strategy: initialStrategy }} onSaved={(item) => {
               setCursor("");
               saved(item);
             }} /> : null}
@@ -169,19 +176,29 @@ function HypothesisForm({ access, action, onSaved }: {
 }) {
   const { id, token } = access;
   const previous = action.kind !== "create" ? action.version : undefined;
+  const strategy = action.kind === "create" ? action.strategy : undefined;
   const [deadline, setDeadline] = useState("");
   const [evidence, setEvidence] = useState("");
   const [cursor, setCursor] = useState("");
   const [key] = useState(createRequestId);
   const [plan, setPlan] = useState(emptyPlan);
-  const [fundamentals, setFundamentals] = useState(() => initialFundamentalDraft(previous?.fundamental_plan));
-  const [leading, setLeading] = useState(() => initialLeadingDraft(previous?.leading_review?.shape));
-  const [rotation, setRotation] = useState(() => initialRotationDraft(previous?.rotation_review?.version));
-  const [recovery, setRecovery] = useState(() => initialRecoveryDraft(undefined, previous?.recovery_review?.scope));
-  const [reversal, setReversal] = useState(() => initialReversalDraft(undefined, previous?.reversal_review?.scope));
-  const [sentiment, setSentiment] = useState(() => initialSentimentDraft(undefined, previous?.sentiment_review?.scope));
+  const [fundamentals, setFundamentals] = useState(() => {
+    const draft = initialFundamentalDraft(previous?.fundamental_plan);
+    return strategy === "A1" || strategy === "A2" ? { ...draft, mode: strategy } : draft;
+  });
+  const [leading, setLeading] = useState(() => initialLeadingDraft(previous?.leading_review?.shape
+    ?? (strategy === "C1" || strategy === "C2" || strategy === "C3" ? strategy : undefined)));
+  const [rotation, setRotation] = useState(() => initialRotationDraft(previous?.rotation_review?.version
+    ?? (strategy === "B1" ? "B-V2" : strategy === "B2" ? "B-V5" : undefined)));
+  const [recovery, setRecovery] = useState(() => initialRecoveryDraft(undefined, previous?.recovery_review?.scope
+    ?? (strategy === "D1" || strategy === "D2" ? strategy : undefined)));
+  const [reversal, setReversal] = useState(() => initialReversalDraft(undefined, previous?.reversal_review?.scope
+    ?? (strategy === "E1" || strategy === "E2" ? strategy : undefined)));
+  const [sentiment, setSentiment] = useState(() => initialSentimentDraft(undefined, previous?.sentiment_review?.scope
+    ?? (strategy === "F1" || strategy === "F2" ? strategy : undefined)));
   const [family, setFamily] = useState<keyof typeof researchFamilies>(() => previous?.sentiment_review ? "sentiment" : previous?.reversal_review ? "reversal" : previous?.recovery_review ? "recovery"
-    : previous?.leading_review ? "leading" : previous?.rotation_review ? "rotation" : previous?.fundamental_plan ? "fundamental" : "general");
+    : previous?.leading_review ? "leading" : previous?.rotation_review ? "rotation" : previous?.fundamental_plan ? "fundamental"
+    : strategy ? familyByPrefix[strategy[0]] : "general");
   const importSentiment = useQuery({
     queryKey: ["sentiment-events-study", access.owner, id, previous?.id],
     enabled: false,

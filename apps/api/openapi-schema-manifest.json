@@ -11063,6 +11063,36 @@
                 }
               ]
             }
+          },
+          {
+            "in": "query",
+            "name": "strategy",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "A1",
+                    "A2",
+                    "B1",
+                    "B2",
+                    "C1",
+                    "C2",
+                    "C3",
+                    "D1",
+                    "D2",
+                    "E1",
+                    "E2",
+                    "F1",
+                    "F2"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
           }
         ],
         "responses": {
@@ -16595,6 +16625,167 @@
           "201": {
             "application/json": {
               "$ref": "#/components/schemas/WatchlistRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/watchlists/strategies/{strategy}": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_strategy_watch_api_v1_watchlists_strategies__strategy__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "strategy",
+            "required": true,
+            "schema": {
+              "enum": [
+                "A1",
+                "A2",
+                "B1",
+                "B2",
+                "C1",
+                "C2",
+                "C3",
+                "D1",
+                "D2",
+                "E1",
+                "E2",
+                "F1",
+                "F2"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/StrategyWatchRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/watchlists/strategies/{strategy}/items": {
+      "post": {
+        "deprecated": false,
+        "operation_id": "add_strategy_watch_api_v1_watchlists_strategies__strategy__items_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "strategy",
+            "required": true,
+            "schema": {
+              "enum": [
+                "A1",
+                "A2",
+                "B1",
+                "B2",
+                "C1",
+                "C2",
+                "C3",
+                "D1",
+                "D2",
+                "E1",
+                "E2",
+                "F1",
+                "F2"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/StrategyWatchAdd"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/StrategyWatchRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/watchlists/strategies/{strategy}/items/{instrument_id}": {
+      "delete": {
+        "deprecated": false,
+        "operation_id": "remove_strategy_watch_api_v1_watchlists_strategies__strategy__items__instrument_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "strategy",
+            "required": true,
+            "schema": {
+              "enum": [
+                "A1",
+                "A2",
+                "B1",
+                "B2",
+                "C1",
+                "C2",
+                "C3",
+                "D1",
+                "D2",
+                "E1",
+                "E2",
+                "F1",
+                "F2"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "instrument_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/StrategyWatchRead"
             }
           },
           "422": {
@@ -61782,6 +61973,16 @@
           "default": "",
           "maxLength": 1000,
           "type": "string"
+        },
+        "strategy_origin": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/StrategyWatchSelection"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -61846,6 +62047,16 @@
           "default": "",
           "maxLength": 1000,
           "type": "string"
+        },
+        "strategy_origin": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/StrategyWatchSelection"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -73485,6 +73696,125 @@
         "enabled",
         "revision",
         "available"
+      ],
+      "type": "object"
+    },
+    "StrategyWatchAdd": {
+      "properties": {
+        "instrument_id": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "instrument_id"
+      ],
+      "type": "object"
+    },
+    "StrategyWatchRead": {
+      "properties": {
+        "capacity": {
+          "type": "integer"
+        },
+        "strategy": {
+          "enum": [
+            "A1",
+            "A2",
+            "B1",
+            "B2",
+            "C1",
+            "C2",
+            "C3",
+            "D1",
+            "D2",
+            "E1",
+            "E2",
+            "F1",
+            "F2"
+          ],
+          "type": "string"
+        },
+        "targets": {
+          "items": {
+            "$ref": "#/components/schemas/StrategyWatchTargetRead"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "strategy",
+        "targets",
+        "capacity"
+      ],
+      "type": "object"
+    },
+    "StrategyWatchSelection": {
+      "properties": {
+        "instrument_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "strategy": {
+          "enum": [
+            "A1",
+            "A2",
+            "B1",
+            "B2",
+            "C1",
+            "C2",
+            "C3",
+            "D1",
+            "D2",
+            "E1",
+            "E2",
+            "F1",
+            "F2"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "strategy",
+        "instrument_id"
+      ],
+      "type": "object"
+    },
+    "StrategyWatchTargetRead": {
+      "properties": {
+        "eligible": {
+          "type": "boolean"
+        },
+        "instrument_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "market": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "quote_symbol": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "symbol": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "instrument_id",
+        "market",
+        "symbol",
+        "quote_symbol",
+        "name",
+        "eligible"
       ],
       "type": "object"
     },

@@ -6972,6 +6972,7 @@ export type OpenApiSchemas = {
     focus: string;
     question: string;
     scope?: string;
+    strategy_origin?: OpenApiSchemas["StrategyWatchSelection"] | null;
     title: string;
   };
   "ResearchProjectPage": {
@@ -6985,6 +6986,7 @@ export type OpenApiSchemas = {
     id: string;
     question: string;
     scope?: string;
+    strategy_origin?: OpenApiSchemas["StrategyWatchSelection"] | null;
     title: string;
   };
   "ResearchQuantCreate": {
@@ -8796,6 +8798,26 @@ export type OpenApiSchemas = {
     id: string;
     receipt: OpenApiSchemas["StrategyReceipt"];
     revision: number;
+  };
+  "StrategyWatchAdd": {
+    instrument_id: string;
+  };
+  "StrategyWatchRead": {
+    capacity: number;
+    strategy: "A1" | "A2" | "B1" | "B2" | "C1" | "C2" | "C3" | "D1" | "D2" | "E1" | "E2" | "F1" | "F2";
+    targets: Array<OpenApiSchemas["StrategyWatchTargetRead"]>;
+  };
+  "StrategyWatchSelection": {
+    instrument_id: string;
+    strategy: "A1" | "A2" | "B1" | "B2" | "C1" | "C2" | "C3" | "D1" | "D2" | "E1" | "E2" | "F1" | "F2";
+  };
+  "StrategyWatchTargetRead": {
+    eligible: boolean;
+    instrument_id: string;
+    market: string;
+    name: string;
+    quote_symbol: string | null;
+    symbol: string;
   };
   "StreamDefinitionRead": {
     capability_code: string;

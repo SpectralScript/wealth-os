@@ -49,6 +49,7 @@ export const foundationModuleDefinitions: Record<FoundationModuleKey, Foundation
     workspaces: [
       { value: "projects", label: "量化项目", href: "/quant/projects", description: "组织研究目标、数据版本与候选方案。" },
       { value: "factors", label: "因子目录", href: "/quant/factors", description: "查看公开因子定义、计算参数和数据依赖。" },
+      { value: "strategy-boards", label: "策略看板", href: "/quant/strategy-boards", description: "按子策略跟踪标的、核对指标并发起研究。" },
       { value: "routing", label: "策略路由", href: "/quant/routing", description: "核对市场状态、策略证据及现金观察原因。" },
       { value: "strategies", label: "策略目录", href: "/quant/strategies", description: "登记和管理受控策略版本。" },
       { value: "experiments", label: "实验与回测", href: "/quant/experiments", description: "运行、比较和恢复可复现实验。" },

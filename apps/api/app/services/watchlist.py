@@ -38,7 +38,7 @@ def list_watchlists(db: Session, user_id: str) -> list[Watchlist]:
         db.scalars(
             select(Watchlist)
             .options(selectinload(Watchlist.items))
-            .where(Watchlist.user_id == user_id)
+            .where(Watchlist.user_id == user_id, Watchlist.strategy_code.is_(None))
             .order_by(
                 (Watchlist.name == DEFAULT_WATCHLIST_NAME).desc(),
                 Watchlist.created_at,
@@ -54,7 +54,11 @@ def get_watchlist(
     query = (
         select(Watchlist)
         .options(selectinload(Watchlist.items))
-        .where(Watchlist.id == watchlist_id, Watchlist.user_id == user_id)
+        .where(
+            Watchlist.id == watchlist_id,
+            Watchlist.user_id == user_id,
+            Watchlist.strategy_code.is_(None),
+        )
     )
     return db.scalar(query.with_for_update() if lock else query)
 

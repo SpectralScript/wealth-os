@@ -63,6 +63,7 @@ function Workspace({ access, project, initial }: { access: DailyAccess; project:
   }
   return <PageStack>
     <PageHeader title="日常研究工作台" actionItems={[
+      { href: "/quant/strategy-boards", label: "策略看板", variant: "outline" },
       { href: "/market/overview", label: "市场环境", variant: "outline" },
       { href: "/research/instruments", label: "证券对象", variant: "outline" },
       { href: "/research/training", label: "研究训练", variant: "outline" },

@@ -1,4 +1,5 @@
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.exc import IntegrityError
@@ -7,7 +8,11 @@ from sqlalchemy.orm import Session
 from app.api.dependencies.data_platform import require_market_viewer
 from app.api.dependencies.market_trend import get_market_trend_settings
 from app.api.v1.auth import get_current_user
+from app.application.program_runs import ExecutionNotFoundError
+from app.application.strategy_watch import StrategyWatch
 from app.db.session import get_db
+from app.domain.strategy_routing import SubStrategyCode
+from app.domain.strategy_watch import StrategyWatchAdd, StrategyWatchRead
 from app.infrastructure.wealth_quant.market_stock_group import (
     STOCK_GROUP_INDICATOR_WARMUP,
     project_stock_group_indicators,
@@ -51,6 +56,32 @@ def require_watchlist(
     if watchlist is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到该自选股列表。")
     return watchlist
+
+
+@router.get("/strategies/{strategy}", summary="读取本人子策略的跟踪证券")
+def get_strategy_watch(
+    strategy: SubStrategyCode, current_user: CurrentUser, db: DbSession
+) -> StrategyWatchRead:
+    return StrategyWatch(db, current_user.id).read(strategy)
+
+
+@router.post("/strategies/{strategy}/items", summary="向本人子策略添加登记证券")
+def add_strategy_watch(
+    strategy: SubStrategyCode, payload: StrategyWatchAdd, current_user: CurrentUser, db: DbSession
+) -> StrategyWatchRead:
+    try:
+        return StrategyWatch(db, current_user.id).add(strategy, payload.instrument_id)
+    except ExecutionNotFoundError as error:
+        raise HTTPException(404, str(error)) from error
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+
+
+@router.delete("/strategies/{strategy}/items/{instrument_id}", summary="停止跟踪本人子策略的证券")
+def remove_strategy_watch(
+    strategy: SubStrategyCode, instrument_id: UUID, current_user: CurrentUser, db: DbSession
+) -> StrategyWatchRead:
+    return StrategyWatch(db, current_user.id).remove(strategy, instrument_id)
 
 
 @router.get(

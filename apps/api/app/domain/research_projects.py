@@ -11,6 +11,7 @@ from pydantic import AwareDatetime, Field, StringConstraints
 from app.domain.research_validation import ResearchBacktestTrace
 from app.domain.strategy_applications import FixedFields
 from app.domain.strategy_versions import Hash
+from app.domain.strategy_watch import StrategyWatchSelection
 
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
 ProjectText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)]
@@ -71,6 +72,9 @@ class ResearchProjectCreate(FixedFields):
     focus: ShortText
     question: Annotated[ProjectText, StringConstraints(min_length=1)]
     scope: ProjectText = ""
+    strategy_origin: StrategyWatchSelection | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class ResearchProjectRead(ResearchProjectCreate):

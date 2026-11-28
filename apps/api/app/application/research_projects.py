@@ -10,6 +10,7 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
 from app.application.program_runs import ExecutionForbiddenError, ExecutionNotFoundError
+from app.application.strategy_watch import StrategyWatch
 from app.domain.program_run import IdempotencyConflictError
 from app.domain.research_projects import (
     ReferenceState,
@@ -24,6 +25,8 @@ from app.domain.research_projects import (
     material_uri,
 )
 from app.domain.risk_execution import content_hash
+from app.domain.strategy_routing import SubStrategyCode
+from app.domain.strategy_watch import StrategyWatchSelection
 from app.models.research_judgment import ResearchEvidence
 from app.models.research_project import ResearchProject, ResearchReference
 from app.services.auth import write_audit
@@ -113,6 +116,13 @@ class ResearchProjects:
             focus=row.focus,
             question=row.question,
             scope=row.scope,
+            strategy_origin=(
+                StrategyWatchSelection.model_validate(
+                    {"strategy": row.strategy_code, "instrument_id": row.strategy_instrument_id}
+                )
+                if row.strategy_code is not None
+                else None
+            ),
             created_at=utc(row.created_at),
             can_manage=self.can_manage,
         )
@@ -120,18 +130,15 @@ class ResearchProjects:
     def get(self, identifier: UUID) -> ResearchProjectRead:
         return self._read_project(self.require_project(identifier))
 
-    def list(self, cursor: UUID | None) -> ResearchProjectPage:
-        rows = list(
-            self.db.scalars(
-                select(ResearchProject)
-                .where(
-                    ResearchProject.owner_user_id == self.owner,
-                    ResearchProject.id > str(cursor or ""),
-                )
-                .order_by(ResearchProject.id)
-                .limit(PAGE_SIZE + 1)
-            )
+    def list(
+        self, cursor: UUID | None, *, strategy: SubStrategyCode | None = None
+    ) -> ResearchProjectPage:
+        statement = select(ResearchProject).where(
+            ResearchProject.owner_user_id == self.owner, ResearchProject.id > str(cursor or "")
         )
+        if strategy is not None:
+            statement = statement.where(ResearchProject.strategy_code == strategy)
+        rows = list(self.db.scalars(statement.order_by(ResearchProject.id).limit(PAGE_SIZE + 1)))
         items = [self._read_project(row) for row in rows[:PAGE_SIZE]]
         return ResearchProjectPage(
             items=items, next_cursor=items[-1].id if len(rows) > PAGE_SIZE else None
@@ -139,7 +146,23 @@ class ResearchProjects:
 
     def create(self, command: ResearchProjectCreate, key: str) -> ResearchProjectRead:
         self.require_editor()
-        fields = command.model_dump()
+        origin = command.strategy_origin
+        fields = {
+            **command.model_dump(exclude={"strategy_origin"}),
+            "strategy_code": origin.strategy if origin else None,
+            "strategy_instrument_id": str(origin.instrument_id) if origin else None,
+        }
+        match = select(ResearchProject).where(
+            ResearchProject.owner_user_id == self.owner, ResearchProject.request_key == key
+        )
+        if (
+            origin
+            and not StrategyWatch(self.db, self.owner).contains(
+                origin.strategy, origin.instrument_id
+            )
+            and self.db.scalar(match) is None
+        ):
+            raise ExecutionNotFoundError("该策略看板已没有此跟踪标的。")
         identifier = self.db.scalar(
             self.insert(ResearchProject)
             .values(
@@ -152,12 +175,7 @@ class ResearchProjects:
             .on_conflict_do_nothing(index_elements=["owner_user_id", "request_key"])
             .returning(ResearchProject.id)
         )
-        row = self.db.scalars(
-            select(ResearchProject).where(
-                ResearchProject.owner_user_id == self.owner,
-                ResearchProject.request_key == key,
-            )
-        ).one()
+        row = self.db.scalars(match).one()
         if any(getattr(row, name) != value for name, value in fields.items()):
             raise IdempotencyConflictError("该请求编号已用于不同的研究项目。")
         if identifier:

@@ -63,6 +63,7 @@ export function StrategyResearchRoutingWorkspace() {
       actions={accessToken && user ? <>
         <Button type="button" variant="outline" disabled={route.isFetching} onClick={() => void route.refetch()}>重新核对</Button>
         <Button asChild variant="outline"><Link href="/quant/strategies">策略目录</Link></Button>
+        <Button asChild variant="outline"><Link href="/quant/strategy-boards">策略看板</Link></Button>
       </> : null} />
     {!accessToken || !user ? <LoginRequiredState>登录后查看本人策略的研究路由。</LoginRequiredState>
       : route.isPending ? <LoadingState>正在核对市场状态与策略证据</LoadingState>

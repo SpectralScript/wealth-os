@@ -8,10 +8,16 @@ export type ResearchReference = OpenApiSchemas["ResearchReferenceRead"];
 export type ReferenceInput = OpenApiSchemas["ResearchMaterialCreate"] | OpenApiSchemas["ResearchQuantCreate"];
 export type ResearchOperation = NonNullable<ResearchReference["operation"]>;
 
-export const fetchResearchProjects = (token: string, cursor: string, signal: AbortSignal) =>
-  getJson<OpenApiSchemas["ResearchProjectPage"]>(
-    `/api/v1/research-projects${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`, token, signal,
+export function fetchResearchProjects(
+  token: string, cursor: string, signal: AbortSignal, strategy?: NonNullable<ResearchProjectInput["strategy_origin"]>["strategy"],
+) {
+  const query = new URLSearchParams();
+  if (cursor) query.set("cursor", cursor);
+  if (strategy) query.set("strategy", strategy);
+  return getJson<OpenApiSchemas["ResearchProjectPage"]>(
+    `/api/v1/research-projects${query.size ? `?${query}` : ""}`, token, signal,
   );
+}
 
 export const fetchResearchProject = (token: string, id: string, signal: AbortSignal) =>
   getJson<ResearchProject>(`/api/v1/research-projects/${encodeURIComponent(id)}`, token, signal);

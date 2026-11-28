@@ -77,6 +77,7 @@ export function fetchInstruments(
     offset?: number;
     sort?: "market" | "-market" | "symbol" | "-symbol" | "name" | "-name";
   },
+  signal?: AbortSignal,
 ): Promise<InstrumentListResponse> {
   const params = new URLSearchParams();
   if (filters?.market) {
@@ -99,6 +100,7 @@ export function fetchInstruments(
   return getJson<InstrumentListResponse>(
     `/api/v1/instruments${query ? `?${query}` : ""}`,
     accessToken,
+    signal,
   );
 }
 

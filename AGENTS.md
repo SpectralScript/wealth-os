@@ -29,7 +29,7 @@
 
 ## 前端图形化测试
 
-- 图形化测试执行方式以 `docs/development/testing.md` 的“前端图形化测试”为准：统一使用 Use Computer 或 Chrome 插件并通过 Chrome 完成；工具不可用时先说明限制并征得确认。
+- 按 [前端图形化测试](docs/development/testing.md#前端图形化测试) 执行。优先通过 Use Computer 或 Chrome 插件操作桌面 Chrome。遇到锁屏或桌面工具不可用时，直接切换到无需解锁的真实浏览器方式继续验收。
 
 ## 开发容器热更新
 

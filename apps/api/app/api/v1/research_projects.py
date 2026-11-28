@@ -99,6 +99,7 @@ from app.domain.sector_rotation import RotationStudyDetail
 from app.domain.sector_rotation_replay import RotationReplayInput, RotationReplayRead
 from app.domain.sentiment_replay import SentimentReplayInput, SentimentReplayRead
 from app.domain.sentiment_research import SentimentStudyDetail
+from app.domain.strategy_routing import SubStrategyCode
 from app.infrastructure.research.results import inspect_result
 from app.infrastructure.wealth_quant.holding_research import policy_presets
 from app.infrastructure.wealth_quant.protection_research import preview_profit
@@ -146,8 +147,10 @@ Judgments = Annotated[ResearchJudgments, Depends(research_judgments)]
 
 
 @router.get("", summary="分页查看本人的研究项目")
-def list_research_projects(projects: Projects, cursor: UUID | None = None) -> ResearchProjectPage:
-    return projects.list(cursor)
+def list_research_projects(
+    projects: Projects, cursor: UUID | None = None, strategy: SubStrategyCode | None = None
+) -> ResearchProjectPage:
+    return projects.list(cursor, strategy=strategy)
 
 
 @router.post("", summary="登记本人研究项目")

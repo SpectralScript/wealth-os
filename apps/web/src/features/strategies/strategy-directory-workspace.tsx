@@ -34,6 +34,7 @@ export function StrategyDirectoryWorkspace({ focusPlan, showAutomation = false }
   return (
     <PageStack>
       <PageHeader title="策略目录与版本" actions={accessToken && user ? <>
+        <Button asChild variant="outline"><Link href="/quant/strategy-boards">策略看板</Link></Button>
         <Button asChild variant="outline"><Link href="/quant/routing">策略路由</Link></Button>
         <Button asChild variant="outline"><Link href="/research/projects">交易优势研究</Link></Button>
         <TradingEdgeSimulator key={user.id} token={accessToken} owner={user.id} />
