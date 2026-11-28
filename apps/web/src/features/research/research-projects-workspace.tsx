@@ -18,8 +18,10 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { LoginRequiredState } from "@/features/auth/login-required-state";
 import { useSession } from "@/features/auth/session-context";
+import { boardPath, boards } from "@/features/strategies/strategy-board-config";
 import { createRequestId } from "@/lib/api/core";
-import { createResearchProject, fetchResearchProject, fetchResearchProjects } from "@/lib/api/research-projects";
+import { createResearchProject, fetchResearchProject, fetchResearchProjects, type ResearchProjectInput } from "@/lib/api/research-projects";
+import { readStrategyWatch, strategyWatchKey, type StrategyWatchTarget } from "@/lib/api/strategy-watch";
 
 import { ResearchEvidence, type JudgmentAccess } from "./research-evidence";
 import { AdvantageWorkbench } from "./advantage-workbench";
@@ -36,6 +38,7 @@ const projectLists = {
 };
 type ListMode = keyof typeof projectLists;
 type Access = { token: string; owner: string; canManage: boolean };
+type ProjectOrigin = NonNullable<ResearchProjectInput["strategy_origin"]>;
 const createLink = { href: "/research/projects/new", label: "新建研究项目" };
 const backLink = { href: "/research/projects", label: "返回研究项目", variant: "outline" as const };
 const dailyLink = { href: "/research/daily", label: "日常研究", variant: "outline" as const };
@@ -67,8 +70,9 @@ function DeferredResearchPanel({ access, kind }: { access: JudgmentAccess; kind:
   </Card>;
 }
 
-export function ResearchProjectsWorkspace({ mode, projectId, evidenceId, hypothesisId, conclusionId, eventId }: {
+export function ResearchProjectsWorkspace({ mode, projectId, evidenceId, hypothesisId, conclusionId, eventId, origin }: {
   mode: ListMode | "create" | "detail"; projectId?: string; evidenceId?: string; hypothesisId?: string; conclusionId?: string; eventId?: string;
+  origin?: ProjectOrigin;
 }) {
   const { accessToken, status, user } = useSession();
   if (status === "loading") return <LoadingState>正在恢复登录状态</LoadingState>;
@@ -77,7 +81,9 @@ export function ResearchProjectsWorkspace({ mode, projectId, evidenceId, hypothe
   const access = {
     token: accessToken, owner, canManage: user.roles.some((role) => role === "admin" || role === "researcher"),
   };
-  if (mode === "create") return <ProjectForm key={owner} access={access} />;
+  if (mode === "create") return origin
+    ? <WatchProjectForm key={`${owner}:${origin.strategy}:${origin.instrument_id}`} access={access} origin={origin} />
+    : <ProjectForm key={owner} access={access} />;
   if (mode === "detail" && projectId) return <ProjectDetail key={`${owner}:${projectId}`} access={access} id={projectId} evidenceId={evidenceId} hypothesisId={hypothesisId} conclusionId={conclusionId} eventId={eventId} />;
   return <ProjectList key={`${owner}:${mode}`} access={access} mode={mode === "detail" ? "list" : mode} />;
 }
@@ -127,7 +133,22 @@ function ProjectList({ access, mode }: { access: Access; mode: ListMode }) {
   );
 }
 
-function ProjectForm({ access }: { access: Access }) {
+function WatchProjectForm({ access, origin }: { access: Access; origin: ProjectOrigin }) {
+  const watch = useQuery({
+    queryKey: strategyWatchKey(access.owner, origin.strategy),
+    queryFn: ({ signal }) => readStrategyWatch(access.token, origin.strategy, signal),
+  });
+  if (watch.isPending) return <LoadingState>正在核对策略和跟踪标的</LoadingState>;
+  if (watch.isError) return <ApiErrorAlert error={watch.error} onRetry={() => void watch.refetch()} />;
+  const target = watch.data.targets.find((row) => row.instrument_id === origin.instrument_id);
+  if (!target) return <PageStack><EmptyState title="该标的已移出策略看板"
+    action={<Button asChild variant="outline"><Link href={boardPath(origin.strategy)}>返回策略看板</Link></Button>} /></PageStack>;
+  return <ProjectForm access={access} watch={{ origin, target }} />;
+}
+
+function ProjectForm({ access, watch }: {
+  access: Access; watch?: { origin: ProjectOrigin; target: StrategyWatchTarget };
+}) {
   const router = useRouter();
   const client = useQueryClient();
   const [key] = useState(createRequestId);
@@ -137,6 +158,7 @@ function ProjectForm({ access }: { access: Access }) {
       focus: String(form.get("focus") ?? "").trim(),
       question: String(form.get("question") ?? "").trim(),
       scope: String(form.get("scope") ?? "").trim(),
+      ...(watch ? { strategy_origin: watch.origin } : {}),
     }, key),
     onSuccess: (project) => {
       void client.invalidateQueries({ queryKey: projectListKey(access.owner) });
@@ -150,16 +172,20 @@ function ProjectForm({ access }: { access: Access }) {
 
   return (
     <PageStack>
-      <PageHeader title="新建研究项目" actionItems={[backLink]} />
+      <PageHeader title="新建研究项目"
+        description={watch ? `${watch.origin.strategy} · ${boards[watch.origin.strategy].title}` : undefined}
+        actionItems={[watch ? { ...backLink, href: boardPath(watch.origin.strategy), label: "返回策略看板" } : backLink]} />
       {access.canManage ? (
         <Card className="max-w-3xl">
           <CardContent className="pt-6">
             <form onSubmit={submit} className="flex flex-col gap-4">
               <FieldGroup>
                 <Field><FieldLabel htmlFor="project-title">项目名称</FieldLabel>
-                  <Input id="project-title" name="title" required maxLength={160} disabled={command.isPending} /></Field>
+                  <Input id="project-title" name="title" required maxLength={160} disabled={command.isPending}
+                    defaultValue={watch ? `${watch.origin.strategy} · ${watch.target.name}`.slice(0, 160) : undefined} /></Field>
                 <Field><FieldLabel htmlFor="project-focus">关注对象</FieldLabel>
-                  <Input id="project-focus" name="focus" required maxLength={160} disabled={command.isPending} /></Field>
+                  <Input id="project-focus" name="focus" required maxLength={160} disabled={command.isPending}
+                    defaultValue={watch ? `${watch.target.name}（${watch.target.quote_symbol ?? watch.target.symbol}）`.slice(0, 160) : undefined} /></Field>
                 <Field><FieldLabel htmlFor="project-question">研究问题</FieldLabel>
                   <Textarea aria-describedby="project-question-example" id="project-question" name="question" required maxLength={1000} disabled={command.isPending} />
                   <FieldDescription id="project-question-example">例如，过去三年的现金分红是否由经营现金流覆盖？</FieldDescription>
@@ -196,6 +222,9 @@ function ProjectDetail({ access, id, evidenceId, hypothesisId, conclusionId, eve
         description={project ? `${project.focus} · ${project.question}` : undefined}
         actionItems={project ? [
           backLink, { ...dailyLink, href: `/research/daily?project=${project.id}`, label: "本项目研究机会" },
+          ...(project.strategy_origin ? [{
+            href: boardPath(project.strategy_origin.strategy), label: "来源策略看板", variant: "outline" as const,
+          }] : []),
           { href: "#advantage-studies", label: "交易优势研究", variant: "outline" },
           { href: "#fusion-studies", label: "量化与主观融合", variant: "outline" },
           { href: "#holding-studies", label: "右侧确认与多周期持有", variant: "outline" },
@@ -209,7 +238,8 @@ function ProjectDetail({ access, id, evidenceId, hypothesisId, conclusionId, eve
       {project ? <>
         <ResearchReferences {...judgments} />
         <ResearchEvidence key={evidenceId ?? "evidence"} access={judgments} focused={evidenceId} />
-        <ResearchHypotheses key={hypothesisId ?? "hypotheses"} access={judgments} focused={hypothesisId} />
+        <ResearchHypotheses key={hypothesisId ?? "hypotheses"} access={judgments} focused={hypothesisId}
+          initialStrategy={project.strategy_origin?.strategy} />
         <AdvantageWorkbench access={judgments} />
         <DeferredResearchPanel access={judgments} kind="fusion" />
         <DeferredResearchPanel access={judgments} kind="holding" />

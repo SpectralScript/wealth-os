@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 API_ROOT = Path(__file__).resolve().parents[1]
-FINAL_REVISION = "20261128_0173"
+FINAL_REVISION = "20261129_0175"
 PRE_CLEANUP_REVISION = "20260724_0092"
 
 LEGACY_TABLES = frozenset(

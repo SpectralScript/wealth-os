@@ -2074,6 +2074,7 @@ export type OpenApiSchemas = {
     currency: string;
     findings: Array<OpenApiSchemas["FactFinding"]>;
     id: string;
+    manual_balances?: OpenApiSchemas["ManualBalances"] | null;
     period_end: string | null;
     period_start: string | null;
     portfolio_id: string;
@@ -2082,6 +2083,7 @@ export type OpenApiSchemas = {
     row_count: number;
     rows: Array<OpenApiSchemas["FactRow"]>;
     source_file_name: string;
+    source_kind?: "statement" | "manual";
     source_sha256: string;
     status: "review" | "blocked" | "confirmed" | "reversed";
     warning_count: number;
@@ -2102,6 +2104,7 @@ export type OpenApiSchemas = {
     review_version: number;
     row_count: number;
     source_file_name: string;
+    source_kind?: "statement" | "manual";
     source_sha256: string;
     status: "review" | "blocked" | "confirmed" | "reversed";
     warning_count: number;
@@ -2910,6 +2913,28 @@ export type OpenApiSchemas = {
     status: string;
     submitted_at: string | null;
     updated_at: string;
+  };
+  "GlobalMacroIssueRead": {
+    source: string;
+    status: "unavailable" | "delayed" | "unconfigured";
+  };
+  "GlobalMacroRead": {
+    curves?: Array<OpenApiSchemas["SovereignCurveRead"]>;
+    issues?: Array<OpenApiSchemas["GlobalMacroIssueRead"]>;
+    quotes?: Array<OpenApiSchemas["GlobalQuoteRead"]>;
+    section: "assets" | "rates" | "futures" | "balance";
+    series?: Array<OpenApiSchemas["MacroSeriesRead"]>;
+    status: "ok" | "partial" | "unavailable";
+    treasury?: OpenApiSchemas["TreasuryStructureRead"] | null;
+  };
+  "GlobalQuoteRead": {
+    asset: string;
+    change_pct: number | null;
+    code: string;
+    name: string;
+    observed_at: string | null;
+    price: number | null;
+    unit: string;
   };
   "HTTPValidationError": {
     detail?: Array<OpenApiSchemas["ValidationError"]>;
@@ -3889,6 +3914,61 @@ export type OpenApiSchemas = {
   "LossRecovery": {
     loss_percent: string;
     required_return: string | null;
+  };
+  "MacroPointRead": {
+    date: string;
+    value: number;
+  };
+  "MacroSeriesRead": {
+    code: string;
+    frequency: string;
+    name: string;
+    points: Array<OpenApiSchemas["MacroPointRead"]>;
+    source: string;
+    source_url: string;
+    unit: string;
+  };
+  "ManualBalances": {
+    available_cash: string;
+    cash_balance: string;
+  };
+  "ManualCashFlow": {
+    amount: number | string;
+    cash_flow_type: "deposit" | "withdrawal";
+    external_id: string;
+    kind: "cash_flow";
+    occurred_at: string;
+  };
+  "ManualDividend": {
+    entitlement_id?: string | null;
+    external_id: string;
+    gross_cash_amount: number | string;
+    kind: "dividend";
+    market: string;
+    symbol: string;
+    tax?: number | string;
+  };
+  "ManualFactBatch": {
+    account_id: string;
+    available_cash: number | string;
+    cash_balance: number | string;
+    entries: Array<OpenApiSchemas["ManualTrade"] | OpenApiSchemas["ManualDividend"] | OpenApiSchemas["ManualCashFlow"]>;
+    portfolio_id: string;
+    record_date: string;
+  };
+  "ManualTrade": {
+    available_quantity: number | string;
+    commission?: number | string;
+    external_id: string;
+    kind: "trade";
+    market: string;
+    other_fee?: number | string;
+    price: number | string;
+    quantity: number | string;
+    side: "buy" | "sell";
+    symbol: string;
+    tax?: number | string;
+    traded_at: string;
   };
   "MarketActivityPointRead": {
     advance_ratio: number;
@@ -6937,6 +7017,7 @@ export type OpenApiSchemas = {
     focus: string;
     question: string;
     scope?: string;
+    strategy_origin?: OpenApiSchemas["StrategyWatchSelection"] | null;
     title: string;
   };
   "ResearchProjectPage": {
@@ -6950,6 +7031,7 @@ export type OpenApiSchemas = {
     id: string;
     question: string;
     scope?: string;
+    strategy_origin?: OpenApiSchemas["StrategyWatchSelection"] | null;
     title: string;
   };
   "ResearchQuantCreate": {
@@ -8251,6 +8333,13 @@ export type OpenApiSchemas = {
     source_stream_id: string;
     status: string;
   };
+  "SovereignCurveRead": {
+    frames: Array<OpenApiSchemas["YieldFrameRead"]>;
+    market: "CN" | "US" | "JP" | "US_REAL";
+    name: string;
+    source: string;
+    source_url: string;
+  };
   "StandardDataExpirationPolicyRead": {
     cutoff_time: string | null;
     day_of_month: number | null;
@@ -8755,6 +8844,26 @@ export type OpenApiSchemas = {
     receipt: OpenApiSchemas["StrategyReceipt"];
     revision: number;
   };
+  "StrategyWatchAdd": {
+    instrument_id: string;
+  };
+  "StrategyWatchRead": {
+    capacity: number;
+    strategy: "A1" | "A2" | "B1" | "B2" | "C1" | "C2" | "C3" | "D1" | "D2" | "E1" | "E2" | "F1" | "F2";
+    targets: Array<OpenApiSchemas["StrategyWatchTargetRead"]>;
+  };
+  "StrategyWatchSelection": {
+    instrument_id: string;
+    strategy: "A1" | "A2" | "B1" | "B2" | "C1" | "C2" | "C3" | "D1" | "D2" | "E1" | "E2" | "F1" | "F2";
+  };
+  "StrategyWatchTargetRead": {
+    eligible: boolean;
+    instrument_id: string;
+    market: string;
+    name: string;
+    quote_symbol: string | null;
+    symbol: string;
+  };
   "StreamDefinitionRead": {
     capability_code: string;
     description: string;
@@ -9257,6 +9366,25 @@ export type OpenApiSchemas = {
     rounding_mode?: string;
     sides: Array<string>;
   };
+  "TreasuryContractRead": {
+    delivery: string;
+    open_interest: number | null;
+    settlement: number;
+    symbol: string;
+    tenor_years: number;
+  };
+  "TreasuryStructureRead": {
+    contracts: Array<OpenApiSchemas["TreasuryContractRead"]>;
+    date: string;
+    rows: Array<OpenApiSchemas["TreasuryStructureRowRead"]>;
+  };
+  "TreasuryStructureRowRead": {
+    calendar_spread: number | null;
+    cash_yield: number | null;
+    near: OpenApiSchemas["TreasuryContractRead"] | null;
+    next: OpenApiSchemas["TreasuryContractRead"] | null;
+    tenor_years: number;
+  };
   "TriggerRead": {
     code: "X1" | "X2" | "X3" | "X4";
     day: string;
@@ -9436,5 +9564,13 @@ export type OpenApiSchemas = {
     package_version: string;
     public_api_version: string;
     schema_versions: Record<string, string>;
+  };
+  "YieldFrameRead": {
+    date: string;
+    points: Array<OpenApiSchemas["YieldPointRead"]>;
+  };
+  "YieldPointRead": {
+    months: number;
+    value: number;
   };
 };

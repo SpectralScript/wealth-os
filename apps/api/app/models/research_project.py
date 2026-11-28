@@ -22,6 +22,8 @@ class ResearchProject(Base):
     focus: Mapped[str] = mapped_column(String(160))
     question: Mapped[str] = mapped_column(Text)
     scope: Mapped[str] = mapped_column(Text)
+    strategy_code: Mapped[str | None] = mapped_column(String(2))
+    strategy_instrument_id: Mapped[str | None] = mapped_column(String(36))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 

@@ -202,6 +202,96 @@ def action(context, batch, mode, data):
     return client.put(f"{PATH}/{batch}/{mode}", params=selector, json=data)
 
 
+def test_手工成交费用股息和出入金共用真实账本并可冲销(database, context):
+    client, actor, scope, _ = context
+    security = {"market": "CN", "symbol": "SAMPLE-CN-STOCK"}
+    trade = {"kind": "trade", "traded_at": "2026-01-05T10:00:00+08:00", **security}
+    command = {
+        **scope,
+        "record_date": "2026-01-05",
+        "cash_balance": "98500",
+        "available_cash": "98400",
+        "entries": [
+            {
+                **trade,
+                "external_id": "buy-a",
+                "side": "buy",
+                "quantity": "2",
+                "price": "1500",
+                "commission": "5",
+                "available_quantity": "10",
+            },
+            {
+                **trade,
+                "traded_at": "2026-01-05T14:00:00+08:00",
+                "external_id": "sell-b",
+                "side": "sell",
+                "quantity": "1",
+                "price": "1550",
+                "tax": "3",
+                "other_fee": "2",
+                "available_quantity": "9",
+            },
+            {
+                "kind": "dividend",
+                "external_id": "div-c",
+                **security,
+                "gross_cash_amount": "40",
+                "tax": "5",
+            },
+            {
+                "kind": "cash_flow",
+                "external_id": "out-d",
+                "cash_flow_type": "withdrawal",
+                "occurred_at": "2026-01-05T16:00:00+08:00",
+                "amount": "75",
+            },
+        ],
+    }
+
+    def manual(payload, key):
+        return client.post(f"{PATH}/manual", headers={"Idempotency-Key": key}, json=payload)
+
+    wrong = manual({**command, "cash_balance": "98499"}, "wrong").json()
+    assert wrong["status"] == "blocked"
+    assert "manual_cash_mismatch" in {row["code"] for row in wrong["findings"]}
+    response = manual(command, "manual")
+    assert response.status_code == 201, response.json()
+    batch = response.json()
+    assert batch["source_kind"] == "manual" and batch["status"] == "review"
+    assert batch["warning_count"] == 1
+    assert manual(command, "retry").json()["id"] == batch["id"]
+    assert (
+        action(
+            context, batch["id"], "confirmation", {**DECIDE, "acknowledge_differences": False}
+        ).status_code
+        == 409
+    )
+    confirmed = action(context, batch["id"], "confirmation", DECIDE)
+    assert confirmed.status_code == 200, confirmed.json()
+    assert Decimal(confirmed.json()["postings"][0]["cash_delta"]) == -1500
+    with Session(database) as db:
+        book = db.get(Account, scope["account_id"])
+        assert (book.cash_balance, book.available_cash) == (Decimal("98500"), Decimal("98400"))
+        position = next(row for row in book.positions if row.symbol == security["symbol"])
+        assert (position.quantity, position.available_quantity, position.average_cost) == (
+            11,
+            9,
+            Decimal("1459.5455"),
+        )
+        assert db.scalar(select(func.count()).select_from(Order)) == 0
+        assert db.scalar(select(func.count()).select_from(Trade)) == 0
+    actor.id = "bob"
+    assert manual(command, "other-user").status_code == 404
+    actor.id = "alice"
+    assert manual({**command, "cash_balance": "98000"}, "same-date").json()["status"] == "blocked"
+    reversed_batch = action(context, batch["id"], "reversal", {**DECIDE, "expected_version": 1})
+    assert reversed_batch.status_code == 200, reversed_batch.json()
+    assert reversed_batch.json()["status"] == "reversed"
+    with Session(database) as db:
+        assert db.get(Account, scope["account_id"]).cash_balance == 100000
+
+
 def test_同一真实账单仅确认一次且可冲销到原成本批次(context, database):
     parsed = upload(context)
     bid = parsed["id"]

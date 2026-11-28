@@ -3296,6 +3296,49 @@
         ]
       }
     },
+    "/api/v1/external-facts/manual": {
+      "post": {
+        "deprecated": false,
+        "operation_id": "record_manual_facts_api_v1_external_facts_manual_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/ManualFactBatch"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "application/json": {
+              "$ref": "#/components/schemas/FactImportDetail"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/external-facts/{identity}": {
       "get": {
         "deprecated": false,
@@ -5199,6 +5242,45 @@
           "200": {
             "application/json": {
               "$ref": "#/components/schemas/MarketEquitySnapshotRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/market-monitor/global-macro/{section}": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_global_macro_api_v1_market_monitor_global_macro__section__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section",
+            "required": true,
+            "schema": {
+              "enum": [
+                "assets",
+                "rates",
+                "futures",
+                "balance"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/GlobalMacroRead"
             }
           },
           "422": {
@@ -11024,6 +11106,36 @@
                 }
               ]
             }
+          },
+          {
+            "in": "query",
+            "name": "strategy",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "A1",
+                    "A2",
+                    "B1",
+                    "B2",
+                    "C1",
+                    "C2",
+                    "C3",
+                    "D1",
+                    "D2",
+                    "E1",
+                    "E2",
+                    "F1",
+                    "F2"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
           }
         ],
         "responses": {
@@ -16556,6 +16668,167 @@
           "201": {
             "application/json": {
               "$ref": "#/components/schemas/WatchlistRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/watchlists/strategies/{strategy}": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_strategy_watch_api_v1_watchlists_strategies__strategy__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "strategy",
+            "required": true,
+            "schema": {
+              "enum": [
+                "A1",
+                "A2",
+                "B1",
+                "B2",
+                "C1",
+                "C2",
+                "C3",
+                "D1",
+                "D2",
+                "E1",
+                "E2",
+                "F1",
+                "F2"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/StrategyWatchRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/watchlists/strategies/{strategy}/items": {
+      "post": {
+        "deprecated": false,
+        "operation_id": "add_strategy_watch_api_v1_watchlists_strategies__strategy__items_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "strategy",
+            "required": true,
+            "schema": {
+              "enum": [
+                "A1",
+                "A2",
+                "B1",
+                "B2",
+                "C1",
+                "C2",
+                "C3",
+                "D1",
+                "D2",
+                "E1",
+                "E2",
+                "F1",
+                "F2"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/StrategyWatchAdd"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/StrategyWatchRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/watchlists/strategies/{strategy}/items/{instrument_id}": {
+      "delete": {
+        "deprecated": false,
+        "operation_id": "remove_strategy_watch_api_v1_watchlists_strategies__strategy__items__instrument_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "strategy",
+            "required": true,
+            "schema": {
+              "enum": [
+                "A1",
+                "A2",
+                "B1",
+                "B2",
+                "C1",
+                "C2",
+                "C3",
+                "D1",
+                "D2",
+                "E1",
+                "E2",
+                "F1",
+                "F2"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "instrument_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/StrategyWatchRead"
             }
           },
           "422": {
@@ -30414,6 +30687,16 @@
         "id": {
           "type": "string"
         },
+        "manual_balances": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ManualBalances"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "period_end": {
           "anyOf": [
             {
@@ -30458,6 +30741,14 @@
           "type": "array"
         },
         "source_file_name": {
+          "type": "string"
+        },
+        "source_kind": {
+          "default": "statement",
+          "enum": [
+            "statement",
+            "manual"
+          ],
           "type": "string"
         },
         "source_sha256": {
@@ -30576,6 +30867,14 @@
           "type": "integer"
         },
         "source_file_name": {
+          "type": "string"
+        },
+        "source_kind": {
+          "default": "statement",
+          "enum": [
+            "statement",
+            "manual"
+          ],
           "type": "string"
         },
         "source_sha256": {
@@ -35589,6 +35888,142 @@
         "reservation_released_at",
         "created_at",
         "updated_at"
+      ],
+      "type": "object"
+    },
+    "GlobalMacroIssueRead": {
+      "properties": {
+        "source": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "unavailable",
+            "delayed",
+            "unconfigured"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "status"
+      ],
+      "type": "object"
+    },
+    "GlobalMacroRead": {
+      "properties": {
+        "curves": {
+          "items": {
+            "$ref": "#/components/schemas/SovereignCurveRead"
+          },
+          "type": "array"
+        },
+        "issues": {
+          "items": {
+            "$ref": "#/components/schemas/GlobalMacroIssueRead"
+          },
+          "type": "array"
+        },
+        "quotes": {
+          "items": {
+            "$ref": "#/components/schemas/GlobalQuoteRead"
+          },
+          "type": "array"
+        },
+        "section": {
+          "enum": [
+            "assets",
+            "rates",
+            "futures",
+            "balance"
+          ],
+          "type": "string"
+        },
+        "series": {
+          "items": {
+            "$ref": "#/components/schemas/MacroSeriesRead"
+          },
+          "type": "array"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "partial",
+            "unavailable"
+          ],
+          "type": "string"
+        },
+        "treasury": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TreasuryStructureRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "section"
+      ],
+      "type": "object"
+    },
+    "GlobalQuoteRead": {
+      "properties": {
+        "asset": {
+          "type": "string"
+        },
+        "change_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "code": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "observed_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "price": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unit": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "name",
+        "asset",
+        "unit",
+        "price",
+        "change_pct",
+        "observed_at"
       ],
       "type": "object"
     },
@@ -41867,6 +42302,399 @@
       "required": [
         "loss_percent",
         "required_return"
+      ],
+      "type": "object"
+    },
+    "MacroPointRead": {
+      "properties": {
+        "date": {
+          "format": "date",
+          "type": "string"
+        },
+        "value": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "date",
+        "value"
+      ],
+      "type": "object"
+    },
+    "MacroSeriesRead": {
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "frequency": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "points": {
+          "items": {
+            "$ref": "#/components/schemas/MacroPointRead"
+          },
+          "type": "array"
+        },
+        "source": {
+          "type": "string"
+        },
+        "source_url": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "name",
+        "unit",
+        "frequency",
+        "source",
+        "source_url",
+        "points"
+      ],
+      "type": "object"
+    },
+    "ManualBalances": {
+      "additionalProperties": false,
+      "properties": {
+        "available_cash": {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+          "type": "string"
+        },
+        "cash_balance": {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cash_balance",
+        "available_cash"
+      ],
+      "type": "object"
+    },
+    "ManualCashFlow": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "maximum": 1000000000000.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ]
+        },
+        "cash_flow_type": {
+          "enum": [
+            "deposit",
+            "withdrawal"
+          ],
+          "type": "string"
+        },
+        "external_id": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "kind": {
+          "const": "cash_flow",
+          "type": "string"
+        },
+        "occurred_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "external_id",
+        "kind",
+        "cash_flow_type",
+        "occurred_at",
+        "amount"
+      ],
+      "type": "object"
+    },
+    "ManualDividend": {
+      "additionalProperties": false,
+      "properties": {
+        "entitlement_id": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "external_id": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "gross_cash_amount": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "maximum": 1000000000000.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ]
+        },
+        "kind": {
+          "const": "dividend",
+          "type": "string"
+        },
+        "market": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "symbol": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "tax": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ],
+          "default": "0"
+        }
+      },
+      "required": [
+        "external_id",
+        "market",
+        "symbol",
+        "kind",
+        "gross_cash_amount"
+      ],
+      "type": "object"
+    },
+    "ManualFactBatch": {
+      "additionalProperties": false,
+      "properties": {
+        "account_id": {
+          "type": "string"
+        },
+        "available_cash": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ]
+        },
+        "cash_balance": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ]
+        },
+        "entries": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "cash_flow": "#/components/schemas/ManualCashFlow",
+                "dividend": "#/components/schemas/ManualDividend",
+                "trade": "#/components/schemas/ManualTrade"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ManualTrade"
+              },
+              {
+                "$ref": "#/components/schemas/ManualDividend"
+              },
+              {
+                "$ref": "#/components/schemas/ManualCashFlow"
+              }
+            ]
+          },
+          "maxItems": 250,
+          "minItems": 1,
+          "type": "array"
+        },
+        "portfolio_id": {
+          "type": "string"
+        },
+        "record_date": {
+          "format": "date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cash_balance",
+        "available_cash",
+        "portfolio_id",
+        "account_id",
+        "record_date",
+        "entries"
+      ],
+      "type": "object"
+    },
+    "ManualTrade": {
+      "additionalProperties": false,
+      "properties": {
+        "available_quantity": {
+          "anyOf": [
+            {
+              "maximum": 100000000.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ]
+        },
+        "commission": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ],
+          "default": "0"
+        },
+        "external_id": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "kind": {
+          "const": "trade",
+          "type": "string"
+        },
+        "market": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "other_fee": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ],
+          "default": "0"
+        },
+        "price": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "maximum": 10000000000.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ]
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "maximum": 100000000.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ]
+        },
+        "side": {
+          "enum": [
+            "buy",
+            "sell"
+          ],
+          "type": "string"
+        },
+        "symbol": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "tax": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ],
+          "default": "0"
+        },
+        "traded_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "external_id",
+        "market",
+        "symbol",
+        "kind",
+        "side",
+        "traded_at",
+        "quantity",
+        "price",
+        "available_quantity"
       ],
       "type": "object"
     },
@@ -61553,6 +62381,16 @@
           "default": "",
           "maxLength": 1000,
           "type": "string"
+        },
+        "strategy_origin": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/StrategyWatchSelection"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -61617,6 +62455,16 @@
           "default": "",
           "maxLength": 1000,
           "type": "string"
+        },
+        "strategy_origin": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/StrategyWatchSelection"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -69928,6 +70776,42 @@
       ],
       "type": "object"
     },
+    "SovereignCurveRead": {
+      "properties": {
+        "frames": {
+          "items": {
+            "$ref": "#/components/schemas/YieldFrameRead"
+          },
+          "type": "array"
+        },
+        "market": {
+          "enum": [
+            "CN",
+            "US",
+            "JP",
+            "US_REAL"
+          ],
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "source_url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "market",
+        "name",
+        "source",
+        "source_url",
+        "frames"
+      ],
+      "type": "object"
+    },
     "StandardDataExpirationPolicyRead": {
       "properties": {
         "cutoff_time": {
@@ -73220,6 +74104,125 @@
         "enabled",
         "revision",
         "available"
+      ],
+      "type": "object"
+    },
+    "StrategyWatchAdd": {
+      "properties": {
+        "instrument_id": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "instrument_id"
+      ],
+      "type": "object"
+    },
+    "StrategyWatchRead": {
+      "properties": {
+        "capacity": {
+          "type": "integer"
+        },
+        "strategy": {
+          "enum": [
+            "A1",
+            "A2",
+            "B1",
+            "B2",
+            "C1",
+            "C2",
+            "C3",
+            "D1",
+            "D2",
+            "E1",
+            "E2",
+            "F1",
+            "F2"
+          ],
+          "type": "string"
+        },
+        "targets": {
+          "items": {
+            "$ref": "#/components/schemas/StrategyWatchTargetRead"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "strategy",
+        "targets",
+        "capacity"
+      ],
+      "type": "object"
+    },
+    "StrategyWatchSelection": {
+      "properties": {
+        "instrument_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "strategy": {
+          "enum": [
+            "A1",
+            "A2",
+            "B1",
+            "B2",
+            "C1",
+            "C2",
+            "C3",
+            "D1",
+            "D2",
+            "E1",
+            "E2",
+            "F1",
+            "F2"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "strategy",
+        "instrument_id"
+      ],
+      "type": "object"
+    },
+    "StrategyWatchTargetRead": {
+      "properties": {
+        "eligible": {
+          "type": "boolean"
+        },
+        "instrument_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "market": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "quote_symbol": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "symbol": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "instrument_id",
+        "market",
+        "symbol",
+        "quote_symbol",
+        "name",
+        "eligible"
       ],
       "type": "object"
     },
@@ -76611,6 +77614,121 @@
       ],
       "type": "object"
     },
+    "TreasuryContractRead": {
+      "properties": {
+        "delivery": {
+          "type": "string"
+        },
+        "open_interest": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "settlement": {
+          "type": "number"
+        },
+        "symbol": {
+          "type": "string"
+        },
+        "tenor_years": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "symbol",
+        "tenor_years",
+        "delivery",
+        "settlement",
+        "open_interest"
+      ],
+      "type": "object"
+    },
+    "TreasuryStructureRead": {
+      "properties": {
+        "contracts": {
+          "items": {
+            "$ref": "#/components/schemas/TreasuryContractRead"
+          },
+          "type": "array"
+        },
+        "date": {
+          "format": "date",
+          "type": "string"
+        },
+        "rows": {
+          "items": {
+            "$ref": "#/components/schemas/TreasuryStructureRowRead"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "date",
+        "rows",
+        "contracts"
+      ],
+      "type": "object"
+    },
+    "TreasuryStructureRowRead": {
+      "properties": {
+        "calendar_spread": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cash_yield": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "near": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TreasuryContractRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "next": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TreasuryContractRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tenor_years": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "tenor_years",
+        "cash_yield",
+        "near",
+        "next",
+        "calendar_spread"
+      ],
+      "type": "object"
+    },
     "TriggerRead": {
       "additionalProperties": false,
       "properties": {
@@ -77551,6 +78669,40 @@
         "missing_capabilities",
         "broker_write_capability",
         "automatic_model_adoption"
+      ],
+      "type": "object"
+    },
+    "YieldFrameRead": {
+      "properties": {
+        "date": {
+          "format": "date",
+          "type": "string"
+        },
+        "points": {
+          "items": {
+            "$ref": "#/components/schemas/YieldPointRead"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "date",
+        "points"
+      ],
+      "type": "object"
+    },
+    "YieldPointRead": {
+      "properties": {
+        "months": {
+          "type": "integer"
+        },
+        "value": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "months",
+        "value"
       ],
       "type": "object"
     }

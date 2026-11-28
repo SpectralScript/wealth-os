@@ -31,6 +31,7 @@ class ExternalFactImport(Base):
     account_id: Mapped[str] = mapped_column(ForeignKey("accounts.id"))
     request_key: Mapped[str] = mapped_column(String(128))
     source_file_name: Mapped[str] = mapped_column(String(160))
+    source_kind: Mapped[str] = mapped_column(String(16), server_default="statement")
     source_sha256: Mapped[str] = mapped_column(String(64))
     source_text: Mapped[str] = mapped_column(Text)
     currency: Mapped[str] = mapped_column(String(8))

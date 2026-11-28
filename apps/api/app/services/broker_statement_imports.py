@@ -688,6 +688,19 @@ def parse_statement_for_reconciliation(
     )
 
 
+def parse_manual_activity(
+    db: Session, *, account: Account, csv_content: str, max_rows: int
+) -> ParsedStatement:
+    return _parse_statement(
+        db,
+        account=account,
+        portfolio=account.portfolio,
+        csv_content=csv_content,
+        max_rows=max_rows,
+        manual_activity=True,
+    )
+
+
 def _parse_statement(
     db: Session,
     *,
@@ -695,6 +708,7 @@ def _parse_statement(
     portfolio: Portfolio,
     csv_content: str,
     max_rows: int = MAX_ROWS,
+    manual_activity: bool = False,
 ) -> ParsedStatement:
     try:
         reader = csv.DictReader(io.StringIO(csv_content))
@@ -1153,10 +1167,11 @@ def _parse_statement(
                     explicit_entitlement_id=explicit_entitlement_id,
                 )
                 if entitlement is None:
+                    manual_without_reference = manual_activity and not explicit_entitlement_id
                     _finding(
                         row_findings,
                         code="corporate_action_entitlement_not_matched",
-                        severity="blocking",
+                        severity="warning" if manual_without_reference else "blocking",
                         row_number=row_number,
                         message=match_basis,
                     )
@@ -1215,7 +1230,7 @@ def _parse_statement(
     corporate_action_only = all(
         item["record_type"] == "corporate_action" for item in entries
     )
-    if not corporate_action_only:
+    if not corporate_action_only and not manual_activity:
         _validate_daily_snapshots(entries, findings=findings)
     fx_by_date: dict[str, object] = {}
     for snapshot_date in snapshot_dates:

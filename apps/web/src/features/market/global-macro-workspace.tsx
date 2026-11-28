@@ -1,0 +1,348 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { ArrowUpRight, RotateCw } from "lucide-react";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useState } from "react";
+
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { DataTable } from "@/components/ui/data-table";
+import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { TableCell, TableRow } from "@/components/ui/table";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { useSession } from "@/features/auth/session-context";
+import { DataPlatformErrorState } from "@/features/data-platform/data-platform-presenters";
+import { getJson } from "@/lib/api/core";
+import type { OpenApiSchemas } from "@/types/openapi.generated";
+
+import { marketTone } from "./market-monitor-client";
+import { MarketWorkspaceTabs, updateMarketQuery, useMarketQuery } from "./market-workspace-layout";
+
+const GlobalMacroChart = dynamic(() => import("./global-macro-chart").then((module) => module.GlobalMacroChart), {
+  ssr: false, loading: () => <LoadingState>正在打开宏观图表…</LoadingState>,
+});
+
+const sections = [
+  { value: "assets", label: "全球股债汇与商品" },
+  { value: "rates", label: "利率与收益率曲线" },
+  { value: "futures", label: "国债期现" },
+  { value: "balance", label: "央行资产负债表" },
+] as const;
+type Section = (typeof sections)[number]["value"];
+type Macro = OpenApiSchemas["GlobalMacroRead"];
+type Series = OpenApiSchemas["MacroSeriesRead"];
+type Curve = OpenApiSchemas["SovereignCurveRead"];
+type Quote = OpenApiSchemas["GlobalQuoteRead"];
+type Structure = OpenApiSchemas["TreasuryStructureRead"];
+
+const decimal = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 4 });
+const signed = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 3, signDisplay: "exceptZero" });
+const quoteFilters = [
+  { value: "all", label: "全部报价" }, { value: "equity", label: "股票与股指" },
+  { value: "fx", label: "外汇" }, { value: "commodity", label: "黄金与原油" },
+] as const;
+
+function format(value: number | undefined | null, unit = "", sign = false) {
+  return value == null ? "—" : `${(sign ? signed : decimal).format(value)}${unit === "%" ? unit : unit ? ` ${unit}` : ""}`;
+}
+
+function observation(series: Series) {
+  return series.points.at(-1);
+}
+
+function maturity(months: number) {
+  return months < 12 ? `${months} 月` : `${months / 12} 年`;
+}
+
+function macroQuery(token: string, section: Section, signal: AbortSignal) {
+  return getJson<Macro>(`/api/v1/market-monitor/global-macro/${section}`, token, signal);
+}
+
+export function GlobalMacroWorkspace() {
+  const { accessToken, user } = useSession();
+  const location = useMarketQuery();
+  const tab = sections.find(({ value }) => value === location.get("macro"))?.value ?? "assets";
+  const query = useQuery({
+    queryKey: ["market-global-macro", user?.id, tab],
+    queryFn: ({ signal }) => macroQuery(accessToken!, tab, signal),
+    enabled: Boolean(accessToken),
+    staleTime: tab === "assets" ? 60_000 : 300_000,
+    retry: false,
+  });
+  const data = query.data;
+  const retry = () => void query.refetch();
+
+  return <Tabs value={tab} onValueChange={(value) => updateMarketQuery({ macro: value === "assets" ? undefined : value })}
+    activationMode="manual" className="min-w-0">
+    <div className="flex min-w-0 flex-wrap items-center gap-2 sm:flex-nowrap">
+      <MarketWorkspaceTabs label="全球市场视图" views={sections} />
+      <Button type="button" variant="outline" size="icon" className="size-8 shrink-0" onClick={retry}
+        aria-label="刷新全球市场" title="刷新全球市场" disabled={query.isFetching}><RotateCw aria-hidden="true" /></Button>
+    </div>
+    <TabsContent value={tab} className="grid min-w-0 gap-4">
+      {query.isPending ? <LoadingState>正在读取全球市场数据…</LoadingState> : null}
+      {query.isError ? <DataPlatformErrorState error={query.error} onRetry={retry} /> : null}
+      {data?.issues?.length ? <Alert><AlertDescription className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        {data.issues.map(({ source, status }) => <span key={source}>{source} · {
+          status === "unconfigured" ? "尚未配置" : status === "delayed" ? "上次可用数据" : "暂不可用"
+        }</span>)}
+        {data.issues.some((item) => item.status === "unconfigured") ?
+          <Link href="/data/sources" className="text-primary hover:underline">查看数据源</Link> : null}
+      </AlertDescription></Alert> : null}
+      {data?.status === "unavailable" ? <EmptyState title="暂无可用的宏观数据"
+        action={<Button variant="outline" size="sm" onClick={retry}>重新加载</Button>} /> : null}
+      {data && data.status !== "unavailable" ? <>
+        {tab === "assets" ? <>
+          <AssetOverview quotes={data.quotes ?? []} series={data.series ?? []} />
+          <SeriesPanel title="参考汇率、债券与能源历史" series={data.series ?? []} />
+        </> : null}
+        {tab === "rates" ? <>
+          {data.curves?.length ? <CurvePanel curves={data.curves} /> : null}
+          <SeriesPanel title="政策利率、资金利率与利差" series={data.series ?? []} />
+        </> : null}
+        {tab === "futures" ? <FuturesPanel data={data} /> : null}
+        {tab === "balance" ? <SeriesPanel title="央行资产与负债" series={data.series ?? []} /> : null}
+      </> : null}
+    </TabsContent>
+  </Tabs>;
+}
+
+function AssetOverview({ quotes, series }: { quotes: Quote[]; series: Series[] }) {
+  const [asset, setAsset] = useState("all");
+  const rows = asset === "all" ? quotes : quotes.filter((quote) => quote.asset === asset);
+  const usd = series.find((item) => item.code === "USD/CNY");
+  const treasury = series.find((item) => item.code === "US10Y");
+  const headline = [
+    { name: "标普 500", quote: quotes.find((item) => item.code === "SPX") },
+    { name: "美国国债 10 年期", series: treasury },
+    { name: "美元兑在岸人民币", series: usd },
+    { name: "纽约黄金期货", quote: quotes.find((item) => item.code === "GC") },
+    { name: "WTI 原油期货", quote: quotes.find((item) => item.code === "CL") },
+  ];
+  return <>
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+      {headline.map(({ name, quote, series: item }) => <Card key={name} className="min-w-0 gap-0 shadow-none">
+        <CardContent className="grid gap-1 px-4 py-3">
+          <span className="text-xs text-muted-foreground">{name}</span>
+          <strong className="text-lg tabular-nums">{format(item ? observation(item)?.value : quote?.price, item?.unit ?? quote?.unit)}</strong>
+          <span className="text-xs tabular-nums text-muted-foreground">
+            {item ? observation(item)?.date ?? "—" : quote?.observed_at ?? quote?.code ?? "—"}
+          </span>
+        </CardContent>
+      </Card>)}
+    </div>
+    {quotes.length ? <Card className="min-w-0 shadow-none">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+        <div className="grid gap-1">
+          <CardTitle asChild><h2>海外股票、外汇与商品报价</h2></CardTitle>
+          <SourceLink href="https://finance.sina.com.cn/" label="新浪财经公开行情" />
+        </div>
+        <Select value={asset} onValueChange={setAsset}>
+          <SelectTrigger aria-label="报价类别" className="w-auto"><SelectValue /></SelectTrigger>
+          <SelectContent><SelectGroup>{quoteFilters.map((item) =>
+            <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>,
+          )}</SelectGroup></SelectContent>
+        </Select>
+      </CardHeader>
+      <CardContent className="min-w-0">
+        <DataTable rows={rows} aria-label="全球市场报价" pageSize={10} resetKey={asset}
+          headerClassName="[&_th]:whitespace-nowrap" columns={[
+            { label: "标的", value: (row) => row.name },
+            { label: "代码", value: (row) => row.code },
+            { label: "最新报价", value: (row) => row.price, className: "text-right" },
+            { label: "涨跌幅", value: (row) => row.change_pct, className: "text-right" },
+            { label: "来源所报时间", value: (row) => row.observed_at },
+          ]}>
+          {(items) => items.map((row) => <TableRow key={row.code}>
+            <TableCell className="whitespace-nowrap font-medium">{row.name}</TableCell>
+            <TableCell className="tabular-nums text-muted-foreground">{row.code}</TableCell>
+            <TableCell className="whitespace-nowrap text-right tabular-nums">{format(row.price, row.unit)}</TableCell>
+            <TableCell className={`text-right tabular-nums ${marketTone(row.change_pct)}`}>{format(row.change_pct, "%", true)}</TableCell>
+            <TableCell className="whitespace-nowrap tabular-nums text-muted-foreground">{row.observed_at ?? "—"}</TableCell>
+          </TableRow>)}
+        </DataTable>
+      </CardContent>
+    </Card> : null}
+  </>;
+}
+
+function SourceLink({ href, label }: { href: string; label: string }) {
+  return <a href={href} target="_blank" rel="noreferrer" className="inline-flex w-fit items-center gap-1 text-xs text-muted-foreground hover:underline">
+    {label}<ArrowUpRight aria-hidden="true" className="size-3" />
+  </a>;
+}
+
+function SeriesPanel({ title, series }: { title: string; series: Series[] }) {
+  const [selected, setSelected] = useState("");
+  const current = series.find((row) => row.code === selected && row.points.length) ??
+    series.find((row) => row.points.length);
+  if (!series.length) return null;
+  const latest = current && observation(current);
+  return <Card className="min-w-0 shadow-none">
+    <CardHeader><CardTitle asChild><h2>{title}</h2></CardTitle></CardHeader>
+    <CardContent className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(20rem,4fr)_minmax(0,5fr)]">
+      <div className="min-w-0">
+        <DataTable rows={series} aria-label={title} pageSize={10} columns={[
+          { label: "指标", value: (row) => row.name },
+          { label: "最新值", value: (row) => observation(row)?.value, className: "text-right" },
+          { label: "观察日", value: (row) => observation(row)?.date },
+        ]}>
+          {(items) => items.map((row) => <TableRow key={row.code} data-state={row === current ? "selected" : undefined}>
+            <TableCell className="py-1">
+              <Button type="button" variant="ghost" size="sm" disabled={!row.points.length} aria-pressed={row === current}
+                className="h-auto min-h-8 whitespace-normal px-1.5 text-left" onClick={() => setSelected(row.code)}>{row.name}</Button>
+            </TableCell>
+            <TableCell className="whitespace-nowrap text-right tabular-nums">{format(observation(row)?.value, row.unit)}</TableCell>
+            <TableCell className="whitespace-nowrap tabular-nums text-muted-foreground">{observation(row)?.date ?? "—"}</TableCell>
+          </TableRow>)}
+        </DataTable>
+      </div>
+      {current && latest ? <section className="grid min-w-0 gap-2 border-t pt-3 lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold">{current.name}</h3>
+          <SourceLink href={current.source_url} label={`${current.source} · ${current.frequency}`} />
+        </div>
+        <p className="text-sm tabular-nums">
+          <strong>{format(latest.value, current.unit)}</strong>
+          <time className="ml-2 text-xs text-muted-foreground" dateTime={latest.date}>{latest.date}</time>
+        </p>
+        <GlobalMacroChart label={`${current.name}历史走势`} unit={current.unit} steps={current.frequency === "调整日"}
+          lines={[{ name: current.name, points: current.points.map(({ date, value }): [string, number] => [date, value]) }]} />
+      </section> : <EmptyState title="暂无可绘制的观察值" />}
+    </CardContent>
+  </Card>;
+}
+
+function CurvePanel({ curves }: { curves: Curve[] }) {
+  const [country, setCountry] = useState<string>("");
+  const curve = curves.find((item) => item.market === country) ?? curves[0];
+  return <CurveChart key={curve.market} curve={curve} curves={curves} setCountry={setCountry} />;
+}
+
+function CurveChart({ curve, curves, setCountry }: { curve: Curve; curves: Curve[]; setCountry: (value: string) => void }) {
+  const [selected, setSelected] = useState("");
+  const [compare, setCompare] = useState("");
+  const frames = curve.frames;
+  const current = frames.find((frame) => frame.date === selected) ?? frames.at(-1);
+  if (!current) return null;
+  const earlier = frames.filter((frame) => frame.date < current.date);
+  const reference = compare === "none" ? undefined : earlier.find((frame) => frame.date === compare) ?? earlier.at(-6) ?? earlier[0];
+  const terms = [...new Set([...current.points, ...(reference?.points ?? [])].map((point) => point.months))]
+    .sort((a, b) => a - b);
+  const rows = terms.map((term) => ({
+    term, value: current.points.find((point) => point.months === term)?.value,
+    reference: reference?.points.find((point) => point.months === term)?.value,
+  }));
+  return <Card className="min-w-0 shadow-none">
+    <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+      <div className="grid gap-1">
+        <CardTitle asChild><h2>国债收益率曲线</h2></CardTitle>
+        <SourceLink href={curve.source_url} label={curve.source} />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {curves.length > 1 ? <Select value={curve.market} onValueChange={setCountry}>
+          <SelectTrigger aria-label="国债市场" className="w-auto"><SelectValue /></SelectTrigger>
+          <SelectContent><SelectGroup>{curves.map((item) =>
+            <SelectItem key={item.market} value={item.market}>{item.name}</SelectItem>,
+          )}</SelectGroup></SelectContent>
+        </Select> : null}
+        <Select value={current.date} onValueChange={setSelected}>
+          <SelectTrigger aria-label="曲线观察日" className="w-auto tabular-nums"><SelectValue /></SelectTrigger>
+          <SelectContent><SelectGroup>{frames.toReversed().map(({ date }) => <SelectItem key={date} value={date}>{date}</SelectItem>)}</SelectGroup></SelectContent>
+        </Select>
+        {earlier.length ? <Select value={reference?.date ?? "none"} onValueChange={setCompare}>
+          <SelectTrigger aria-label="曲线对照日" className="w-auto tabular-nums"><SelectValue /></SelectTrigger>
+          <SelectContent><SelectGroup>
+            <SelectItem value="none">无对照</SelectItem>
+            {earlier.toReversed().map(({ date }) => <SelectItem key={date} value={date}>对照 {date}</SelectItem>)}
+          </SelectGroup></SelectContent>
+        </Select> : null}
+      </div>
+    </CardHeader>
+    <CardContent className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(15rem,2fr)]">
+      <GlobalMacroChart label={`${curve.name}期限收益率曲线`} unit="%" categories={terms.map(maturity)}
+        lines={[
+          { name: current.date, points: rows.map((row) => row.value ?? null) },
+          ...(reference ? [{ name: reference.date, points: rows.map((row) => row.reference ?? null) }] : []),
+        ]} />
+      <DataTable rows={rows} aria-label="收益率曲线期限数据" containerClassName="max-h-72"
+        headerClassName="sticky top-0 z-[1] bg-card" columns={[
+          { label: "期限", value: (row) => row.term },
+          { label: "观察日", value: (row) => row.value, className: "text-right" },
+          ...(reference ? [{ label: "对照日", value: (row: (typeof rows)[number]) => row.reference, className: "text-right" }] : []),
+        ]}>
+        {(items) => items.map((row) => <TableRow key={row.term}>
+          <TableCell className="whitespace-nowrap py-1.5">{maturity(row.term)}</TableCell>
+          <TableCell className="text-right tabular-nums">{format(row.value, "%")}</TableCell>
+          {reference ? <TableCell className="text-right tabular-nums">{format(row.reference, "%")}</TableCell> : null}
+        </TableRow>)}
+      </DataTable>
+    </CardContent>
+  </Card>;
+}
+
+function FuturesPanel({ data }: { data: Macro }) {
+  const structure = data.treasury;
+  return <>
+    {structure ? <TreasuryTable structure={structure} /> : <EmptyState title="暂无国债期货结算数据" />}
+    {data.curves?.length ? <CurvePanel curves={data.curves} /> : null}
+  </>;
+}
+
+function TreasuryTable({ structure }: { structure: Structure }) {
+  return <>
+    <Card className="min-w-0 shadow-none">
+      <CardHeader>
+        <CardTitle asChild><h2>中金所国债期现结构</h2></CardTitle>
+        <p className="text-xs text-muted-foreground">{structure.date} · 现券采用同日中债收益率，期货采用结算价。跨期价差为次近月减近月。</p>
+      </CardHeader>
+      <CardContent className="min-w-0">
+        <DataTable rows={structure.rows} aria-label="国债期现结构" headerClassName="[&_th]:whitespace-nowrap" columns={[
+          { label: "品种期限", value: (row) => row.tenor_years },
+          { label: "现券收益率", value: (row) => row.cash_yield, className: "text-right" },
+          { label: "近月结算价", value: (row) => row.near?.settlement, className: "text-right" },
+          { label: "次近月结算价", value: (row) => row.next?.settlement, className: "text-right" },
+          { label: "跨期价差（点）", value: (row) => row.calendar_spread, className: "text-right" },
+        ]}>
+          {(items) => items.map((row) => <TableRow key={row.tenor_years}>
+            <TableCell className="whitespace-nowrap font-medium">{row.tenor_years} 年</TableCell>
+            <TableCell className="text-right tabular-nums">{format(row.cash_yield, "%")}</TableCell>
+            {[row.near, row.next].map((contract, index) => <TableCell key={index} className="text-right tabular-nums">
+              {format(contract?.settlement, "点")}
+              {contract ? <span className="block text-xs text-muted-foreground">{contract.symbol}</span> : null}
+            </TableCell>)}
+            <TableCell className="text-right tabular-nums">{format(row.calendar_spread, "", true)}</TableCell>
+          </TableRow>)}
+        </DataTable>
+      </CardContent>
+    </Card>
+    <Card className="min-w-0 shadow-none">
+      <CardHeader>
+        <CardTitle asChild><h2>各交割月合约</h2></CardTitle>
+        <SourceLink href="https://tushare.pro/document/2?doc_id=138" label="TuShare · 中金所日行情" />
+      </CardHeader>
+      <CardContent className="min-w-0">
+        <DataTable rows={structure.contracts} aria-label="国债期货合约" pageSize={12}
+          headerClassName="[&_th]:whitespace-nowrap" columns={[
+            { label: "合约", value: (row) => row.symbol },
+            { label: "品种期限", value: (row) => row.tenor_years },
+            { label: "交割月", value: (row) => row.delivery },
+            { label: "结算价（点）", value: (row) => row.settlement, className: "text-right" },
+            { label: "持仓量（手）", value: (row) => row.open_interest, className: "text-right" },
+          ]}>
+          {(items) => items.map((row) => <TableRow key={row.symbol}>
+            <TableCell className="font-medium tabular-nums">{row.symbol}</TableCell>
+            <TableCell>{row.tenor_years} 年</TableCell>
+            <TableCell className="tabular-nums">{row.delivery}</TableCell>
+            <TableCell className="text-right tabular-nums">{format(row.settlement)}</TableCell>
+            <TableCell className="text-right tabular-nums">{format(row.open_interest)}</TableCell>
+          </TableRow>)}
+        </DataTable>
+      </CardContent>
+    </Card>
+  </>;
+}
