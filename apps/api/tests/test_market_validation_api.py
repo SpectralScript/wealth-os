@@ -1,10 +1,15 @@
 from datetime import date, timedelta
 
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 
 from app.api.dependencies.data_platform import get_data_platform_principal
 from app.application.source_control_contracts import CatalogPrincipal
+from app.db.session import get_db
 from app.main import create_app
+from tests.managed_data_fixtures import seed_managed_source
+
+pytest_plugins = ["tests.test_program_run_execution"]
 
 _PATH = "/api/v1/market-monitor/environment/validation"
 _ASSET = "600000.SH"
@@ -64,18 +69,29 @@ def _request():
     }
 
 
-def _app(role):
+def _app(role, database):
     app = create_app()
     app.dependency_overrides[get_data_platform_principal] = lambda: CatalogPrincipal(
         "user:market-validation", frozenset({role})
     )
+
+    def session():
+        with Session(database) as db:
+            yield db
+
+    app.dependency_overrides[get_db] = session
     return app
 
 
-def test_市场验证运行权限及输入格式():
-    with TestClient(_app("viewer")) as client:
+def test_市场验证运行权限及输入格式(database):
+    with TestClient(_app("researcher", database)) as client:
+        assert client.post(_PATH, json=_request()).status_code == 409
+    with Session(database) as db:
+        seed_managed_source(db, "research_file_import")
+        db.commit()
+    with TestClient(_app("viewer", database)) as client:
         assert client.post(_PATH, json=_request()).status_code == 403
-    with TestClient(_app("researcher")) as client:
+    with TestClient(_app("researcher", database)) as client:
         schema = client.get(f"{_PATH}/schema").json()
         response = client.post(_PATH, json=_request())
     assert "BenchmarkState" in schema["$defs"]
@@ -89,9 +105,12 @@ def test_市场验证运行权限及输入格式():
     assert result["experiments"][-1]["verdict"] == "insufficient"
 
 
-def test_上市日期缺失或收盘证据超出可知日时拒绝运行():
+def test_上市日期缺失或收盘证据超出可知日时拒绝运行(database):
+    with Session(database) as db:
+        seed_managed_source(db, "research_file_import")
+        db.commit()
     payload = _request()
-    with TestClient(_app("researcher")) as client:
+    with TestClient(_app("researcher", database)) as client:
         security = payload["evidence"]["securities"][0]
         security["list_on"] = "2025-04-01"
         assert client.post(_PATH, json=payload).status_code == 422

@@ -104,6 +104,11 @@ class PortfolioRiskSummary(OpeningFields):
     valued_at: datetime
 
 
+class PortfolioRiskListEntry(PortfolioRiskSummary):
+    history_metrics: PortfolioRiskNative | None = None
+    history_exposures: list[RiskExposure] | None = None
+
+
 class PortfolioRiskRead(PortfolioRiskSummary):
     inputs: PortfolioRiskInput
     run_id: str | None = None
@@ -118,5 +123,5 @@ class PortfolioRiskRead(PortfolioRiskSummary):
 
 
 class PortfolioRiskList(OpeningFields):
-    items: list[PortfolioRiskSummary]
+    items: list[PortfolioRiskListEntry]
     next_cursor: str | None = None

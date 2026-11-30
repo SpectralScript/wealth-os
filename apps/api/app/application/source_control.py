@@ -15,6 +15,7 @@ from typing import Any
 import sqlalchemy as sa
 from sqlalchemy.orm import Session
 
+from app.application.managed_source_catalog import MANAGED_SOURCE_CONNECTORS
 from app.application.quant_gateway import (
     QuantCompatibilityReport,
     QuantGateway,
@@ -41,6 +42,10 @@ from app.application.source_credentials import (
     SourceCredentialProtector,
     SourceCredentialRef,
     SourceCredentialResolver,
+)
+from app.application.standard_data_catalog import (
+    STANDARD_DATA_SOURCE_REFERENCES_BY_API,
+    STANDARD_DATA_SOURCE_REPLICA_ASSET_KEYS_BY_API,
 )
 from app.core.api_errors import build_api_error
 from app.core.time import now_china
@@ -84,7 +89,7 @@ class SourceControlService:
         self._require(principal, _VIEW_ROLES, "查看来源连接器")
         report = self._compatibility()
         try:
-            capabilities = self._quant.describe_sources()
+            capabilities = self._source_capabilities()
         except QuantGatewayError as error:
             raise CatalogServiceUnavailableError(
                 "来源能力目录不可用，请核对源码环境后刷新。"
@@ -112,7 +117,7 @@ class SourceControlService:
         try:
             capability = next(
                 item
-                for item in self._quant.describe_sources()
+                for item in self._source_capabilities()
                 if item.connector_code == connector_code
             )
         except (QuantGatewayError, StopIteration) as error:
@@ -124,7 +129,7 @@ class SourceControlService:
             "connector_revision": connector_revision,
             "package_name": connector["package_name"],
             "package_version": connector["connector_version"],
-            "access_mode": "wealth_quant_adapter",
+            "access_mode": connector["access_mode"],
             "package_documentation_url": connector["package_documentation_url"],
             "source_identity": capability.source_identity,
             "groups": _capability_groups(capability),
@@ -229,7 +234,7 @@ class SourceControlService:
                     "quota_policy",
                     "compliance_policy",
                 )
-                credential_changed = connector_code != "akshare"
+                credential_changed = connector_code not in _PUBLIC_CONNECTORS
             else:
                 if request.expected_lock_version != source.lock_version:
                     raise SourceControlConflictError("Source lock_version 已过期。")
@@ -244,7 +249,7 @@ class SourceControlService:
                     "quota_policy": dict(request.quota_policy),
                     "compliance_policy": dict(request.compliance_policy),
                 }
-                credential_changed = connector_code != "akshare" and (
+                credential_changed = connector_code not in _PUBLIC_CONNECTORS and (
                     request.credential_ref is not None or request.credentials is not None
                 )
                 if credential_changed:
@@ -425,6 +430,25 @@ class SourceControlService:
             probe_supported=probe_supported,
         )
 
+    def _source_capabilities(self) -> tuple[QuantSourceCapability, ...]:
+        installed = self._quant.describe_sources()
+        platform = tuple(
+            QuantSourceCapability(
+                connector_code=code,
+                dependency_installed=True,
+                dependency_version="v1",
+                data_types=(),
+                native_methods=tuple(
+                    api
+                    for connector, api in STANDARD_DATA_SOURCE_REFERENCES_BY_API
+                    if connector == code
+                ),
+                source_identity=f"wealth-os:{code}/v1",
+            )
+            for code in MANAGED_SOURCE_CONNECTORS
+        )
+        return (*installed, *platform)
+
     def _compatibility(self) -> QuantCompatibilityReport:
         try:
             report = self._quant.compatibility()
@@ -435,8 +459,8 @@ class SourceControlService:
         return report
 
     def _credential_ref(self, code: str, request: ConfigureSourceRequest) -> str:
-        if code == "akshare":
-            return _AKSHARE_PUBLIC_REFERENCE
+        if code in _PUBLIC_CONNECTORS:
+            return _AKSHARE_PUBLIC_REFERENCE if code == "akshare" else f"public://{code}"
         if request.credentials is not None and request.credential_ref is not None:
             raise CatalogValidationError("不能同时提交 Token 和凭证引用。")
         if request.credentials is not None:
@@ -461,14 +485,14 @@ class SourceControlService:
                 if source.connector_code != request.connector_code:
                     raise CatalogValidationError("数据源与待测试连接器不匹配。")
                 credential_ref = source.credential_ref
-        if request.connector_code == "akshare":
+        if request.connector_code in _PUBLIC_CONNECTORS:
             return MappingProxyType({})
         if credential_ref is None:
             raise CatalogValidationError("测试 TuShare 时必须提供 Token。")
         return self._resolve_credentials(request.connector_code, credential_ref)
 
     def _resolve_credentials(self, code: str, credential_ref: str) -> Mapping[str, str]:
-        if code == "akshare":
+        if code in _PUBLIC_CONNECTORS:
             return MappingProxyType({})
         try:
             values = self._resolver.resolve(SourceCredentialRef(credential_ref))
@@ -501,7 +525,29 @@ _CONNECTORS: dict[str, dict[str, Any]] = {
         "documentation_url": "https://tushare.pro/document/2",
         "credential_fields": ("access_token",),
     },
+    **{
+        code: {
+            "package_name": item.name,
+            "documentation_url": item.documentation_url or None,
+            "credential_fields": (),
+        }
+        for code, item in MANAGED_SOURCE_CONNECTORS.items()
+    },
 }
+_PUBLIC_CONNECTORS = {"akshare", *MANAGED_SOURCE_CONNECTORS}
+
+
+def _native_names(capability: QuantSourceCapability) -> tuple[str, ...]:
+    return tuple(
+        sorted(
+            set(capability.native_methods)
+            | {
+                api
+                for connector, api in STANDARD_DATA_SOURCE_REFERENCES_BY_API
+                if connector == capability.connector_code
+            }
+        )
+    )
 
 
 def _connector_read(
@@ -512,7 +558,20 @@ def _connector_read(
 ) -> dict[str, Any]:
     code = capability.connector_code
     definition = _CONNECTORS[code]
+    platform_source = MANAGED_SOURCE_CONNECTORS.get(code)
+    access_mode = "wealth_quant_adapter"
+    if platform_source:
+        access_mode = (
+            "registered_file" if platform_source.imported else "managed_public_observation"
+        )
     package_version = capability.dependency_version or "未安装或未提供版本"
+    native_count = len(_native_names(capability))
+    standard_codes = {
+        ref.item_code
+        for (connector, _), references in STANDARD_DATA_SOURCE_REFERENCES_BY_API.items()
+        if connector == code
+        for ref in references
+    }
     configuration_state = (
         "not_configured" if source is None else "configured" if source.enabled else "disabled"
     )
@@ -524,8 +583,8 @@ def _connector_read(
     elif source is None:
         reason, message = (
             "not_configured",
-            "AKShare 使用公开接口。请先保存配置，再按需启用。"
-            if code == "akshare"
+            "此来源无需凭证。保存配置并启用后可按标准数据定义使用。"
+            if code in _PUBLIC_CONNECTORS
             else "尚未配置来源；当前只展示库公开能力，不代表账号已获授权。",
         )
     elif not source.enabled:
@@ -535,6 +594,10 @@ def _connector_read(
             "source_failed",
             "最近来源检查存在异常；旧健康记录不代表当前在线可用，请按失败原因处理。",
         )
+    elif platform_source and (source.quota_policy or source.compliance_policy):
+        reason, message = "not_integrated", "来源当前的配额或合规规则尚未接入执行。"
+    elif platform_source:
+        reason, message = "available", "已启用。使用范围见对应标准数据。"
     elif not capability.probe_supported:
         reason, message = (
             "not_integrated",
@@ -548,18 +611,20 @@ def _connector_read(
         "code": code,
         "revision": 1,
         "package_name": definition["package_name"],
-        "access_mode": "wealth_quant_adapter",
+        "access_mode": access_mode,
         "package_documentation_url": definition["documentation_url"],
         "connector_version": package_version,
         "version_label": f"{definition['package_name']} {package_version}",
-        "version_source": f"wealth-quant:{wealth_quant_version}",
+        "version_source": capability.source_identity
+        if code in MANAGED_SOURCE_CONNECTORS
+        else f"wealth-quant:{wealth_quant_version}",
         "lifecycle_status": "active",
         "capability_schema": {
-            "authority": "wealth_quant",
+            "authority": "wealth_os" if code in MANAGED_SOURCE_CONNECTORS else "wealth_quant",
             "catalog_schema": "wealth-os.source-capabilities/v1",
             "source_identity": capability.source_identity,
-            "standard_data_count": len(capability.data_types),
-            "native_method_count": len(capability.native_methods),
+            "standard_data_count": len(standard_codes),
+            "native_method_count": native_count,
             "probe_supported": capability.probe_supported,
         },
         "availability": {
@@ -567,23 +632,28 @@ def _connector_read(
             "message": message,
             "dependency_installed": capability.dependency_installed,
             "configuration_state": configuration_state,
-            "execution_admitted": capability.probe_supported,
+            "execution_admitted": capability.probe_supported
+            or (platform_source is not None and reason == "available"),
             "health_status": "unknown" if source is None else source.health_status,
         },
         "config_schema": {
             "type": "object",
-            "properties": {"timeout_seconds": {"type": "number", "minimum": 1, "maximum": 120}},
+            "properties": (
+                {}
+                if code in MANAGED_SOURCE_CONNECTORS
+                else {"timeout_seconds": {"type": "number", "minimum": 1, "maximum": 120}}
+            ),
             "additionalProperties": False,
         },
         "credential_field_names": definition["credential_fields"],
         "streams": (),
-        "api_count": len(capability.data_types) + len(capability.native_methods),
+        "api_count": len(capability.data_types) + native_count,
         "allowed_actions": ("view", "configure") if principal.roles & _ADMIN_ROLES else ("view",),
     }
 
 
 def _capability_groups(capability: QuantSourceCapability) -> tuple[dict[str, Any], ...]:
-    groups = []
+    groups: list[dict[str, Any]] = []
     if capability.data_types:
         groups.append(
             {
@@ -616,7 +686,10 @@ def _capability_groups(capability: QuantSourceCapability) -> tuple[dict[str, Any
                 ),
             }
         )
-    if capability.native_methods:
+    native_names = _native_names(capability)
+    if native_names:
+        references_by_api = STANDARD_DATA_SOURCE_REFERENCES_BY_API
+        asset_keys_by_api = STANDARD_DATA_SOURCE_REPLICA_ASSET_KEYS_BY_API
         groups.append(
             {
                 "code": "raw",
@@ -626,19 +699,26 @@ def _capability_groups(capability: QuantSourceCapability) -> tuple[dict[str, Any
                     {
                         "api_name": "raw." + name,
                         "display_name": name,
-                        "description": "原始只读接口；未验证账号权限，字段与单位未声明。"
-                        if capability.connector_code == "tushare"
-                        else "TuShare 缺口补充；字段与单位未声明，不自动切换。",
+                        "description": (
+                            "按关联标准数据的授权与字段口径读取。"
+                            if (capability.connector_code, name) in references_by_api
+                            else "来源公开能力，业务读取前须登记标准数据。"
+                        ),
                         "documentation_url": None,
                         "category_path": ("原始接口",),
                         "parameters": (),
-                        "referenced_by": (),
-                        "source_replica_asset_keys": (),
+                        "referenced_by": tuple(
+                            {"item_code": ref.item_code, "item_name": ref.item_name}
+                            for ref in references_by_api.get((capability.connector_code, name), ())
+                        ),
+                        "source_replica_asset_keys": asset_keys_by_api.get(
+                            (capability.connector_code, name), ()
+                        ),
                         "data_fields": (),
                         "schema_hash": None,
                         "history_mode": None,
                     }
-                    for name in capability.native_methods
+                    for name in native_names
                 ),
             }
         )
@@ -653,7 +733,8 @@ def _source_read(source: SourceControlConnection) -> dict[str, object]:
         "source_key": source.source_key,
         "name": source.name,
         "environment": source.environment,
-        "credential_configured": source.connector_code != "akshare" and bool(source.credential_ref),
+        "credential_configured": source.connector_code not in _PUBLIC_CONNECTORS
+        and bool(source.credential_ref),
         "config": dict(source.config),
         "health_status": source.health_status,
         "last_checked_at": source.last_checked_at,
@@ -688,8 +769,9 @@ def _validate_configuration(code: str, request: ConfigureSourceRequest) -> None:
         raise CatalogValidationError("environment 无效。")
     if not request.name.strip():
         raise CatalogValidationError("来源配置名称不能为空。")
-    if set(request.config) - {"timeout_seconds"}:
-        raise CatalogValidationError("来源配置只允许 timeout_seconds。")
+    allowed_config = set() if code in MANAGED_SOURCE_CONNECTORS else {"timeout_seconds"}
+    if set(request.config) - allowed_config:
+        raise CatalogValidationError("此来源不支持所提交的配置字段。")
     timeout = request.config.get("timeout_seconds", 30)
     if (
         isinstance(timeout, bool)
@@ -697,13 +779,13 @@ def _validate_configuration(code: str, request: ConfigureSourceRequest) -> None:
         or not 1 <= timeout <= 120
     ):
         raise CatalogValidationError("timeout_seconds 必须在 1 到 120 之间。")
-    if code == "akshare":
+    if code in _PUBLIC_CONNECTORS:
         # 兼容已发布客户端提交的公开占位引用，禁止给公开连接器绑定实际凭证。
         if request.credentials is not None or request.credential_ref not in (
             None,
             _AKSHARE_PUBLIC_REFERENCE,
         ):
-            raise CatalogValidationError("AKShare 无需凭证，请移除 Token 或私有凭证引用。")
+            raise CatalogValidationError("此来源无需凭证，请移除 Token 或私有凭证引用。")
     elif request.credentials is not None:
         _validate_credentials(code, request.credentials)
 

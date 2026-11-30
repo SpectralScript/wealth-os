@@ -118,11 +118,11 @@ const fixedPage = (day: string, value: number, next: string | null) => ({
   policy_hash: "policy", coverage: [{ year: 2026, feature: "kdj_k_9_3_3", expected: 252,
     available: 250, missing: 2, not_known: 0, duplicate: 0, coverage: 250 / 252 }],
   dataset_ready: true, readiness_blockers: [], readiness_warnings: [], unit: "points",
-  start: "2026-01-02", end: "2026-11-23", symbols: ["000423.SZ"],
+  start: "2026-01-29", end: "2026-02-21", symbols: ["000423.SZ"],
   rows: [{ sample_date: day, entity_id: "000423.SZ", value, feature_status: "available",
     feature_known_at: "2026-01-03T15:59:59Z", dataset_eligible: true, exclusion_reasons: [] }],
   companions: [{ name: "kdj_d_9_3_3", definition_hash: "kdj-d", unit: "points", values: [value + 1] }],
-  page: { start: "2026-01-02", end: "2026-11-23", symbols: ["000423.SZ"], next_cursor: next,
+  page: { start: "2026-01-29", end: "2026-02-21", symbols: ["000423.SZ"], next_cursor: next,
     observed_through: "2026-11-23T15:59:59Z", source_retrieved_at: "2026-11-24T15:59:59Z" },
 } satisfies OpenApiSchemas["FactorValuesRead"]);
 
@@ -139,13 +139,12 @@ it("固定跨月页断线后用原游标恢复，并累积对齐的多线与覆�
     .mockRejectedValueOnce(new Error("断线"))
     .mockResolvedValueOnce(fixedPage("2026-02-02", 30, null));
   renderFixedHistory();
-  fireEvent.click(await screen.findByRole("button", { name: "读取下一批观测" }));
   await screen.findByText("无法连接量化服务，请检查连接后重试。");
   expect(screen.getByRole("table", { name: "因子值明细" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "重新读取" }));
   expect(await screen.findByText("2026-02-02")).toBeTruthy();
   expect((await screen.findByLabelText("绘制的数据")).textContent).toBe("[20,30]");
-  expect((await screen.findByLabelText("绘制的序列")).textContent).toBe('[["K 线",[20,30]],["D 线",[21,31]]]');
+  expect((await screen.findByLabelText("绘制的序列")).textContent).toBe('[["KDJ · K 值",[20,30]],["KDJ · D 值",[21,31]]]');
   expect(screen.queryByRole("button", { name: "读取下一批观测" })).toBeNull();
   expect(getFactorValues.mock.calls.slice(1).map((call) => call[3].cursor)).toEqual(["page-2", "page-2"]);
 });
@@ -157,8 +156,20 @@ it("授权撤回后续页不会保留旧图和行", async () => {
   getFactorValues.mockResolvedValueOnce(fixedPage("2026-01-30", 20, "before-revoke"))
     .mockRejectedValueOnce(error);
   renderFixedHistory();
-  fireEvent.click(await screen.findByRole("button", { name: "读取下一批观测" }));
   await screen.findByText("冻结来源已撤权");
   expect(screen.queryByRole("table", { name: "因子值明细" })).toBeNull();
   expect(screen.queryByLabelText("绘制的数据")).toBeNull();
+});
+
+
+it("首次读取近三个自然月，后台按相邻的左闭右开区间预读一页", async () => {
+  const initial = { ...fixedPage("2026-02-17", 15, null), start: "2025-08-01", end: "2026-04-01" };
+  getFactorValues.mockResolvedValueOnce(initial)
+    .mockResolvedValueOnce(fixedPage("2026-03-15", 32, null))
+    .mockResolvedValueOnce(fixedPage("2025-11-17", 15, null));
+  renderFixedHistory();
+  expect((await screen.findByLabelText("绘制的数据")).textContent).toBe("[32]");
+  expect(getFactorValues.mock.calls[1][3]).toMatchObject({ start: "2025-12-31", end: "2026-04-01" });
+  await screen.findByText("2025-11-17");
+  expect(getFactorValues.mock.calls[2][3]).toMatchObject({ start: "2025-09-30", end: "2025-12-31" });
 });

@@ -192,7 +192,7 @@ function MarketSearchMatch({ item }: { item: MarketInstrumentMatch }) {
   </>;
 }
 
-export function MarketInstrumentSearchButton({ initialScope = "all" }: { initialScope?: MarketSearchScope }) {
+export function MarketInstrumentSearchButton({ initialScope = "all", compact = false }: { initialScope?: MarketSearchScope; compact?: boolean }) {
   const details = useInstrumentMarketDialog();
   const [open, setOpen] = useState(false);
   const [scope, setScope] = useState(initialScope);
@@ -202,7 +202,8 @@ export function MarketInstrumentSearchButton({ initialScope = "all" }: { initial
   useEffect(() => {
     if (!details) return;
     function shortcut(event: KeyboardEvent) {
-      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k" || event.repeat || event.isComposing) return;
+      if (!(event.ctrlKey || event.metaKey) || !event.shiftKey || event.altKey ||
+        event.key.toLowerCase() !== "k" || event.repeat || event.isComposing || event.defaultPrevented) return;
       if (document.querySelector('[role="dialog"][data-state="open"]')) return;
       event.preventDefault();
       setOpen(true);
@@ -213,8 +214,9 @@ export function MarketInstrumentSearchButton({ initialScope = "all" }: { initial
 
   if (!details) return null;
   return <Dialog open={open} onOpenChange={setOpen}>
-    <DialogTrigger asChild><Button variant="outline"><Search aria-hidden="true" />标的搜索</Button></DialogTrigger>
-    <DialogContent className="gap-3 sm:max-w-lg" onCloseAutoFocus={() => {
+    <DialogTrigger asChild><Button variant="outline" size={compact ? "sm" : "default"}
+      aria-keyshortcuts="Meta+Shift+K Control+Shift+K"><Search aria-hidden="true" />标的搜索</Button></DialogTrigger>
+    <DialogContent bodyClassName="gap-3" onCloseAutoFocus={() => {
       const chosen = selection.current;
       selection.current = undefined;
       if (chosen) requestAnimationFrame(() => details.open(chosen));

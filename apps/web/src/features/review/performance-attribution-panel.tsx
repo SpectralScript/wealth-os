@@ -36,6 +36,8 @@ import type {
 
 import { PerformanceCurveChart } from "./performance-curve-chart";
 import { formatMoney, formatPercent, mistakeSummaryText, totalRealizedPnl } from "./review-format";
+import { MetricHistoryButton, type HistoryDataset, type HistoryMetric } from "@/features/metrics/metric-history";
+import { metricPoints, reportNumber } from "@/features/metrics/metric-history-data";
 import { ReviewMetric, ReviewSection } from "./review-workspace-frame";
 
 export type PerformanceRange = "1M" | "3M" | "YTD" | "1Y" | "ALL";
@@ -79,6 +81,29 @@ export function PerformanceAttributionPanel({
   onRebuildDaily,
   onGenerateMonthly,
 }: PerformanceAttributionPanelProps) {
+  const history: HistoryDataset | undefined = analytics ? {
+    name: "组合绩效", description: "当前所选区间的账户观测", frequency: "日线",
+    points: metricPoints(analytics.points, (row) => row.performance_date, (row) => ({
+      cumulative: reportNumber(row.cumulative_return), benchmark: reportNumber(row.benchmark_cumulative_return),
+      excess: reportNumber(row.excess_cumulative_return), daily: reportNumber(row.daily_return),
+      benchmarkDaily: reportNumber(row.benchmark_daily_return), drawdown: reportNumber(row.drawdown),
+      cashFlow: reportNumber(row.cash_flow),
+    })),
+  } : undefined;
+  const dailyHistory: HistoryDataset = {
+    name: "日度绩效与归因", description: "当前读取的已保存日度归因", frequency: "日线",
+    points: metricPoints(performanceItems, (row) => row.performance_date, (row) => ({
+      daily: reportNumber(row.return_rate), realized: reportNumber(row.realized_pnl),
+      unrealized: reportNumber(row.unrealized_pnl), fee: reportNumber(row.fee),
+    })),
+  };
+  const monthlyHistory: HistoryDataset = {
+    name: "月度总结", description: "已生成的月度总结，以月份标注", frequency: "月度",
+    points: metricPoints(monthlyReviews, (row) => `${row.year}-${String(row.month).padStart(2, "0")}-01`, (row) => ({
+      monthly: summaryMetric(row.performance_summary.total_return_rate),
+      pnl: summaryMetric(row.attribution_summary.total_pnl), fee: summaryMetric(row.attribution_summary.fee),
+    })),
+  };
   const latestPerformance = performanceItems[0];
   const latestInstrumentAttribution = Array.isArray(
     latestPerformance?.attribution.by_instrument,
@@ -166,7 +191,7 @@ export function PerformanceAttributionPanel({
         {analytics && analytics.points.length > 0 ? (
           <>
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-              <ReviewMetric label="区间 TWR" value={formatPercent(analytics.twr_return)} />
+              <ReviewMetric label="区间 TWR" value={performanceHistoryValue(history, "cumulative", "累计时间加权收益", "percent", formatPercent(analytics.twr_return))} />
               <ReviewMetric
                 label="资金加权收益"
                 value={formatOptionalPercent(analytics.money_weighted_return)}
@@ -177,16 +202,16 @@ export function PerformanceAttributionPanel({
               />
               <ReviewMetric
                 label="年化收益"
-                value={formatOptionalPercent(analytics.annualized_return)}
+                value={performanceHistoryValue(history, "cumulative", "计算年化收益的累计收益", "percent", formatOptionalPercent(analytics.annualized_return))}
               />
               <ReviewMetric
                 label="年化波动"
-                value={formatOptionalPercent(analytics.annualized_volatility)}
+                value={performanceHistoryValue(history, "daily", "计算年化波动的逐日收益", "percent", formatOptionalPercent(analytics.annualized_volatility), "bar")}
               />
-              <ReviewMetric label="最大回撤" value={formatPercent(analytics.maximum_drawdown)} />
+              <ReviewMetric label="最大回撤" value={performanceHistoryValue(history, "drawdown", "逐日回撤", "percent", formatPercent(analytics.maximum_drawdown), "area")} />
               <ReviewMetric
                 label={`当前回撤 · ${analytics.current_drawdown_duration_days} 天`}
-                value={formatPercent(analytics.current_drawdown)}
+                value={performanceHistoryValue(history, "drawdown", "逐日回撤", "percent", formatPercent(analytics.current_drawdown), "area")}
               />
               <ReviewMetric
                 label="最大回撤恢复"
@@ -201,15 +226,15 @@ export function PerformanceAttributionPanel({
               />
               <ReviewMetric
                 label={benchmarkLabel ? `${benchmarkLabel} 收益` : "基准收益"}
-                value={formatOptionalPercent(analytics.benchmark_return)}
+                value={performanceHistoryValue(history, "benchmark", "基准累计收益", "percent", formatOptionalPercent(analytics.benchmark_return))}
               />
               <ReviewMetric
                 label="区间超额收益"
-                value={formatOptionalPercent(analytics.excess_return)}
+                value={performanceHistoryValue(history, "excess", "累计超额收益", "percent", formatOptionalPercent(analytics.excess_return))}
               />
               <ReviewMetric
                 label="跟踪误差"
-                value={formatOptionalPercent(analytics.tracking_error)}
+                value={performanceHistoryValue(history, "daily", "计算跟踪误差的逐日收益", "percent", formatOptionalPercent(analytics.tracking_error), undefined, { key: "benchmarkDaily", label: "基准逐日收益", unit: "percent" })}
               />
             </div>
             <div className="overflow-hidden rounded-lg border border-border/70 bg-background px-1 py-2 sm:px-3">
@@ -221,19 +246,19 @@ export function PerformanceAttributionPanel({
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
               <ReviewMetric
                 label="区间外部净现金流"
-                value={formatMoney(analytics.net_external_cash_flow)}
+                value={performanceHistoryValue(history, "cashFlow", "逐日外部净现金流", "money", formatMoney(analytics.net_external_cash_flow), "bar")}
               />
               <ReviewMetric
                 label="上涨日占比"
-                value={formatOptionalPercent(analytics.positive_day_ratio)}
+                value={performanceHistoryValue(history, "daily", "计算上涨日占比的逐日收益", "percent", formatOptionalPercent(analytics.positive_day_ratio), "bar")}
               />
               <ReviewMetric
                 label="最佳 / 最差单日"
-                value={`${formatOptionalPercent(analytics.best_day_return)} / ${formatOptionalPercent(analytics.worst_day_return)}`}
+                value={performanceHistoryValue(history, "daily", "逐日收益", "percent", `${formatOptionalPercent(analytics.best_day_return)} / ${formatOptionalPercent(analytics.worst_day_return)}`, "bar")}
               />
               <ReviewMetric
                 label="前 5 上涨日集中度"
-                value={formatOptionalPercent(analytics.top_5_positive_return_concentration)}
+                value={performanceHistoryValue(history, "daily", "计算涨幅集中度的逐日收益", "percent", formatOptionalPercent(analytics.top_5_positive_return_concentration), "bar")}
               />
             </div>
             <XirrEvidence analytics={analytics} />
@@ -327,11 +352,11 @@ export function PerformanceAttributionPanel({
         {latestPerformance ? (
           <>
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
-              <ReviewMetric label="最近日收益率" value={formatPercent(latestPerformance.return_rate)} />
-              <ReviewMetric label="卖出实现（日初基准）" value={formatMoney(latestPerformance.realized_pnl)} />
-              <ReviewMetric label="累计卖出实现" value={formatMoney(totalRealizedPnl(performanceItems))} />
-              <ReviewMetric label="持仓与交易浮动" value={formatMoney(latestPerformance.unrealized_pnl)} />
-              <ReviewMetric label="费用" value={formatMoney(latestPerformance.fee)} />
+              <ReviewMetric label="最近日收益率" value={performanceHistoryValue(dailyHistory, "daily", "逐日收益率", "percent", formatPercent(latestPerformance.return_rate), "bar")} />
+              <ReviewMetric label="卖出实现（日初基准）" value={performanceHistoryValue(dailyHistory, "realized", "逐日卖出实现盈亏", "money", formatMoney(latestPerformance.realized_pnl), "bar")} />
+              <ReviewMetric label="累计卖出实现" value={performanceHistoryValue(dailyHistory, "realized", "累计值对应的逐日卖出实现盈亏", "money", formatMoney(totalRealizedPnl(performanceItems)), "bar")} />
+              <ReviewMetric label="持仓与交易浮动" value={performanceHistoryValue(dailyHistory, "unrealized", "逐日持仓与交易浮动", "money", formatMoney(latestPerformance.unrealized_pnl), "bar")} />
+              <ReviewMetric label="费用" value={performanceHistoryValue(dailyHistory, "fee", "逐日交易费用", "money", formatMoney(latestPerformance.fee), "bar")} />
             </div>
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <StatusPill tone={latestPerformance.status === "ready" ? "ok" : "degraded"}>
@@ -497,7 +522,7 @@ export function PerformanceAttributionPanel({
         ) : (
           <div className="grid gap-3">
             {monthlyReviews.map((review) => (
-              <Card className="bg-surface shadow-none" key={review.id}>
+              <Card variant="flat" key={review.id}>
                 <CardContent className="p-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
@@ -509,9 +534,9 @@ export function PerformanceAttributionPanel({
                     <StatusPill tone="ok">已生成</StatusPill>
                   </div>
                   <div className="mt-4 grid gap-3 text-sm md:grid-cols-3">
-                    <ReviewMetric label="周期收益率" value={formatPercent(String(review.performance_summary.total_return_rate ?? 0))} />
-                    <ReviewMetric label="周期盈亏" value={formatMoney(String(review.attribution_summary.total_pnl ?? 0))} />
-                    <ReviewMetric label="交易费用" value={formatMoney(String(review.attribution_summary.fee ?? 0))} />
+                    <ReviewMetric label="周期收益率" value={performanceHistoryValue(monthlyHistory, "monthly", "月度收益率", "percent", optionalSummary(review.performance_summary.total_return_rate, formatPercent), "bar")} />
+                    <ReviewMetric label="周期盈亏" value={performanceHistoryValue(monthlyHistory, "pnl", "月度盈亏", "money", optionalSummary(review.attribution_summary.total_pnl, formatMoney), "bar")} />
+                    <ReviewMetric label="交易费用" value={performanceHistoryValue(monthlyHistory, "fee", "月度交易费用", "money", optionalSummary(review.attribution_summary.fee, formatMoney), "bar")} />
                   </div>
                   <p className="mt-3 text-xs text-muted-foreground">
                     错误分布：{mistakeSummaryText(review.mistake_summary)}
@@ -522,11 +547,27 @@ export function PerformanceAttributionPanel({
           </div>
         )}
         <p className="text-xs text-muted-foreground">
-          本期已纳入 {mistakeReviews.length} 条错误沉淀。
+          本期已纳入 {mistakeReviews.length} 条错误记录。
         </p>
       </ReviewSection>
     </>
   );
+}
+
+function summaryMetric(value: unknown) {
+  return typeof value === "number" || typeof value === "string" ? reportNumber(value) : null;
+}
+
+function optionalSummary(value: unknown, format: (value: string) => string) {
+  const numeric = summaryMetric(value);
+  return numeric === null ? "—" : format(String(numeric));
+}
+
+function performanceHistoryValue(
+  history: HistoryDataset | undefined, key: string, label: string, unit: HistoryMetric["unit"],
+  value: string, chart?: HistoryMetric["chart"], comparison?: HistoryMetric,
+) {
+  return <MetricHistoryButton subject={history} metric={{ key, label, unit, chart }} comparison={comparison}>{value}</MetricHistoryButton>;
 }
 
 function XirrEvidence({ analytics }: { analytics: PerformanceAnalyticsRead }) {

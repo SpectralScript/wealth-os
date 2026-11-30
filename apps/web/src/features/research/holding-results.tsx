@@ -7,6 +7,8 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { HoldingReport } from "@/lib/api/holding-research";
+import { MetricHistoryButton, type HistoryDataset, type HistoryMetric } from "@/features/metrics/metric-history";
+import { metricPoints, reportNumber } from "@/features/metrics/metric-history-data";
 import { formatChinaDateTime } from "@/lib/time";
 
 import { holdingLabel as display } from "./holding-labels";
@@ -28,6 +30,16 @@ export function HoldingResults({ report, windows, project }: { report: HoldingRe
   const [horizon, setHorizon] = useState(String(windows[windows.length - 1]));
   const [selected, setSelected] = useState(report.cases[0]?.case_id ?? "");
   const row = report.cases.find((item) => item.case_id === selected);
+  const feedback: HistoryDataset | undefined = row ? {
+    name: row.symbol, description: "原研究制品中实际模拟成交后的各个观察窗口", frequency: "研究窗口",
+    points: metricPoints(row.feedback.flatMap((item) => item.through ? [{ ...item, date: item.through }] : []),
+      (item) => item.date, (item) => ({
+        favorable: reportNumber(item.mfe_r), adverse: reportNumber(item.mae_r), close: reportNumber(item.close_r),
+        residual: reportNumber(item.residual_sum), ranges: item.ranges_observed, residuals: item.residuals_observed,
+      }), (item) => `${item.sessions} 个交易日 · ${display(item.state)}`),
+  } : undefined;
+  const history = (key: string, label: string, unit: HistoryMetric["unit"], value: string | number) =>
+    <MetricHistoryButton subject={feedback} metric={{ key, label, unit, chart: "points" }}>{value}</MetricHistoryButton>;
   const comparisons = report.comparisons.filter((item) => item.horizon === Number(horizon));
   return <div className="flex min-w-0 flex-col gap-4">
     <div className="grid gap-3 sm:grid-cols-2">
@@ -80,9 +92,9 @@ export function HoldingResults({ report, windows, project }: { report: HoldingRe
         <Header columns={["反馈窗口", "到期会话", "区间 / 残差覆盖", "最大有利变动", "最大不利变动", "收盘反馈 / 分组", "累计残差"]} />
         <TableBody>{row.feedback.map((item) => <TableRow key={item.sessions}>
           <TableCell>{item.sessions} 日 · {display(item.state)}</TableCell><TableCell>{item.through ?? "—"}</TableCell>
-          <TableCell>{item.ranges_observed} / {item.residuals_observed}</TableCell><TableCell>{asR(item.mfe_r)}</TableCell>
-          <TableCell>{asR(item.mae_r)}</TableCell><TableCell>{asR(item.close_r)} / {item.bucket ? display(item.bucket) : "—"}</TableCell>
-          <TableCell>{pct(item.residual_sum)}</TableCell>
+          <TableCell>{history("ranges", "反馈窗口的价格覆盖", "count", item.ranges_observed)} / {history("residuals", "反馈窗口的残差覆盖", "count", item.residuals_observed)}</TableCell><TableCell>{history("favorable", "最大有利变动（R）", "number", asR(item.mfe_r))}</TableCell>
+          <TableCell>{history("adverse", "最大不利变动（R）", "number", asR(item.mae_r))}</TableCell><TableCell>{history("close", "收盘反馈（R）", "number", asR(item.close_r))} / {item.bucket ? display(item.bucket) : "—"}</TableCell>
+          <TableCell>{history("residual", "窗口累计残差", "percent", pct(item.residual_sum))}</TableCell>
         </TableRow>)}</TableBody>
       </Table> : <EmptyState title="暂无成交后反馈">反馈与持有时钟将在模拟成交后起算。</EmptyState>}
       {row.variants.length ? <Table aria-label="当前候选模拟退出">

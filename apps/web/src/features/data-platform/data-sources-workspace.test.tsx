@@ -52,7 +52,7 @@ describe("数据源配置工作区", () => {
     const trigger = await screen.findByRole("button", { name: "配置" });
     fireEvent.click(trigger);
     expect(screen.getByRole("heading", { name: "配置 AKShare" })).toBeTruthy();
-    expect(screen.getByText(/AKShare 无需账号凭证/)).toBeTruthy();
+    expect(screen.getByText(/此来源无需账号凭证/)).toBeTruthy();
     expect(screen.queryByLabelText("TuShare Token")).toBeNull();
     fireEvent.change(screen.getByLabelText("连接超时时间（秒）"), { target: { value: "45" } });
     fireEvent.click(screen.getByRole("button", { name: "保存配置" }));
@@ -139,7 +139,7 @@ describe("数据源配置工作区", () => {
     expect(await screen.findByRole("button", { name: "启用" })).toBeTruthy();
     expect(screen.getByRole("button", { name: /TuShare 已禁用/, pressed: true })).toBeTruthy();
     await waitFor(() => expect(listSourceConnectors).toHaveBeenCalledTimes(2));
-    expect(screen.getByText("在线执行尚未接通。")).toBeTruthy();
+    expect(screen.getByText("来源配置已禁用。")).toBeTruthy();
   });
 
   it("启用的数据源可以执行健康检查", async () => {
@@ -305,11 +305,11 @@ function connectorFixture(
     allowed_actions: ["view", "configure"],
     api_count: 3,
     capability_schema: { probe_supported: true },
-    config_schema: {},
+    config_schema: { properties: { timeout_seconds: { type: "number" } } },
     connector_version: "1.0.0",
     lifecycle_status: "active",
     package_documentation_url: "https://example.com",
-    package_name: values.code,
+    package_name: values.code === "akshare" ? "AKShare" : "TuShare",
     streams: [],
     version_label: "1.0.0",
     version_source: "library",

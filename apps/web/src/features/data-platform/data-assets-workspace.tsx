@@ -11,12 +11,15 @@ import {
   Search,
   SearchCode,
 } from "lucide-react";
+import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { MouseEventHandler, ReactNode } from "react";
 
+import { ListDetailButton } from "@/components/layout/list-detail-button";
+import { WorkspaceSplit } from "@/components/layout/page-layout";
+import { useListDetail } from "@/components/layout/use-list-detail";
 import { Alert, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { LoadingState } from "@/components/ui/feedback-state";
@@ -103,9 +106,7 @@ export function DataAssetsWorkspace({
   const [categoryKey, setCategoryKey] = useState("all");
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [selectedCode, setSelectedCode] = useState<string | null>(initialItemCode ?? null);
-  const [narrowView, setNarrowView] = useState<"catalog" | "detail">(initialItemCode ? "detail" : "catalog");
-  const catalogPanel = useRef<HTMLElement>(null);
-  const detailPanel = useRef<HTMLElement>(null);
+  const { pane, openPane, listRef, detailRef } = useListDetail(initialItemCode ? "detail" : "list");
   const deferredQuery = useDeferredValue(query.trim().toLocaleLowerCase("zh-CN"));
   const catalogQuery = useQuery({
     enabled: Boolean(client),
@@ -142,14 +143,7 @@ export function DataAssetsWorkspace({
   const selectedItem =
     filteredItems.find((item) => item.code === selectedCode) ?? filteredItems[0] ?? null;
 
-  const showingDetail = narrowView === "detail" && selectedItem !== null;
-
-  function openNarrowView(view: "catalog" | "detail") {
-    setNarrowView(view);
-    if (!window.matchMedia("(min-width: 1280px)").matches) {
-      requestAnimationFrame(() => (view === "detail" ? detailPanel : catalogPanel).current?.focus());
-    }
-  }
+  const showingDetail = pane === "detail" && selectedItem !== null;
 
   if (!isAuthenticated || !client) {
     return <LoginRequiredState>登录后才能查看标准数据目录。</LoginRequiredState>;
@@ -160,9 +154,9 @@ export function DataAssetsWorkspace({
       description="查看数据的统一口径与字段。准备或查询数据时，以可用的固定版本为准。"
       title="标准数据"
     >
-      <Card className="overflow-hidden">
-        <CardHeader className="gap-4 border-b">
-          <Field className="max-w-xl">
+      <Card className="overflow-hidden" density={catalogQuery.data ? "flush" : "default"}>
+        <CardHeader className={cn("gap-3 border-b bg-muted/25", showingDetail && "hidden xl:flex")}>
+          <Field className="grid gap-2 xl:grid-cols-[minmax(16rem,32rem)_minmax(0,1fr)] xl:items-center xl:gap-4">
             <div className="relative">
               <Search
                 aria-hidden="true"
@@ -175,14 +169,14 @@ export function DataAssetsWorkspace({
                 onChange={(event) => {
                   setQuery(event.target.value);
                   setCategoryKey("all");
-                  setNarrowView("catalog");
+                  openPane("list", false);
                 }}
                 placeholder="搜索标准数据"
                 type="search"
                 value={query}
               />
             </div>
-            <FieldDescription id="standard-data-search-hint">
+            <FieldDescription className="xl:nth-last-2:mt-0" id="standard-data-search-hint">
               可跨分类搜索名称、字段或接口，例如市盈率、daily_basic。
             </FieldDescription>
           </Field>
@@ -202,13 +196,13 @@ export function DataAssetsWorkspace({
           </CardContent>
         ) : null}
         {catalogQuery.isSuccess ? (
-          <CardContent className="grid p-0 md:grid-cols-[minmax(10rem,0.7fr)_minmax(0,1fr)] xl:h-[min(48rem,max(28rem,calc(100dvh-13rem)))] xl:grid-cols-[minmax(11rem,0.65fr)_minmax(13rem,0.8fr)_minmax(0,2fr)]">
+          <WorkspaceSplit asChild columns="catalog" className="items-stretch gap-0 xl:h-[min(48rem,max(28rem,calc(100dvh-13rem)))]"><CardContent className="p-0">
             <nav
               aria-label="标准数据分类"
-              className={cn("max-h-52 min-h-0 overflow-y-auto border-b p-3 md:max-h-96 md:border-b-0 md:border-r xl:max-h-none",
+              className={cn("max-h-52 min-h-0 overflow-y-auto border-b bg-muted/25 px-3 pb-3 pt-1 md:max-h-96 md:border-b-0 md:border-r xl:max-h-none",
                 showingDetail && "hidden xl:block")}
             >
-              <div className="mb-2 flex items-center justify-between gap-2 px-2">
+              <div className="flex min-h-11 items-center justify-between gap-2 px-2">
                 <div className="min-w-0">
                   <p className="text-xs font-medium">分类</p>
                 </div>
@@ -270,27 +264,24 @@ export function DataAssetsWorkspace({
 
             <section
               aria-label="标准数据列表"
-              ref={catalogPanel}
+              ref={listRef}
               tabIndex={-1}
-              className={cn("max-h-96 min-h-0 overflow-y-auto xl:max-h-none xl:border-r",
+              className={cn("max-h-96 min-h-0 scroll-mt-20 overflow-y-auto xl:max-h-none xl:border-r",
                 showingDetail && "hidden xl:block")}
             >
-              <div className="sticky top-0 z-10 border-b bg-background px-4 py-3 text-sm text-muted-foreground" role="status">
+              <div className="sticky top-0 z-10 flex min-h-12 items-center border-b bg-card px-4 text-sm font-medium text-muted-foreground" role="status">
                 {filteredItems.length} 项{deferredQuery ? "搜索结果" : "标准数据"}
               </div>
               {filteredItems.length > 0 ? (
                 <div className="flex flex-col p-2">
                   {filteredItems.map((item) => (
-                    <Button
-                      aria-pressed={selectedItem?.code === item.code}
-                      className="h-auto min-w-0 justify-start whitespace-normal px-3 py-3 text-left"
+                    <ListDetailButton
                       key={item.code}
+                      selected={selectedItem?.code === item.code}
                       onClick={() => {
                         setSelectedCode(item.code);
-                        openNarrowView("detail");
+                        openPane("detail");
                       }}
-                      type="button"
-                      variant={selectedItem?.code === item.code ? "secondary" : "ghost"}
                     >
                       <span className="flex min-w-0 flex-1 flex-col gap-1">
                         <span className="flex items-center gap-2">
@@ -301,7 +292,7 @@ export function DataAssetsWorkspace({
                           {item.code}
                         </span>
                       </span>
-                    </Button>
+                    </ListDetailButton>
                   ))}
                 </div>
               ) : (
@@ -332,13 +323,13 @@ export function DataAssetsWorkspace({
 
             <section
               aria-label="标准数据详情"
-              ref={detailPanel}
+              ref={detailRef}
               tabIndex={-1}
-              className={cn("min-h-0 min-w-0 p-4 sm:p-5 md:col-span-2 xl:col-auto xl:overflow-y-auto xl:p-6",
+              className={cn("min-h-0 min-w-0 scroll-mt-20 p-4 sm:p-5 md:col-span-2 xl:col-auto xl:overflow-y-auto xl:p-6",
                 !showingDetail && "hidden xl:block")}
             >
               <Button className="-ml-2 mb-3 xl:hidden" variant="ghost" size="sm" type="button"
-                onClick={() => openNarrowView("catalog")}><ArrowLeft aria-hidden="true" />返回数据目录</Button>
+                onClick={() => openPane("list")}><ArrowLeft aria-hidden="true" data-icon="inline-start" />返回数据目录</Button>
               {selectedItem ? (
                 <StandardDataDetails
                   initialFeature={
@@ -355,7 +346,7 @@ export function DataAssetsWorkspace({
                 </Alert>
               )}
             </section>
-          </CardContent>
+          </CardContent></WorkspaceSplit>
         ) : null}
       </Card>
     </DataPlatformWorkspaceFrame>
@@ -373,14 +364,15 @@ function StandardDataDetails({
     "details" | StandardDataManagementFeature | null
   >(initialFeature);
   const managementTrigger = useRef<HTMLElement | null>(null);
+  const persisted = item.update_policy.storage_mode === "persisted";
   const managementFeature =
-    activeFeature && activeFeature !== "details" ? activeFeature : null;
+    persisted && activeFeature && activeFeature !== "details" ? activeFeature : null;
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
         <p className="text-xs text-muted-foreground">{item.category_path.join(" / ")}</p>
-        <h2 className="text-xl font-semibold tracking-tight">{item.name}</h2>
+        <h2 className="text-[1.375rem] font-semibold leading-tight tracking-tight">{item.name}</h2>
         <p className="text-sm leading-6 text-muted-foreground">{item.description}</p>
         <p className="font-mono text-xs text-muted-foreground">{item.code}</p>
       </div>
@@ -405,7 +397,8 @@ function StandardDataDetails({
           <Definition label="更新频率" value={item.update_policy.cadence} />
           <Definition
             label="保存方式"
-            value="转换为标准数据后保存"
+            value={persisted ? "固定数据版本" : item.update_policy.storage_mode === "registered_document"
+              ? "按来源登记原始证据" : "按来源缓存观察数据"}
           />
         </div>
         <p className="mt-3 text-sm leading-6 text-muted-foreground">
@@ -419,9 +412,11 @@ function StandardDataDetails({
         </p>
         <div className="flex flex-wrap gap-2">
           {item.sources.map((source) => (
-            <Badge key={`${source.connector_code}:${source.api_name}`} variant="outline">
-              {source.package_name} · {source.api_name} · {sourceRoleLabel(source.role)}
-            </Badge>
+            <Button asChild size="sm" variant="outline" key={`${source.connector_code}:${source.api_name}`}>
+              <Link href={`/data/sources?connector=${encodeURIComponent(source.connector_code)}`}>
+                {source.package_name} · {source.api_name} · {sourceRoleLabel(source.role)}
+              </Link>
+            </Button>
           ))}
         </div>
       </DetailsBlock>
@@ -430,7 +425,7 @@ function StandardDataDetails({
         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
           {item.code === "cn_a_daily_bars" && <FeatureButton
             icon={BookOpenText}
-            label="输入配置与冻结"
+            label="输入配置与版本锁定"
             onClick={(event) => { managementTrigger.current = event.currentTarget; setActiveFeature("inputs"); }}
           />}
           {item.code === "cn_a_daily_bars" && <FeatureButton
@@ -441,18 +436,18 @@ function StandardDataDetails({
           <FeatureButton
             icon={BookOpenText}
             label="数据详情"
-            onClick={() => setActiveFeature("details")}
+            onClick={(event) => { managementTrigger.current = event.currentTarget; setActiveFeature("details"); }}
           />
-          <FeatureButton
+          {persisted ? <FeatureButton
             icon={Database}
             label="固定数据版本"
             onClick={(event) => { managementTrigger.current = event.currentTarget; setActiveFeature("storage"); }}
-          />
-          <FeatureButton
+          /> : null}
+          {persisted ? <FeatureButton
             icon={SearchCode}
             label="查询预览"
             onClick={(event) => { managementTrigger.current = event.currentTarget; setActiveFeature("access"); }}
-          />
+          /> : null}
         </div>
       </DetailsBlock>
 
@@ -462,9 +457,10 @@ function StandardDataDetails({
           if (!open) setActiveFeature(null);
         }}
         open={activeFeature === "details"}
+        returnFocusRef={managementTrigger}
       />
       {managementFeature ? (
-        <Suspense fallback={<div role="status"><LoadingState>正在打开数据管理…</LoadingState></div>}>
+        <Suspense fallback={<LoadingState>正在打开数据管理…</LoadingState>}>
           <StandardDataItemManagement
             activeFeature={managementFeature}
             item={item}

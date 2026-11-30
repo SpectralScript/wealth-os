@@ -159,7 +159,7 @@ export function ResearchEvents({ access, focused }: { access: JudgmentAccess; fo
   const page = !focused && !list.isError ? list.data : undefined;
   const detail = focused && !selected.isError ? selected.data : undefined;
   return (
-    <SynthesisCard id="events" title="人工事件候选" description="记录来源事实和人工研判，逐条等待人工处置。"
+    <SynthesisCard id="events" title="待研判事件" description="记录事件来源和研究判断，逐条复核。"
       actions={<>
         {focused ? <Button asChild variant="outline"><Link href={`${base(id)}#events`}>查看全部事件</Link></Button> : null}
         <Button variant="outline" disabled={current.isFetching} onClick={() => void current.refetch()}>刷新事件</Button>

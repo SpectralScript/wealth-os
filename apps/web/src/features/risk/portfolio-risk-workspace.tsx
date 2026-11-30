@@ -127,7 +127,7 @@ function AccountRisk({ access, portfolio, account, initial, mode, allowedCurrenc
       initialValuation={initial.valuation} history={configurations.data} onSaved={saved} />}
     {selected && detail.isPending && <LoadingState>正在读取固定风险记录</LoadingState>}
     {selected && detail.isError && <ApiErrorAlert error={detail.error} onRetry={() => void detail.refetch()} />}
-    {detail.isSuccess && <PortfolioRiskResult report={detail.data} token={access.token} canApprove={access.canApprove} onApproved={saved} />}
+    {detail.isSuccess && <PortfolioRiskResult report={detail.data} earlier={history.data?.items} token={access.token} canApprove={access.canApprove} onApproved={saved} />}
     {history.isPending && <LoadingState>正在读取风险记录</LoadingState>}
     {history.isError && <ApiErrorAlert error={history.error} onRetry={() => void history.refetch()} />}
     {history.isSuccess && <Card>

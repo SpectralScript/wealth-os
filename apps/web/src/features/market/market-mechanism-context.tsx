@@ -67,10 +67,7 @@ export function MarketMechanismContext({ data }: { data: Snapshot }) {
   const observation = observations[state.market];
   const mechanism = state.market === "M4" ? "阶段性修复" : state.market === "M3" ? "均值回归假设"
     : mechanismNames[mechanismByMarket[state.market]];
-  const vetoed = state.risk === "veto" || state.transition?.risk_override || state.route.mode === "blocked";
-  const permitted = state.route.mode === "research" && (state.risk === "normal" || state.risk === "low")
-    && state.route.allowed.length > 0;
-  const researchStatus = vetoed ? "风险否决，保持观察" : permitted ? "以当前收盘路由开放的研究方向为准" : "当前保持观察";
+
 
   return <details className="text-sm">
     <summary className="cursor-pointer text-muted-foreground">当前环境解读 · {mechanism}</summary>
@@ -84,9 +81,8 @@ export function MarketMechanismContext({ data }: { data: Snapshot }) {
       </dl>
       <p className="text-muted-foreground">{observation.review}</p>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="font-medium">{researchStatus}</span>
         <Button asChild variant="link" size="sm" className="h-auto p-0">
-          <Link href="/market/validation" prefetch={false}>查看样本外验证</Link>
+          <Link href="/quant/routing" prefetch={false}>查看策略路由</Link>
         </Button>
       </div>
     </div>

@@ -9,7 +9,7 @@ import type { InputInspectionRead } from "@/types/data-platform";
 const inspect = vi.fn(), prepare = vi.fn(), freeze = vi.fn(), select = vi.fn();
 const report: InputInspectionRead = {
   configuration_id: "config-1", configuration_hash: "sha256:config", execution_status: "blocked",
-  readiness: { status: "not_evaluated", ready: null, coverage: null, missing: null, reason: "固定 Dataset 尚未生成，不能评估质量。" },
+  readiness: { status: "not_evaluated", ready: null, coverage: null, missing: null, reason: "锁定的数据集 尚未生成，不能评估质量。" },
   blockers: [{ code: "INPUT-G01", owner: "WealthQuant", message: "公共桥接缺失" }],
   source: { version_id: "sha256:standard", history_mode: "current_restated", verified_rows: 6, verification_query_hash: "sha256:query", source_identity: "sha256:source",
     versions: [{ version_id: "sha256:standard", data_name: "daily_prices", kind: "standard", declared_history_mode: "current_restated", recipe_hash: "sha256:recipe", upstream_versions: ["sha256:raw"], source_snapshot_ids: ["sha256:snapshot"] }],
@@ -17,8 +17,8 @@ const report: InputInspectionRead = {
   integrity_scope: "root_partitions_and_lineage_metadata", history_notice: "当前重述不能用作完整历史或时点输入。",
   dependencies: [{ kind: "universes", definition: "explicit", asset: "trading_calendar", status: "not_bound" }],
   impact: { scope: "own_configurations_for_this_reference", configurations: [{ id: "config-1", name: "原输入", configuration_hash: "sha256:config" }, { id: "config-2", name: "另一个输入", configuration_hash: "sha256:other" }], total_configurations: 2, next_cursor: null,
-    producer_run: { run_id: "run-1", status: "SUCCEEDED" }, downstream_status: "not_admitted", reason: "尚未准入固定 Dataset 下游执行，不提供全局影响结论。" },
-  recovery: { can_prepare: true, can_freeze: true, preserves_old_references: true, notice: "准备新版本、冻结新配置，旧结果保持原身份。" },
+    producer_run: { run_id: "run-1", status: "SUCCEEDED" }, downstream_status: "not_admitted", reason: "尚未准入锁定的数据集 下游执行，不提供全局影响结论。" },
+  recovery: { can_prepare: true, can_freeze: true, preserves_old_references: true, notice: "准备新版本、新建配置，旧结果保持原身份。" },
 };
 function view(scope = "alice:admin") {
   return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><InputInspectionPanel client={{ inspectInputConfiguration: inspect } as unknown as DataPlatformClient} configurationId="config-1" cacheScope={scope} onPrepare={prepare} onFreeze={freeze} onSelect={select} /></QueryClientProvider>);
@@ -29,22 +29,22 @@ describe("就绪、质量与血缘检查", () => {
   it("加载阶段不显示缓存质量结论", async () => {
     inspect.mockReturnValue(new Promise(() => {})); view();
     expect(await screen.findByText("正在重新授权并核对固定内容与来源链")).toBeTruthy();
-    expect(screen.queryByText("固定内容已回读，质量门禁仍保留")).toBeNull();
+    expect(screen.queryByText("已读取指定版本，仍需检查使用条件")).toBeNull();
   });
   it("未知覆盖和缺失不显示为零或就绪，并保留当前重述限制", async () => {
     view(); expect(await screen.findByText("质量未评估")).toBeTruthy();
     expect(screen.getAllByText("未评估")).toHaveLength(3);
     expect(screen.getByText("当前重述不能用作完整历史或时点输入。")).toBeTruthy();
-    expect(screen.getByText(/公共查询已校验根版本的 6 条物理记录/)).toBeTruthy();
+    expect(screen.getByText(/已校验当前版本的 6 条记录/)).toBeTruthy();
     expect(screen.queryByText("0%")).toBeNull();
     expect(inspect).toHaveBeenCalledWith("config-1", null, expect.any(AbortSignal), null);
   });
   it("显示公共身份和来源边而不将其变成未授权读取链接", async () => {
-    view(); expect(await screen.findByText("固定来源血缘")).toBeTruthy();
+    view(); expect(await screen.findByText("数据来源与版本")).toBeTruthy();
     expect(screen.getByText("sha256:standard")).toBeTruthy();
     expect(screen.getByText("tushare · 来源采集记录")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "sha256:raw" })).toBeNull();
-    expect(screen.getByText("未绑定精确版本")).toBeTruthy();
+    expect(screen.getByText("尚未指定数据版本")).toBeTruthy();
   });
   it("恢复入口与本人来源运行指向真实操作", async () => {
     view(); fireEvent.click(await screen.findByRole("button", { name: "准备新来源版本" }));
@@ -64,10 +64,10 @@ describe("就绪、质量与血缘检查", () => {
     inspect.mockResolvedValueOnce(report).mockRejectedValueOnce(unavailable).mockResolvedValue(report);
     view(); fireEvent.click(await screen.findByRole("button", { name: "重新检查输入" }));
     expect(await screen.findByText("上游版本已损坏")).toBeTruthy();
-    expect(screen.queryByText("固定内容已回读，质量门禁仍保留")).toBeNull();
+    expect(screen.queryByText("已读取指定版本，仍需检查使用条件")).toBeNull();
     expect(screen.queryByRole("button", { name: "准备新来源版本" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "恢复后重新检查" }));
-    expect(await screen.findByText("固定内容已回读，质量门禁仍保留")).toBeTruthy();
+    expect(await screen.findByText("已读取指定版本，仍需检查使用条件")).toBeTruthy();
     await waitFor(() => expect(inspect).toHaveBeenCalledTimes(3));
   });
   it("本人影响索引分页重新授权，不能显示其他页的缓存行", async () => {
@@ -102,15 +102,15 @@ const qualityReport: InputInspectionRead = {
 
 it("逐项质量原值、冻结策略、历史警告和标签边界分别展示", async () => {
   inspect.mockResolvedValue(qualityReport); view();
-  expect(await screen.findByText("固定输入门禁已通过")).toBeTruthy();
+  expect(await screen.findByText("输入数据已通过检查")).toBeTruthy();
   expect(screen.getByText("95%")).toBeTruthy();
   expect(screen.getByText("100.00%")).toBeTruthy();
   expect(screen.getByText("2026 · book_to_price")).toBeTruthy();
   expect(screen.getByText("当前重述来源，不能提升为历史 PIT。")).toBeTruthy();
-  expect(screen.getByText(/标签只展示公共原值和状态，不参与当前就绪门禁/)).toBeTruthy();
+  expect(screen.getByText(/本次输入检查未将标签纳入检查范围/)).toBeTruthy();
   expect(screen.getByText("not_matured")).toBeTruthy();
   expect(screen.getByRole("button", { name: "验证固定输入" })).toBeTruthy();
-  expect(screen.getByRole("link", { name: /Dataset 构建 · run-buil/ }).getAttribute("href")).toContain("run-build");
+  expect(screen.getByRole("link", { name: /创建数据集 · run-buil/ }).getAttribute("href")).toContain("run-build");
 });
 
 it("质量阻断与尚不可知不能以可验证或就绪展示", async () => {
@@ -119,7 +119,7 @@ it("质量阻断与尚不可知不能以可验证或就绪展示", async () => {
   expect(screen.getByText("存在未来样本，禁止执行")).toBeTruthy();
   expect(screen.getByText("66.67%")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "验证固定输入" })).toBeNull();
-  expect(screen.queryByText("固定输入门禁已通过")).toBeNull();
+  expect(screen.queryByText("输入数据已通过检查")).toBeNull();
 });
 
 it("验证使用平台任务并链接真实回执，消费运行独立分页", async () => {
@@ -131,14 +131,14 @@ it("验证使用平台任务并链接真实回执，消费运行独立分页", a
   expect(await screen.findByRole("link", { name: /查看输入验证运行 · 已成功/ })).toBeTruthy();
   expect(check).toHaveBeenCalledWith("config-1", expect.any(String));
   inspect.mockResolvedValue({ ...qualityReport, impact: { ...qualityReport.impact, runs_next_cursor: null, runs: [{ ...qualityReport.impact.runs![0], run_id: "run-check", operation: "dataset.check" }] } });
-  fireEvent.click(screen.getByRole("button", { name: "下一组消费运行" }));
-  expect(await screen.findByRole("link", { name: /输入就绪验证 · run-chec/ })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "下一页运行" }));
+  expect(await screen.findByRole("link", { name: /输入数据检查 · run-chec/ })).toBeTruthy();
   expect(inspect).toHaveBeenLastCalledWith("config-1", null, expect.any(AbortSignal), "run-build");
-  expect(screen.queryByRole("link", { name: /Dataset 构建 · run-buil/ })).toBeNull();
+  expect(screen.queryByRole("link", { name: /创建数据集 · run-buil/ })).toBeNull();
 });
 
 it("就绪输入的只读检查不提供验证任务按钮", async () => {
   inspect.mockResolvedValue({ ...qualityReport, recovery: { ...qualityReport.recovery, can_check: false, can_prepare: false, can_freeze: false } });
-  view("alice:viewer"); expect(await screen.findByText("固定输入门禁已通过")).toBeTruthy();
+  view("alice:viewer"); expect(await screen.findByText("输入数据已通过检查")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "验证固定输入" })).toBeNull();
 });

@@ -104,7 +104,7 @@ export function DraftConclusion({ access, previous, onSaved }: {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild><Button variant={previous ? "outline" : "default"}>{previous ? "起草后继版本" : "起草结论"}</Button></DialogTrigger>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{previous ? "起草后继版本" : "起草研究结论"}</DialogTitle>
           <DialogDescription>后继版本获批后才取代前次获批版本。</DialogDescription>
@@ -173,7 +173,7 @@ export function DraftEvent({ access, onSaved }: { access: JudgmentAccess; onSave
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild><Button>登记事件候选</Button></DialogTrigger>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
+      <DialogContent>
         <DialogHeader><DialogTitle>登记事件候选</DialogTitle>
           <DialogDescription>登记后等待人工复核。</DialogDescription></DialogHeader>
         <EventForm access={access} onSaved={(id) => { setOpen(false); onSaved(id); }} />
@@ -251,7 +251,7 @@ export function ResearchReviewDialog({ label, save, onSaved, disabled }: {
       }
     }}>
       <DialogTrigger asChild><Button variant="outline" disabled={disabled}>{label}</Button></DialogTrigger>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
+      <DialogContent>
         <DialogHeader><DialogTitle>{label}</DialogTitle><DialogDescription>说明理由，保存本次人工处置。</DialogDescription></DialogHeader>
         <form className="flex flex-col gap-4" onSubmit={submit}>
           <FieldGroup><Field><FieldLabel htmlFor="synthesis-review-reason">处置理由</FieldLabel>

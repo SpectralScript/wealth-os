@@ -37,6 +37,7 @@ from app.services.broker_statement_imports import (
     apply_broker_statement_import,
     create_broker_statement_import,
 )
+from tests.managed_data_fixtures import seed_managed_source
 
 pytest_plugins = ["tests.test_program_run_execution"]
 PATH = "/api/v1/external-facts"
@@ -161,6 +162,7 @@ def context(database):
 
     test_app.dependency_overrides[get_db] = session
     with Session(database) as db, db.begin():
+        seed_managed_source(db, "broker_statement_file")
         etf = seed_instruments(db)
     with TestClient(test_app) as client:
         created = client.post(

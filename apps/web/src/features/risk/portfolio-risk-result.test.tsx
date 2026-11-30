@@ -22,7 +22,7 @@ const report: PortfolioRiskRead = {
 it("历史行情不完整时保留冻结暴露，技术值和例外审批不可用", () => {
   render(<PortfolioRiskResult report={report} token="mock" canApprove onApproved={vi.fn()} />);
   expect(screen.getByText("数据不完整")).toBeTruthy();
-  expect(screen.getByText("阻断处置")).toBeTruthy();
+  expect(screen.getByText("审核未通过")).toBeTruthy();
   expect(screen.getByText("84% · 117455 CNY")).toBeTruthy();
   expect(screen.getByText("样本证券缺少一期收盘价。")).toBeTruthy();
   expect(screen.queryByText("年化波动率")).toBeNull();

@@ -37,6 +37,7 @@ class SectorRotationResearch:
             state=version.state,
             candidate_count=len(version.targets),
             holding_count=len(version.holdings),
+            profile=plan.policy.profile,
         )
 
     def review(
@@ -83,6 +84,11 @@ class SectorRotationResearch:
                 "engine": study.result.engine_version,
                 "plan": study.plan.model_dump(mode="json"),
                 "packet": packet.model_dump(mode="json"),
+                **(
+                    {"slippage_explicit": "slippage_bps" in packet.cost.model_fields_set}
+                    if study.plan.policy.profile == "b_core"
+                    else {}
+                ),
             }
         )
         return replay_rotation(study, packet, fingerprint)

@@ -1,12 +1,18 @@
 import csv
 from dataclasses import dataclass
 from datetime import datetime
+from hashlib import sha256
+from io import StringIO
 from pathlib import Path
 from typing import TypedDict
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from app.infrastructure.managed_data import (
+    record_standard_data_import,
+    require_standard_data_admission,
+)
 from app.models import (
     NewsArticle,
     NewsInstrumentLink,
@@ -43,12 +49,14 @@ class ArticleValues(TypedDict):
 
 
 def import_news_csv(db: Session, input_file: Path) -> NewsImportSummary:
+    admission = require_standard_data_admission("external_news_documents", db=db)
+    content = input_file.read_bytes()
     created = 0
     updated = 0
     skipped = 0
     counted_document_ids: set[str] = set()
 
-    with input_file.open(newline="", encoding="utf-8") as file:
+    with StringIO(content.decode("utf-8-sig"), newline="") as file:
         reader = csv.DictReader(file)
         for row in reader:
             if not row:
@@ -83,6 +91,7 @@ def import_news_csv(db: Session, input_file: Path) -> NewsImportSummary:
 
             ensure_instrument_link(db, article=article, row=row)
 
+    record_standard_data_import(db, admission, sha256(content).hexdigest())
     return NewsImportSummary(created=created, updated=updated, skipped=skipped)
 
 

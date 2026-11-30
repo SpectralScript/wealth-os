@@ -6,7 +6,6 @@ import {
   globalNavigationActions,
   mainNavigationKeys,
   mainNavigationRegistry,
-  primaryNavItems,
   resolveMainNavigation,
 } from "./main-navigation";
 
@@ -61,29 +60,6 @@ describe("WealthOS 最终一级导航注册表", () => {
       ]),
     ).toEqual(expectedNavigation);
     expect(mainNavigationKeys).toEqual(expectedNavigation.map(([key]) => key));
-  });
-
-  it("当前侧栏直接消费最终 registry 且全部一级框架可进入", () => {
-    expect(
-      primaryNavItems.map(({ key, label, href, disabled, disabledReason }) => ({
-        key,
-        label,
-        href,
-        disabled,
-        disabledReason,
-      })),
-    ).toEqual(
-      mainNavigationRegistry.map((item) => ({
-        key: item.key,
-        label: item.label,
-        href:
-          item.disabled || item.navigationType === "container"
-            ? undefined
-            : item.canonicalHref,
-        disabled: item.disabled,
-        disabledReason: item.disabledReason,
-      })),
-    );
   });
 
   it("保证 key 和 canonical href 唯一", () => {

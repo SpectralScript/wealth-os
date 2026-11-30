@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
+import { Fact } from "@/components/ui/fact-grid";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { fetchModelValidations, submitModelValidation } from "@/lib/api/program-runs";
 import { formatChinaDateTime } from "@/lib/time";
 
-import { Fact, RunPhase } from "./run-presenters";
+import { RunPhase } from "./run-presenters";
 
 export function ModelValidationRuns({ token, owner, runId, artifactHash, canValidate, onSelect }: {
   token: string;
@@ -164,7 +165,7 @@ export function ModelValidationFacts({ value }: { value: Record<string, unknown>
             ))}
           </TableBody>
         </Table>
-        <p className="text-sm text-muted-foreground">Rank IC 为单会话描述性统计。结果仅对应此次冻结特征、一期复权收益标签和开发验证范围。</p>
+        <p className="text-sm text-muted-foreground">Rank IC 为单个交易日的描述性统计。结果仅对应此次冻结特征、一期复权收益标签和开发验证范围。</p>
       </section>
       <dl className="grid min-w-0 gap-3 text-sm sm:grid-cols-2">
         <Fact label="验证特征">{evidence.feature_fields.join("、")}</Fact>

@@ -5,42 +5,34 @@ import Link from "next/link";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { PageStack } from "@/components/layout/page-layout";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
 import { LoginRequiredState } from "@/features/auth/login-required-state";
 import { useSession } from "@/features/auth/session-context";
-import { marketV5Names } from "@/features/market/market-mechanisms";
+import { marketV5Label } from "@/features/market/market-mechanisms";
 import { fetchStrategyResearchRoute, type StrategyResearchRoute } from "@/lib/api/strategy-versions";
+import { cn } from "@/lib/utils";
 
+import { strategyLabel, strategyProductLabels, strategyTrackLabels } from "./strategy-board-config";
 import { familyLabels } from "./strategy-evidence-labels";
 import { StrategyEvidencePanel } from "./strategy-evidence-panel";
+import { CurrentStrategyMarketFit, routeReasons, routeVersionTone, StrategyFitMatrix, StrategyRouteStatus } from "./strategy-route-presentation";
 
 type Version = StrategyResearchRoute["versions"][number];
 type Definition = StrategyResearchRoute["definitions"][number];
 type Sample = NonNullable<Version["out_of_sample"]>;
 const percent = new Intl.NumberFormat("zh-CN", { style: "percent", maximumFractionDigits: 2, signDisplay: "exceptZero" });
-const reasons = {
-  market_data: "市场数据待齐", market_confirmation: "市场状态待确认", market_risk: "市场风控暂停研究路由",
-  market_mismatch: "当前市场超出适用范围", version_unavailable: "策略版本或制品不可用",
-  matrix_pause: "当前环境暂停新增准入", matrix_observe: "当前环境仅做条件观察",
-  evidence_pending: "策略资格待复核", missing_sample: "需明确两个验证阶段的归档回测",
-  product_scope: "待补对应 ETF 的可验真归档回测",
-  different_inputs: "两阶段的证券、参数、起始资金或基准口径有差异",
-  health_evidence_pending: "待补同环境历史分布，可纸面跟踪",
-  nonpositive_sample: "至少一个阶段的日均净收益未超过零", research_review: "可进入人工研究复核",
-} satisfies Record<Version["reason"], string>;
-const risks = { low: "低", normal: "正常", high: "高", veto: "否决", unknown: "待核验" };
-const tracks = { core: "核心研究", candidate: "研究候选", experimental: "进阶实验" };
-const products = { stock: "股票", sector_etf: "行业 ETF", broad_market_etf: "宽基 ETF" };
-const fitLabels = { priority: "优先研究", observe: "条件观察", pause: "暂停新增" };
 const gates = { data: "数据完整性", certification: "策略认证", market: "市场适配", health: "策略健康度", risk: "个体与组合风险" };
-const gateStates = { passed: "已核对", observe: "观察", pending: "待核对", blocked: "暂停", skipped: "待前序" };
-const matrixColumns = ["fundamental_revaluation", "sector_etf_rotation", "leadership_momentum", "market_rebound", "stock_reversal", "sentiment_events"] as const;
+const gateStates = {
+  passed: ["已核对", "ok"], observe: ["观察", "degraded"], pending: ["待核对", "degraded"],
+  blocked: ["暂停", "failed"], skipped: ["待前序", "neutral"],
+} as const satisfies Record<string, readonly [string, StatusTone]>;
+const routeVersionAccent = {
+  ok: "border-l-success/65", degraded: "border-l-warning/65", failed: "border-l-danger/65", neutral: "border-l-border",
+} satisfies Record<StatusTone, string>;
 const mechanisms = {
   fundamental_revaluation: "盈利信息与企业价值重估",
   sector_etf_rotation: "行业选择与景气、风格切换",
@@ -50,16 +42,21 @@ const mechanisms = {
   sentiment_events: "短期注意力、情绪与交易需求变化",
 } satisfies Record<Definition["family"], string>;
 
-export function StrategyResearchRoutingWorkspace() {
+export function useStrategyResearchRoute() {
   const { accessToken, user } = useSession();
-  const route = useQuery({
+  return useQuery({
     queryKey: ["strategy-research-route", user?.id],
     queryFn: ({ signal }) => fetchStrategyResearchRoute(accessToken!, signal),
     enabled: Boolean(accessToken && user), retry: false, staleTime: 20_000, gcTime: 0,
     refetchInterval: (query) => query.state.data?.market_status === "loading" ? 3_000 : 60_000,
   });
+}
+
+export function StrategyResearchRoutingWorkspace() {
+  const { accessToken, user } = useSession();
+  const route = useStrategyResearchRoute();
   return <PageStack>
-    <PageHeader title="策略研究路由" description="依据收盘状态和已核对的策略证据，选择待人工复核的研究机会。"
+    <PageHeader title="策略路由" description="结合收盘后的市场状态和策略证据，查看哪些机会值得进一步研究。"
       actions={accessToken && user ? <>
         <Button type="button" variant="outline" disabled={route.isFetching} onClick={() => void route.refetch()}>重新核对</Button>
         <Button asChild variant="outline"><Link href="/quant/strategies">策略目录</Link></Button>
@@ -77,48 +74,19 @@ function RouteOverview({ data, token, owner }: { data: StrategyResearchRoute; to
   const observed = data.versions.filter((item) => item.reason !== "research_review");
   const definitions = new Map(data.definitions.map((item) => [item.code, item]));
   return <>
-    <Alert>
-      <AlertTitle>{data.mode === "cash" ? "现金观察" : `${candidates.length} 个策略版本可进入研究复核`}</AlertTitle>
-      <AlertDescription>
-        {data.market_blocker ? <p>{reasons[data.market_blocker]}。</p> : data.mode === "cash" ? <p>当前条件下暂无符合复核条件的版本。</p> : <p>继续核对当期产业与事件证据、右侧确认、组合风险和可成交性，再由人工决定。</p>}
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          {data.market_date ? <span>收盘日 {data.market_date}</span> : null}
-          {data.market ? <span>{data.market} · {marketV5Names[data.market]}</span> : null}
-          {data.market_labels?.filter((label) => label !== data.market).length ? <span>
-            同日标签 {data.market_labels.filter((label) => label !== data.market).join("、")}
-          </span> : null}
-          {data.market_risk ? <span>市场风险 {risks[data.market_risk]}</span> : null}
-          <Link className="underline underline-offset-4" href="/market/overview#v5-market-regime">查看市场依据</Link>
-          <Link className="underline underline-offset-4" href="/portfolio/positions">核对已有持仓</Link>
-        </div>
-      </AlertDescription>
-    </Alert>
-    {data.matrix?.length ? <Card>
-      <CardHeader><CardTitle asChild><h2>市场适配矩阵</h2></CardTitle></CardHeader>
-      <CardContent>
-        <Table aria-label="市场环境与策略适配矩阵" className="min-w-[40rem]">
-          <TableHeader><TableRow>
-            <TableHead scope="col">市场状态</TableHead>
-            {matrixColumns.map((family, index) => <TableHead key={family} scope="col" title={familyLabels[family]}>{"ABCDEF"[index]}</TableHead>)}
-          </TableRow></TableHeader>
-          <TableBody>{data.matrix.map((row) => <TableRow key={row.market} data-state={data.market === row.market ? "selected" : undefined}>
-            <TableHead scope="row">{row.market} · {marketV5Names[row.market]}</TableHead>
-            {matrixColumns.map((family) => {
-              const fit = row.permissions[family];
-              return <TableCell key={family}><Badge variant={fit === "pause" ? "outline" : "secondary"}>{fitLabels[fit]}</Badge></TableCell>;
-            })}
-          </TableRow>)}</TableBody>
-        </Table>
-        <p className="mt-2 text-sm text-muted-foreground">适配矩阵用于新增机会研究。已有模拟头寸继续按原规则和风险流程核对。</p>
-      </CardContent>
-    </Card> : null}
-    <Card>
-      <CardHeader><CardTitle asChild><h2>本人路由版本</h2></CardTitle></CardHeader>
+    <StrategyRouteStatus data={data} prominent />
+    <CurrentStrategyMarketFit data={data} />
+    <StrategyFitMatrix data={data} />
+    <Card id="strategy-route-versions" className="scroll-mt-24">
+      <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
+        <CardTitle asChild><h2>本人路由版本</h2></CardTitle>
+        {data.versions.length ? <span className="text-xs tabular-nums text-muted-foreground">{data.versions.length} 个已登记版本</span> : null}
+      </CardHeader>
       <CardContent className="flex min-w-0 flex-col gap-4">
-        {!data.versions.length ? <EmptyState title="暂无已登记的路由版本"
+        {!data.versions.length ? <EmptyState title="暂无已登记的策略评估版本"
           actionItems={[{ href: "/quant/strategies", label: "登记子策略与适用范围" }]}>
           在策略目录打开版本的实证复核，选择子策略和适用市场。
-        </EmptyState> : <ul className="divide-y">{[...candidates, ...observed].map((item) => (
+        </EmptyState> : <ul className="grid min-w-0 gap-3">{[...candidates, ...observed].map((item) => (
           <VersionItem key={item.id} item={item} definition={definitions.get(item.scope.sub_strategy)} token={token} owner={owner} />
         ))}</ul>}
       </CardContent>
@@ -130,7 +98,7 @@ function RouteOverview({ data, token, owner }: { data: StrategyResearchRoute; to
         <Button asChild variant="outline" size="sm"><Link href="/decisions/records">人工决定</Link></Button>
         <Button asChild variant="outline" size="sm"><Link href="/tasks/runs?operation=backtest.fixed">模拟与固定回测</Link></Button>
         <Button asChild variant="outline" size="sm"><Link href="/portfolio/positions">持仓核对</Link></Button>
-        <Button asChild variant="outline" size="sm"><Link href="/reviews/attribution">结果归因</Link></Button>
+        <Button asChild variant="outline" size="sm"><Link href="/portfolio/performance">估值与绩效</Link></Button>
       </CardContent>
     </Card> : null}
     <Card>
@@ -143,9 +111,9 @@ function RouteOverview({ data, token, owner }: { data: StrategyResearchRoute; to
             if (!details) return null;
             return <section key={family} className="min-w-0 border-t border-border pt-3">
               <h3 className="text-sm font-medium">{familyLabels[family]}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">{mechanisms[family]} · {tracks[details.track]}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{mechanisms[family]} · {strategyTrackLabels[details.track]}</p>
               <ul className="mt-2 flex flex-col gap-1 text-sm">{items.map((item) => <li key={item.code}>
-                {item.code} · {item.title}{item.product && item.product !== "stock" ? <span className="text-muted-foreground"> · {products[item.product]}</span> : null}
+                {strategyLabel(item.code, item.title)}{item.product && item.product !== "stock" ? <span className="text-muted-foreground"> · {strategyProductLabels[item.product]}</span> : null}
               </li>)}</ul>
             </section>;
           })}
@@ -176,7 +144,7 @@ function ResearchHorizons({ definitions }: { definitions: Definition[] }) {
       <ul className="flex flex-col gap-3">{ranges.map(({ family, first, last }) => (
         <li key={family} className="flex flex-col gap-1">
           <div className="flex flex-wrap justify-between gap-x-2 text-sm">
-            <span>{family === "fundamental_revaluation" ? "A1 · 盈余超预期漂移" : familyLabels[family]}</span><span className="tabular-nums">{first}～{last} 个交易日</span>
+            <span>{family === "fundamental_revaluation" ? strategyLabel("A1") : familyLabels[family]}</span><span className="tabular-nums">{first}～{last} 个交易日</span>
           </div>
           <div className="relative h-2 bg-muted" aria-hidden="true">
             <span className="absolute h-full bg-primary/75" style={{ left: `${scale(first)}%`, width: `${scale(last) - scale(first)}%` }} />
@@ -184,7 +152,7 @@ function ResearchHorizons({ definitions }: { definitions: Definition[] }) {
         </li>
       ))}</ul>
       {fundamental ? <p className="text-sm">
-        A2 · 产业景气重估 · {fundamental}。产业证据持续时可超过一年。
+        {strategyLabel("A2")} · {fundamental}。产业证据持续时可超过一年。
       </p> : null}
       <Link className="w-fit text-sm underline underline-offset-4" href="/portfolio/targets">查看独立资产配置</Link>
     </figure>
@@ -192,18 +160,23 @@ function ResearchHorizons({ definitions }: { definitions: Definition[] }) {
 }
 
 function VersionItem({ item, definition, token, owner }: { item: Version; definition?: Definition; token: string; owner: string }) {
-  return <li className="flex min-w-0 flex-col gap-3 py-4 first:pt-0 last:pb-0">
+  const tone = routeVersionTone(item);
+  return <Card asChild variant="flat" density="compact" className={cn("border-l-2", routeVersionAccent[tone])}>
+    <li><CardContent className="flex min-w-0 flex-col gap-3">
     <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
       <div className="min-w-0">
         <h3 className="break-words font-medium">{item.title} · {item.version}</h3>
-        <p className="text-sm text-muted-foreground">{item.scope.sub_strategy} · {definition?.title} · 适用 {item.scope.markets.join("、")} · 复核第 {item.review_revision} 版</p>
+        <p className="text-sm text-muted-foreground">{strategyLabel(item.scope.sub_strategy, definition?.title)} · 适用 {item.scope.markets.map((code) => marketV5Label(code)).join("、")} · 复核第 {item.review_revision} 版</p>
       </div>
-      <Badge className="whitespace-normal" variant={item.reason === "research_review" ? "default" : "outline"}>{reasons[item.reason]}</Badge>
+      <StatusPill tone={tone}>{routeReasons[item.reason]}</StatusPill>
     </div>
     {item.gates ? <dl className="flex flex-wrap gap-2 text-sm">
-      {(Object.keys(gates) as (keyof typeof gates)[]).map((gate) => <div key={gate} className="flex flex-wrap items-center gap-1">
-        <dt className="text-muted-foreground">{gates[gate]}</dt><dd><Badge variant="outline">{gateStates[item.gates?.[gate] ?? "skipped"]}</Badge></dd>
-      </div>)}
+      {(Object.keys(gates) as (keyof typeof gates)[]).map((gate) => {
+        const [label, status] = gateStates[item.gates?.[gate] ?? "skipped"];
+        return <div key={gate} className="flex flex-wrap items-center gap-1">
+          <dt className="text-xs text-muted-foreground">{gates[gate]}</dt><dd><StatusPill tone={status}>{label}</StatusPill></dd>
+        </div>;
+      })}
     </dl> : null}
     {item.out_of_sample || item.forward ? <div className="flex flex-col gap-2">
       <div className="grid gap-3 sm:grid-cols-2">
@@ -217,7 +190,8 @@ function VersionItem({ item, definition, token, owner }: { item: Version; defini
       <Button asChild variant="outline" size="sm"><Link href={`/research/projects/${item.project_id}#conclusions`}>查看研究结论</Link></Button>
       {item.gates?.risk === "pending" ? <Button asChild variant="outline" size="sm"><Link href="/risk/exposures">核对组合风险</Link></Button> : null}
     </div>
-  </li>;
+    </CardContent></li>
+  </Card>;
 }
 
 function ReturnSample({ title, sample }: { title: string; sample: Sample }) {

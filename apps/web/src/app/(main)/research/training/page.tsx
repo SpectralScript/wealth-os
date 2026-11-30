@@ -1,6 +1,6 @@
 import { TrainingWorkspace } from "@/features/research/training/training-workspace";
 
-export const metadata = { title: "个人研究训练" };
+export const metadata = { title: "研究训练" };
 
 export default async function TrainingPage({ searchParams }: {
   searchParams: Promise<{ project?: string | string[]; attempt?: string | string[] }>;

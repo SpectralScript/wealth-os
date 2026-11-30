@@ -9,13 +9,13 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { strategyCodes, strategyLabel } from "@/features/strategies/strategy-board-config";
 import { createRequestId } from "@/lib/api/core";
 import { fetchHoldingPresets, freezeHoldingStudy, type HoldingCreate, type HoldingPolicy, type HoldingStudy } from "@/lib/api/holding-research";
 import { fetchResearchHypotheses } from "@/lib/api/research-judgments";
 
 import type { JudgmentAccess } from "./research-evidence";
 
-const strategies = ["A1", "A2", "B1", "B2", "C1", "C2", "C3", "D1", "D2", "E1", "E2", "F1", "F2"] as const;
 const costs = [
   ["initial_cash", "单事件本金（元）", 100000, 1, 1000000000, 0.01],
   ["quantity", "计划买入（份）", 1000, 1, 1000000, 1],
@@ -114,7 +114,7 @@ export function HoldingPlanForm({ access, onSaved }: { access: JudgmentAccess; o
       <Field><FieldLabel htmlFor={`${id}-strategy`}>子策略</FieldLabel>
         <Select value={strategy} onValueChange={(value) => setStrategy(value as typeof strategy)} disabled={plan.isPending}>
           <SelectTrigger id={`${id}-strategy`} className="w-full"><SelectValue /></SelectTrigger>
-          <SelectContent><SelectGroup>{strategies.map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectGroup></SelectContent>
+          <SelectContent><SelectGroup>{strategyCodes.map((value) => <SelectItem key={value} value={value}>{strategyLabel(value)}</SelectItem>)}</SelectGroup></SelectContent>
         </Select></Field>
       <Field><FieldLabel htmlFor={`${id}-design`}>验证方式</FieldLabel>
         <Select value={design} onValueChange={(value) => setDesign(value === "prospective" ? "prospective" : "historical")} disabled={plan.isPending}>

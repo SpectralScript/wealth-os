@@ -3,18 +3,35 @@ import { Slot } from "@radix-ui/react-slot";
 
 import { cn } from "@/lib/utils";
 
-const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ className, ...props }, ref) => (
-    <div
-      ref={ref}
-      data-slot="card"
-      className={cn(
-        "flex min-w-0 flex-col rounded-lg border border-border bg-card text-card-foreground shadow-sm",
-        className,
-      )}
-      {...props}
-    />
-  ),
+type CardProps = React.HTMLAttributes<HTMLDivElement> & {
+  asChild?: boolean;
+  density?: "default" | "compact" | "flush";
+  variant?: "default" | "flat" | "inset";
+};
+
+const cardSurfaces = {
+  default: "bg-card shadow-sm",
+  flat: "bg-card",
+  inset: "bg-muted/25",
+} satisfies Record<NonNullable<CardProps["variant"]>, string>;
+
+const Card = React.forwardRef<HTMLDivElement, CardProps>(
+  ({ asChild, className, density = "default", variant = "default", ...props }, ref) => {
+    const Component = asChild ? Slot : "div";
+    return (
+      <Component
+        ref={ref}
+        data-slot="card"
+        data-density={density}
+        className={cn(
+          "flex min-w-0 flex-col rounded-lg border border-border text-card-foreground",
+          cardSurfaces[variant],
+          className,
+        )}
+        {...props}
+      />
+    );
+  },
 );
 Card.displayName = "Card";
 

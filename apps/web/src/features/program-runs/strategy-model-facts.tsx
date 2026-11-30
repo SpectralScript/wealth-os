@@ -1,10 +1,9 @@
 import Link from "next/link";
 
+import { Fact } from "@/components/ui/fact-grid";
 import { Button } from "@/components/ui/button";
 import { COMPARISONS_PATH } from "@/lib/api/model-comparisons";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
-
-import { Fact } from "./run-presenters";
 
 export function StrategyModelFacts({ binding }: { binding: OpenApiSchemas["StrategyModelBinding"] }) {
   return (

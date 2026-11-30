@@ -32,7 +32,7 @@ export function TargetSnapshot({
   factorCatalog: FactorCatalogDefinition[];
 }) {
   return (
-    <Card className="bg-muted/20 shadow-none">
+    <Card variant="inset">
       <CardContent className="p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="font-semibold text-foreground">
@@ -420,7 +420,7 @@ export function TargetRiskSnapshotCard({
 
 export function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <Card className="bg-muted/20 shadow-none">
+    <Card variant="inset">
       <CardContent className="p-4">
         <p className="text-xs text-muted-foreground">{label}</p>
         <p className="mt-1 text-lg font-semibold text-foreground">{value}</p>

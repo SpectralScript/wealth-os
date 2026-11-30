@@ -11,17 +11,15 @@ import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 import { MarketCoreFactors } from "./market-core-factors";
 import { MarketMechanismContext } from "./market-mechanism-context";
-import { marketRegimeNames as marketNames } from "./market-mechanisms";
+import { marketRangeLabel, marketV5Label, marketV5Names as marketNames } from "./market-mechanisms";
 import {
   formatMarketNumber, formatMarketPercent, marketLongTermNames, marketRiskTriggerNames, marketSentimentNames,
 } from "./market-monitor-client";
 
 type Snapshot = OpenApiSchemas["MarketEnvironmentRead"];
 type State = OpenApiSchemas["MarketEnvironmentStateRead"];
-type Route = OpenApiSchemas["MarketResearchRouteRead"];
 type Evidence = OpenApiSchemas["MarketEnvironmentEvidenceRead"];
 
-const rangeNames = { M3a: "活跃震荡", M3b: "缩量震荡", M3c: "高波动震荡" } as const;
 const reboundNames = { decline: "下跌", exhaustion: "衰竭", repair: "修复", expansion: "扩散", fade: "衰退" } as const;
 const crossCheckNames = { aligned: "趋势同向", divergent: "趋势分歧", mixed: "方向待确认", unknown: "数据待齐" } as const;
 export const marketEnvironmentRuleNames: Record<string, string> = {
@@ -51,9 +49,6 @@ const groupNames: Record<State["missing"][number], string> = {
   trend: "趋势方向", quality: "趋势质量", breadth: "市场广度", activity: "成交活跃度",
   structure: "板块结构", sentiment: "短线情绪", risk: "市场风险",
 };
-const strategyNames: Record<Route["candidates"][number], string> = {
-  A: "强势波段", B: "主升浪", C: "超跌反弹", D: "情绪超短", E: "事件驱动",
-};
 const percentage = new Intl.NumberFormat("zh-CN", { style: "percent", maximumFractionDigits: 1 });
 const ratio = (value: number | null) => value == null ? "—" : percentage.format(value);
 
@@ -69,40 +64,47 @@ export function MarketEnvironmentState({ data, pending, error, retry }: {
     <section aria-labelledby="market-state-title" className="min-w-0">
       <Card>
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 px-4 py-3">
-          <CardTitle asChild className="text-base"><h2 id="market-state-title" className="scroll-mt-24">市场状态与策略路由</h2></CardTitle>
+          <CardTitle asChild className="text-base"><h2 id="market-state-title" className="scroll-mt-24">市场辅助分类与风险</h2></CardTitle>
           {data?.trade_date && state ? <div className="flex flex-wrap items-center gap-2">
             <time dateTime={data.trade_date} className="text-xs text-muted-foreground">{data.trade_date} 收盘</time>
-            <Button asChild variant="ghost" size="sm"><a href="#market-opportunity-title">策略机会</a></Button>
+            <Button asChild variant="ghost" size="sm"><a href="#market-opportunity-title">策略路由</a></Button>
           </div> : null}
         </CardHeader>
         <CardContent className="grid min-w-0 gap-4 px-4 pb-4 pt-0">
           {!state ? (
-            pending || data?.status === "loading" ? <div role="status"><LoadingState>正在汇集同一交易日的市场证据…</LoadingState></div> :
+            pending || data?.status === "loading" ? <LoadingState>正在汇集同一交易日的市场证据…</LoadingState> :
             data?.status === "unconfigured" ? <EmptyState title="TuShare 数据源尚未启用"
               action={<Button asChild variant="outline" size="sm"><Link href="/data/sources">查看数据源</Link></Button>} /> :
               <EmptyState title="暂时无法读取市场状态"
                 action={<Button variant="outline" size="sm" onClick={retry}>重试</Button>} />
           ) : <>
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <h3 className="text-xl font-semibold tracking-tight">{state.range_state ? rangeNames[state.range_state] : marketNames[state.market]}</h3>
-              <span className="text-sm font-medium text-muted-foreground">{state.range_state ?? state.market}</span>
+              <h3 className="text-xl font-semibold tracking-tight">{state.range_state ? marketRangeLabel(state.range_state) : marketV5Label(state.market)}</h3>
               {state.core_factors?.quality_passed === false ?
-                <Badge variant="outline">P0 质量门槛未通过</Badge> :
+                <Badge variant="outline">必需因子质量门槛未通过</Badge> :
                 state.reason === "confirmed" && state.matches.length > 1 ?
                   <span className="text-sm text-muted-foreground">
-                    命中 {state.matches.join("、")}，当日按优先级采用 {dailyMarket}
+                    命中 {state.matches.map((code) => marketNames[code]).join("、")}，当日按优先级采用 {dailyMarket ? marketNames[dailyMarket] : "未确认"}
                   </span> :
                 state.reason === "conflict" ?
                 <span className="text-sm text-muted-foreground">同时符合 {state.matches.map((code) => marketNames[code]).join("、")}</span> :
                 state.reason === "missing" ? <span className="text-sm text-muted-foreground">分类证据有缺口</span> :
                 state.reason === "undecided" ? <span className="text-sm text-muted-foreground">各维度尚未形成一致方向</span> : null}
             </div>
-            <RouteSummary state={state} />
+            {state.risk === "veto" || state.transition?.risk_override ? <Alert variant="destructive">
+              <AlertTitle>风险否决 · 暂停新增机会</AlertTitle>
+              {state.risk_triggers.length ? <AlertDescription>
+                {state.risk_triggers.map((key) => marketRiskTriggerNames[key]).filter(Boolean).join("、")}
+              </AlertDescription> : null}
+            </Alert> : state.range_state === "M3c" || state.risk === "high" ? <Alert>
+              <AlertTitle>等待风险复核</AlertTitle>
+              <AlertDescription>风险复核完成前暂停新增机会。</AlertDescription>
+            </Alert> : null}
             <dl className="grid grid-cols-2 gap-x-4 gap-y-4 border-y py-3 lg:grid-cols-4">
-              <Layer label="L1 长期背景" period="60–250 日" value={marketLongTermNames[state.long_term]} />
-              <Layer label="L2 中短期环境" period="5–60 日" value={swingStates[state.swing]} />
-              <Layer label="L3 短线情绪" period="1–5 日" value={state.sentiment ? marketSentimentNames[state.sentiment] : "证据不足"} />
-              <Layer label="L4 独立风险" value={riskStates[state.risk]} />
+              <Layer label="长期背景" period="60–250 日" value={marketLongTermNames[state.long_term]} />
+              <Layer label="中短期环境" period="5–60 日" value={swingStates[state.swing]} />
+              <Layer label="短线情绪" period="1–5 日" value={state.sentiment ? marketSentimentNames[state.sentiment] : "证据不足"} />
+              <Layer label="独立风险" value={riskStates[state.risk]} />
             </dl>
             {state.transition ? <TransitionSummary transition={state.transition} active={state.market} /> : null}
             {data ? <MarketMechanismContext data={data} /> : null}
@@ -150,11 +152,11 @@ function TransitionSummary({ transition, active }: {
   return <div className="grid gap-2 text-sm">
     {transition.daily !== active || reason !== "stable" ? <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
       {transition.daily !== active ? <span className="text-muted-foreground">
-        当日判定 · {transition.daily} {marketNames[transition.daily]}
+        当日判定 · {marketV5Label(transition.daily)}
       </span> : null}
-      {candidate ? <Badge variant="secondary">{candidate} {marketNames[candidate]} · {candidate_days}/{confirmation_days} 个收盘日</Badge> : null}
+      {candidate ? <Badge variant="secondary">{marketV5Label(candidate)} · {candidate_days}/{confirmation_days} 个收盘日</Badge> : null}
       {reason === "hysteresis" ? <span className="font-medium">B20 处于迟滞区间，维持普涨</span> : null}
-      {reason === "confirmed" ? <span className="font-medium">{transition.previous} → {active}，已确认</span> : null}
+      {reason === "confirmed" ? <span className="font-medium">{marketNames[transition.previous]} → {marketNames[active]}，已确认</span> : null}
       {reason === "missing" ? <span className="text-muted-foreground">当日证据不足，连续确认已中断</span> : null}
     </div> : null}
     <details>
@@ -165,39 +167,6 @@ function TransitionSummary({ transition, active }: {
         重大风险当天覆盖研究路由。
       </p>
     </details>
-  </div>;
-}
-
-function RouteSummary({ state }: { state: State }) {
-  const { route } = state;
-  const reasons = state.risk_triggers.map((key) => marketRiskTriggerNames[key]).filter(Boolean);
-  if (route.mode === "blocked") return <Alert variant="destructive">
-    <AlertTitle>风险否决 · 暂停研究路由</AlertTitle>
-    {reasons.length ? <AlertDescription>{reasons.join("、")}</AlertDescription> : null}
-  </Alert>;
-  if (route.mode === "pending") {
-    const riskUnknown = state.risk === "unknown";
-    const confirming = state.transition?.reason === "confirming";
-    const evidenceMissing = state.transition?.reason === "missing";
-    return <Alert>
-      <AlertTitle>{riskUnknown ? "风险证据待齐" : confirming ? "候选状态待确认" : evidenceMissing ? "市场证据待齐" : "研究路由待刷新"}</AlertTitle>
-      <AlertDescription>{riskUnknown ? "关键风险数据核齐后恢复研究路由判断。" :
-        confirming ? "达到连续确认天数后再评估候选策略。" :
-        evidenceMissing ? "等待收盘证据核齐后再判断研究路由。" : "正在核验最新收盘状态。"}</AlertDescription>
-    </Alert>;
-  }
-  if (route.mode === "observe") return <p className="text-sm font-medium">
-    {state.market === "M5" || state.range_state === "M3b" ? "策略路由 · 空仓观察" : "策略路由 · 观察"}
-  </p>;
-  if (state.range_state === "M3c") return <Alert>
-    <AlertTitle>高波动震荡 · 风险复核</AlertTitle>
-    <AlertDescription>当前路由为空，维持观察。</AlertDescription>
-  </Alert>;
-  return <div className="flex flex-wrap items-center gap-2 text-sm">
-    <span className="font-medium">{route.mode === "review" ? "高风险 · 先复核" : "优先研究"}</span>
-    {(route.mode === "research" ? route.allowed : route.candidates).map((code) => <Badge key={code} variant="secondary">{code} {strategyNames[code]}</Badge>)}
-    {state.market === "M3" ? <span className="text-muted-foreground">也可空仓观察</span> : null}
-    <Button asChild variant="link" size="sm" className="h-auto p-0"><Link href="/quant/strategies">策略目录</Link></Button>
   </div>;
 }
 
@@ -270,7 +239,7 @@ function RuleDetails({ checks }: { checks: State["checks"] }) {
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {Object.entries(checks).map(([code, group]) => <Card key={code}>
         <CardHeader className="px-3 py-2">
-          <CardTitle asChild className="text-sm"><h4>{code} {marketNames[code as State["market"]]}</h4></CardTitle>
+          <CardTitle asChild className="text-sm"><h4>{marketV5Label(code)}</h4></CardTitle>
         </CardHeader>
         <CardContent className="px-3 pb-3 pt-0">
           <dl className="grid gap-2">

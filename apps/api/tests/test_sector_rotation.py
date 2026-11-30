@@ -140,3 +140,141 @@ def test_行业轮动冻结方案副本与成本回放并在来源撤回后停�
     assert client.post(detail_path + "/replay", json=replay).status_code == 422
     actor.id = "bob"
     assert client.get(detail_path).status_code == 404
+
+
+def core_snapshot(day=DAY):
+    value = snapshot(day)
+    at = value["benchmark"]["known_at"]
+    value["session"] += 5
+    value["benchmark"].update(
+        price_basis="total_return", rank_stability=0.7, close=100 if day == DAY else 102
+    )
+    previous = "2026-11-13" if day == DAY else DAY
+    value["market_window"] = [
+        {
+            "session": session,
+            "trade_date": observed,
+            "known_at": observed + "T16:30:00+08:00",
+            "close": 100,
+            "ma60": 98,
+            "return20": 0.02,
+            "breadth20": 0.63,
+        }
+        for session, observed in ((value["session"] - 1, previous), (value["session"], day))
+    ]
+    template = value["sectors"][0]
+    value["sectors"] = [
+        {
+            **template,
+            "code": f"SW{i}",
+            "name": f"验收行业 {i + 1}",
+            "primary_index": f"INDEX{i}",
+            "indexes": [f"INDEX{i}"],
+            "return20": 0.11 - 0.002 * i,
+            "return60": 0.15 - 0.002 * i,
+            "close": 110,
+            "ma20": 107,
+            "atr20": 2,
+            "prior_high20": 109,
+            "prior_high3": 109,
+            "pullback_distance_atr": 0.3,
+            "revision_breadth30": 0.8,
+            "breadth_change5": 0.05,
+            "below_ma20_sessions": 0,
+            "relative10": 0.02,
+        }
+        for i in range(12)
+    ]
+    value["products"][0].update(
+        index="INDEX0",
+        premium=0.003,
+        aum=300_000_000,
+        listing_sessions=81,
+        index_sessions=130,
+        close=10 if day == DAY else 10.1,
+        high=10.5,
+        atr20=0.25,
+        volatility20=0.015,
+        known_at=at,
+    )
+    return value
+
+
+def test_B_Core在项目冻结后提供九组对照与全收益回放(research):  # noqa: F811
+    client, _, _, _, project, _ = research
+    source = add_source(client, project)
+    fact = post(client, f"{project}/evidence", "b-core-fact", evidence(source["id"])).json()["id"]
+    plan = {
+        "evidence_id": fact,
+        "primary_version": "B-V8",
+        "snapshot": core_snapshot(),
+        "policy": {
+            "profile": "b_core",
+            "confirmation": "breakout",
+            "allocation": "inverse_volatility",
+        },
+    }
+    path = f"{project}/hypotheses"
+    wrong = post(
+        client, path, "b-core-requires-profile", hypothesis(rotation_plan={**plan, "policy": {}})
+    )
+    assert wrong.status_code == 422
+    created = post(client, path, "b-core-plan", hypothesis(rotation_plan=plan))
+    assert created.status_code == 200, created.json()
+    assert created.json()["rotation_review"]["candidate_count"] == 1
+    detail_path = f"{path}/{created.json()['id']}/sector-rotation"
+    detail = client.get(detail_path).json()
+    assert detail["result"]["engine_version"] == "sector-rotation-v2"
+    assert detail["result"]["benchmark_basis"] == "total_return"
+    assert detail["result"]["market"]["observed_sectors"] == 12
+    assert detail["plan"]["policy"]["min_amount20"] == 30_000_000
+    assert [v["version"] for v in detail["result"]["versions"]] == [f"B-V{i}" for i in range(9)]
+    tape = {
+        "evidence_id": fact,
+        "sessions": [DAY, NEXT],
+        "snapshots": [core_snapshot(), core_snapshot(NEXT)],
+        "quotes": [
+            {
+                "symbol": SYMBOL,
+                "at": f"{NEXT}T{clock}+08:00",
+                "available_at": f"{NEXT}T{clock}+08:00",
+                "price": price,
+                "upper": 11,
+                "lower": 9,
+                "adv_yuan": 80_000_000,
+                "adv_as_of": DAY,
+                "source_version": "验收样本",
+                "paused": False,
+            }
+            for clock, price in (("09:30:00", 10), ("15:00:00", 10.1))
+        ],
+        "rules": [
+            {
+                "symbol": SYMBOL,
+                "subtype": "境内股票 ETF",
+                "effective_from": "2020-01-01",
+                "effective_to": NEXT,
+                "available_on": "2020-01-01",
+                "sell_sessions": 1,
+                "cash_sessions": 0,
+                "source_version": "验收样本",
+            }
+        ],
+        "dividends": [],
+        "conversions": [],
+    }
+    replay = client.post(detail_path + "/replay", json=tape)
+    assert replay.status_code == 200, replay.json()
+    result = replay.json()
+    assert result["slippage_bps"] == 8
+    assert abs(result["benchmark_return"] - 0.02) < 1e-10
+    assert result["versions"][-1]["fills"] == 1
+    assert result["versions"][-1]["equity"][0]["decision"]["ranks"]["SW0"] == 1
+    assert result["versions"][-1]["equity"][1]["decision"]["holdings"][0]["symbol"] == SYMBOL
+    assert result["versions"][-1]["excess_vs_market"] < 0
+    changed = client.post(
+        detail_path + "/replay", json={**tape, "cost": {"slippage_bps": 5}}
+    ).json()
+    assert (
+        changed["slippage_bps"] == 5 and changed["input_fingerprint"] != result["input_fingerprint"]
+    )

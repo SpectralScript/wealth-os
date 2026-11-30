@@ -35,8 +35,8 @@ function SessionTransition({ children }: { children: React.ReactNode }) {
   return (
     <main className="flex min-h-screen items-center justify-center px-6">
       <Card className="shadow-panel">
-        <CardContent className="p-6" role="status">
-          <LoadingState>{children}</LoadingState>
+        <CardContent className="p-6">
+          <LoadingState inline>{children}</LoadingState>
         </CardContent>
       </Card>
     </main>

@@ -10,8 +10,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSession } from "@/features/auth/session-context";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
+import { marketV5Label, marketV5Names as marketNames } from "./market-mechanisms";
+
 import { marketEnvironmentRuleNames } from "./market-environment-state";
-import { marketStrategyNames, readMarketEnvironmentExamples } from "./market-monitor-client";
+import { readMarketEnvironmentExamples } from "./market-monitor-client";
 
 type Example = OpenApiSchemas["MarketEnvironmentExampleRead"];
 type Metric = OpenApiSchemas["MarketExampleMetricRead"];
@@ -28,21 +30,18 @@ const copy = {
     option: "科技下跌后反弹",
     title: "科技股长期下跌后出现明显反弹",
     reading: "Slope60仍为负，Slope5已为正，B20从25%升至48%，电子板块近期走强。这组证据支持研究阶段性反弹。广度变化按五个交易日口径演示。",
-    focus: "",
+    focus: "观察电子板块的修复能否扩散到更多成分股",
     verification: ["补齐AR5和新低股票占比，核验修复范围", "核验板块内部广度、近三日量价承接与斜率转折", "检查市场风险和隔夜跳空风险"],
   },
   communication_leadership: {
     option: "横盘中的通信主线",
     title: "大盘横盘，但通信板块持续走强",
     reading: "等权指数近20日仅涨0.8%，通信板块同期上涨22%，且内部B20和排名持续率较高，支持研究局部结构性主线。",
-    focus: "",
+    focus: "核对通信板块的强势能否持续",
     verification: ["补齐通信板块Slope20和成交额占比变化", "复核行业拥挤程度及市场风险", "验证产业或事件催化能否持续支持主线"],
   },
 } satisfies Record<Example["id"], { option: string; title: string; reading: string; focus: string; verification: string[] }>;
 
-const marketNames: Record<Example["market"], string> = {
-  M0: "未知或混合", M1: "普涨牛市", M2: "结构性牛市", M3: "震荡市场", M4: "下跌后的反弹", M5: "持续下跌",
-};
 const labels: Record<string, { text: string; format: "return" | "slope" | "ratio" | "multiple" }> = {
   csi300_return20: { text: "沪深300近20日", format: "return" },
   equal_return20: { text: "全市场等权近20日", format: "return" },
@@ -83,7 +82,7 @@ export function MarketEnvironmentExamples() {
     enabled: !!accessToken, retry: false, staleTime: 300_000,
   });
   if (query.isPending) {
-    return <div role="status"><LoadingState>正在读取市场实例…</LoadingState></div>;
+    return <LoadingState>正在读取市场实例…</LoadingState>;
   }
   if (!query.data?.length) {
     return <EmptyState title="暂时无法读取市场实例"
@@ -104,16 +103,13 @@ export function MarketEnvironmentExamples() {
 
 function ExampleContent({ example }: { example: Example }) {
   const content = copy[example.id];
-  const focus = example.focus.length
-    ? example.focus.map((strategy) => `${strategy} ${marketStrategyNames[strategy]}`).join("、")
-    : content.focus;
   return <div className="grid min-w-0 gap-4 pt-2">
     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
       <h3 className="text-lg font-semibold">{content.title}</h3>
-      {example.hypothesis ? <Badge variant="secondary">{example.hypothesis} 候选特征</Badge> : null}
-      <span className="text-xs text-muted-foreground">模型判定 · {example.market} {marketNames[example.market]}</span>
+      {example.hypothesis ? <Badge variant="secondary">{marketV5Label(example.hypothesis)} 候选特征</Badge> : null}
+      <span className="text-xs text-muted-foreground">模型判定 · {marketV5Label(example.market)}</span>
     </div>
-    <Card className="shadow-none">
+    <Card variant="flat">
       <CardContent className="px-4 py-3">
         <dl className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-3">
           {example.metrics.map((metric) => <div key={metric.code} className="min-w-0">
@@ -128,15 +124,11 @@ function ExampleContent({ example }: { example: Example }) {
         <p className="leading-relaxed text-muted-foreground">{content.reading}</p>
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <span className="text-muted-foreground">研究方向</span>
-          <strong className="font-medium">{focus}</strong>
+          <strong className="font-medium">{content.focus}</strong>
         </div>
-        {example.opportunities.priorities.length ? <p className="text-xs text-muted-foreground">
-          可用研究路由 · {example.opportunities.priorities.join("、")}
-        </p> : <p className="text-xs text-muted-foreground">
-          研究路由待确认{example.risk === "unknown" ? " · 风险证据未提供" : ""}
-        </p>}
+        {example.risk === "unknown" ? <p className="text-xs text-muted-foreground">风险证据未提供</p> : null}
       </div>
-      <Card className="shadow-none">
+      <Card variant="flat">
         <CardHeader className="px-4 py-3">
           <CardTitle asChild className="text-sm"><h4>还需核查</h4></CardTitle>
         </CardHeader>
@@ -148,7 +140,7 @@ function ExampleContent({ example }: { example: Example }) {
       </Card>
     </div>
     <details className="text-sm">
-      <summary className="cursor-pointer font-medium">对照 {example.rule_market} 量化规则</summary>
+      <summary className="cursor-pointer font-medium">对照 {marketNames[example.rule_market]} 量化规则</summary>
       <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         <Checks title={marketNames[example.rule_market]} checks={example.checks} names={marketEnvironmentRuleNames} />
         {example.industries.map((industry) =>
@@ -171,7 +163,7 @@ function metricValue(metric: Metric) {
 function Checks({ title, checks, names, relative }: {
   title: string; checks: Record<string, boolean | null>; names: Record<string, string>; relative?: number | null;
 }) {
-  return <Card className="shadow-none">
+  return <Card variant="flat">
     <CardHeader className="px-4 py-3">
       <CardTitle asChild className="text-sm"><h4>{title}</h4></CardTitle>
       {relative != null ? <p className="text-xs text-muted-foreground">较全市场等权超额 {points.format(relative * 100)} 个百分点</p> : null}

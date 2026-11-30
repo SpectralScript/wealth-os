@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState, type ReactNode } from "react";
 
+import { Fact } from "@/components/ui/fact-grid";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -61,7 +62,7 @@ const ratio = new Intl.NumberFormat("zh-CN", { minimumFractionDigits: 2, maximum
 export function TradingEdgeSimulator({ token, owner }: { token: string; owner: string }) {
   return <Dialog>
     <DialogTrigger asChild><Button variant="outline">交易优势演示</Button></DialogTrigger>
-    <DialogContent className="sm:max-w-2xl">
+    <DialogContent size="form">
       <DialogHeader>
         <DialogTitle>交易优势演示</DialogTitle>
         <DialogDescription>按输入假设计算，供理解收益与风险。实际策略表现可在回测总览核对。</DialogDescription>
@@ -137,19 +138,12 @@ function ScenarioForm<Key extends string, Result>({ owner, name, initial, fields
   </div>;
 }
 
-function Metric({ label, children }: { label: string; children: ReactNode }) {
-  return <div className="flex min-w-0 flex-col gap-1">
-    <dt className="text-xs text-muted-foreground">{label}</dt>
-    <dd className="break-words text-sm font-medium tabular-nums">{children}</dd>
-  </div>;
-}
-
 function repricingResult(data: FundamentalRepricingRead) {
   return <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-    <Metric label="假设情景价格">{ratio.format(Number(data.price))} 元</Metric>
-    <Metric label="相对参考价格变化">{signed.format(Number(data.relative_change))}</Metric>
-    <Metric label="参考价格隐含每股收益">{ratio.format(Number(data.implied_eps))} 元</Metric>
-    <Metric label="参考价格隐含盈利增长">{data.implied_eps_growth === null ? "待提供当前盈利" : signed.format(Number(data.implied_eps_growth))}</Metric>
+    <Fact label="假设情景价格">{ratio.format(Number(data.price))} 元</Fact>
+    <Fact label="相对参考价格变化">{signed.format(Number(data.relative_change))}</Fact>
+    <Fact label="参考价格隐含每股收益">{ratio.format(Number(data.implied_eps))} 元</Fact>
+    <Fact label="参考价格隐含盈利增长">{data.implied_eps_growth === null ? "待提供当前盈利" : signed.format(Number(data.implied_eps_growth))}</Fact>
   </dl>;
 }
 
@@ -158,21 +152,21 @@ function expectancyResult(data: ExpectancyRead) {
   const breakEven = data.break_even_win_rate === null ? null : Number(data.break_even_win_rate);
   return <>
     <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-      <Metric label="单笔净收益期望">{signed.format(expected)}</Metric>
-      <Metric label="盈亏平衡胜率">{breakEven == null ? "无唯一解" : percent.format(breakEven)}</Metric>
-      <Metric label="平均盈亏比">{data.payoff_ratio === null ? "无法计算" : `${ratio.format(Number(data.payoff_ratio))} : 1`}</Metric>
-      <Metric label="期望状态"><Badge variant={expected < 0 ? "destructive" : "secondary"}>
+      <Fact label="单笔净收益期望">{signed.format(expected)}</Fact>
+      <Fact label="盈亏平衡胜率">{breakEven == null ? "无唯一解" : percent.format(breakEven)}</Fact>
+      <Fact label="平均盈亏比">{data.payoff_ratio === null ? "无法计算" : `${ratio.format(Number(data.payoff_ratio))} : 1`}</Fact>
+      <Fact label="期望状态"><Badge variant={expected < 0 ? "destructive" : "secondary"}>
         {expected > 0 ? "正期望" : expected < 0 ? "负期望" : "盈亏平衡"}
-      </Badge></Metric>
+      </Badge></Fact>
     </dl>
     {breakEven !== null && breakEven > 1 ? <p className="text-sm text-muted-foreground">在当前盈亏和成本下，100% 胜率也无法回本。</p> : null}
     <Separator />
     <section aria-label="亏损恢复" className="flex flex-col gap-3">
       <h3 className="text-sm font-medium">亏损后回本所需涨幅</h3>
       <dl className="grid grid-cols-3 gap-3 sm:grid-cols-4">
-        {data.recovery.map((point) => <Metric key={point.loss_percent} label={`亏损 ${point.loss_percent}%`}>
+        {data.recovery.map((point) => <Fact key={point.loss_percent} label={`亏损 ${point.loss_percent}%`}>
           {point.required_return === null ? "无有限解" : signed.format(Number(point.required_return))}
-        </Metric>)}
+        </Fact>)}
       </dl>
       <p className="text-xs text-muted-foreground">按亏损后的剩余本金计算，期间无外部资金流。</p>
     </section>
@@ -181,18 +175,18 @@ function expectancyResult(data: ExpectancyRead) {
 
 function earningsResult(data: EarningsValuationRead) {
   return <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-    <Metric label="盈利变化（对数）">{signed.format(Number(data.earnings_log_return))}</Metric>
-    <Metric label="估值变化（对数）">{signed.format(Number(data.valuation_log_return))}</Metric>
-    <Metric label="价格收益（对数）">{signed.format(Number(data.price_log_return))}</Metric>
-    <Metric label="价格收益">{signed.format(Number(data.price_return))}</Metric>
-    <Metric label="现金股息收益">{signed.format(Number(data.cash_dividend_return))}</Metric>
-    <Metric label="持有期含息收益">{signed.format(Number(data.holding_return))}</Metric>
+    <Fact label="盈利变化（对数）">{signed.format(Number(data.earnings_log_return))}</Fact>
+    <Fact label="估值变化（对数）">{signed.format(Number(data.valuation_log_return))}</Fact>
+    <Fact label="价格收益（对数）">{signed.format(Number(data.price_log_return))}</Fact>
+    <Fact label="价格收益">{signed.format(Number(data.price_return))}</Fact>
+    <Fact label="现金股息收益">{signed.format(Number(data.cash_dividend_return))}</Fact>
+    <Fact label="持有期含息收益">{signed.format(Number(data.holding_return))}</Fact>
   </dl>;
 }
 
 function residualResult(data: ResidualReturnRead) {
   return <dl className="grid grid-cols-2 gap-4">
-    <Metric label="共同因素解释收益">{signed.format(Number(data.common_return))}</Metric>
-    <Metric label="个股累计残差收益">{signed.format(Number(data.residual_return))}</Metric>
+    <Fact label="共同因素解释收益">{signed.format(Number(data.common_return))}</Fact>
+    <Fact label="个股累计残差收益">{signed.format(Number(data.residual_return))}</Fact>
   </dl>;
 }

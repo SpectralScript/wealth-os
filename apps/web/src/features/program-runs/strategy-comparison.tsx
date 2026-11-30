@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useId, useState } from "react";
 
+import { Fact } from "@/components/ui/fact-grid";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
@@ -19,8 +20,6 @@ import { ApiClientError } from "@/lib/api/core";
 import { fetchRuns } from "@/lib/api/program-runs";
 import { fetchStrategyComparison, saveStrategyReview, type StrategyComparisonRead, type StrategyReviewRead, type StrategyReviewSave } from "@/lib/api/strategy-comparison";
 import { formatChinaDateTime } from "@/lib/time";
-
-import { Fact } from "./run-presenters";
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const dispositions = { adopt: "采用", reject: "拒绝", watch: "待观察" } as const;
@@ -78,7 +77,7 @@ export function StrategyComparison({ token, owner, baseline }: { token: string; 
             refreshing={comparison.isFetching}
           />
         ) : null}
-        {raw && !variant ? <Alert><AlertTitle>请选择不同的固定回测</AlertTitle></Alert> : null}
+        {raw && !variant ? <Alert><AlertTitle>请选择另一份回测结果</AlertTitle></Alert> : null}
       </CardContent>
     </Card>
   );
@@ -151,7 +150,7 @@ function ComparisonReport({ result, token, onSaved, refresh, refreshing }: {
       </div>
       {!result.comparable ? (
         <>
-          <Alert><AlertTitle>固定回测条件不一致</AlertTitle>
+          <Alert><AlertTitle>两份回测的条件不一致</AlertTitle>
             <AlertDescription>请核对差异，并使用一致的研究条件选择对照回测。</AlertDescription>
           </Alert>
           <ConditionTable rows={differences} />
@@ -203,7 +202,7 @@ function ComparisonSide({ label, side }: { label: string; side: StrategyComparis
         {Object.entries(side.parameters).map(([key, value]) => (
           <Fact key={key} label={key}>{value === null ? "空值" : String(value)}</Fact>
         ))}
-        <Fact label="原生制品摘要">{side.artifact_hash}</Fact>
+        <Fact label="原始结果校验值">{side.artifact_hash}</Fact>
       </dl>
       <Link href={`/tasks/runs?operation=backtest.fixed&runId=${encodeURIComponent(side.run_id)}#run-detail`}
         className="w-fit text-sm text-primary underline underline-offset-4">查看{label}运行</Link>

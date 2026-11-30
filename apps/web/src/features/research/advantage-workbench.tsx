@@ -13,6 +13,8 @@ import { Pager } from "@/components/ui/cursor-pager";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { marketV5Label } from "@/features/market/market-mechanisms";
+import { strategyLabel } from "@/features/strategies/strategy-board-config";
 import { fetchAdvantageInput, fetchAdvantageStudies, fetchAdvantageStudy, runAdvantageStudy, type AdvantageDetail, type AdvantageInputs, type AdvantageStudy } from "@/lib/api/advantage-research";
 import { fetchResearchEvidencePage } from "@/lib/api/research-judgments";
 import { formatChinaDateTime } from "@/lib/time";
@@ -90,7 +92,7 @@ function StudyDetail({ access, id }: { access: JudgmentAccess; id: string }) {
   const plan = detail.plan;
   return <section className="flex min-w-0 flex-col gap-3 border-t pt-4" aria-label={detail.title}>
     <h3 className="font-semibold">{detail.title}</h3>
-    <p className="text-sm text-muted-foreground">{types[plan.kind]} · {plan.factor ?? `${plan.strategy} / ${plan.regime}`} · {plan.horizon} 个交易日 · 基准 {plan.benchmark}</p>
+    <p className="text-sm text-muted-foreground">{types[plan.kind]} · {plan.factor ?? `${strategyLabel(plan.strategy)} / ${marketV5Label(plan.regime)}`} · {plan.horizon} 个交易日 · 基准 {plan.benchmark}</p>
     <p className="text-sm text-muted-foreground">
       参照期 {plan.start} 至验证期前 · 验证形成日 {plan.validation_start} 至 {plan.end} · {detail.design === "prospective" ? "前向登记" : "历史留出"} · 冻结于 {formatChinaDateTime(detail.created_at)}
     </p>
@@ -119,7 +121,7 @@ function StudyDetail({ access, id }: { access: JudgmentAccess; id: string }) {
         条件优势计算截止 {formatChinaDateTime(detail.edge_estimate.as_of)} · 计算版本 {detail.edge_estimate.calculation_version}
         {detail.edge_estimate.strategy_version === null ? " · 未绑定已登记的策略版本" : ""}
       </p> : null}
-      <AdvantageResults report={detail.report} />
+      <AdvantageResults report={detail.report} plan={detail.plan} />
       <p className="break-all text-sm text-muted-foreground">输入指纹 {detail.fingerprint}</p>
     </> : access.canManage ? <StudyRun access={access} detail={detail} onSaved={(row) => {
       client.setQueryData(queryKey, row);

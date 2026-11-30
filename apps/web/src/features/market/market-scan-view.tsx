@@ -2,13 +2,14 @@ import { Grid2X2, Table2 } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
+import { ValueTrack } from "@/components/visualization/value-track";
 import { cn } from "@/lib/utils";
 
 import { marketTone } from "./market-monitor-client";
 
 export type MarketScanView = "table" | "tiles";
 
-export function MarketScanViewSwitch({ value, onChange }: { value: MarketScanView; onChange: (view: MarketScanView) => void }) {
+export function MarketScanViewSwitch({ value, onChange }: { value?: MarketScanView; onChange: (view: MarketScanView) => void }) {
   return <div role="group" aria-label="结果显示方式" className="flex w-fit items-center gap-0.5 rounded-md bg-muted p-0.5">
     <Button type="button" size="sm" variant={value === "table" ? "secondary" : "ghost"} aria-pressed={value === "table"}
       className="aria-pressed:bg-background aria-pressed:shadow-sm"
@@ -34,14 +35,14 @@ function movementClass(value: number | null, scale: number, directional: boolean
   if (value === null || value === 0) return "bg-muted/30";
   const intensity = Math.abs(value) / scale;
   if (!directional) return intensity >= 0.65 ? "bg-primary/15" : intensity >= 0.3 ? "bg-primary/10" : "bg-primary/5";
-  if (value > 0) return intensity >= 0.65 ? "bg-danger/15" : intensity >= 0.3 ? "bg-danger/10" : "bg-danger/5";
-  return intensity >= 0.65 ? "bg-success/15" : intensity >= 0.3 ? "bg-success/10" : "bg-success/5";
+  if (value > 0) return intensity >= 0.65 ? "bg-market-rise/15" : intensity >= 0.3 ? "bg-market-rise/10" : "bg-market-rise/5";
+  return intensity >= 0.65 ? "bg-market-fall/15" : intensity >= 0.3 ? "bg-market-fall/10" : "bg-market-fall/5";
 }
 
 export function MarketMovementTiles({ items, metric, directional = true }: { items: Movement[]; metric: string; directional?: boolean }) {
   const scale = Math.max(0, ...items.map((item) => Math.abs(item.value ?? 0)));
   return <section aria-label={metric} className="grid gap-2 p-3 sm:p-4">
-    <p className="text-xs text-muted-foreground">{metric} · 色深表示当前结果内的相对幅度</p>
+    <p className="text-xs text-muted-foreground">{metric} · 条长及色深按当前结果的幅度显示</p>
     <ul className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4">
       {items.map((item) => <li key={item.id} className="min-w-0">
         <Button type="button" variant="outline" onClick={item.open}
@@ -52,6 +53,7 @@ export function MarketMovementTiles({ items, metric, directional = true }: { ite
             <span className={cn("text-lg font-semibold leading-none", directional && marketTone(item.value))}>{item.display}</span>
             {item.secondary ? <span className="text-xs font-normal">{item.secondary}</span> : null}
           </span>
+          <ValueTrack value={item.value} scale={scale} signed={directional} className="my-0.5 w-full" />
           {item.preview}
           {item.note ? <span className="text-xs font-normal text-muted-foreground">{item.note}</span> : null}
         </Button>

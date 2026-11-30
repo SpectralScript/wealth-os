@@ -585,7 +585,7 @@ export function SettingsBrokerStatementPanel({
                 导入券商账单
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
+            <DialogContent size="form">
               <form className="flex flex-col gap-6" onSubmit={handleUpload}>
                 <DialogHeader>
                   <DialogTitle>导入券商账单</DialogTitle>
@@ -1088,7 +1088,7 @@ export function SettingsBrokerStatementPanel({
       </div>
 
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-4xl">
+        <DialogContent size="detail">
           {selectedDetail ? (
             <div className="flex flex-col gap-6">
               <DialogHeader>
@@ -1170,8 +1170,7 @@ export function SettingsBrokerStatementPanel({
                   </AlertDescription>
                 </Alert>
               )}
-              <div className="overflow-hidden rounded-lg border">
-                <Table>
+              <Table containerClassName="rounded-lg border" scrollLabel="券商流水明细滚动区">
                   <TableHeader>
                     <TableRow>
                       <TableHead>行</TableHead>
@@ -1199,7 +1198,6 @@ export function SettingsBrokerStatementPanel({
                     ))}
                   </TableBody>
                 </Table>
-              </div>
               {selectedDetail.entries.length > 200 ? (
                 <p className="text-sm text-muted-foreground">
                   预览仅展示前 200 行；完整记录已按源行哈希持久化。

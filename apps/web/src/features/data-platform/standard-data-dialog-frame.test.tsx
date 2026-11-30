@@ -9,9 +9,9 @@ import {
 
 describe("标准数据统一模态框", () => {
   it.each([
-    ["compact", "w-[min(720px,calc(100vw-2rem))]"],
-    ["default", "w-[min(880px,calc(100vw-2rem))]"],
-    ["wide", "w-[min(1120px,calc(100vw-2rem))]"],
+    ["compact", "max-w-3xl"],
+    ["default", "max-w-4xl"],
+    ["wide", "max-w-6xl"],
   ] as const)("使用 %s 宽度时仍保持统一标题和滚动结构", (size, widthClass) => {
     render(
       <Dialog open>

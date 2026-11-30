@@ -8,6 +8,23 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
+export function PagePagination({ label, page, hasNext, description, disabled, onPageChange }: {
+  label: string;
+  page: number;
+  hasNext: boolean;
+  description?: React.ReactNode;
+  disabled?: boolean;
+  onPageChange: (page: number) => void;
+}) {
+  return <nav aria-label={`${label}分页`} className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t pt-3">
+    <span className="text-sm tabular-nums text-muted-foreground" role="status">{description ?? `第 ${page + 1} 页`}</span>
+    <div className="flex flex-wrap gap-2">
+      <Button type="button" size="sm" variant="outline" disabled={!page || disabled} onClick={() => onPageChange(page - 1)}>上一页</Button>
+      <Button type="button" size="sm" variant="outline" disabled={!hasNext || disabled} onClick={() => onPageChange(page + 1)}>下一页</Button>
+    </div>
+  </nav>;
+}
+
 export function TablePagination({ label, page, pageCount, pageSize, total, onPageChange, onPageSizeChange }: {
   label?: string;
   page: number;

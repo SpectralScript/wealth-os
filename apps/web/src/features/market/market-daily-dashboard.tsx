@@ -10,10 +10,14 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { TableCell, TableHead, TableRow } from "@/components/ui/table";
+import { Fact } from "@/components/ui/fact-grid";
+import { ValueTrack } from "@/components/visualization/value-track";
 import { DataTable } from "@/components/ui/data-table";
+import { strategyLabel } from "@/features/strategies/strategy-board-config";
 import { useSession } from "@/features/auth/session-context";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
+import { marketV5Label } from "./market-mechanisms";
 import { formatTurnoverRatio } from "./market-activity-presentation";
 import { MarketCloseSummary } from "./market-close-summary";
 import type { MarketDirectionView } from "./market-direction-panel";
@@ -31,6 +35,10 @@ const BreadthChart = dynamic(
   () => import("./market-breadth-chart").then((module) => module.MarketBreadthChart),
   { ssr: false, loading: () => <div className="h-48"><LoadingState>正在打开广度走势…</LoadingState></div> },
 );
+const LiveBreadthChart = dynamic(
+  () => import("./market-breadth-history").then((module) => module.MarketBreadthTrend),
+  { ssr: false, loading: () => <LoadingState>正在打开广度走势</LoadingState> },
+);
 const emptyBenchmark = { name: "", values: [] };
 const ratio = new Intl.NumberFormat("zh-CN", { style: "percent", maximumFractionDigits: 1 });
 const formatRatio = (value: number | null | undefined) => value == null ? "—" : ratio.format(value);
@@ -39,9 +47,9 @@ const demoBreadth = [0.21, 0.23, 0.26, 0.24, 0.25, 0.28, 0.34, 0.39, 0.42, 0.48]
   (value, index) => ({ date: index === 9 ? "T" : `T-${9 - index}`, ratio: value }),
 );
 
-export function dashboardBreadth(data: Breadth | undefined, confirmedDate: string): BreadthObservation[] {
+export function dashboardBreadth(data: Breadth | undefined, confirmedDate: string, period: 20 | 60 = 20): BreadthObservation[] {
   if (!data) return [];
-  const rows = new Map(data.rows.map((row) => [row.trade_date, row.above_ma["20"]?.ratio]));
+  const rows = new Map(data.rows.map((row) => [row.trade_date, row.above_ma[period]?.ratio]));
   return (data.trading_days ?? []).filter((day) => day <= confirmedDate).slice(-10)
     .map((date) => ({ date, ratio: rows.get(date) ?? null }));
 }
@@ -67,7 +75,7 @@ export function MarketDailyDashboard({ environment, breadth, activity, sentiment
       <>
         {benchmarks}
         {!error && (pending || environment?.status === "loading") ?
-          <div role="status"><LoadingState>正在核验收盘状态…</LoadingState></div> :
+          <LoadingState>正在核验收盘状态…</LoadingState> :
           environment?.status === "unconfigured" ? <EmptyState title="尚未启用收盘数据源"
             action={<Button asChild variant="outline" size="sm"><Link href="/data/sources">查看数据源</Link></Button>} /> :
             <EmptyState title="暂无可用的收盘状态"
@@ -81,16 +89,12 @@ function ClosingDashboard({ environment, breadth, activity, sentiment, risk, err
   onViewTrend?: (view: MarketDirectionView) => void;
   benchmarks?: ReactNode;
 }) {
-  const points = useMemo(
-    () => environment.trade_date ? dashboardBreadth(breadth, environment.trade_date) : [],
-    [breadth, environment.trade_date],
-  );
   const { state, trade_date: day } = environment;
   if (!state || !day) return null;
   const status = error ? "unavailable" : environment.status;
   return <div className="grid min-w-0 gap-3">
-    <MarketCloseSummary state={state} day={day} status={status} activity={activity} sentiment={sentiment} risk={risk}
-      onViewTrend={onViewTrend} overviewChart={<BreadthCard points={points} />} benchmarks={benchmarks} />
+    <MarketCloseSummary state={state} regime={environment.regime_v5} day={day} status={status} activity={activity} sentiment={sentiment} risk={risk}
+      onViewTrend={onViewTrend} overviewChart={<BreadthCard data={breadth} day={day} />} benchmarks={benchmarks} />
   </div>;
 }
 
@@ -105,7 +109,7 @@ export function MarketCloseExample() {
   ];
   return <div className="grid min-w-0 gap-3">
     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-      <h3 className="text-xl font-semibold tracking-tight">M4 阶段性反弹</h3>
+      <h3 className="text-xl font-semibold tracking-tight">{marketV5Label("M4")}</h3>
       <Badge variant="outline">模拟数据</Badge>
     </div>
     <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-y py-3 sm:grid-cols-3 xl:grid-cols-6">
@@ -117,14 +121,14 @@ export function MarketCloseExample() {
     </dl>
     <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <BreadthCard points={demoBreadth} />
-      <Card className="shadow-none">
+      <Card variant="flat">
         <CardHeader className="px-4 py-3">
           <CardTitle asChild className="text-sm"><h4>研究方向</h4></CardTitle>
         </CardHeader>
         <CardContent className="px-4 pb-4 pt-0">
           <dl className="grid gap-2.5 text-sm">
             {[
-              ["领涨板块", "电子、通信、计算机"], ["优先验证策略", "C 超跌反弹"],
+              ["领涨板块", "电子、通信、计算机"], ["对照研究方向", strategyLabel("D")],
               ["风险控制", "谨慎观察"], ["重点失效条件", "广度修复逆转、再创新低"],
             ].map(([label, value]) => <div key={label} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-3">
               <dt className="text-muted-foreground">{label}</dt><dd className="font-medium">{value}</dd>
@@ -136,28 +140,51 @@ export function MarketCloseExample() {
   </div>;
 }
 
-function BreadthCard({ points }: { points: BreadthObservation[] }) {
-  return <Card className="min-w-0 shadow-none">
-    <CardHeader className="flex-row flex-wrap items-baseline justify-between gap-2 px-4 py-3">
-      <CardTitle asChild className="text-sm"><h4>近 10 个交易日市场广度</h4></CardTitle>
+function BreadthCard({ data, day, points: example }: { data?: Breadth; day: string; points?: never }
+  | { data?: never; day?: never; points: BreadthObservation[] }) {
+  const [period, setPeriod] = useState<20 | 60>(20);
+  const points = useMemo(() => example ?? dashboardBreadth(data, day ?? "", period), [data, day, example, period]);
+  const covered = points.filter((point) => point.ratio != null).length;
+  const latest = points.at(-1);
+  const fiveSessionsBack = points.at(-6);
+  const change = latest?.ratio != null && fiveSessionsBack?.ratio != null
+    ? `${formatMarketNumber((latest.ratio - fiveSessionsBack.ratio) * 100, true)} 个百分点` : "—";
+  return <Card variant="flat" className="min-w-0">
+    <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 px-4 py-3">
+      <CardTitle asChild className="text-sm"><h4>{example ? "近 10 个交易日市场广度" : "市场广度走势"}</h4></CardTitle>
+      {!example ? <div className="flex gap-1" role="group" aria-label="市场广度均线周期">
+        {([20, 60] as const).map((value) => <Button key={value} type="button" size="sm"
+          aria-pressed={period === value} variant={period === value ? "secondary" : "ghost"}
+          onClick={() => setPeriod(value)}>{value} 日均线</Button>)}
+      </div> : null}
     </CardHeader>
-    <CardContent className="min-w-0 px-3 pb-3 pt-0"><BreadthReadout points={points} /></CardContent>
+    <CardContent className="grid min-w-0 gap-1 px-3 pb-3 pt-0">
+      {points.length ? <dl className="grid grid-cols-2 gap-3 border-y border-border/55 px-1 py-2 sm:grid-cols-3">
+        <Fact label="站上均线">{formatRatio(latest?.ratio)}</Fact>
+        <Fact label="较 5 个交易日前">{change}</Fact>
+        <Fact className="col-span-2 sm:col-span-1" label={`近期样本 ${covered} / ${points.length} 日`}>
+          <ValueTrack value={covered} scale={points.length} className="mt-2" />
+        </Fact>
+      </dl> : null}
+      <BreadthReadout key={period} points={points} period={period} day={day} />
+    </CardContent>
   </Card>;
 }
 
-function BreadthReadout({ points }: { points: BreadthObservation[] }) {
+function BreadthReadout({ points, period = 20, day }: { points: BreadthObservation[]; period?: 20 | 60; day?: string }) {
   const [active, setActive] = useState<string>();
   const series = useMemo(() => ({
     dates: points.map((point) => point.date),
-    lines: [{ name: "B20", color: "primary", unit: "%" as const, values: points.map((point) => point.ratio == null ? null : 100 * point.ratio) }],
-  }), [points]);
+    lines: [{ name: `B${period}`, color: "--primary" as const, unit: "%" as const, values: points.map((point) => point.ratio == null ? null : 100 * point.ratio) }],
+  }), [points, period]);
   const current = points.find((point) => point.date === active) ?? points.at(-1);
+  if (day) return <LiveBreadthChart day={day} period={period} recent={points} />;
   if (!points.some((point) => point.ratio != null)) return <EmptyState title="暂无对应收盘日的广度序列" />;
   return <>
     <BreadthChart dates={series.dates} lines={series.lines} benchmark={emptyBenchmark}
-      fixedRatio separateChange={false} onDate={setActive} compact />
+      fixedRatio separateChange={false} onDate={setActive} compact ariaLabel={`近 10 日市场广度 B${period}`} />
     {current ? <p className="px-2 text-xs text-muted-foreground">
-      {current.date} · B20 {formatRatio(current.ratio)}
+      {current.date} · 站上 {period} 日均线 {formatRatio(current.ratio)}
     </p> : null}
     <details className="mt-2 px-2 text-xs text-muted-foreground">
       <summary className="cursor-pointer">查看广度数值</summary>
@@ -180,7 +207,7 @@ export function useMarketIntraday(active: boolean) {
 }
 
 export function MarketIntradayDashboard({ query }: { query: ReturnType<typeof useMarketIntraday> }) {
-  if (query.isPending) return <div role="status"><LoadingState>正在读取盘中观测…</LoadingState></div>;
+  if (query.isPending) return <LoadingState>正在读取盘中观测…</LoadingState>;
   if (!query.data || query.data.status === "unavailable") return <EmptyState title="盘中观测暂不可用"
     action={<Button variant="outline" size="sm" onClick={() => void query.refetch()}>重试</Button>} />;
   if (query.data.status === "unconfigured") return <EmptyState title="尚未启用盘中数据源"
@@ -202,7 +229,7 @@ export function IntradayReadout({ data }: { data: Intraday }) {
       <Badge variant="outline">临时状态</Badge>
       <span className="text-xs text-muted-foreground">{data.trade_date} · 北京时间</span>
     </div>
-    {selected ? <Card className="shadow-none">
+    {selected ? <Card variant="flat">
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 border-b px-4 py-2">
         <CardTitle asChild><h3>观测快照</h3></CardTitle>
         <div role="group" aria-label="观测时点" className="flex flex-wrap gap-1">

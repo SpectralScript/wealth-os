@@ -10,6 +10,7 @@ from app.domain.strategy_applications import FixedFields
 
 RecoveryScope = Literal["D1", "D2"]
 RecoveryPhase = Literal["PH0", "PH1", "PH2", "PH3"]
+RecoveryTimelinePhase = Literal["PH0", "PH1", "PH2", "PH3", "FAIL", "END"]
 Code = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 StockCode = Annotated[str, StringConstraints(pattern=r"^\d{6}\.(SH|SZ|BJ)$")]
@@ -21,7 +22,7 @@ Count = Annotated[int, Field(strict=True, ge=0, le=20_000)]
 
 
 class RecoveryPolicyInput(FixedFields):
-    percentile_sessions: Annotated[int, Field(ge=30, le=500)] | None = None
+    percentile_sessions: Annotated[int, Field(ge=30, le=1260)] | None = None
     drawdown_percentile: Threshold | None = None
     minimum_coverage: Threshold | None = None
     breadth_improvement: Threshold | None = None
@@ -29,6 +30,9 @@ class RecoveryPolicyInput(FixedFields):
     failure_breadth: Threshold | None = None
     confirmation_window: Annotated[int, Field(ge=3, le=30)] | None = None
     reset_sessions: Annotated[int, Field(ge=1, le=10)] | None = None
+    profile: Literal["legacy", "d_core", "d_state"] = "legacy"
+    minimum_reward_risk: Annotated[FiniteFloat, Field(gt=0, le=20)] | None = None
+    minimum_etf_amount20: Annotated[FiniteFloat, Field(gt=0, le=1e12)] | None = None
 
 
 class RecoveryCountsRead(FixedFields):
@@ -39,6 +43,20 @@ class RecoveryCountsRead(FixedFields):
     new_low20: Count
     advance_eligible: Count
     advancing: Count
+
+
+class RecoveryMarketInput(FixedFields):
+    close: Price | None = None
+    breadth20: Ratio | None = None
+    coverage: Ratio | None = None
+
+
+class RecoveryProductInput(FixedFields):
+    symbol: ETFCode
+    close: Price
+    tradable: bool
+    quality_passed: bool | None = None
+    amount20: Annotated[FiniteFloat, Field(gt=0, le=1e12)] | None = None
 
 
 class RecoveryBarInput(FixedFields):
@@ -52,6 +70,9 @@ class RecoveryBarInput(FixedFields):
     review_passed: bool | None = None
     limit_down_ratio: Ratio | None = None
     counts: RecoveryCountsRead | None = None
+    market: RecoveryMarketInput | None = None
+    open: Price | None = None
+    etfs: Annotated[tuple[RecoveryProductInput, ...], Field(max_length=100)] = ()
 
 
 class RecoveryConstituentsInput(FixedFields):
@@ -80,8 +101,8 @@ class RecoverySnapshotInput(FixedFields):
     name: Name
     observed_on: date
     as_of: AwareDatetime
-    calendar: Annotated[tuple[date, ...], Field(min_length=1, max_length=1_320)]
-    bars: Annotated[tuple[RecoveryBarInput, ...], Field(min_length=1, max_length=1_260)]
+    calendar: Annotated[tuple[date, ...], Field(min_length=1, max_length=1_550)]
+    bars: Annotated[tuple[RecoveryBarInput, ...], Field(min_length=1, max_length=1_430)]
     products: Annotated[tuple[RecoveryInstrumentInput, ...], Field(max_length=100)]
     constituents: Annotated[tuple[RecoveryConstituentsInput, ...], Field(max_length=420)] = ()
 
@@ -90,6 +111,93 @@ class RecoveryPlan(FixedFields):
     evidence_id: UUID
     snapshot: RecoverySnapshotInput
     policy: RecoveryPolicyInput = Field(default_factory=RecoveryPolicyInput)
+
+
+class RecoveryOversoldEvidenceRead(FixedFields):
+    history_sessions: int
+    drawdown_samples: int
+    return_samples: int
+    drawdown_limit: Ratio
+    return_limit: Ratio
+    breadth_limit: Ratio
+    residual_limit: Ratio | None
+    drawdown_met: bool | None
+    return_met: bool | None
+    breadth_met: bool | None
+    residual_met: bool | None
+    drawdown_band: Literal["extreme", "oversold", "moderate", "normal"] | None
+    z10_band: Literal["extreme", "significant", "ordinary", "below_threshold"] | None
+
+
+class RecoveryExhaustionEvidenceRead(FixedFields):
+    decline_threshold: Ratio
+    minimum_stable_sessions: int
+    observation_limit: int
+    decline_ratio: FiniteFloat | None
+    mean_ceiling: Ratio | None
+    decline_met: bool | None
+    down_day_amount: FiniteFloat | None
+    declining_amount_share: Ratio | None
+    amplitude: FiniteFloat | None
+    event_origin: date | None = None
+    event_session: int | None = None
+    event_low: FiniteFloat | None = None
+    event_valid: bool = False
+    stable_met: bool | None = None
+    conditions_met: bool | None = False
+
+
+class RecoveryGeometryRead(FixedFields):
+    peak: FiniteFloat
+    low: FiniteFloat
+    atr14: FiniteFloat
+    stop: FiniteFloat
+    target: FiniteFloat
+    reward_risk: FiniteFloat | None
+    maximum_entry: FiniteFloat
+    etf_maximum_entry: FiniteFloat | None
+    etf_stop: FiniteFloat | None
+    index_per_etf: FiniteFloat | None
+
+
+class RecoveryConfirmationEvidenceRead(FixedFields):
+    breadth_threshold: Ratio
+    breadth_before: Ratio | None
+    breadth_required: FiniteFloat | None
+    breakout_gap: FiniteFloat | None
+    minimum_space_ratio: FiniteFloat
+    event_origin: date | None = None
+    event_peak: FiniteFloat | None = None
+    event_low: FiniteFloat | None = None
+    geometry: RecoveryGeometryRead | None = None
+    etf_symbol: ETFCode | None = None
+    next_open: AwareDatetime | None = None
+    conditions_met: bool | None = False
+
+
+class RecoveryDiagnosticsRead(FixedFields):
+    signed_drawdown60: FiniteFloat | None
+    lower_percentile: Ratio | None
+    return10: FiniteFloat | None
+    return10_percentile: Ratio | None
+    z10: FiniteFloat | None
+    market_breadth_change5: FiniteFloat | None
+    market_no_new_low: bool | None
+    residual10: FiniteFloat | None
+    residual_percentile: Ratio | None
+    new_low_mean3: Ratio | None
+    prior_new_low_mean3_max: Ratio | None
+    atr14: FiniteFloat | None
+    rolling_peak: FiniteFloat | None
+    ma5: FiniteFloat | None
+    high: FiniteFloat | None = None
+    open: FiniteFloat | None = None
+    sessions_without_new_low: int | None = None
+    space_ratio: FiniteFloat | None = None
+    frozen_residual3: FiniteFloat | None = None
+    oversold: RecoveryOversoldEvidenceRead | None = None
+    exhaustion: RecoveryExhaustionEvidenceRead | None = None
+    confirmation: RecoveryConfirmationEvidenceRead | None = None
 
 
 class RecoveryMeasurementRead(FixedFields):
@@ -114,6 +222,13 @@ class RecoveryMeasurementRead(FixedFields):
     local_veto: bool | None
     review_passed: bool | None
     gates: dict[str, bool | None]
+    diagnostics: RecoveryDiagnosticsRead | None = None
+
+
+class RecoveryPhasePointRead(FixedFields):
+    day: date
+    phase: RecoveryTimelinePhase
+    reason: str
 
 
 class RecoverySignalRead(FixedFields):
@@ -121,6 +236,7 @@ class RecoverySignalRead(FixedFields):
     formed_at: AwareDatetime
     earliest_open: AwareDatetime | None
     symbol: ETFCode | None
+    geometry: RecoveryGeometryRead | None = None
 
 
 class RecoveryFeedbackRead(FixedFields):
@@ -145,6 +261,10 @@ class RecoveryEpisodeRead(FixedFields):
     signals: tuple[RecoverySignalRead, ...]
     feedback: tuple[RecoveryFeedbackRead, ...]
     unavailable_variants: tuple[str, ...]
+    timeline: tuple[RecoveryPhasePointRead, ...] = ()
+    residual_alpha: FiniteFloat | None = None
+    residual_beta: FiniteFloat | None = None
+    residual3: FiniteFloat | None = None
 
 
 class RecoveryAssessmentRead(FixedFields):
@@ -176,7 +296,23 @@ class RecoveryReview(FixedFields):
     phase: RecoveryPhase | None
     state: Literal["cash", "observe", "research", "source_unavailable"]
     confirmed_count: int
+    engine_version: str | None = None
+    signed_drawdown60: FiniteFloat | None = None
+    breadth_change5: FiniteFloat | None = None
+    residual3: FiniteFloat | None = None
+    reward_risk: FiniteFloat | None = None
 
 
 class RecoveryStudyDetail(FrozenRecoveryStudy):
     review: RecoveryReview
+
+
+class RecoveryRadarItem(FixedFields):
+    project_id: UUID
+    version_id: UUID
+    review: RecoveryReview
+
+
+class RecoveryRadar(FixedFields):
+    items: tuple[RecoveryRadarItem, ...]
+    truncated: bool

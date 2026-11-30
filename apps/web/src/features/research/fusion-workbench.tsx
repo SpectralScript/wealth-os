@@ -17,6 +17,7 @@ import {
   fetchFusionInputs, fetchFusionStudies, fetchFusionStudy, registerFusionCases, replayFusionStudy, sealFusionStudy,
   type FusionBatch, type FusionCase, type FusionDetail, type FusionReplay,
 } from "@/lib/api/research-fusion";
+import { strategyLabel } from "@/features/strategies/strategy-board-config";
 import { formatChinaDateTime } from "@/lib/time";
 
 import { FusionCaseReview } from "./fusion-judgment";
@@ -51,7 +52,7 @@ export function FusionWorkspace({ access }: { access: JudgmentAccess }) {
     {list.data?.items.length ? <ul className="divide-y">{list.data.items.map((row) => <li key={row.id}
       className="flex flex-wrap items-center justify-between gap-2 py-2">
       <div className="flex flex-wrap items-center gap-2">
-        <span>{row.title}</span><Badge variant="outline">{row.strategy} · {fusionModes[row.mode]}</Badge>
+        <span>{row.title}</span><Badge variant="outline">{strategyLabel(row.strategy)} · {fusionModes[row.mode]}</Badge>
         <span className="text-sm text-muted-foreground">{row.result_origin ? "已复算" : row.sealed_at ? "已封存" : "待审核"}</span>
       </div>
       <Button type="button" size="sm" variant="outline" aria-pressed={selected === row.id}
@@ -95,7 +96,7 @@ function StudyDetail({ access, studyId }: { access: JudgmentAccess; studyId: str
   return <section aria-label={study.title} className="flex min-w-0 flex-col gap-4 border-t pt-4">
     <h3 className="font-semibold">{study.title}</h3>
     <p className="text-sm text-muted-foreground">
-      {study.strategy} · {fusionModes[study.mode]} · {study.horizon} 个交易日
+      {strategyLabel(study.strategy)} · {fusionModes[study.mode]} · {study.horizon} 个交易日
       {study.mode === "forward" || study.sealed_at ? ` · ${study.start} 至 ${study.end}` : ""}
       {study.sealed_at ? ` · 封存于 ${formatChinaDateTime(study.sealed_at)}` : ""}
     </p>
@@ -202,7 +203,7 @@ function CohortImport({ access, study, onSaved }: {
         <Input id={id} aria-describedby={`${id}-help`} type="file" accept=".json,application/json" disabled={save.isPending || reading}
           onChange={(event) => void read(event.target.files?.[0])} />
         <FieldDescription id={`${id}-help`}>同时保留量化入选及未入选观察。历史盲测一次性导入匿名母集，使用形成时已可知的证据。导入时显示文件名和条数。</FieldDescription>
-        {reading ? <p className="text-sm text-muted-foreground" role="status">正在读取文件</p> : null}
+        {reading ? <LoadingState inline>正在读取文件</LoadingState> : null}
         {fileName ? <p className="break-all text-sm text-muted-foreground" role="status">{fileName} · {batch.length} 项观察</p> : null}
         {error ? <FieldError>{error}</FieldError> : null}
       </Field>

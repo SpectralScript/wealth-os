@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict
+from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from app.domain.leading_momentum import (
@@ -22,6 +23,9 @@ def native_policy(policy: LeadingPolicyInput) -> LeadingPolicy:
     from wealth_quant.strategy.leading_momentum.contracts import LeadingPolicy
 
     values = policy.model_dump(exclude_none=True)
+    if policy.profile == "c_core":
+        values.setdefault("pullback_sessions", 20)
+        values.setdefault("extension_limit", 3.0)
     if "extension_limit" in policy.model_fields_set:
         values["extension_limit"] = policy.extension_limit
     return LeadingPolicy(**values)
@@ -83,6 +87,7 @@ def replay_leading(
     )
     from wealth_quant.strategy.leading_momentum.contracts import (
         LeadingAssessment,
+        LeadingAttributionPoint,
         LeadingMarketDay,
         LeadingSectorDay,
         LeadingSectorRead,
@@ -106,9 +111,12 @@ def replay_leading(
         )
         stocks.append(
             LeadingStockRead(
-                **row.model_dump(exclude={"residual", "shapes"}),
+                **row.model_dump(exclude={"residual", "shapes", "attribution"}),
                 residual=native,
                 shapes=tuple(ShapeRead(**shape.model_dump()) for shape in row.shapes),
+                attribution=tuple(
+                    LeadingAttributionPoint(**point.model_dump()) for point in row.attribution
+                ),
             )
         )
     assessment = LeadingAssessment(
@@ -116,6 +124,9 @@ def replay_leading(
         sectors=tuple(LeadingSectorRead(**row.model_dump()) for row in frozen.sectors),
         stocks=tuple(stocks),
     )
+    cost_values = packet.cost.model_dump()
+    if policy.profile == "c_core" and "participation" not in packet.cost.model_fields_set:
+        cost_values["participation"] = Decimal("1")
     result = run_leading_replay(
         snapshot,
         assessment,
@@ -133,7 +144,7 @@ def replay_leading(
             },
             instruments=tuple(ExecutionStock(**row.model_dump()) for row in packet.instruments),
             execution=tuple(ExecutionBar(**row.model_dump()) for row in packet.execution),
-            cost=ExecutionCost(**packet.cost.model_dump()),
+            cost=ExecutionCost(**cost_values),
         ),
         policy,
     )

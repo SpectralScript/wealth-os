@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useId, useState } from "react";
 
+import { Fact } from "@/components/ui/fact-grid";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,10 +12,10 @@ import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { MetricHistoryButton, type HistoryDataset, type HistoryMetric } from "@/features/metrics/metric-history";
+import { metricPoints, reportNumber } from "@/features/metrics/metric-history-data";
 import { fetchBacktestOverview } from "@/lib/api/program-runs";
 import type { BacktestOverviewRead } from "@/types/program-run";
-
-import { Fact } from "./run-presenters";
 
 const EquityChart = dynamic(
   () => import("./backtest-equity-chart").then((module) => module.BacktestEquityChart),
@@ -53,6 +54,18 @@ function OverviewContent({ data }: { data: BacktestOverviewRead }) {
   const { overview } = data;
   const { points, risk } = overview;
   const episode = risk?.drawdown_episode ?? null;
+  const history: HistoryDataset = {
+    name: "回测总览", description: "本次回测制品保存的逐日权益和净收益", frequency: "日线",
+    points: metricPoints(points, (point) => point.trade_date, (point) => ({
+      equity: reportNumber(point.total_equity), daily: reportNumber(point.return_rate),
+    }), (point) => {
+      if (point.trade_date === episode?.peak_date) return "最大回撤起点";
+      if (point.trade_date === episode?.trough_date) return "最大回撤低点";
+      if (point.trade_date === episode?.recovery_date) return "最大回撤恢复";
+    }),
+  };
+  const view = (metric: HistoryMetric, value: string | number) =>
+    <MetricHistoryButton subject={points.length ? history : undefined} metric={metric}>{value}</MetricHistoryButton>;
   const id = useId();
   const [start, setStart] = useState(points[0]?.trade_date ?? "");
   const [end, setEnd] = useState(points.at(-1)?.trade_date ?? "");
@@ -63,9 +76,9 @@ function OverviewContent({ data }: { data: BacktestOverviewRead }) {
       <section aria-label="全区间绩效" className="flex flex-col gap-2">
         <h3 className="text-sm font-semibold">全区间绩效</h3>
         <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Fact label="累计收益">{percent.format(Number(overview.total_return))}</Fact>
-          <Fact label="最大回撤">{percent.format(Number(overview.maximum_drawdown))}</Fact>
-          <Fact label="年化波动率">{risk ? percent.format(Number(risk.annualized_volatility)) : "观测不足"}</Fact>
+          <Fact label="累计收益">{view({ key: "equity", label: "累计收益对应的逐日权益", unit: "money", chart: "line" }, percent.format(Number(overview.total_return)))}</Fact>
+          <Fact label="最大回撤">{view({ key: "equity", label: "回撤对应的逐日权益", unit: "money", chart: "line" }, percent.format(Number(overview.maximum_drawdown)))}</Fact>
+          <Fact label="年化波动率">{risk ? view({ key: "daily", label: "计算波动率的逐日净收益", unit: "percent", chart: "bar" }, percent.format(Number(risk.annualized_volatility))) : "观测不足"}</Fact>
           <Fact label="基准">未绑定基准</Fact>
         </dl>
         {risk ? <p className="text-xs text-muted-foreground">
@@ -79,19 +92,19 @@ function OverviewContent({ data }: { data: BacktestOverviewRead }) {
       {overview.return_summary ? <section aria-label="样本收益" className="flex flex-col gap-2">
         <h3 className="text-sm font-semibold">样本收益</h3>
         <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Fact label="日均净收益">{percent.format(Number(overview.return_summary.mean_net_return))}</Fact>
+          <Fact label="日均净收益">{view({ key: "daily", label: "逐日净收益", unit: "percent", chart: "bar" }, percent.format(Number(overview.return_summary.mean_net_return)))}</Fact>
           <Fact label="日均超额收益">{overview.return_summary.mean_excess_return == null
             ? "未绑定基准" : percent.format(Number(overview.return_summary.mean_excess_return))}</Fact>
           <Fact label="日均对数增长">{overview.return_summary.mean_log_growth == null
-            ? "净值归零" : percent.format(Number(overview.return_summary.mean_log_growth))}</Fact>
+            ? "净值归零" : view({ key: "daily", label: "计算对数增长的逐日净收益", unit: "percent", chart: "bar" }, percent.format(Number(overview.return_summary.mean_log_growth)))}</Fact>
           <Fact label="观测会话">{overview.return_summary.observations}</Fact>
         </dl>
-        <p className="text-xs text-muted-foreground">按全区间的固定回测会话计算，净收益包含该回测采用的交易成本。</p>
+        <p className="text-xs text-muted-foreground">按完整回测区间的交易日计算，净收益包含该回测采用的交易成本。</p>
       </section> : null}
       {points.length ? (
         <section aria-label="权益与逐日收益" className="flex min-w-0 flex-col gap-3">
           <h3 className="text-sm font-semibold">每日收盘权益（{overview.currency}）</h3>
-          <EquityChart points={visible} episode={episode} />
+          <EquityChart points={points} episode={episode} />
           <FieldGroup className="grid grid-cols-2 gap-3 lg:w-fit lg:grid-cols-[10rem_10rem_auto] lg:items-end">
             <Field>
               <FieldLabel htmlFor={`${id}-start`}>起始会话</FieldLabel>
@@ -119,7 +132,7 @@ function OverviewContent({ data }: { data: BacktestOverviewRead }) {
             }}>恢复全区间</Button>
           </FieldGroup>
           <p role="status" className="text-xs text-muted-foreground">
-            显示 {visible.length} / {points.length} 个原始会话。区间选择仅影响图表与逐日表。
+            显示 {visible.length} / {points.length} 个原始会话。日期筛选仅用于下方明细。
           </p>
           <Table aria-label="逐日权益与收益" className="text-xs [&_td]:px-2 [&_th]:px-2 sm:text-sm sm:[&_td]:px-4 sm:[&_th]:px-4">
             <TableHeader><TableRow>
@@ -138,7 +151,7 @@ function OverviewContent({ data }: { data: BacktestOverviewRead }) {
       <details className="min-w-0 text-sm">
         <summary className="w-fit cursor-pointer rounded-sm focus-visible:outline-2">查看指标来源</summary>
         <dl className="mt-3 grid gap-3 sm:grid-cols-2">
-          <Fact label="原生制品摘要">{data.artifact_hash}</Fact>
+          <Fact label="原始结果校验值">{data.artifact_hash}</Fact>
           <Fact label="回测结果摘要">{overview.result_hash}</Fact>
           <Fact label="原生绩效摘要">{overview.performance_hash}</Fact>
           {risk ? <Fact label="公开指标报告摘要">{risk.report_hash}</Fact> : null}

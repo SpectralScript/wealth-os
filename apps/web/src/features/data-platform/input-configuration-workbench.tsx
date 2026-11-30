@@ -31,7 +31,7 @@ const definitionLabels: Record<string, string> = {
   adx_14d: "平均趋向指数（ADX14）", plus_di_14d: "正向指标（+DI14）", minus_di_14d: "负向指标（−DI14）",
   kdj_k_9_3_3: "KDJ K 线", kdj_d_9_3_3: "KDJ D 线", kdj_j_9_3_3: "KDJ J 线",
   operating_cash_yield: "经营现金流收益率", industry_size_neutral_value: "行业和规模中性价值",
-  industry_value_percentile: "行业内价值百分位", value_quality_signed_interaction: "E13 价值和盈利排名乘积", rsi_20d: "二十日相对强弱（RSI20）", return_on_equity: "净资产收益率",
+  industry_value_percentile: "行业内价值百分位", value_quality_signed_interaction: "价值与盈利排名乘积（模型变量 E13）", rsi_20d: "二十日相对强弱（RSI20）", return_on_equity: "净资产收益率",
   forward_adjusted_return_1d: "未来一交易日复权收益",
   forward_adjusted_return_5d: "未来五交易日复权收益", forward_volatility_5d: "未来五交易日波动率",
 };
@@ -58,21 +58,21 @@ function Workbench({ client, cacheScope, onPrepare, onBrowse }: { client: DataPl
   if (options.isPending || versions.isPending) return <LoadingState>正在读取公共定义和授权版本</LoadingState>;
   if (options.isError || versions.isError) return <DataPlatformErrorState error={options.error ?? versions.error} onRetry={() => { void options.refetch(); void versions.refetch(); }} />;
   return <div className="flex min-w-0 flex-col gap-6">
-    <Alert><AlertTitle>冻结配置与使用准入分别核对</AlertTitle><AlertDescription>保存所选来源、定义和范围后，可重新核对同一输入。依赖完整时可另行通过 Worker 构建固定 Dataset；保存配置不会启动计算，研究质量与因子用途分别准入。</AlertDescription></Alert>
-    <section className="flex min-w-0 flex-col gap-3" aria-label="本人冻结配置">
-      <h3 className="font-semibold">本人冻结配置</h3>
+    <Alert><AlertTitle>先锁定输入，再检查数据质量</AlertTitle><AlertDescription>保存所选来源、定义和范围后，可重新核对同一输入。依赖完整时可另行通过 Worker 构建锁定的数据集；保存配置不会启动计算，研究质量与因子用途分别准入。</AlertDescription></Alert>
+    <section className="flex min-w-0 flex-col gap-3" aria-label="我的输入配置">
+      <h3 className="font-semibold">我的输入配置</h3>
       {saved.isPending ? <LoadingState>正在读取已冻结配置</LoadingState> : saved.isError ? <DataPlatformErrorState error={saved.error} onRetry={() => void saved.refetch()} /> : saved.data.items.length ? <>
-        <Field><FieldLabel htmlFor="input-saved">回读已有配置</FieldLabel><Select value={configurationId} disabled={busy} onValueChange={setConfigurationId}><SelectTrigger id="input-saved"><SelectValue placeholder="选择已冻结配置" /></SelectTrigger><SelectContent><SelectGroup>{saved.data.items.map((item) => <SelectItem value={item.id} key={item.id}>{item.name} · {item.configuration_hash.slice(0, 19)}</SelectItem>)}</SelectGroup></SelectContent></Select></Field>
+        <Field><FieldLabel htmlFor="input-saved">选择已有配置</FieldLabel><Select value={configurationId} disabled={busy} onValueChange={setConfigurationId}><SelectTrigger id="input-saved"><SelectValue placeholder="选择已冻结配置" /></SelectTrigger><SelectContent><SelectGroup>{saved.data.items.map((item) => <SelectItem value={item.id} key={item.id}>{item.name} · {item.configuration_hash.slice(0, 19)}</SelectItem>)}</SelectGroup></SelectContent></Select></Field>
         <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={savedCursors.length === 1} onClick={() => setSavedCursors(savedCursors.slice(0, -1))}>上一组配置</Button><Button variant="outline" disabled={!saved.data.next_cursor} onClick={() => setSavedCursors([...savedCursors, saved.data.next_cursor])}>下一组配置</Button></div>
-      </> : <EmptyState title="尚未冻结输入配置">从已授权版本选择范围和公共定义后，可保存一份仅本人可见的配置。</EmptyState>}
+      </> : <EmptyState title="暂无已保存的输入配置">选择有权使用的数据版本、范围和字段定义后，即可保存仅自己可见的配置。</EmptyState>}
     </section>
-    {configurationId ? <section className="flex min-w-0 flex-col gap-4" aria-label="冻结输入回读">
+    {configurationId ? <section className="flex min-w-0 flex-col gap-4" aria-label="查看已锁定的输入">
       {frozen.isFetching ? <LoadingState>正在核对冻结输入</LoadingState> : null}
       {frozen.isError ? <DataPlatformErrorState error={frozen.error} onRetry={() => void frozen.refetch()} /> : frozen.data ? <FrozenConfiguration canBuild={options.data.can_freeze} key={frozen.data.id} result={frozen.data} onBrowse={onBrowse} client={client} cacheScope={cacheScope} onPrepare={onPrepare} onFreeze={() => setConfigurationId("")} onSelect={setConfigurationId} /> : null}
-      <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={frozen.isFetching} onClick={() => void frozen.refetch()}>核对并回读配置</Button>{options.data.can_freeze ? <Button onClick={() => setConfigurationId("")}>冻结新配置</Button> : null}</div>
+      <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={frozen.isFetching} onClick={() => void frozen.refetch()}>重新读取配置</Button>{options.data.can_freeze ? <Button onClick={() => setConfigurationId("")}>新建配置</Button> : null}</div>
     </section> : options.data.can_freeze ? <section className="flex min-w-0 flex-col gap-4" aria-label="新输入配置">
       <Separator />
-      {!versions.data.items.length ? <EmptyState title="暂无可配置的授权版本" action={<Button onClick={onPrepare}>准备日行情</Button>}>先通过数据准备或受信任登记取得精确版本，再冻结输入。</EmptyState> : <>
+      {!versions.data.items.length ? <EmptyState title="暂无可配置的授权版本" action={<Button onClick={onPrepare}>准备日行情</Button>}>请先准备数据或登记可信来源，再锁定所需版本。</EmptyState> : <>
         <Field>
           <FieldLabel htmlFor="input-reference">固定来源版本</FieldLabel>
           <Select value={referenceId} disabled={busy} onValueChange={setSelected}>
@@ -85,7 +85,7 @@ function Workbench({ client, cacheScope, onPrepare, onBrowse }: { client: DataPl
         <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy || versionCursors.length === 1} onClick={() => { setSelected(""); setVersionCursors(versionCursors.slice(0, -1)); }}>上一组来源</Button><Button variant="outline" disabled={busy || !versions.data.next_cursor} onClick={() => { setSelected(""); setVersionCursors([...versionCursors, versions.data.next_cursor]); }}>下一组来源</Button><Button variant="ghost" disabled={busy} onClick={() => { void versions.refetch(); void version.refetch(); }}>刷新来源</Button></div>
         {version.isPending ? <LoadingState>正在核对固定来源</LoadingState> : version.isError ? <DataPlatformErrorState error={version.error} onRetry={() => void version.refetch()} /> : <ConfigurationForm key={referenceId} detail={version.data} options={options.data} client={client} cacheScope={cacheScope} onBusy={setBusy} onFrozen={(result) => { void queryClient.invalidateQueries({ queryKey: ["input-configurations", cacheScope] }); setConfigurationId(result.id); }} />}
       </>}
-    </section> : <EmptyState title="当前账号仅可回读本人配置">冻结操作需要研究员、操作员或管理员角色。来源授权不会自动转为配置共享。</EmptyState>}
+    </section> : <EmptyState title="当前账号只能查看自己的配置">冻结操作需要研究员、操作员或管理员角色。来源授权不会自动转为配置共享。</EmptyState>}
   </div>;
 }
 
@@ -173,14 +173,14 @@ function ConfigurationForm({ detail, options: initialOptions, client, cacheScope
           </FieldGroup>
         </FieldSet>
         <Field><FieldLabel htmlFor="input-history">历史要求</FieldLabel><Select value={history} disabled={save.isPending} onValueChange={(value) => setHistory(value as typeof history)}><SelectTrigger id="input-history"><SelectValue /></SelectTrigger><SelectContent><SelectGroup><SelectItem value="current_restated">接受当前重述</SelectItem><SelectItem value="complete">要求完整历史</SelectItem></SelectGroup></SelectContent></Select></Field>
-        <Field><FieldLabel htmlFor="input-readiness-policy">冻结质量策略</FieldLabel><Select value={readinessProfile} disabled={save.isPending} onValueChange={(value) => setReadinessProfile(value as typeof readinessProfile)}><SelectTrigger id="input-readiness-policy"><SelectValue /></SelectTrigger><SelectContent><SelectGroup><SelectItem value="standard">公共标准策略</SelectItem><SelectItem value="complete_history">公共标准策略并要求完整历史</SelectItem></SelectGroup></SelectContent></Select><FieldDescription>需先准备完整依赖组，才能冻结质量策略并构建 Dataset。策略仅检查股票池与特征；标签成熟度和 PIT 用途另行核验。公共最低覆盖率：{options.readiness_policies?.[readinessProfile] ? `${Number(options.readiness_policies[readinessProfile].minimum_coverage) * 100}%` : "未提供"}；每年最低合格样本：{String(options.readiness_policies?.[readinessProfile]?.minimum_eligible_samples_per_year ?? "未提供")}。</FieldDescription></Field>
+        <Field><FieldLabel htmlFor="input-readiness-policy">质量检查规则</FieldLabel><Select value={readinessProfile} disabled={save.isPending} onValueChange={(value) => setReadinessProfile(value as typeof readinessProfile)}><SelectTrigger id="input-readiness-policy"><SelectValue /></SelectTrigger><SelectContent><SelectGroup><SelectItem value="standard">标准检查</SelectItem><SelectItem value="complete_history">标准检查，要求历史数据完整</SelectItem></SelectGroup></SelectContent></Select><FieldDescription>所需数据齐全后，可锁定检查规则并创建数据集。本项只检查股票池和特征。标签成熟度和历史时点适用性需另行验证。最低覆盖率：{options.readiness_policies?.[readinessProfile] ? `${Number(options.readiness_policies[readinessProfile].minimum_coverage) * 100}%` : "未提供"}；每年最低合格样本：{String(options.readiness_policies?.[readinessProfile]?.minimum_eligible_samples_per_year ?? "未提供")}。</FieldDescription></Field>
         <Field><FieldLabel htmlFor="input-revision">输入修订视图</FieldLabel><Select value={revision} disabled={save.isPending} onValueChange={(value) => setRevision(value as typeof revision)}><SelectTrigger id="input-revision"><SelectValue /></SelectTrigger><SelectContent><SelectGroup><SelectItem value="latest_within_version">版本内最新修订</SelectItem><SelectItem value="point_in_time">指定可知时点</SelectItem></SelectGroup></SelectContent></Select></Field>
         {revision === "point_in_time" ? <Field className="sm:col-span-2"><FieldLabel htmlFor="input-asof">输入可知时点（含时区）</FieldLabel><Input id="input-asof" value={asOf} disabled={save.isPending} placeholder="2026-10-20T08:00:00Z" onChange={(event) => setAsOf(event.target.value)} /><FieldDescription>须选择完整历史；当前重述版本将明确拒绝。</FieldDescription></Field> : null}
       </FieldGroup>
       <div className="mt-5 flex flex-col gap-3"><DefinitionDetails definitions={definitions} />
         {validation ? <Alert variant="destructive"><AlertTitle>请检查输入</AlertTitle><AlertDescription>{validation}</AlertDescription></Alert> : null}
         {save.isError ? <DataPlatformErrorState error={save.error} /> : null}
-        <Button type="submit" className="w-fit" disabled={save.isPending || Boolean(assets && scopedOptions.isPending) || detail.source_identity !== options.source_identity}>{save.isPending ? "正在校验并冻结…" : "保存并冻结配置"}</Button>
+        <Button type="submit" className="w-fit" disabled={save.isPending || Boolean(assets && scopedOptions.isPending) || detail.source_identity !== options.source_identity}>{save.isPending ? "正在校验并冻结…" : "保存并锁定配置"}</Button>
         {save.isPending ? <LoadingState>正在校验精确来源与公共定义</LoadingState> : null}
       </div>
     </form>
@@ -192,18 +192,18 @@ function FrozenConfiguration({ canBuild, result, onBrowse, client, cacheScope, o
   const fields = snapshot.selection.features ?? [];
   const [inspect, setInspect] = useState(false);
   return <div className="flex min-w-0 flex-col gap-4" aria-live="polite">
-    <div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">配置已冻结 · {result.name}</h3><Badge variant="secondary">仅本人可见</Badge><Badge variant="outline">{result.dataset_status === "saved" ? "Dataset 已保存" : result.dataset_status === "ready_to_build" ? "依赖已绑定" : "缺少完整依赖"}</Badge></div>
+    <div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">输入配置已锁定 · {result.name}</h3><Badge variant="secondary">仅本人可见</Badge><Badge variant="outline">{result.dataset_status === "saved" ? "数据集已保存" : result.dataset_status === "ready_to_build" ? "依赖已绑定" : "所需数据未齐全"}</Badge></div>
     <dl className="grid min-w-0 gap-3 text-sm sm:grid-cols-2"><div><dt className="text-muted-foreground">证券范围</dt><dd>{snapshot.selection.symbols.join("、")}</dd></div><div><dt className="text-muted-foreground">日期范围（左闭右开）</dt><dd>{snapshot.selection.start} 至 {snapshot.selection.end}</dd></div><div><dt className="text-muted-foreground">历史模式</dt><dd>{snapshot.history_mode}</dd></div><div><dt className="text-muted-foreground">公共数据规格</dt><dd>{snapshot.data_name}</dd></div></dl>
     <p className="break-all font-mono text-xs">配置身份：{result.configuration_hash}</p><p className="break-all font-mono text-xs">来源版本：{snapshot.version_id}</p>
     {result.blockers.length ? <Alert><AlertTitle>当前使用边界</AlertTitle><AlertDescription><ul className="flex list-disc flex-col gap-2 pl-4">{result.blockers.map((blocker) => <li key={blocker.code}>{blocker.message}（{blocker.owner} · {blocker.code}）</li>)}</ul></AlertDescription></Alert> : null}
     <DefinitionDetails definitions={snapshot.definitions} />
-    <details className="min-w-0 text-sm"><summary className="cursor-pointer">查看来源与冻结证据</summary><dl className="mt-3 flex flex-col gap-2 break-all font-mono text-xs"><dt>产品码与规格身份</dt><dd>{snapshot.item_code} · {snapshot.schema_hash}</dd><dt>来源与准备运行</dt><dd>{snapshot.source_names.join("、")} · {snapshot.source_binding?.preparation_run_id ?? "独立合成契约样本"}</dd><dt>查询与源码环境</dt><dd>{snapshot.query_hash}<br />{snapshot.source_identity}</dd></dl></details>
+    <details className="min-w-0 text-sm"><summary className="cursor-pointer">查看数据来源与版本信息</summary><dl className="mt-3 flex flex-col gap-2 break-all font-mono text-xs"><dt>数据项代码与规格校验值</dt><dd>{snapshot.item_code} · {snapshot.schema_hash}</dd><dt>数据来源与准备任务</dt><dd>{snapshot.source_names.join("、")} · {snapshot.source_binding?.preparation_run_id ?? "独立合成契约样本"}</dd><dt>查询校验值和运行环境</dt><dd>{snapshot.query_hash}<br />{snapshot.source_identity}</dd></dl></details>
     <FixedDatasetPanel result={result} client={client} cacheScope={cacheScope} canBuild={canBuild} />
     {result.dataset_status === "saved" && snapshot.selection.observation_profile && fields.length > 0
       ? <ConfiguredFactorObservations configuration={result.id} fields={fields} />
       : null}
     <Button variant="outline" className="w-fit" onClick={onBrowse}>浏览固定来源数据</Button>
-    <Button variant="outline" className="w-fit" aria-expanded={inspect} aria-controls="input-inspection" onClick={() => setInspect(!inspect)}>{inspect ? "收起输入检查" : "检查就绪、质量与血缘"}</Button>
+    <Button variant="outline" className="w-fit" aria-expanded={inspect} aria-controls="input-inspection" onClick={() => setInspect(!inspect)}>{inspect ? "收起输入检查" : "检查数据质量与来源"}</Button>
     {inspect ? <InputInspectionPanel client={client} configurationId={result.id} cacheScope={cacheScope} onPrepare={onPrepare} onFreeze={onFreeze} onSelect={onSelect} /> : null}
   </div>;
 }
@@ -222,7 +222,7 @@ function ConfiguredFactorObservations({ configuration, fields }: { configuration
         </SelectGroup></SelectContent>
       </Select>
     </Field></FieldGroup>
-    <FactorValuesPanel key={field} token={accessToken} owner={user.id} configuration={configuration} factor={field} />
+    <FactorValuesPanel key={field} token={accessToken} owner={user.id} configuration={configuration} factor={field} availableFactors={fields} />
   </section>;
 }
 

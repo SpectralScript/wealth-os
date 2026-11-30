@@ -5,13 +5,14 @@ import Link from "next/link";
 
 import { useRef, useState } from "react";
 
+import { Fact } from "@/components/ui/fact-grid";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FixedRunReport } from "@/features/program-runs/fixed-run-report";
-import { Fact, failureMessage, RunPhase } from "@/features/program-runs/run-presenters";
+import { failureMessage, RunPhase } from "@/features/program-runs/run-presenters";
 import { validateReportResult } from "@/features/program-runs/run-report-export";
 import { ApiClientError } from "@/lib/api/core";
 import { DataPlatformClient } from "@/lib/api/data-platform";
@@ -43,11 +44,11 @@ export function FactorEvaluationPanel({ token, owner, factor, configuration, act
   const dataset = selected.data?.dataset;
   const label = `forward_adjusted_return_${horizon}d`;
   const blocked = selected.data && (
-    !dataset ? "请先在输入配置中保存固定 Dataset。" :
+    !dataset ? "请先在输入配置中保存锁定的数据集。" :
     selected.data.snapshot.selection.universe !== "explicit" || dataset.symbols.length !== 2
       ? "本轮仅支持二证券的显式股票池。" :
-    !dataset.features.includes(factor) ? "该 Dataset 未包含当前因子。" :
-    !dataset.labels.includes(label) ? "该 Dataset 未包含所选周期的复权远期收益标签。" :
+    !dataset.features.includes(factor) ? "该数据集未包含当前因子。" :
+    !dataset.labels.includes(label) ? "该数据集未包含所选周期的复权远期收益标签。" :
     null
   );
   const fingerprint = [configuration, dataset?.dataset_id, factor, horizon, direction].join("|");
@@ -85,7 +86,7 @@ export function FactorEvaluationPanel({ token, owner, factor, configuration, act
             </Select>
           </Field>
         </FieldGroup>
-        {selected.isFetching ? <LoadingState>正在核对固定 Dataset</LoadingState> : null}
+        {selected.isFetching ? <LoadingState>正在核对锁定的数据集</LoadingState> : null}
         {selected.isError ? <FactorReadError error={selected.error} retry={() => void selected.refetch()} /> : null}
         {dataset ? (
           <dl className="grid gap-3 sm:grid-cols-2">
@@ -103,7 +104,7 @@ export function FactorEvaluationPanel({ token, owner, factor, configuration, act
           <Alert variant="destructive">
             <AlertTitle>固定评估提交失败</AlertTitle>
             <AlertDescription>
-              <p>{submit.error instanceof ApiClientError ? submit.error.serverMessage : "提交暂时无法确认。"}</p>
+              <p>{submit.error instanceof ApiClientError ? submit.error.message : "提交暂时无法确认。"}</p>
               {!(submit.error instanceof ApiClientError) || submit.error.retryable ? (
                 <Button type="button" variant="outline" onClick={() => submit.mutate(submit.variables)}>重新提交</Button>
               ) : null}
@@ -143,7 +144,7 @@ function EvaluationRun({ token, owner, runId, reused }: { token: string; owner: 
       <Button asChild variant="link" className="h-auto w-fit px-0"><Link href={`/tasks/runs?runId=${encodeURIComponent(runId)}#run-detail`}>查看运行与实际输入</Link></Button>
       {run.isError ? <FactorReadError error={run.error} retry={() => void run.refetch()} /> : null}
       {summary?.failure_code ? <Alert variant="destructive"><AlertTitle>评估未完成</AlertTitle><AlertDescription>{failureMessage(summary.failure_code)}</AlertDescription></Alert> : null}
-      {saved.isFetching ? <LoadingState>正在回读已保存结果</LoadingState> : null}
+      {saved.isFetching ? <LoadingState>正在读取已保存的结果</LoadingState> : null}
       {saved.isError ? <FactorReadError error={saved.error} retry={() => void saved.refetch()} /> : null}
       {saved.data && !saved.isError ? (
         <>

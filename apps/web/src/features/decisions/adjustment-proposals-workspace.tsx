@@ -116,7 +116,7 @@ function AccountProposals({ access, portfolio, account, initial, supported }: {
     },
   });
   return <>
-    {!supported && <EmptyState title="当前账户币种暂不可用">调整候选当前支持 CNY 本币账户。</EmptyState>}
+    {!supported && <EmptyState title="当前账户币种暂不可用">目前仅支持人民币账户生成调整方案。</EmptyState>}
     {supported && access.canWrite && <ProposalForm access={access} portfolio={portfolio} account={account}
       initialRisk={initial.risk} onSubmit={(payload) => submit.mutate(payload)} submitting={submit.isPending} />}
     {!access.canWrite && <p className="text-sm text-muted-foreground">当前角色可核对历史建议。</p>}
@@ -180,7 +180,7 @@ function ProposalForm({ access, portfolio, account, initialRisk, onSubmit, submi
   const riskParams = new URLSearchParams({ portfolio, account });
   if (riskId) riskParams.set("assessment", riskId);
   return <Card>
-    <CardHeader><CardTitle asChild><h2>登记调整候选</h2></CardTitle></CardHeader>
+    <CardHeader><CardTitle asChild><h2>生成调整方案</h2></CardTitle></CardHeader>
     <CardContent className="flex flex-col gap-4">
       {riskList.isPending && <LoadingState>正在读取固定风险</LoadingState>}
       {riskList.isError && <ApiErrorAlert error={riskList.error} onRetry={() => void riskList.refetch()} />}
@@ -211,7 +211,7 @@ function ProposalForm({ access, portfolio, account, initialRisk, onSubmit, submi
         </div>
         {riskId && risk.isPending && <LoadingState>正在读取所选风险结果</LoadingState>}
         {risk.isError && <ApiErrorAlert error={risk.error} onRetry={() => void risk.refetch()} />}
-        {risk.data && !riskReady && <p role="status">当前风险尚未就绪、已失效或仍待人工处置。</p>}
+        {risk.data && !riskReady && <p role="status">风险评估尚未完成、已失效或仍待人工复核。</p>}
         {riskReady && <>
           <FieldGroup className="grid gap-4 sm:grid-cols-2">
             {fields.map(({ key, label, max, step }) => <Field key={key}>
@@ -223,7 +223,7 @@ function ProposalForm({ access, portfolio, account, initialRisk, onSubmit, submi
           </FieldGroup>
           {Number(values.limited) >= Number(values.turnover) &&
             <p role="status" className="text-sm text-destructive">低换手方案上限须小于主方案上限。</p>}
-          <Button disabled={!valid || submitting} type="submit">{submitting ? "正在登记…" : "生成调整候选"}</Button>
+          <Button disabled={!valid || submitting} type="submit">{submitting ? "正在登记…" : "生成调整方案"}</Button>
         </>}
       </form>}
     </CardContent>

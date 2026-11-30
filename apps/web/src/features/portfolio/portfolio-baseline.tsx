@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
+import { WorkspaceMetric } from "@/components/layout/workspace-panel";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageStack } from "@/components/layout/page-layout";
 import { ApiErrorAlert } from "@/components/ui/api-error";
@@ -70,9 +71,15 @@ function BaselineWorkspace({ mode, initialPortfolio, initialAccount, initialVers
       client.invalidateQueries({ queryKey: ["actual-accounts", owner, value.portfolio_id] }),
     ]);
   }
+  const accountQuery = account ? `?${new URLSearchParams({ portfolio: account.portfolio_id, account: account.id })}` : "";
   return <PageStack>
     <PageHeader title={isAccountPage ? "组合账户" : "真实持仓"}
-      actions={isAccountPage && canWrite ? <OpenActualAccount token={token} onSaved={saved} /> : undefined} />
+      description={isAccountPage ? "登记真实账户、期初现金与持仓。" : "核对已确认的持仓数量、可用数量和成本批次。"}
+      actions={(isAccountPage && canWrite) || account ? <>
+        {isAccountPage && canWrite ? <OpenActualAccount token={token} onSaved={saved} /> : null}
+        {account ? <Button asChild size="sm" variant="outline"><Link href={`/decisions/external-facts${accountQuery}`}>前往券商流水</Link></Button> : null}
+        {!isAccountPage && account ? <Button asChild size="sm" variant="outline"><Link href={`/portfolio/performance${accountQuery}`}>查看估值与绩效</Link></Button> : null}
+      </> : undefined} />
     {portfolios.isPending ? <LoadingState>正在读取真实组合</LoadingState> : null}
     {portfolios.isError ? <ApiErrorAlert error={portfolios.error} onRetry={() => void portfolios.refetch()} /> : null}
     {portfolios.isSuccess && !list.length ? <EmptyState title="暂无真实组合"
@@ -111,17 +118,20 @@ function BaselineWorkspace({ mode, initialPortfolio, initialAccount, initialVers
 
 function AccountBalance({ mode, account, baseCurrency }: { mode: Mode; account: ActualAccount; baseCurrency?: string }) {
   return <Card>
-    <CardHeader><CardTitle asChild><h2 className="break-words">{account.name}</h2></CardTitle></CardHeader>
-    <CardContent className="flex flex-col gap-4">
-      <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-        <div><dt className="text-muted-foreground">账户币种</dt><dd>{account.currency}</dd></div>
-        {baseCurrency ? <div><dt className="text-muted-foreground">基准币种</dt><dd>{baseCurrency}</dd></div> : null}
-        <div><dt className="text-muted-foreground">账面现金</dt><dd className="break-words font-medium tabular-nums">{account.cash_balance}</dd></div>
-        <div><dt className="text-muted-foreground">可用现金</dt><dd className="break-words font-medium tabular-nums">{account.available_cash}</dd></div>
-      </dl>
-      <div><Button asChild variant="outline"><Link href={portfolioHref(mode === "accounts" ? "positions" : "accounts", account)}>
+    <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
+      <div className="grid min-w-0 gap-1">
+        <CardTitle asChild><h2 className="break-words">{account.name}</h2></CardTitle>
+        <p className="text-xs text-muted-foreground">
+          账户币种 {account.currency}{baseCurrency ? ` · 基准币种 ${baseCurrency}` : ""}
+        </p>
+      </div>
+      <Button asChild size="sm" variant="outline"><Link href={portfolioHref(mode === "accounts" ? "positions" : "accounts", account)}>
         {mode === "accounts" ? "查看账户持仓" : "返回账户与期初"}
-      </Link></Button></div>
+      </Link></Button>
+    </CardHeader>
+    <CardContent className="grid gap-3 sm:grid-cols-2">
+      <WorkspaceMetric label="账面现金" value={account.cash_balance} />
+      <WorkspaceMetric label="可用现金" value={account.available_cash} />
     </CardContent>
   </Card>;
 }
@@ -154,7 +164,7 @@ function OpeningHistoryPanel({ access, account, initialVersion }: {
   function saved(record: OpeningVersion) {
     setBefore(null);
     setVersion(undefined);
-    setNotice(`已记录第 ${record.version} 版期初事实。`);
+    setNotice(`已记录第 ${record.version} 版期初记录。`);
     void Promise.all([
       client.invalidateQueries({ queryKey: key }),
       client.invalidateQueries({ queryKey: ["actual-accounts", owner, portfolio] }),
@@ -176,7 +186,7 @@ function OpeningHistoryPanel({ access, account, initialVersion }: {
       {page.isPending || (version !== undefined && precise.isPending) ? <LoadingState>正在读取期初版本</LoadingState> : null}
       {page.isError ? <ApiErrorAlert error={page.error} onRetry={() => void page.refetch()} /> : null}
       {version !== undefined && precise.isError ? <ApiErrorAlert error={precise.error} onRetry={() => void precise.refetch()} /> : null}
-      {latest.isSuccess && !current ? <EmptyState title="尚未确认期初事实">核对来源凭据后可确认余额和成本批次。</EmptyState> : null}
+      {latest.isSuccess && !current ? <EmptyState title="尚未确认期初记录">核对券商凭据后，可确认期初余额、持仓和成本。</EmptyState> : null}
       {page.data?.items.length ? <nav aria-label="期初版本" className="flex flex-wrap gap-2">
         {page.data.items.map((row) => <Button key={row.id} size="sm" variant="outline"
           aria-pressed={row.version === (version ?? current?.version)}
@@ -192,7 +202,7 @@ function OpeningHistoryPanel({ access, account, initialVersion }: {
 function OpeningFacts({ record, current }: { record: OpeningVersion; current: boolean }) {
   return <div className="flex min-w-0 flex-col gap-3">
     <div className="flex flex-wrap items-center gap-2">
-      <h3 className="font-semibold">期初事实第 {record.version} 版</h3><Badge variant="outline">{current ? "最新确认" : "历史版本"}</Badge>
+      <h3 className="font-semibold">期初记录第 {record.version} 版</h3><Badge variant="outline">{current ? "最新确认" : "历史版本"}</Badge>
     </div>
     <dl className="grid gap-3 break-words text-sm sm:grid-cols-2">
       <div><dt className="text-muted-foreground">期初日期与确认时间</dt><dd>{record.effective_on} · {formatChinaDateTime(record.recorded_at)}</dd></div>
@@ -229,11 +239,11 @@ function ActualHoldings({ access, account }: { access: Access; account: ActualAc
       <CardContent className="min-w-0">
         {positions.isPending ? <LoadingState>正在读取持仓</LoadingState> : null}
         {positions.isError ? <ApiErrorAlert error={positions.error} onRetry={() => void positions.refetch()} /> : null}
-        {items && !items.length ? <EmptyState title="暂无持仓">可从账户页核对该账户的期初事实。</EmptyState> : null}
-        {items?.length ? <Table>
-          <TableHeader><TableRow><TableHead>证券</TableHead><TableHead>数量</TableHead><TableHead>可用数量</TableHead><TableHead>单位成本</TableHead></TableRow></TableHeader>
+        {items && !items.length ? <EmptyState title="暂无持仓">可从账户页核对该账户的期初记录。</EmptyState> : null}
+        {items?.length ? <Table scrollLabel="账户持仓表格滚动区">
+          <TableHeader><TableRow><TableHead>证券</TableHead><TableHead numeric>数量</TableHead><TableHead numeric>可用数量</TableHead><TableHead numeric>单位成本</TableHead></TableRow></TableHeader>
           <TableBody>{items.map((item) => <TableRow key={item.id}><TableCell>{item.market} · {item.symbol}</TableCell>
-            <TableCell>{item.quantity}</TableCell><TableCell>{item.available_quantity}</TableCell><TableCell>{item.average_cost} {account.currency}</TableCell></TableRow>)}</TableBody>
+            <TableCell numeric>{item.quantity}</TableCell><TableCell numeric>{item.available_quantity}</TableCell><TableCell numeric>{item.average_cost} {account.currency}</TableCell></TableRow>)}</TableBody>
         </Table> : null}
       </CardContent>
     </Card>
@@ -242,23 +252,23 @@ function ActualHoldings({ access, account }: { access: Access; account: ActualAc
       <CardContent className="min-w-0">
         {lots.isPending ? <LoadingState>正在读取成本批次</LoadingState> : null}
         {lots.isError ? <ApiErrorAlert error={lots.error} onRetry={() => void lots.refetch()} /> : null}
-        {batch && !batch.length ? <EmptyState title="暂无有效批次">该账户当前没有开放的成本批次。</EmptyState> : null}
-        {batch?.length ? <Table>
-          <TableHeader><TableRow><TableHead>证券</TableHead><TableHead>取得时间</TableHead><TableHead>剩余数量</TableHead><TableHead>剩余成本</TableHead><TableHead>来源</TableHead></TableRow></TableHeader>
+        {batch && !batch.length ? <EmptyState title="暂无有效批次">该账户暂无仍有持仓余额的成本批次。</EmptyState> : null}
+        {batch?.length ? <Table scrollLabel="成本批次表格滚动区">
+          <TableHeader><TableRow><TableHead>证券</TableHead><TableHead>取得时间</TableHead><TableHead numeric>剩余数量</TableHead><TableHead numeric>剩余成本</TableHead><TableHead>来源</TableHead></TableRow></TableHeader>
           <TableBody>{batch.map((item) => {
             const version = item.provenance.opening_version;
             return <TableRow key={item.id}>
               <TableCell>{symbols.get(item.instrument_id) ?? item.instrument_id}</TableCell>
               <TableCell>{formatChinaDateTime(item.opened_at)}</TableCell>
-              <TableCell>{item.remaining_quantity}</TableCell>
-              <TableCell>{item.remaining_cost_basis} {item.currency}</TableCell>
+              <TableCell numeric>{item.remaining_quantity}</TableCell>
+              <TableCell numeric>{item.remaining_cost_basis} {item.currency}</TableCell>
               <TableCell>{item.source_type === "opening_fact" && typeof version === "number" ?
                 <Button asChild size="sm" variant="outline"><Link href={portfolioHref("accounts", account, version)}>期初第 {version} 版</Link></Button>
                 : item.source_type === "external_fact_import" && item.source_id
                   ? <Button asChild size="sm" variant="outline"><Link href={`/decisions/external-facts?${new URLSearchParams({
                     portfolio: account.portfolio_id, account: account.id, batch: item.source_id,
                   })}#statement-review`}>对应账单</Link></Button>
-                  : "其他账本事实"}</TableCell>
+                  : "其他账本记录"}</TableCell>
             </TableRow>;
           })}</TableBody>
         </Table> : null}

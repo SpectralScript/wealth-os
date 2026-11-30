@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { Fact } from "@/components/ui/fact-grid";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -54,7 +55,7 @@ export function ValuationReceipt({ receipt, currentCheckpoint }: { receipt: Valu
       <div className="flex flex-wrap gap-2">
         <Button asChild variant="outline" size="sm"><Link href={`/portfolio/accounts?${openingQuery}#opening-history`}>查看期初版本</Link></Button>
         {input.checkpoint.external_import_id && <Button asChild variant="outline" size="sm">
-          <Link href={`/decisions/reconciliation?${batchQuery}`}>查看对账回执</Link>
+          <Link href={`/decisions/reconciliation?${batchQuery}`}>查看对账记录</Link>
         </Button>}
         <Button asChild variant="outline" size="sm">
           <Link href={`/risk/exposures?${accountQuery}&valuation=${encodeURIComponent(receipt.id)}`}>解释此估值风险</Link>
@@ -65,11 +66,4 @@ export function ValuationReceipt({ receipt, currentCheckpoint }: { receipt: Valu
       </div>
     </CardContent>
   </Card>;
-}
-
-function Fact({ label, value }: { label: string; value: string }) {
-  return <div className="min-w-0 text-sm">
-    <dt className="text-muted-foreground">{label}</dt>
-    <dd className="break-all font-medium tabular-nums">{value}</dd>
-  </div>;
 }

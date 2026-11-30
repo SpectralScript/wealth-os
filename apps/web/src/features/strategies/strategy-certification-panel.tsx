@@ -18,14 +18,13 @@ import {
   fetchCertificationExample, fetchCertificationExport, registerCertification, submitCertification,
   type CertificationPlan, type CertificationSubmission, type StrategyEvidence,
 } from "@/lib/api/strategy-versions";
+import { strategyLabel } from "@/features/strategies/strategy-board-config";
 import { formatChinaDateTime } from "@/lib/time";
+
+import { certificationLabel, certificationLevels } from "./strategy-evidence-labels";
 
 const Results = dynamic(() => import("./strategy-certification-result").then((module) => module.StrategyCertificationResult),
   { loading: () => <LoadingState>正在载入认证结果</LoadingState> });
-const levels = {
-  L0: "经济假设", L1: "外部实证", L2: "独立复现", L3: "成交约束回测",
-  L4: "独立样本外", L5: "前向纸面验证", L6: "成熟策略候选",
-} as const;
 
 const trialTemplate = [
   { code: "main", role: "primary" }, { code: "simple", role: "benchmark" },
@@ -96,8 +95,8 @@ export function StrategyCertificationPanel({ id, token, data, onSaved }: {
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <ol className="flex flex-wrap gap-2" aria-label="认证等级">
-          {Object.entries(levels).map(([level, label]) => <li key={level} aria-current={cert.level === level ? "step" : undefined}>
-            <Badge variant={cert.level === level ? "default" : "outline"}>{level} · {label}</Badge>
+          {(Object.keys(certificationLevels) as (keyof typeof certificationLevels)[]).map((level) => <li key={level} aria-current={cert.level === level ? "step" : undefined}>
+            <Badge variant={cert.level === level ? "default" : "outline"}>{certificationLabel(level)}</Badge>
           </li>)}
         </ol>
         {cert.blockers.length > 0 && <ul className="grid gap-2 text-sm text-muted-foreground">
@@ -119,7 +118,7 @@ export function StrategyCertificationPanel({ id, token, data, onSaved }: {
         {registration ? <>
           <dl className="grid gap-3 sm:grid-cols-2 text-sm">
             <div><dt className="text-muted-foreground">冻结时间</dt><dd>{formatChinaDateTime(registration.registered_at)}</dd></div>
-            <div><dt className="text-muted-foreground">子策略</dt><dd>{registration.study.sub_strategy}</dd></div>
+            <div><dt className="text-muted-foreground">子策略</dt><dd>{strategyLabel(registration.study.sub_strategy)}</dd></div>
             <div><dt className="text-muted-foreground">最终保留期</dt><dd>{registration.study.holdout.start} 至 {registration.study.holdout.end}</dd></div>
             <div><dt className="text-muted-foreground">前向期</dt><dd>{registration.study.forward.start} 至 {registration.study.forward.end}</dd></div>
             <div><dt className="text-muted-foreground">简单基准</dt><dd>{registration.study.benchmark}</dd></div>
@@ -143,7 +142,7 @@ export function StrategyCertificationPanel({ id, token, data, onSaved }: {
           }}>
             <FieldGroup><Field>
               <FieldLabel htmlFor={`${field}-plan`}>预注册方案（JSON）</FieldLabel>
-              <FieldDescription id={`${field}-plan-help`}>收益率和风险阈值用小数表示，额外费用用基点。每个邻居只改变一个数值参数，每个邻域同时登记较低和较高的取值。方案冻结后保留历史，修改规则须登记新版本。</FieldDescription>
+              <FieldDescription id={`${field}-plan-help`}>收益率和风险阈值用小数表示，额外费用用基点。每组对照只改一个参数，并记录该参数偏低和偏高的取值。方案冻结后保留历史，修改规则须登记新版本。</FieldDescription>
               <Textarea id={`${field}-plan`} aria-describedby={`${field}-plan-help`} disabled={busy}
                 rows={8} className="font-mono text-xs" value={plan} onChange={(event) => { setPlan(event.target.value); setError(""); }} />
             </Field></FieldGroup>
@@ -155,7 +154,7 @@ export function StrategyCertificationPanel({ id, token, data, onSaved }: {
     </Card>
     {registration && cert.can_manage && !finding && <Card>
       <CardHeader><CardTitle asChild><h3>提交验证回执</h3></CardTitle>
-        <CardDescription>同一冻结方案接收一次正式提交。每个比较组需要精确覆盖相同的冻结会话。正式方案在前向期结束后提交。</CardDescription>
+        <CardDescription>同一冻结方案接收一次正式提交。各对照组须使用同一组预先锁定的交易日。正式方案在前向期结束后提交。</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <div><Button type="button" size="sm" variant="outline" disabled={busy}

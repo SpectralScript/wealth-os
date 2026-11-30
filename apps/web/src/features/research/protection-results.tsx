@@ -10,13 +10,13 @@ import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, Tabl
 import type { ProtectionDetail } from "@/lib/api/protection-research";
 import { formatChinaDateTime } from "@/lib/time";
 
+import { protectionExitLabel, protectionStateLabel } from "./holding-labels";
 import { dimensionLabels } from "./protection-plan";
 import { ReentryForm } from "./protection-reentry";
 import type { JudgmentAccess } from "./research-evidence";
 
 const Chart = dynamic(() => import("./protection-chart").then((module) => module.ProtectionChart));
-const stateLabels = { H0: "初始反馈", H1: "假设兑现", H2: "正常调整观察", H3: "衰减及风险复核", H4: "持有假设失效" };
-const exitLabels = { X1: "生存风险", X2: "优势失效", X3: "趋势结构", X4: "动态利润保护" };
+
 const codeLabels: Record<string, string> = {
   ...dimensionLabels, operating: "经营风险", liquidity: "流动性风险", systemic: "系统风险", portfolio: "组合风险",
   initial_risk_limit: "触及初始风险线", premise_invalid: "核心假设证伪", time_edge_weak: "时限及反馈失效",
@@ -33,11 +33,12 @@ const label = (code: string) => codeLabels[code] ?? code;
 const stamp = (value: string | null | undefined) => value ? formatChinaDateTime(value) : "—";
 
 function armLabel(arm: string, trails: ProtectionDetail["policy"]["trails"]) {
-  if (arm === "survival") return "X1 生存风险";
-  if (arm === "edge") return "X1＋X2";
-  if (arm === "trend") return "X1＋X2＋X3";
+  const exits = (["X1", "X2", "X3", "X4"] as const).map(protectionExitLabel);
+  if (arm === "survival") return exits[0];
+  if (arm === "edge") return exits.slice(0, 2).join("＋");
+  if (arm === "trend") return exits.slice(0, 3).join("＋");
   const sample = trails[Number(arm.replace("trail_", "")) - 1];
-  return sample ? `X1–X4 · ${sample.activation_r}R 激活 · ${sample.atr_multiple} ATR` : arm;
+  return sample ? `${exits.join("＋")} · ${sample.activation_r}R 激活 · ${sample.atr_multiple} ATR` : `${arm} · 退出方案待核对`;
 }
 
 function Headers({ values }: { values: string[] }) {
@@ -64,8 +65,8 @@ export function ProtectionResults({ study, access, onChange }: {
       <span className="text-sm text-muted-foreground">原候选 {report.candidate_count} 项 · 已模拟入场 {report.entered} 项</span>
     </div>
     <Table aria-label="退出机制比较">
-      <TableCaption>组合按每个已入场事件预留同额资金，用逐日净值计算回撤和最差 5% 的日均收益。配对差以仅使用 X1 的方案为基线。</TableCaption>
-      <Headers values={["方案", "规则触发 / X1", "已清仓 / 未结", "单事件净收益", "配对增量 / 样本",
+      <TableCaption>组合按每个已入场事件预留同额资金，用逐日净值计算回撤和最差 5% 的日均收益。配对差以仅使用 {protectionExitLabel("X1")}退出的方案为基线。</TableCaption>
+      <Headers values={["方案", `规则触发 / ${protectionExitLabel("X1")}`, "已清仓 / 未结", "单事件净收益", "配对增量 / 样本",
         "MFE 捕获率 / 平均 PGR", "退出后恢复率 / 样本", "组合净收益", "组合最大回撤", "尾部日均收益", "净值覆盖"]} />
       <TableBody>{report.comparisons.map((item) => <TableRow key={item.arm}>
         <TableCell>{armLabel(item.arm, study.policy.trails)}</TableCell><TableCell>{item.early} / {item.x1}</TableCell>
@@ -94,7 +95,7 @@ export function ProtectionResults({ study, access, onChange }: {
       <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
         {[
           ["固定初始风险距离（元）", fmt(row.risk_distance)],
-          ["触发规则", outcome.trigger ? `${outcome.trigger.code} · ${exitLabels[outcome.trigger.code]} · ${outcome.trigger.day}` : "持有上限或等待后续"],
+          ["触发规则", outcome.trigger ? `${protectionExitLabel(outcome.trigger.code)} · ${outcome.trigger.day}` : "持有上限或等待后续"],
           ["计划退出", stamp(outcome.execution.scheduled_exit_at)],
           ["实际模拟退出", stamp(outcome.execution.exit_at)],
           ["成交价（元） / 毛益（R）", `${fmt(outcome.execution.exit_price)} / ${fmt(outcome.gross_r)}`],
@@ -116,7 +117,7 @@ export function ProtectionResults({ study, access, onChange }: {
         {tabular ? <Table aria-label="逐日持有状态和保护线">
           <Headers values={["会话", "状态", "收盘 / 峰值", "ATR", "当期 / 下期保护线", "PGR / 普通回撤", "六维证据"]} />
           <TableBody>{row.trace.map((point) => <TableRow key={point.day}>
-            <TableCell>{point.day}</TableCell><TableCell>{point.state} · {stateLabels[point.state]}</TableCell>
+            <TableCell>{point.day}</TableCell><TableCell>{protectionStateLabel(point.state)}</TableCell>
             <TableCell>{point.price_continuous ? `${fmt(point.close)} / ${fmt(point.peak)}` : "权益口径中断"}</TableCell><TableCell>{fmt(point.atr)}</TableCell>
             <TableCell>{fmt(point.lines[trail]?.previous)} / {fmt(point.lines[trail]?.next_line)}</TableCell>
             <TableCell>{pct(point.giveback)} / {pct(point.price_drawdown)}</TableCell>

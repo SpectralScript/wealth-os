@@ -49,6 +49,12 @@ const config = {
         success: "hsl(var(--success) / <alpha-value>)",
         warning: "hsl(var(--warning) / <alpha-value>)",
         danger: "hsl(var(--danger) / <alpha-value>)",
+        "market-rise": "hsl(var(--market-rise) / <alpha-value>)",
+        "market-fall": "hsl(var(--market-fall) / <alpha-value>)",
+        "chart-2": "hsl(var(--chart-2) / <alpha-value>)",
+        "chart-3": "hsl(var(--chart-3) / <alpha-value>)",
+        "chart-4": "hsl(var(--chart-4) / <alpha-value>)",
+        "chart-5": "hsl(var(--chart-5) / <alpha-value>)",
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background) / <alpha-value>)",
           foreground: "hsl(var(--sidebar-foreground) / <alpha-value>)",

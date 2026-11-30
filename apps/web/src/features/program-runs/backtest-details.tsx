@@ -127,7 +127,7 @@ function DetailPage({ data, target, href }: {
           action={data.total ? <Button asChild variant="outline" size="sm">
             <Link href={href(data.section, 1)} scroll={false}>返回第一页</Link>
           </Button> : undefined}>
-          {data.total ? "可返回第一页查看已保存记录。" : "该制品在当前分类没有原生记录，可切换其他分类核对。"}
+          {data.total ? "可返回第一页查看已保存记录。" : "当前分类没有已保存的记录，可切换分类查看。"}
         </EmptyState>
       )}
       {data.total ? (

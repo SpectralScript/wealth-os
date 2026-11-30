@@ -12,10 +12,13 @@ import { formatChinaDateTime } from "@/lib/time";
 
 import { evidenceKey, type JudgmentAccess } from "./research-evidence";
 import { ResearchJsonFields } from "./research-json-fields";
+import { ReversalCoreResult, reversalExitReasons } from "./reversal-core-result";
+import { downloadResearchJson } from "./research-download";
 import { ReversalCandidates, reversalPct, ReversalTimeline } from "./reversal-result";
 
 const variants: Record<string, string> = {
-  raw: "普通跌幅反转", residual: "残差反转", right_side: "残差反转加右侧确认", event_filter: "残差反转加事件过滤",
+  matched: "同期同业市值匹配", raw: "普通跌幅反转", residual: "残差反转", right_side: "残差反转加右侧确认", event_filter: "残差反转加事件过滤",
+  market_filter: "加入市场与行业过滤", atr_exit: "保护退出加 ATR 移动保护",
   full: "完整策略", day_1: "完整策略，1 日形成", day_5: "完整策略，5 日形成",
   skip_1: "完整策略，跳过最近一日", protective_exit: "完整策略加保护退出",
 };
@@ -23,10 +26,15 @@ const states: Record<string, string> = {
   closed: "已完成模拟", cash: "现金观察", pending: "等待完整会话", unresolved: "资料待齐",
   not_selected: "规则未触发", insufficient: "信号资料待齐", missing_rules: "历史制度待齐",
   missing_path: "原价路径待齐", missing_quotes: "报价时点或限价待核对", corporate_action: "权益事件待复核",
-  entry_blocked: "入场受阻", exit_blocked: "退出受阻",
+  no_trade: "取消入场，保留现金", entry_blocked: "入场受阻", exit_blocked: "退出受阻",
 };
-const reasons: Record<string, string> = { value_invalidated: "价值假设证伪", systemic_risk: "系统性风险", sector_deteriorated: "行业明显转弱",
-  repair_failed: "跌破冲击低点", converged: "残差偏离收敛" };
+const entryReasons: Record<string, string> = {
+  repair_space_exhausted: "模拟成交价超过剩余空间上限",
+  repair_unconfirmed: "开盘价格未守住修复区间",
+  breaks_invalidation: "开盘触及价格失效线",
+  risk_warning: "历史风险警示证券",
+  value_invalidated: "开盘前价值假设已证伪",
+};
 const currency = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 2 });
 
 function readReplay(text: string): ReversalReplayInput | undefined {
@@ -109,14 +117,18 @@ export function ReversalReplay({ access, versionId, study }: { access: JudgmentA
         </Select>
       </Field>
       <ReversalReplayResults result={command.data} horizon={Number(horizon)} projectId={access.id} />
+      <Button type="button" size="sm" className="w-fit" variant="outline" onClick={() =>
+        downloadResearchJson(`残差反转回放-${study.result.formed_on}.json`, command.data)
+      }>下载回放结果</Button>
     </div> : null}
   </details>;
 }
 
 function ReversalReplayResults({ result, horizon, projectId }: { result: ReversalReplayRead; horizon: number; projectId: string }) {
+  const core = result.updated.engine_version === "residual-reversal-v2";
   const portfolio = result.portfolio.find((item) => item.horizon === horizon);
   return <>
-    <Table aria-label="共享资金多头组合">
+    <Table aria-label="共享资金多头组合" className="min-w-[42rem]">
       <TableCaption>同一形成批次共用一份初始资金，按残差名次尝试开仓，保护条件在收盘后评估。</TableCaption>
       <TableHeader><TableRow>{["状态", "尝试入场", "已入场 / 已退出", "组合净收益", "实际费用（元）", "未结份额"].map((label) =>
         <TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader>
@@ -127,33 +139,42 @@ function ReversalReplayResults({ result, horizon, projectId }: { result: Reversa
         <TableCell>{Object.entries(portfolio.remaining).map(([key, count]) => <span className="block" key={key}>{key} · {Number(count)}</span>)}</TableCell>
       </TableRow> : null}</TableBody>
     </Table>
-    <Table aria-label="个股成本后对照">
+    <Table aria-label="个股成本后对照" className={core ? "min-w-[58rem]" : "min-w-[45rem]"}>
       <TableCaption>均值计入已确定的现金结果。配对净收益差使用相同证券及持有窗口。</TableCaption>
-      <TableHeader><TableRow>{["方案", "样本", "已退出", "现金", "未结或待补齐", "净收益均值", "配对差"].map((label) =>
+      <TableHeader><TableRow>{["方案", "样本", "已退出", "现金", "未结或待补齐", "净收益均值", ...(core ? ["净收益中位数", "盈利退出数"] : []), "配对差"].map((label) =>
         <TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader>
       <TableBody>{result.comparison.filter((row) => row.horizon === horizon).map((row) => <TableRow key={row.variant}>
-        <TableCell>{variants[row.variant] ?? row.variant}</TableCell><TableCell>{row.observations}</TableCell><TableCell>{row.closed}</TableCell>
+        <TableCell className="whitespace-nowrap">{variants[row.variant] ?? row.variant}</TableCell><TableCell>{row.observations}</TableCell><TableCell>{row.closed}</TableCell>
         <TableCell>{row.cash}</TableCell><TableCell>{row.unresolved}</TableCell><TableCell>{reversalPct(row.net_mean)}</TableCell>
+        {core ? <><TableCell>{reversalPct(row.median_net_return)}</TableCell><TableCell>{row.positive_closed ?? "—"}</TableCell></> : null}
         <TableCell>{reversalPct(row.paired_net_difference)}
           {row.reference_variant ? <span className="block text-muted-foreground">对比{variants[row.reference_variant]} · {row.paired} 对</span> : null}
         </TableCell>
       </TableRow>)}</TableBody>
     </Table>
-    <details><summary className="cursor-pointer font-medium">回放后的右侧确认</summary><ReversalCandidates result={result.updated} confirmationComplete={result.confirmation_complete} /></details>
+    <details><summary className="cursor-pointer font-medium">回放后的反转阶段</summary>
+      {core ? <div className="mt-2 flex flex-col gap-2">
+        <p className="text-muted-foreground">阶段路径使用 5 个交易日的保护退出方案。</p>
+        <ReversalCoreResult result={result.updated} />
+      </div> : <ReversalCandidates result={result.updated} confirmationComplete={result.confirmation_complete} />}</details>
     {result.events.length ? <details><summary className="cursor-pointer font-medium">回放事件时间线</summary>
       <ReversalTimeline events={result.events} projectId={projectId} /></details> : null}
     <details><summary className="cursor-pointer font-medium">模拟成交与退出明细</summary>
-      <Table aria-label="反转模拟成交与退出">
+      <Table aria-label="反转模拟成交与退出" className="min-w-[48rem]">
         <TableHeader><TableRow>{["证券与方案", "信号形成", "计划入场 / 退出", "入场 / 卖出股数", "状态与退出原因"].map((label) =>
           <TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader>
         <TableBody>{result.outcomes.filter((row) => row.signal).map((row) => {
           const event = row.executions.find((item) => item.horizon === horizon);
           return <TableRow key={`${row.symbol}-${row.variant}`}>
-            <TableCell>{row.symbol} · {variants[row.variant]}</TableCell><TableCell>{formatChinaDateTime(row.signal?.at)}</TableCell>
+            <TableCell>{row.symbol} · {variants[row.variant]}
+              {row.matched_symbol ? <span className="block text-muted-foreground">对照 {row.matched_symbol}</span> : null}
+            </TableCell><TableCell>{formatChinaDateTime(row.signal?.at)}</TableCell>
             <TableCell>{event?.buy_on ?? "—"} / {event?.sell_on ?? "—"}</TableCell>
             <TableCell>{event?.bought ?? 0} / {event?.sold ?? 0}</TableCell>
             <TableCell>{event ? states[event.status] ?? "待核对" : "—"}
-              {row.exit_reason ? <span className="block text-muted-foreground">{row.exit_observed_on} · {reasons[row.exit_reason]}</span> : null}
+              {event?.execution_reason && entryReasons[event.execution_reason] ? <span className="block text-muted-foreground">{entryReasons[event.execution_reason]}</span> : null}
+              {event?.entry_price != null ? <span className="block text-muted-foreground">模拟买入价 {currency.format(Number(event.entry_price))}</span> : null}
+              {event?.exit_rule || row.exit_reason ? <span className="block text-muted-foreground">{event?.exit_trigger_on ?? row.exit_observed_on} · {reversalExitReasons[event?.exit_rule ?? row.exit_reason ?? ""]}</span> : null}
             </TableCell>
           </TableRow>;
         })}</TableBody>

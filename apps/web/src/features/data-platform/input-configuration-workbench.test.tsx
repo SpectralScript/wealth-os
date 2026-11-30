@@ -40,21 +40,21 @@ beforeEach(() => {
 function view() {
   return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}><InputConfigurationWorkbench onPrepare={onPrepare} onBrowse={onBrowse} /></QueryClientProvider>);
 }
-describe("输入配置与冻结", () => {
+describe("输入配置与版本锁定", () => {
   it("加载定义与来源时不显示可提交表单", async () => {
     mocks.options.mockReturnValue(new Promise(() => {})); view();
     expect(await screen.findByText("正在读取公共定义和授权版本")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "保存并冻结配置" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "保存并锁定配置" })).toBeNull();
   });
   it("缺少授权来源时提供准备动作", async () => {
     mocks.versions.mockResolvedValue({ items: [], next_cursor: null }); view();
     fireEvent.click(await screen.findByRole("button", { name: "准备日行情" })); expect(onPrepare).toHaveBeenCalledOnce();
-    expect(screen.queryByRole("button", { name: "保存并冻结配置" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "保存并锁定配置" })).toBeNull();
   });
   it("只读账号只能查看本人配置", async () => {
     mocks.options.mockResolvedValue({ can_freeze: false, items: definitions }); view();
-    expect(await screen.findByText("当前账号仅可回读本人配置")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "保存并冻结配置" })).toBeNull();
+    expect(await screen.findByText("当前账号只能查看自己的配置")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "保存并锁定配置" })).toBeNull();
   });
   it("日行情版本相同时仍可按授权引用区分输入组", async () => {
     const shared = { label: "同一日行情与依赖", version_id: "sha256:version" };
@@ -88,7 +88,7 @@ describe("输入配置与冻结", () => {
     expect(screen.getByText("可读取。自动评价受限：自动日频评价暂不支持报告期")).toBeTruthy();
     expect(screen.queryByRole("checkbox", { name: "net_money_flow_ratio" })).toBeNull();
     expect(screen.getByText("宿主尚未接入固定来源：money_flows")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "保存并冻结配置" }));
+    fireEvent.click(screen.getByRole("button", { name: "保存并锁定配置" }));
     await waitFor(() => expect(mocks.freeze).toHaveBeenCalledWith(expect.objectContaining({
       reference_id: "ref-1", features: ["sma_20d", "return_on_equity"],
       start: "2026-08-03", end: "2026-08-28",
@@ -97,30 +97,30 @@ describe("输入配置与冻结", () => {
   it("重复证券和跨月输入在提交前被拒绝", async () => {
     view(); const symbols = await screen.findByLabelText("输入证券代码");
     fireEvent.change(symbols, { target: { value: "000001.SZ,000001.SZ" } });
-    fireEvent.click(screen.getByRole("button", { name: "保存并冻结配置" }));
+    fireEvent.click(screen.getByRole("button", { name: "保存并锁定配置" }));
     expect(await screen.findByText(/请填写有效配置名称和/)).toBeTruthy(); expect(mocks.freeze).not.toHaveBeenCalled();
     fireEvent.change(symbols, { target: { value: "000001.SZ" } });
     fireEvent.change(screen.getByLabelText("输入结束日期（不含）"), { target: { value: "2026-10-04" } });
-    fireEvent.click(screen.getByRole("button", { name: "保存并冻结配置" }));
+    fireEvent.click(screen.getByRole("button", { name: "保存并锁定配置" }));
     expect(await screen.findByText("请选择左闭右开的有效单月日期范围。")).toBeTruthy(); expect(mocks.freeze).not.toHaveBeenCalled();
   });
   it("保存公共定义选择后回读同一配置并保留Dataset阻断", async () => {
     view(); fireEvent.change(await screen.findByLabelText("输入证券代码"), { target: { value: "000001.SZ" } });
     fireEvent.click(screen.getByLabelText("单日总收益"));
-    fireEvent.click(screen.getByRole("button", { name: "保存并冻结配置" }));
-    expect(await screen.findByText("配置已冻结 · daily_input")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "保存并锁定配置" }));
+    expect(await screen.findByText("输入配置已锁定 · daily_input")).toBeTruthy();
     expect(mocks.freeze).toHaveBeenCalledWith(expect.objectContaining({ reference_id: "ref-1", features: ["total_return_1d"], labels: [], start: "2026-09-01", end: "2026-09-04", required_history_mode: "current_restated", revision_view: "latest_within_version" }));
     expect(mocks.get).toHaveBeenCalledWith("configuration-1", expect.any(AbortSignal));
-    expect((screen.getByRole("button", { name: "构建并保存 Dataset" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "创建并保存数据集" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(/旧配置未冻结完整依赖/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "浏览固定来源数据" })); expect(onBrowse).toHaveBeenCalledOnce();
-    fireEvent.click(screen.getByRole("button", { name: "核对并回读配置" }));
+    fireEvent.click(screen.getByRole("button", { name: "重新读取配置" }));
     await waitFor(() => expect(mocks.get).toHaveBeenCalledTimes(2));
   });
   it("冻结期间禁用重复提交和来源切换", async () => {
     mocks.freeze.mockReturnValue(new Promise(() => {})); view();
     fireEvent.change(await screen.findByLabelText("输入证券代码"), { target: { value: "000001.SZ" } });
-    fireEvent.click(screen.getByRole("button", { name: "保存并冻结配置" }));
+    fireEvent.click(screen.getByRole("button", { name: "保存并锁定配置" }));
     expect(await screen.findByText("正在校验精确来源与公共定义")).toBeTruthy();
     expect((screen.getByLabelText("固定来源版本") as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "正在校验并冻结…" }) as HTMLButtonElement).disabled).toBe(true);
@@ -128,19 +128,19 @@ describe("输入配置与冻结", () => {
   it("网络失败后保留选择并可按相同请求恢复", async () => {
     mocks.freeze.mockRejectedValueOnce(new Error("网络中断")).mockResolvedValueOnce(result); view();
     fireEvent.change(await screen.findByLabelText("输入证券代码"), { target: { value: "000001.SZ" } });
-    fireEvent.click(screen.getByRole("button", { name: "保存并冻结配置" }));
+    fireEvent.click(screen.getByRole("button", { name: "保存并锁定配置" }));
     expect(await screen.findByText("网络中断")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "保存并冻结配置" }));
-    expect(await screen.findByText("配置已冻结 · daily_input")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "保存并锁定配置" }));
+    expect(await screen.findByText("输入配置已锁定 · daily_input")).toBeTruthy();
     expect(mocks.freeze.mock.calls[0]).toEqual(mocks.freeze.mock.calls[1]);
   });
   it("回读失效不继续显示缓存成功状态", async () => {
     mocks.get.mockRejectedValue(new Error("冻结来源已失效")); view();
     fireEvent.change(await screen.findByLabelText("输入证券代码"), { target: { value: "000001.SZ" } });
-    fireEvent.click(screen.getByRole("button", { name: "保存并冻结配置" }));
+    fireEvent.click(screen.getByRole("button", { name: "保存并锁定配置" }));
     expect(await screen.findByText("冻结来源已失效")).toBeTruthy();
-    expect(screen.queryByText("配置已冻结 · daily_input")).toBeNull();
-    expect(screen.queryByRole("button", { name: "构建 Dataset（尚未准入）" })).toBeNull();
+    expect(screen.queryByText("输入配置已锁定 · daily_input")).toBeNull();
+    expect(screen.queryByRole("button", { name: "创建数据集（尚未准入）" })).toBeNull();
   });
   it("失败运行刷新配置时保持详情挂载且只触发一次终态回读", async () => {
     const failed = { ...result, dataset_status: "ready_to_build", dataset_run_id: "failed-run", blockers: [] } as InputConfigurationRead;
@@ -148,10 +148,10 @@ describe("输入配置与冻结", () => {
     mocks.getRun.mockResolvedValue({ run: { status: "FAILED" } });
     view();
     fireEvent.change(await screen.findByLabelText("输入证券代码"), { target: { value: "000001.SZ" } });
-    fireEvent.click(screen.getByRole("button", { name: "保存并冻结配置" }));
-    expect(await screen.findByText("本次构建未完成")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "保存并锁定配置" }));
+    expect(await screen.findByText("未能创建数据集")).toBeTruthy();
     await waitFor(() => expect(mocks.get).toHaveBeenCalledTimes(2));
     expect(mocks.getRun).toHaveBeenCalledOnce();
-    expect((screen.getByRole("button", { name: "构建并保存 Dataset" }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole("button", { name: "创建并保存数据集" }) as HTMLButtonElement).disabled).toBe(false);
   });
 });

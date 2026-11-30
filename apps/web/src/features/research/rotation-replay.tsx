@@ -5,11 +5,16 @@ import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import { strategyDisplayCode } from "@/features/strategies/strategy-display";
 import { replaySectorRotation, type RotationReplayInput, type RotationStudyDetail } from "@/lib/api/research-judgments";
+import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 import type { JudgmentAccess } from "./research-evidence";
+import { downloadResearchJson } from "./research-download";
+import { rotationHoldingReasons, rotationHoldingStates, rotationStates, rotationStudyReasons } from "./rotation-decision-labels";
 import { rotationVersions } from "./rotation-plan-fields";
 
 const percent = new Intl.NumberFormat("zh-CN", { style: "percent", maximumFractionDigits: 2 });
@@ -17,9 +22,11 @@ const amount = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 2 });
 const labels: Record<string, string> = {
   rejected: "未成交", partial: "部分成交", quote_or_rule_missing: "报价或规则缺失", exit_quote_unavailable: "卖出报价不可用",
   entry_quote_unavailable: "买入报价不可用", old_position_remaining: "旧头寸尚未退出",
+  protection_data_missing: "持有保护资料待齐", entry_atr_missing: "参与前 ATR 待齐", initial_stop: "初始风险线触发",
+  trailing_stop: "前一日保护线触发",
 };
 const maxSize = 12_000_000;
-const pct = (value: number | null) => value == null ? "路径不完整" : percent.format(value);
+const pct = (value: number | null | undefined) => value == null ? "路径不完整" : percent.format(value);
 
 function decode(value: string): RotationReplayInput | undefined {
   try {
@@ -34,6 +41,7 @@ export function RotationReplay({ access, versionId, study }: { access: JudgmentA
   const id = useId();
   const [packet, setPacket] = useState("");
   const [invalid, setInvalid] = useState("");
+  const [auditVersion, setAuditVersion] = useState<string | null>(null);
   const run = useMutation({ mutationFn: (payload: RotationReplayInput) => replaySectorRotation(access.token, access.id, versionId, payload) });
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -42,8 +50,9 @@ export function RotationReplay({ access, versionId, study }: { access: JudgmentA
     setInvalid("");
     run.mutate(input);
   }
+  const audit = run.data?.versions.find((row) => row.version === auditVersion);
   return <details className="border-t border-border pt-3">
-    <summary className="cursor-pointer font-medium">七级成本后回放</summary>
+    <summary className="cursor-pointer font-medium">{study.result.versions.length} 组成本后回放</summary>
     <form className="mt-3 flex flex-col gap-3" onSubmit={submit}>
       <FieldGroup className="gap-3">
         <Field>
@@ -73,13 +82,21 @@ export function RotationReplay({ access, versionId, study }: { access: JudgmentA
     </form>
     {run.isError ? <ApiErrorAlert error={run.error} /> : null}
     {run.data ? <div className="mt-4 flex min-w-0 flex-col gap-3" aria-live="polite">
-      <p>{run.data.start} 至 {run.data.end} · {run.data.sessions} 个交易日 · 初始资金 {amount.format(run.data.initial_cash)} 元</p>
+      <p>{run.data.start} 至 {run.data.end} · {run.data.sessions} 个交易日 · 初始资金 {amount.format(run.data.initial_cash)} 元
+        {run.data.benchmark_return != null ? ` · 宽基全收益 ${pct(run.data.benchmark_return)}` : ""}
+        {run.data.slippage_bps != null ? ` · 单边滑点 ${amount.format(run.data.slippage_bps)} 基点` : ""}</p>
+      <Button className="w-fit" type="button" size="sm" variant="outline" onClick={() =>
+        downloadResearchJson(`sector-rotation-replay-${run.data.start}.json`, { study: study.plan, input: run.variables, result: run.data })
+      }>下载回放结果</Button>
       <details><summary className="cursor-pointer">回放输入摘要</summary><p className="mt-1 break-all font-mono text-xs text-muted-foreground">{run.data.input_fingerprint}</p></details>
       <Table aria-label="成本后回放对照">
-        <TableHeader><TableRow>{["实验版本", "期内净收益", "相对等权基准", "总佣金（元）", "成交额 / 初始资金", "成交笔数", "执行与持仓"].map((label) => <TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader>
+        <TableHeader><TableRow>{["实验版本", "期内净收益", "相对等权基准", "相对宽基", "最大回撤", "年化夏普（无风险利率 0）", "总佣金（元）", "成交额 / 初始资金", "成交笔数", "执行与持仓"].map((label) => <TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader>
         <TableBody>{run.data.versions.map((row) => <TableRow key={row.version}>
-          <TableCell>{row.version}<span className="block text-muted-foreground">{rotationVersions[row.version]}</span></TableCell>
+          <TableCell>{strategyDisplayCode(row.version)}<span className="block text-muted-foreground">{rotationVersions[row.version]}</span></TableCell>
           <TableCell className="tabular-nums">{pct(row.net_return)}</TableCell><TableCell className="tabular-nums">{pct(row.excess_vs_equal_weight)}</TableCell>
+          <TableCell className="tabular-nums">{row.excess_vs_market == null ? "待补全收益序列" : pct(row.excess_vs_market)}</TableCell>
+          <TableCell className="tabular-nums">{pct(row.maximum_drawdown)}</TableCell>
+          <TableCell className="tabular-nums">{row.sharpe_zero_rate == null ? "—" : amount.format(row.sharpe_zero_rate)}</TableCell>
           <TableCell className="tabular-nums">{amount.format(row.fees)}</TableCell><TableCell className="tabular-nums">{amount.format(row.turnover)} 倍</TableCell>
           <TableCell className="tabular-nums">{row.fills}</TableCell><TableCell>
             <span>{Object.entries(row.execution_issues).map(([key, count]) => `${labels[key] ?? "执行待核对"} ${count}`).join("、") || "无执行缺口"}</span>
@@ -87,6 +104,47 @@ export function RotationReplay({ access, versionId, study }: { access: JudgmentA
           </TableCell>
         </TableRow>)}</TableBody>
       </Table>
+      {run.data.versions.some((row) => row.equity.some((point) => point.decision)) ? <>
+        <Button className="w-fit" type="button" variant="outline" size="sm" aria-expanded={Boolean(audit)}
+          onClick={() => setAuditVersion(audit ? null : study.review.version)}>{audit ? "收起逐日轮动" : "查看逐日轮动"}</Button>
+        {audit ? <>
+          <Field>
+            <FieldLabel htmlFor={`${id}-audit`}>逐日轮动实验</FieldLabel>
+            <Select value={audit.version} onValueChange={setAuditVersion}>
+              <SelectTrigger id={`${id}-audit`} className="w-full sm:max-w-sm"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectGroup>{run.data.versions.map(({ version }) =>
+                <SelectItem key={version} value={version}>{strategyDisplayCode(version)} · {rotationVersions[version]}</SelectItem>)}</SelectGroup></SelectContent>
+            </Select>
+          </Field>
+          <RotationDailyAudit equity={audit.equity} sectors={study.plan.snapshot.sectors} />
+        </> : null}
+      </> : null}
     </div> : null}
   </details>;
+}
+
+type ReplayEquity = OpenApiSchemas["RotationDailyRead"][];
+type SnapshotSectors = RotationStudyDetail["plan"]["snapshot"]["sectors"];
+
+function RotationDailyAudit({ equity, sectors }: { equity: ReplayEquity; sectors: SnapshotSectors }) {
+  const names = new Map(sectors.map((row) => [row.code, row.name]));
+  return <Table aria-label="逐日轮动记录">
+    <TableHeader><TableRow>{["交易日", "收盘状态", "排名缓冲范围", "研究候选", "持有复核"].map((label) =>
+      <TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader>
+    <TableBody>{equity.map(({ day, decision }) => decision ? <TableRow key={day}>
+      <TableCell className="whitespace-nowrap">{day}</TableCell>
+      <TableCell>{rotationStates[decision.state]}
+        <span className="block text-muted-foreground">{decision.market_veto ? "市场风险否决" : decision.market_veto == null ? "市场风险待核" : decision.rebalance_due ? "调整日" : "日度监测"}</span>
+        {decision.blockers.length ? <span className="block text-muted-foreground">{decision.blockers.filter((reason) => reason !== "B-E01")
+          .map((reason) => rotationStudyReasons[reason] ?? reason).join("、")}</span> : null}
+      </TableCell>
+      <TableCell>{Object.entries(decision.ranks).sort(([, a], [, b]) => a-b).map(([code, rank]) =>
+        `${rank} · ${names.get(code) ?? code}`).join("、") || "—"}</TableCell>
+      <TableCell>{Object.entries(decision.targets).map(([symbol, weight]) => `${symbol} ${pct(weight)}`).join("、") || "—"}</TableCell>
+      <TableCell>{decision.holdings.length ? <ul className="flex flex-col gap-1">{decision.holdings.map(({ symbol, state, reasons }) =>
+        <li key={symbol}>{symbol} {rotationHoldingStates[state]}
+          {reasons.length ? <span className="block text-muted-foreground">{reasons.map((reason) => rotationHoldingReasons[reason] ?? reason).join("、")}</span> : null}
+        </li>)}</ul> : "—"}</TableCell>
+    </TableRow> : null)}</TableBody>
+  </Table>;
 }

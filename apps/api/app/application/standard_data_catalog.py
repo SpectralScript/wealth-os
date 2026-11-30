@@ -12,6 +12,8 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Literal
 
+from app.application.managed_source_catalog import MANAGED_SOURCE_CONNECTORS
+
 StandardDataScalar = str | int | float | bool
 
 
@@ -61,8 +63,8 @@ class StandardDataExpirationPolicy:
 
 @dataclass(frozen=True, slots=True)
 class StandardDataUpdatePolicy:
-    storage_mode: Literal["persisted"]
-    trigger: Literal["on_request_materialized"]
+    storage_mode: Literal["persisted", "managed_observation", "registered_document"]
+    trigger: Literal["on_request_materialized", "on_request_observed", "on_import"]
     cadence: str
     description: str
     expiration_policy: StandardDataExpirationPolicy | None
@@ -359,8 +361,8 @@ def _stored(
         trigger="on_request_materialized",
         cadence=f"按需物化 · 有效至{expiration_label}",
         description=(
-            f"调用时先按{scope_label}检查 L2 Canonical Parquet；在{expiration_label} 前直接复用。"
-            f"只有{target}的固定自然分区缺失或过期时，L2 才向 L1 请求；只有 L1 可以调用"
+            f"调用时先按{scope_label}检查标准数据的 Parquet 分区；在{expiration_label} 前直接复用。"
+            f"只有{target}的固定自然分区缺失或过期时，才从原始数据副本补齐标准数据；原始数据副本可调用"
             "外部 API，并按完整分区物化后裁剪返回。"
             f"外部来源通常按“{source_cadence}”产生新数据。"
         ),
@@ -373,7 +375,7 @@ def _stored(
 
 _KNOWN_FIELDS = (
     _field("known_at", "来源可知时间", "datetime", "该条信息在外部来源中最早可知的时间。"),
-    _field("ingested_at", "平台入库时间", "datetime", "标准数据写入 L2 Canonical Parquet 的时间。"),
+    _field("ingested_at", "平台入库时间", "datetime", "标准数据写入 Parquet 分区的时间。"),
 )
 
 _EXCHANGE_OPTIONS = (
@@ -2044,7 +2046,7 @@ STANDARD_DATA_ITEMS: tuple[StandardDataItem, ...] = (
             requires_object_ids=True,
             object_id_parameter="index_code",
         ),
-        fusion_strategy="单一固定来源；每期成分与权重整批写入 L2 Canonical Parquet。",
+        fusion_strategy="单一固定来源；每期成分与权重整批写入标准数据的 Parquet 分区。",
         converter_ref="cn_index_constituents_v2",
     ),
     StandardDataItem(
@@ -2397,8 +2399,7 @@ STANDARD_DATA_ITEMS: tuple[StandardDataItem, ...] = (
             storage_scope="global",
         ),
         fusion_strategy=(
-            "TuShare GDP、CPI、PMI 三个 API 均为必需输入；"
-            "不允许缺项、切源或运行时回退。"
+            "TuShare GDP、CPI、PMI 三个 API 均为必需输入；不允许缺项、切源或运行时回退。"
         ),
         converter_ref="cn_macro_indicators_v2",
     ),
@@ -2468,6 +2469,360 @@ STANDARD_DATA_ITEMS: tuple[StandardDataItem, ...] = (
 )
 
 
+def _managed_item(
+    code: str,
+    name: str,
+    connector: str,
+    endpoint: str,
+    grain: str,
+    keys: tuple[str, ...],
+    fields: tuple[StandardDataField, ...],
+    *,
+    category: tuple[str, str, str] = ("宏观经济", "全球", "公开观察"),
+    documentation_url: str | None = None,
+) -> StandardDataItem:
+    definition = MANAGED_SOURCE_CONNECTORS.get(connector)
+    imported = definition is not None and definition.imported
+    return StandardDataItem(
+        code=code,
+        name=name,
+        category_path=category,
+        description=(
+            "登记原始发布者、文档与可用时间，经校验后进入业务证据库。"
+            if imported
+            else "通过已启用的固定来源读取，供行情与研究界面展示。"
+        ),
+        grain=grain,
+        primary_key=keys,
+        fields=fields,
+        sources=(
+            StandardDataSourceBinding(
+                connector_code=connector,
+                package_name=definition.name if definition else "TuShare",
+                api_name=endpoint,
+                role="primary",
+                description="固定来源",
+                documentation_url=documentation_url
+                or (
+                    definition.documentation_url if definition else "https://tushare.pro/document/2"
+                ),
+                provides_fields=tuple(field.name for field in fields),
+            ),
+        ),
+        update_policy=StandardDataUpdatePolicy(
+            storage_mode="registered_document" if imported else "managed_observation",
+            trigger="on_import" if imported else "on_request_observed",
+            cadence="按文件登记" if imported else "按数据可用时间更新",
+            description=(
+                "通过数据源授权和标准契约校验，保留原始来源与冻结证据。"
+                if imported
+                else "按数据源配置和标准口径隔离缓存。回测须另行冻结可追溯的输入。"
+            ),
+            expiration_policy=None,
+            storage_scope=None,
+            requires_object_ids=False,
+            object_id_parameter=None,
+        ),
+        fusion_strategy="单一固定来源",
+        converter_ref=f"{connector}.{endpoint}/v1",
+    )
+
+
+_DATE = _field("date", "观察日期", "date", "数据对应日期。")
+_OBSERVATION_DATE = _field("date", "观察日期", "date", "来源披露的观察期对应日期。")
+_SYMBOL = _field("symbol", "标的代码", "string", "来源公开标识。")
+_VALUE = _field("value", "观察值", "float", "按来源单位验证的数值。")
+_SOURCE_UNIT = _field("unit", "计量单位", "string", "随指标记录的计量单位。")
+_SERIES_CODE = _field("code", "指标代码", "string", "来源指标的稳定标识。")
+_SERIES = (_SERIES_CODE, _OBSERVATION_DATE, _VALUE, _SOURCE_UNIT)
+_YIELD_CURVE = (
+    _DATE,
+    _field("months", "期限", "integer", "以月为单位的国债期限。", unit="月"),
+    _field("value", "到期收益率", "float", "债券收益率，百分数。", unit="%"),
+)
+_PRICE = _field("close", "收盘或观测价格", "float", "以标的报价单位计价。")
+_KNOWLEDGE = ("研究资料", "外部证据", "原始披露")
+_MARKET = ("行情", "中国市场", "运行观测")
+_DISCLOSURE = (
+    _field("publisher", "发布者", "string", "实际发布机构。"),
+    _field("document_id", "文档标识", "string", "来源标识、原文地址或内容指纹。"),
+    _field("published_at", "发布时间", "datetime", "首次公开或来源报告的发布时间。"),
+    _field("available_at", "可用时间", "datetime", "系统当时可得的时间。"),
+)
+_MANAGED_ITEMS = (
+    _managed_item(
+        "global_market_quotes",
+        "全球资产公开报价",
+        "sina_finance",
+        "global_quotes",
+        "每标的最新一条观测",
+        ("code",),
+        (
+            _SERIES_CODE,
+            _SOURCE_UNIT,
+            _field("observed_at", "报价时间", "string", "来源报价时点。", nullable=True),
+            _field("price", "最新价格", "float", "按来源报价单位展示。", nullable=True),
+            _field(
+                "change_pct", "涨跌幅", "float", "来源报价变动百分数。", nullable=True, unit="%"
+            ),
+        ),
+    ),
+    *(
+        _managed_item(
+            code, name, connector, endpoint, "每指标每观察期一条记录", ("code", "date"), _SERIES
+        )
+        for code, name, connector, endpoint in (
+            ("ecb_reference_fx", "欧洲央行参考汇率", "ecb", "reference_fx"),
+            ("ecb_policy_rates", "欧洲央行政策利率", "ecb", "policy_rates"),
+            ("ecb_balance_sheet", "欧洲央行资产负债表", "ecb", "balance_sheet"),
+            ("eia_oil_spot", "原油现货价格", "eia", "oil_spot"),
+            ("ny_fed_reference_rates", "纽约联储参考利率", "ny_fed", "reference_rates"),
+            ("fed_balance_sheet", "美联储资产负债表", "federal_reserve", "balance_sheet"),
+        )
+    ),
+    *(
+        _managed_item(
+            code,
+            name,
+            connector,
+            endpoint,
+            "每日期每期限一条记录",
+            ("date", "months"),
+            _YIELD_CURVE,
+        )
+        for code, name, connector, endpoint in (
+            ("cn_sovereign_curve", "中国国债收益率曲线", "china_bond", "sovereign_curve"),
+            ("us_nominal_curve", "美国国债名义收益率曲线", "us_treasury", "nominal_curve"),
+            ("us_real_curve", "美国国债实际收益率曲线", "us_treasury", "real_curve"),
+            ("jp_sovereign_curve", "日本国债收益率曲线", "japan_mof", "sovereign_curve"),
+        )
+    ),
+    *(
+        _managed_item(code, name, "tushare", endpoint, grain, keys, fields, category=_MARKET)
+        for code, name, endpoint, grain, keys, fields in (
+            (
+                "cn_a_intraday_quotes",
+                "A 股盘中报价",
+                "rt_k",
+                "每证券每观测时点一条记录",
+                ("symbol", "observed_at"),
+                (_SYMBOL, _field("observed_at", "观察时点", "datetime", "行情采集时点。"), _PRICE),
+            ),
+            (
+                "cn_a_risk_warning_flags",
+                "A 股风险警示标记",
+                "stock_st",
+                "每证券每交易日一条记录",
+                ("symbol", "date"),
+                (
+                    _SYMBOL,
+                    _DATE,
+                    _field("type", "风险警示类型", "string", "当日历史风险警示标签。"),
+                ),
+            ),
+            (
+                "cn_index_valuation_observations",
+                "指数日度估值",
+                "index_dailybasic",
+                "每指数每交易日一条记录",
+                ("symbol", "date"),
+                (
+                    _SYMBOL,
+                    _DATE,
+                    _field("pe", "市盈率", "float", "按来源估值口径。", nullable=True),
+                ),
+            ),
+            (
+                "cn_sw_index_observations",
+                "申万行业指数日行情",
+                "sw_daily",
+                "每行业指数每交易日一条记录",
+                ("symbol", "date"),
+                (_SYMBOL, _DATE, _PRICE),
+            ),
+            (
+                "cn_treasury_futures_observations",
+                "国债期货日行情",
+                "fut_daily",
+                "每合约每交易日一条记录",
+                ("symbol", "date"),
+                (_SYMBOL, _DATE, _field("settlement", "结算价", "float", "交易所公布的日结算价。")),
+            ),
+            (
+                "cn_analyst_forecast_observations",
+                "分析师盈利预测",
+                "report_rc",
+                "每证券每份报告每预测期一条记录",
+                ("symbol", "report_date", "report_title", "forecast_period"),
+                (
+                    _SYMBOL,
+                    _field("report_date", "报告日期", "date", "预测报告发布日期。"),
+                    _field("report_title", "报告标题", "string", "来源报告标题。"),
+                    _field("forecast_period", "预测财务期", "string", "预测所属财务期。"),
+                    _field(
+                        "eps",
+                        "预测每股收益",
+                        "float",
+                        "统一比较相同财务期。",
+                        nullable=True,
+                        unit="元/股",
+                    ),
+                ),
+            ),
+        )
+    ),
+    _managed_item(
+        "wind_all_a_daily_bars",
+        "万得全 A 日线",
+        "wind_indices",
+        "all_a_daily_bars",
+        "每指数每交易日一条记录",
+        ("symbol", "date"),
+        (_SYMBOL, _DATE, _PRICE),
+        category=_MARKET,
+    ),
+    _managed_item(
+        "wind_all_a_profile",
+        "万得全 A 指数资料",
+        "wind_indices",
+        "all_a_profile",
+        "每指数一份资料",
+        ("symbol",),
+        (_SYMBOL,),
+        category=_MARKET,
+    ),
+    _managed_item(
+        "sse_b_share_reference",
+        "沪市 B 股名称",
+        "sse_public",
+        "b_share_listing",
+        "每证券一条资料",
+        ("symbol",),
+        (_SYMBOL, _field("name", "证券名称", "string", "交易所公布简称。")),
+        category=_MARKET,
+    ),
+    _managed_item(
+        "external_news_documents",
+        "外部资讯与公告文件",
+        "news_file_import",
+        "news_csv",
+        "每来源文档一条记录",
+        ("publisher", "document_id"),
+        _DISCLOSURE,
+        category=_KNOWLEDGE,
+    ),
+    _managed_item(
+        "cn_policy_csrc_notices",
+        "政策资金 · 证监会公开要闻",
+        "csrc_public",
+        "policy_notices",
+        "每条证监会要闻一行",
+        ("url",),
+        (
+            _field("url", "原文链接", "string", "证监会官网公开要闻原文链接。"),
+            _field("title", "公告标题", "string", "官网要闻列表提供的标题。"),
+            _field("published_at", "披露时间", "datetime", "官网要闻列表提供的北京时间。"),
+        ),
+        category=_KNOWLEDGE,
+    ),
+    _managed_item(
+        "cn_policy_stock_holders",
+        "政策资金 · 个股前十大流通股东",
+        "tushare",
+        "top10_floatholders",
+        "每只股票、报告期、公告日期及原文股东一行",
+        ("symbol", "report_on", "disclosed_on", "holder"),
+        (
+            _SYMBOL,
+            _field("report_on", "报告期末", "date", "前十大流通股东持股所属日期。"),
+            _field("disclosed_on", "公告日期", "date", "披露该报告期数据的公告日期。"),
+            _field("holder", "披露股东", "string", "上市公司报告披露的实名股东。"),
+            _field("shares", "持股数", "decimal", "报告期末披露的持股数。", unit="股"),
+            _field("float_ratio", "流通股占比", "decimal", "来源百分数转换为比率。", nullable=True),
+        ),
+        category=_KNOWLEDGE,
+        documentation_url="https://tushare.pro/document/2?doc_id=62",
+    ),
+    _managed_item(
+        "cn_policy_etf_shares",
+        "政策资金 · 宽基 ETF 份额",
+        "tushare",
+        "fund_share",
+        "每只基金和交易日一行",
+        ("symbol", "trade_date"),
+        (
+            _SYMBOL,
+            _field("trade_date", "变动日期", "date", "基金总份额对应交易日。"),
+            _field(
+                "shares",
+                "基金份额",
+                "decimal",
+                "来源万份转换为份，保留缺值。",
+                nullable=True,
+                unit="份",
+            ),
+        ),
+        category=_MARKET,
+        documentation_url="https://tushare.pro/document/2?doc_id=207",
+    ),
+    _managed_item(
+        "policy_capital_disclosures",
+        "政策资金公开披露",
+        "policy_public_disclosure",
+        "verified_disclosures",
+        "每核验文档一条记录",
+        ("publisher", "document_id"),
+        _DISCLOSURE,
+        category=_KNOWLEDGE,
+    ),
+    _managed_item(
+        "policy_capital_evidence_import",
+        "政策资金研究证据",
+        "research_file_import",
+        "policy_capital_packet",
+        "每冻结研究文件一条记录",
+        ("publisher", "document_id"),
+        _DISCLOSURE,
+        category=_KNOWLEDGE,
+    ),
+    _managed_item(
+        "market_reference_import",
+        "市场主数据与交易制度文件",
+        "research_file_import",
+        "market_master_csv",
+        "每组同源主数据文件一条记录",
+        ("publisher", "document_id"),
+        _DISCLOSURE,
+        category=_KNOWLEDGE,
+    ),
+    _managed_item(
+        "market_validation_archive_input",
+        "历史市场验证固定证据",
+        "research_file_import",
+        "market_validation_v1",
+        "每固定实验输入一条记录",
+        ("publisher", "document_id"),
+        _DISCLOSURE,
+        category=_KNOWLEDGE,
+    ),
+    _managed_item(
+        "broker_statement_facts",
+        "券商报表事实",
+        "broker_statement_file",
+        "broker_statement",
+        "每账户每原始报表一条登记记录",
+        ("broker_type", "account_id", "content_sha256"),
+        (
+            _field("broker_type", "券商", "string", "实际提供报表的券商。"),
+            _field("account_id", "账本账户", "string", "持有报表的私有账本账户。"),
+            _field("content_sha256", "报表指纹", "string", "原始导入内容的 SHA-256。"),
+        ),
+        category=("账户数据", "券商报表", "实际流水"),
+    ),
+)
+STANDARD_DATA_ITEMS += _MANAGED_ITEMS
+
+
 def validate_standard_data_source_assignments(
     items: tuple[StandardDataItem, ...],
 ) -> None:
@@ -2480,7 +2835,7 @@ def validate_standard_data_source_assignments(
         if len(identities) != len(set(identities)):
             raise ValueError(f"标准数据 {item.code} 的来源 API 不能重复。")
         connectors = {binding.connector_code for binding in item.sources}
-        if not connectors <= {"tushare", "akshare"}:
+        if not connectors <= {"tushare", "akshare", *MANAGED_SOURCE_CONNECTORS}:
             raise ValueError(f"标准数据 {item.code} 包含未受支持的数据源。")
         if len(connectors) == 1:
             if any(binding.role != "primary" for binding in item.sources):
@@ -2523,8 +2878,7 @@ def _build_source_replica_asset_keys() -> Mapping[tuple[str, str], tuple[str, ..
             continue
         for source in item.sources:
             asset_keys.setdefault((source.connector_code, source.api_name), set()).add(
-                source.source_replica_asset_key
-                or f"l1_{source.connector_code}_{source.api_name}"
+                source.source_replica_asset_key or f"l1_{source.connector_code}_{source.api_name}"
             )
     return MappingProxyType({key: tuple(sorted(values)) for key, values in asset_keys.items()})
 
@@ -2602,8 +2956,7 @@ def _storage_strategy(
         )
     else:
         duplicate_detection = (
-            f"写入不可变分区前以 {key_text} 校验唯一性并幂等合并；"
-            "不逐行覆盖旧分区。"
+            f"写入不可变分区前以 {key_text} 校验唯一性并幂等合并；不逐行覆盖旧分区。"
         )
     load_mode: Literal[
         "snapshot_replace",
@@ -2621,7 +2974,7 @@ def _storage_strategy(
     )
     missing_range_rule = (
         "按对象、整项或市场 Snapshot generation 判断是否已完整存储；"
-        "失效时从 L1 重新物化对应 scope 的完整快照。"
+        "失效时从原始数据副本重新生成对应范围的完整快照。"
         if coverage_mode == "snapshot"
         else "先把请求对齐为完整日/月/年自然分区，再按对象 + partition_key 精确检查；"
         "缺失或过期分区整块请求一次 L1，允许首尾有界过取，分区内按业务主键幂等合并。"
@@ -2630,8 +2983,7 @@ def _storage_strategy(
         logical_partition_fields: tuple[str, ...] = ("snapshot",)
         physical_partition_fields: tuple[str, ...] = ()
         logical_partition_rule = (
-            "逻辑请求键固定为 snapshot=all；每个对象、整项或整市场 scope "
-            "分别作为一个完整代次检查。"
+            "逻辑请求键固定为 snapshot=all；每个对象、整项或整市场 scope 分别作为一个完整代次检查。"
         )
         physical_partition_rule = (
             "不按业务字段切目录；每个 Snapshot generation 独立提交，可压实为少量 Parquet 文件。"

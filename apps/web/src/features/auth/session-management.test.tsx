@@ -59,10 +59,10 @@ describe("SessionManagement", () => {
     render(<SessionManagement />);
 
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: "暂无登录会话" })).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "暂无登录记录" })).toBeTruthy();
     });
 
-    expect(screen.getByText("当前账号暂无登录会话。")).toBeTruthy();
+    expect(screen.getByText("当前账号暂无登录记录。")).toBeTruthy();
     const recoveryActions = screen.getByRole("group", { name: "登录会话恢复路径" });
     expect(within(recoveryActions).getByRole("button", { name: "重新检查会话" })).toBeTruthy();
     expect(within(recoveryActions).getByRole("link", { name: "查看账户安全" }).getAttribute("href")).toBe(

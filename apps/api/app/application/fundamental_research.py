@@ -12,6 +12,7 @@ from app.domain.fundamental_research import (
     A1_EXPERIMENTS,
     A2_CONTROLS,
     A1ResearchPlan,
+    A2AssessmentInput,
     Chain,
     FrozenFundamentalResearch,
     FundamentalPlan,
@@ -19,7 +20,10 @@ from app.domain.fundamental_research import (
 )
 from app.domain.research_judgments import CHINA
 from app.domain.research_projects import ResearchReferenceRead
-from app.infrastructure.wealth_quant.fundamental_research import freeze_earnings_plan
+from app.infrastructure.wealth_quant.fundamental_research import (
+    freeze_earnings_plan,
+    freeze_industrial_assessment,
+)
 from app.models.research_judgment import ResearchEvidence
 from app.models.research_project import ResearchReference
 
@@ -33,7 +37,7 @@ CHAINS: dict[Chain, str] = {
 }
 
 
-def _ids(plan: FundamentalPlan) -> set[UUID]:
+def fundamental_evidence_ids(plan: FundamentalPlan) -> set[UUID]:
     if isinstance(plan, A1ResearchPlan):
         shared = (
             plan.market_evidence_id,
@@ -43,21 +47,40 @@ def _ids(plan: FundamentalPlan) -> set[UUID]:
             plan.alternate_scale_evidence_id,
             plan.expected_quarter.evidence_id if plan.expected_quarter else None,
             plan.quality.evidence_id if plan.quality else None,
+            plan.sustainability_evidence_id,
+            plan.valuation_evidence_id,
+            plan.market_regime_evidence_id,
+            plan.revision_window.evidence_id if plan.revision_window else None,
         )
-        return {
-            item.evidence_id
-            for item in (*plan.disclosures, *plan.quarters, *(plan.annual_forecasts or ()))
-        } | {
-            identifier
-            for identifier in (*shared, *(row.evidence_id for row in plan.sessions))
-            if identifier is not None
-        }
-    return {
+        return (
+            {item.evidence_id for item in plan.disclosures}
+            | {item.evidence_id for item in plan.quarters}
+            | {item.evidence_id for item in (plan.annual_forecasts or ())}
+            | {
+                identifier
+                for identifier in (*shared, *(row.evidence_id for row in plan.sessions))
+                if identifier is not None
+            }
+        )
+    ids = {
         identifier
         for row in plan.links.values()
         for identifier in (row.support_id, row.oppose_id)
         if identifier is not None
     } | {row.evidence_id for row in plan.confirmations}
+    assessment = plan.assessment
+    if assessment is not None:
+        extra = (
+            assessment.risk_evidence_id,
+            assessment.veto_evidence_id,
+            assessment.market_regime_evidence_id,
+            assessment.valuation.evidence_id if assessment.valuation else None,
+            *(row.evidence_id for row in assessment.industry.values()),
+            *(row.evidence_id for row in assessment.company.values()),
+            *(row.evidence_id for row in assessment.trend.values()),
+        )
+        ids.update(item for item in extra if item is not None)
+    return ids
 
 
 @dataclass(frozen=True)
@@ -68,6 +91,23 @@ class EvidenceFact:
     @property
     def available(self) -> bool:
         return self.source.state == "available"
+
+
+def _supported(facts: dict[UUID, EvidenceFact], identifier: UUID | None) -> bool:
+    fact = facts.get(identifier) if identifier else None
+    return bool(
+        fact and fact.available and fact.row.category == "fact" and fact.row.direction == "support"
+    )
+
+
+def _review_market(regime: str | None, supported: bool) -> str | None:
+    if regime is None or not supported:
+        return "尚缺可用的市场环境证据。"
+    if regime in {"M5", "M6"}:
+        return "当前市场环境暂停新增研究信号。"
+    if regime in {"M3", "M4"}:
+        return "当前市场环境维持观察，待独立性或修复证据。"
+    return None
 
 
 class FundamentalResearch:
@@ -109,7 +149,7 @@ class FundamentalResearch:
     ) -> FrozenFundamentalResearch:
         if plan.as_of > now:
             raise ValueError("基本面研究截止时间不能晚于当前时间。")
-        facts = self._facts(project_id, _ids(plan))
+        facts = self._facts(project_id, fundamental_evidence_ids(plan))
         for fact in facts.values():
             if utc(fact.source.known_at) > plan.as_of or (
                 fact.row.effective_on
@@ -120,7 +160,12 @@ class FundamentalResearch:
             if (plan.alternate_scale is None) != (plan.alternate_scale_evidence_id is None):
                 raise ValueError("替代标准化分母须同时关联口径事实。")
             if any(not fact.available or fact.row.category != "fact" for fact in facts.values()):
-                raise ValueError("A1 计算输入须关联来源可用的项目事实。")
+                raise ValueError("盈余超预期实验的计算输入须关联来源可用的项目事实。")
+            if (
+                plan.revision_window
+                and facts[plan.revision_window.evidence_id].source.kind != "quant"
+            ):
+                raise ValueError("30 日预测修正须关联包含交易日历和样本的固定量化结果。")
             return freeze_earnings_plan(
                 plan, {identifier: fact.source.known_at for identifier, fact in facts.items()}
             )
@@ -132,20 +177,50 @@ class FundamentalResearch:
             raise ValueError("每种量化确认指标只能关联一项证据。")
         for row in plan.links.values():
             if row.support_id:
-                fact = facts[row.support_id].row
-                if fact.direction != "support" or fact.category != "fact":
+                support = facts[row.support_id].row
+                if support.direction != "support" or support.category != "fact":
                     raise ValueError("产业传导链的支持材料须为支持方向的事实。")
             if row.oppose_id and facts[row.oppose_id].row.direction != "oppose":
                 raise ValueError("反方材料须选择反对方向的研究证据。")
-        for row in plan.confirmations:
-            fact = facts[row.evidence_id]
+        for confirmation in plan.confirmations:
+            fact = facts[confirmation.evidence_id]
             if (
                 fact.row.direction != "support"
                 or fact.row.category != "fact"
                 or fact.source.kind != "quant"
             ):
                 raise ValueError("量化确认须关联支持方向的固定量化事实。")
+        if plan.assessment is not None:
+            self._validate_assessment(plan.assessment, facts)
+            return FrozenFundamentalResearch(
+                plan=plan, industrial=freeze_industrial_assessment(plan.assessment)
+            )
         return FrozenFundamentalResearch(plan=plan)
+
+    @staticmethod
+    def _validate_assessment(
+        assessment: A2AssessmentInput, facts: dict[UUID, EvidenceFact]
+    ) -> None:
+        for group in (assessment.industry, assessment.company):
+            sources = [row.evidence_id for row in group.values() if row.level > 0]
+            if len(sources) != len(set(sources)):
+                raise ValueError("同一组评分的不同维度须关联不同的事实记录。")
+            for rating in group.values():
+                if rating.level > 0 and not _supported(facts, rating.evidence_id):
+                    raise ValueError("初步或充分的评分须关联来源可用的支持事实。")
+        for metric in assessment.trend.values():
+            if (
+                not _supported(facts, metric.evidence_id)
+                or facts[metric.evidence_id].source.kind != "quant"
+            ):
+                raise ValueError("趋势读数须关联来源可用的固定量化事实。")
+        if assessment.valuation and not _supported(facts, assessment.valuation.evidence_id):
+            raise ValueError("情景估值须关联可用的盈利与定价依据。")
+        if (
+            assessment.veto_evidence_id
+            and facts[assessment.veto_evidence_id].row.direction != "oppose"
+        ):
+            raise ValueError("重大反方证据须选择反对方向。")
 
     def review(
         self,
@@ -158,24 +233,56 @@ class FundamentalResearch:
             return None
         plan = frozen.plan
         # 在资格复核时重读原生数据，普通列表沿用来源权限投影。
-        facts = self._facts(project_id, _ids(plan), verify=verify)
+        facts = self._facts(project_id, fundamental_evidence_ids(plan), verify=verify)
         if isinstance(plan, A1ResearchPlan):
             result = frozen.earnings
             blockers = []
+            modern = plan.confirmation_rule == "post_earnings_v2"
             if any(not fact.available for fact in facts.values()):
                 blockers.append("有已冻结的来源当前不可用。")
             if result is None or result.disclosure_status != "selected":
                 blockers.append("首次实质披露缺失或存在冲突。")
-            if result is None or result.sue is None:
-                blockers.append("单季度可比 EPS 或事前 SUE 历史不足。")
-            if result is None or result.top_sue_quintile is None:
-                blockers.append("尚缺同期可投股票池的 SUE 排名。")
-            elif not result.top_sue_quintile:
-                blockers.append("本事件的 SUE 未进入同期可投股票池前 20%。")
+            if modern:
+                if result is None or not (result.surprise_signal or result.sue_signal):
+                    blockers.append("尚缺达到初始研究阈值的可比 ES 或独立 SUE。")
+                market_block = _review_market(
+                    plan.market_regime, _supported(facts, plan.market_regime_evidence_id)
+                )
+                if market_block:
+                    blockers.append(market_block)
+                if not _supported(facts, plan.sustainability_evidence_id):
+                    blockers.append("尚缺盈利改善持续性的经营依据。")
+                if not _supported(facts, plan.valuation_evidence_id):
+                    blockers.append("尚缺估值及预期透支的复核。")
+                if plan.experiment == "A1-EXP01" and not (result and result.surprise_signal):
+                    blockers.append("ES 对照缺少达标的同口径、公告前一致预期。")
+                if plan.experiment == "A1-EXP02" and not (result and result.sue_signal):
+                    blockers.append("SUE 对照缺少达标的历史盈余惊喜。")
+                if plan.experiment == "A1-EXP03":
+                    blockers.append("单独隔夜反应仅用于对照研究。")
+                if plan.experiment == "A1-EXP05" and not (
+                    result and result.forecast_revision_30 is not None
+                ):
+                    blockers.append("预期修正实验尚缺同财年的 30 交易日预测窗口。")
+            else:
+                if result is None or result.sue is None:
+                    blockers.append("单季度可比 EPS 或事前 SUE 历史不足。")
+                if result is None or result.top_sue_quintile is None:
+                    blockers.append("尚缺同期可投股票池的 SUE 排名。")
+                elif not result.top_sue_quintile:
+                    blockers.append("本事件的 SUE 未进入同期可投股票池前 20%。")
             if result is None or result.confirmation == "pending":
-                blockers.append("尚缺公告后首个完整交易日的行业超额收益。")
+                blockers.append(
+                    "等待公告后右侧确认或补齐会话行情。"
+                    if modern
+                    else "尚缺公告后首个完整交易日的行业超额收益。"
+                )
             elif result.confirmation == "unconfirmed":
-                blockers.append("公告后首个完整交易日的行业超额收益未转正。")
+                blockers.append(
+                    "公告确认窗口内未出现合格的价格反应。"
+                    if modern
+                    else "公告后首个完整交易日的行业超额收益未转正。"
+                )
             elif result.next_session_open_at is None:
                 blockers.append("尚缺确认及资料可知后的下一交易会话。")
             governance = (
@@ -186,6 +293,16 @@ class FundamentalResearch:
                 and governance.available
                 and governance.row.direction == "oppose"
             )
+            if modern:
+                contested = contested or any(
+                    facts[identifier].available and facts[identifier].row.direction == "oppose"
+                    for identifier in (
+                        plan.sustainability_evidence_id,
+                        plan.valuation_evidence_id,
+                        plan.quality.evidence_id if plan.quality else None,
+                    )
+                    if identifier is not None
+                )
             if (
                 governance is None
                 or not governance.available
@@ -226,23 +343,33 @@ class FundamentalResearch:
             else:
                 links[stage] = "pending"
                 blockers.append(f"{title}尚缺可用证据。")
-        if len(plan.dimensions) != 6:
+        if plan.assessment is None and len(plan.dimensions) != 6:
             blockers.append("尚未覆盖需求、供给、价格、竞争、兑现与市场定价。")
-        if plan.industry_phase is None:
+        if plan.assessment is None and plan.industry_phase is None:
             blockers.append("尚未记录产业生命周期阶段。")
         if len(plan.exit_rules) != 5:
             blockers.append("请同时补齐经营证据失效与中长期价格等退出规则。")
-        if not plan.confirmations or not all(
-            facts[item.evidence_id].available for item in plan.confirmations
+        if plan.assessment is None and (
+            not plan.confirmations
+            or not all(facts[item.evidence_id].available for item in plan.confirmations)
         ):
             blockers.append("尚缺来源可用的右侧确认，维持研究候选。")
+        veto = (
+            self._review_industry(plan.assessment, frozen, facts, blockers)
+            if plan.assessment
+            else False
+        )
         return FundamentalReview.model_validate(
             {
                 "mode": "A2",
                 "method": A2_CONTROLS[plan.control],
                 "method_code": plan.control,
                 "state": "contested"
-                if "contested" in links.values()
+                if veto or "contested" in links.values()
+                else "exit_review"
+                if plan.assessment and plan.assessment.stage == "S6"
+                else "risk_warning"
+                if plan.assessment and plan.assessment.stage == "S5"
                 else "collecting"
                 if blockers
                 else "research_review",
@@ -250,3 +377,48 @@ class FundamentalResearch:
                 "links": links,
             }
         )
+
+    @staticmethod
+    def _review_industry(
+        assessment: A2AssessmentInput,
+        frozen: FrozenFundamentalResearch,
+        facts: dict[UUID, EvidenceFact],
+        blockers: list[str],
+    ) -> bool:
+        findings = frozen.industrial
+        if assessment.stage not in {"S3", "S4"} or assessment.driver is None:
+            blockers.append("仅在重估或兑现阶段且产业驱动明确时进入人工复核。")
+        for title, group in (("产业", assessment.industry), ("公司", assessment.company)):
+            if len(group) != 6 or any(
+                not row.level or not _supported(facts, row.evidence_id) for row in group.values()
+            ):
+                blockers.append(f"{title}六维证据仍有缺口或来源不可用。")
+        valuation = findings.valuation if findings else None
+        if (
+            not assessment.valuation
+            or not _supported(facts, assessment.valuation.evidence_id)
+            or not valuation
+        ):
+            blockers.append("尚缺可追溯的三情景估值。")
+        elif not valuation.base_passes or not valuation.asymmetry_passes:
+            blockers.append("基准空间或悲观下行比尚未通过初始研究条件。")
+        elif valuation.valuation_expansion_dominates:
+            blockers.append("基准情景空间主要依赖估值扩张，须复核盈利支撑。")
+        if (
+            not findings
+            or len(findings.trend_checks) != 6
+            or not all(findings.trend_checks.values())
+            or not all(_supported(facts, row.evidence_id) for row in assessment.trend.values())
+        ):
+            blockers.append("行业、周线或个股相对趋势未通过，或固定来源不可用。")
+        market_block = _review_market(
+            assessment.market_regime, _supported(facts, assessment.market_regime_evidence_id)
+        )
+        if market_block:
+            blockers.append(market_block)
+        if not _supported(facts, assessment.risk_evidence_id):
+            blockers.append("尚缺风险预算和初始失效距离的复核。")
+        if assessment.veto_evidence_id:
+            blockers.append("存在重大反方证据，须先人工处置。")
+            return True
+        return False

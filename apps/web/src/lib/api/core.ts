@@ -1,15 +1,23 @@
 const DEFAULT_API_BASE_URL = "http://localhost:8000";
 
 const errorMessages: Record<string, string> = {
+  "Not Found": "找不到所需内容。",
+  "Forbidden": "当前账号没有权限执行这项操作。",
+  "Unauthorized": "请登录后再试。",
+  "Method Not Allowed": "当前页面不支持这项操作。",
   "Email is already registered.": "该邮箱已注册。",
   "Email already registered.": "该邮箱已注册。",
   "Invalid email or password.": "邮箱或密码不正确。",
-  "Invalid refresh token.": "刷新会话已失效，请重新登录。",
+  "Invalid refresh token.": "登录状态已过期，请重新登录。",
   "Invalid token.": "登录状态已失效，请重新登录。",
   "Session not found.": "未找到该登录会话。",
   "无效的访问令牌。": "登录状态已失效，请重新登录。",
-  "无效的刷新令牌。": "刷新会话已失效，请重新登录。",
+  "无效的刷新令牌。": "登录状态已过期，请重新登录。",
 };
+
+export function localizeApiErrorMessage(message: string) {
+  return Object.hasOwn(errorMessages, message) ? errorMessages[message] : message;
+}
 
 export function createRequestId(): string {
   if (typeof globalThis.crypto?.randomUUID === "function") {
@@ -48,7 +56,7 @@ export class ApiClientError extends Error {
   readonly title: string;
 
   constructor(detail: ApiErrorDetail, status: number, displayMessage?: string) {
-    super(displayMessage ?? detail.message);
+    super(localizeApiErrorMessage(displayMessage ?? detail.message));
     this.name = "ApiClientError";
     this.category = detail.category;
     this.code = detail.code;
@@ -92,7 +100,7 @@ export class ApiClientError extends Error {
       suggestion:
         typeof source?.suggestion === "string"
           ? source.suggestion
-          : "请检查输入和服务状态后重试。",
+          : "请检查填写内容，或稍后再试。",
       title:
         typeof source?.title === "string"
           ? source.title
@@ -100,7 +108,7 @@ export class ApiClientError extends Error {
             ? "请求未完成"
             : "请求内容有误",
     };
-    return new ApiClientError(detail, response.status, errorMessages[message] ?? message);
+    return new ApiClientError(detail, response.status);
   }
 }
 

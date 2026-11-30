@@ -32,4 +32,18 @@ describe("通用错误详情", () => {
     fireEvent.click(screen.getByRole("button", { name: "重试" }));
     expect(retry).toHaveBeenCalledOnce();
   });
+
+  it("把通用英文错误译成中文，并保留接口原文和请求编号", async () => {
+    const error = await ApiClientError.fromResponse(
+      new Response(JSON.stringify({ detail: "Not Found" }), {
+        headers: { "X-Request-ID": "legacy-404" },
+        status: 404,
+      }),
+    );
+
+    render(<ApiErrorAlert error={error} />);
+    expect(screen.getByText("找不到所需内容。")).toBeTruthy();
+    expect(screen.getByText("legacy-404")).toBeTruthy();
+    expect(error.serverMessage).toBe("Not Found");
+  });
 });

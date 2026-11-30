@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 from pydantic import AwareDatetime, Field, StringConstraints, model_validator
 
 from app.domain.fundamental_research import (
+    A2AssessmentRead,
     EarningsEventRead,
     FundamentalPlan,
     FundamentalReview,
@@ -144,6 +145,9 @@ class ResearchHypothesisRead(ResearchHypothesisCreate):
         default=None, exclude_if=lambda value: value is None
     )
     earnings_event_key: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    industrial_assessment: A2AssessmentRead | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     id: UUID
     version: int
     predecessor_id: UUID | None

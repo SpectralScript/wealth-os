@@ -32,9 +32,13 @@ def shenwan_catalog(source: _Source, day: date) -> dict[str, str]:
 
 
 def shenwan_history(
-    source: _Source, day: date, names: dict[str, str]
+    source: _Source,
+    day: date,
+    names: dict[str, str],
+    *,
+    from_date: date | None = None,
 ) -> tuple[IndustryMembership, ...]:
-    start = day - timedelta(days=45)
+    start = from_date or day - timedelta(days=45)
 
     def load(code: str) -> tuple[IndustryMembership, ...]:
         key = f"{_SERIES_CACHE}:shenwan:v2:{source.key}:members:{code}"

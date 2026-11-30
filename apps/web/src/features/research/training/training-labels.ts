@@ -1,3 +1,4 @@
+import { businessNumberLabel } from "@/lib/business-number";
 import type { AttemptSummary, TrainingReview } from "@/lib/api/research-training";
 
 export type TrainingAccess = { token: string; owner: string; canManage: boolean };
@@ -11,7 +12,7 @@ export const origins = {
 } satisfies Record<AttemptSummary["origin"], string>;
 
 export const outcomes = {
-  gain: "净盈利", loss: "净亏损", flat: "净收益持平", no_fill: "未成交", unresolved: "结果未完整观察",
+  gain: "净盈利", loss: "净亏损", flat: "净收益持平", no_fill: "未成交", unresolved: "尚未观察到完整结果",
 } satisfies Record<NonNullable<AttemptSummary["outcome"]>, string>;
 
 export const caseTypes = {
@@ -34,6 +35,13 @@ export const trainingErrors = {
   ERR09: "过早退出", ERR10: "退出过晚", ERR11: "组合风险集中", ERR12: "违反预定义规则", ERR13: "策略缺乏统计优势",
   ERR14: "正常概率性亏损", ERR15: "成交及成本估计错误", ERR16: "后视偏差或事后修改假设",
 } satisfies Record<NonNullable<TrainingReview["codes"]>[number], string>;
+
+export const trainingAttributionLabel = (code: keyof typeof trainingErrors) =>
+  code === "ERR14" ? businessNumberLabel("OUT", 1, trainingErrors[code])
+    : businessNumberLabel("ERR", code.slice(3), trainingErrors[code]);
+
+export const trainingStageLabel = (code: string, title: string) =>
+  /^T[1-6]$/.test(code) ? businessNumberLabel("TRN", code.slice(1), title) : title;
 
 export const options = (values: Record<string, string>) =>
   Object.entries(values).map(([value, label]) => ({ value, label }));

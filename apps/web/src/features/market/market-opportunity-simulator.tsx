@@ -1,69 +1,44 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 
-import { Button } from "@/components/ui/button";
-import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { ApiErrorAlert } from "@/components/ui/api-error";
+import { LoadingState, EmptyState } from "@/components/ui/feedback-state";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { LoginRequiredState } from "@/features/auth/login-required-state";
 import { useSession } from "@/features/auth/session-context";
+import { useStrategyResearchRoute } from "@/features/strategies/strategy-research-routing";
+import { StrategyMarketFit } from "@/features/strategies/strategy-route-presentation";
 
-import { readMarketOpportunitySimulation, type MarketSimulation } from "./market-monitor-client";
-import { OpportunityResults } from "./market-opportunity-panel";
+import { marketV5Label } from "./market-mechanisms";
 
-const options = {
-  market: {
-    M1: "M1 普涨牛市", M2: "M2 结构性牛市", M3: "M3 震荡市场", M4: "M4 下跌后的反弹",
-    M5: "M5 持续下跌", M0: "M0 未知或混合",
-  },
-  sentiment: { ice: "冰点", repair: "修复", ferment: "发酵", climax: "高潮", retreat: "退潮" },
-  risk: { normal: "正常", high: "偏高", extreme: "极高" },
-  event: { preset: "场景预设", missing: "缺少证据", weak: "偏弱", neutral: "中性", strong: "显著正向" },
-} satisfies { [Key in keyof MarketSimulation]: Record<MarketSimulation[Key], string> };
 export function MarketOpportunitySimulator() {
   const id = useId();
-  const { accessToken, user } = useSession();
-  const [scenario, setScenario] = useState<MarketSimulation>({
-    market: "M2", sentiment: "ferment", risk: "normal", event: "preset",
-  });
-  const query = useQuery({
-    queryKey: ["market-opportunity-simulation", user?.id, scenario],
-    queryFn: ({ signal }) => readMarketOpportunitySimulation(accessToken!, scenario, signal),
-    enabled: !!accessToken, retry: false, staleTime: 60_000,
-  });
-  const update = <Key extends keyof MarketSimulation>(key: Key, value: MarketSimulation[Key]) => {
-    setScenario((current) => ({ ...current, [key]: value }));
-  };
-  return <div className="grid min-w-0 gap-3">
-    <FieldGroup className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <ScenarioSelect id={`${id}-market`} label="市场环境" values={options.market}
-        selected={scenario.market} change={(value) => update("market", value)} />
-      <ScenarioSelect id={`${id}-sentiment`} label="短线情绪" values={options.sentiment}
-        selected={scenario.sentiment} change={(value) => update("sentiment", value)} />
-      <ScenarioSelect id={`${id}-risk`} label="市场风险" values={options.risk}
-        selected={scenario.risk} change={(value) => update("risk", value)} />
-      <ScenarioSelect id={`${id}-event`} label="事件预期差" values={options.event}
-        selected={scenario.event} change={(value) => update("event", value)} />
-    </FieldGroup>
-    <p className="text-xs text-muted-foreground">使用合成数据演示研究路由。策略表现仍待验证。</p>
-    {query.data ? <OpportunityResults report={query.data} /> :
-      query.isPending ? <div role="status"><LoadingState>正在计算模拟结果…</LoadingState></div> :
-        <EmptyState title="暂时无法计算模拟结果"
-          action={<Button variant="outline" size="sm" onClick={() => void query.refetch()}>重试</Button>} />}
-  </div>;
-}
+  const { accessToken } = useSession();
+  const [market, setMarket] = useState("M2");
+  const route = useStrategyResearchRoute();
 
-function ScenarioSelect<Value extends string>({ id, label, values, selected, change }: {
-  id: string; label: string; values: Record<Value, string>; selected: Value; change: (value: Value) => void;
-}) {
-  return <Field>
-    <FieldLabel htmlFor={id}>{label}</FieldLabel>
-    <Select value={selected} onValueChange={(value) => change(value as Value)}>
-      <SelectTrigger id={id} className="w-full"><SelectValue /></SelectTrigger>
-      <SelectContent><SelectGroup>
-        {Object.entries(values).map(([key, name]) => <SelectItem key={key} value={key}>{String(name)}</SelectItem>)}
-      </SelectGroup></SelectContent>
-    </Select>
-  </Field>;
+  if (!accessToken) return <LoginRequiredState>登录后查看市场适配情景。</LoginRequiredState>;
+  if (route.isPending) return <LoadingState>正在读取市场适配矩阵</LoadingState>;
+  if (route.isError) return <ApiErrorAlert error={route.error} onRetry={() => void route.refetch()} />;
+  const matrix = route.data.matrix ?? [];
+  const row = matrix.find((item) => item.market === market);
+  if (!row) return <EmptyState title="暂无可用的市场适配矩阵" />;
+
+  return <div className="grid min-w-0 gap-3">
+    <Field className="max-w-xs">
+      <FieldLabel htmlFor={id}>假设市场环境</FieldLabel>
+      <Select value={market} onValueChange={setMarket}>
+        <SelectTrigger id={id} className="w-full"><SelectValue /></SelectTrigger>
+        <SelectContent><SelectGroup>
+          {matrix.map((item) => <SelectItem key={item.market} value={item.market}>
+            {marketV5Label(item.market)}
+          </SelectItem>)}
+        </SelectGroup></SelectContent>
+      </Select>
+    </Field>
+    <p className="text-sm text-muted-foreground">情景对照仅显示市场适配。当前策略资格和风险审核请查看策略路由。</p>
+    <StrategyMarketFit row={row} definitions={route.data.definitions} />
+  </div>;
 }

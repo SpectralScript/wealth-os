@@ -15,9 +15,12 @@ const fraction = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 3 });
 export const reversalPct = (value: string | number | null | undefined) => value == null ? "待齐" : format.format(Number(value));
 const decimal = (value: number | null | undefined) => value == null ? "待齐" : fraction.format(value);
 const windows = { day_10: "10 日", day_1: "1 日", day_5: "5 日", skip_1: "10 日，跳过最近一日" };
-const status = { candidate: "研究候选", pending: "等待确认", blocked: "暂停准入", insufficient: "资料待齐", no_signal: "未进入尾部", expired: "确认窗已结束" };
-const gates: Record<string, string> = { systemic: "系统性风险", eligible: "股票池资格", sector: "行业稳定性",
-  value_veto: "持续价值风险", breakout: "突破此前 3 日高点", residual_improving: "短期残差转强", event_review: "事前事件审核" };
+export const reversalStatuses = { candidate: "研究候选", pending: "等待确认", blocked: "暂停准入", insufficient: "资料待齐", no_signal: "未进入尾部", expired: "确认窗已结束" };
+export const reversalGates: Record<string, string> = { systemic: "系统性风险", eligible: "股票池资格", sector: "行业稳定性",
+  value_veto: "持续价值风险", breakout: "突破此前 3 日高点", residual_improving: "短期残差转强", event_review: "事前事件审核", listing_history: "上市交易日数",
+  liquidity: "20 日成交额中位数", float_value: "流通市值", sell_pressure: "极端卖压",
+  environment: "市场与行业环境", negative_residual: "异常残差", exhaustion: "卖压衰竭",
+  short_residual: "两日残差转正", space: "剩余空间", price_basis: "复权与原价映射" };
 
 export function ReversalCandidates({ result, confirmationComplete }: {
   result: ReversalStudyDetail["result"]; confirmationComplete?: boolean;
@@ -56,9 +59,9 @@ export function ReversalCandidates({ result, confirmationComplete }: {
             <span className="block text-muted-foreground">当日 / 前日残差 {reversalPct(row.residual_today)} / {reversalPct(row.residual_previous)}</span>
             <span className="block text-muted-foreground">行业 5 / 20 日 {reversalPct(row.sector_return5)} / {reversalPct(row.sector_return20)}</span>
           </TableCell>
-          <TableCell><Badge variant={state === "blocked" ? "destructive" : "outline"}>{status[state]}</Badge>
+          <TableCell><Badge variant={state === "blocked" ? "destructive" : "outline"}>{reversalStatuses[state]}</Badge>
             {Object.entries(row.gates).filter(([, value]) => value !== true).map(([key, value]) =>
-              <span key={key} className="block text-muted-foreground">{gates[key] ?? key} · {value == null ? "待核对" : "未通过"}</span>)}
+              <span key={key} className="block text-muted-foreground">{reversalGates[key] ?? key} · {value == null ? "待核对" : "未通过"}</span>)}
             {signal ? <span className="block">确认 {formatChinaDateTime(signal.at)}<br />
               {signal.earliest_open ? `计划开盘 ${formatChinaDateTime(signal.earliest_open)}` : "待登记交易会话"}
               {signal.event_id ? <><br />事件 {signal.event_id} · 证据可知 {formatChinaDateTime(signal.event_known_at)}</> : null}

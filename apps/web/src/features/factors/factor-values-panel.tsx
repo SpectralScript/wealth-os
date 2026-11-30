@@ -2,17 +2,24 @@
 
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { DatePicker } from "@/components/ui/date-picker";
+import { Fact } from "@/components/ui/fact-grid";
+import { PagePagination } from "@/components/ui/table-pagination";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Fact } from "@/features/program-runs/run-presenters";
+
+import type { ChartDateRange } from "@/features/metrics/chart-date-range";
+import { initialIndicatorRange, olderIndicatorRange, useIndicatorPrefetch, type IndicatorHistoryControls } from "@/features/metrics/indicator-timeline";
+import { savedFactorSeries } from "@/features/metrics/fixed-factor-history";
+import { MetricChartButton } from "@/features/metrics/metric-history";
+import { shiftHistoryDate } from "@/features/metrics/metric-history-query";
+
 import { ApiClientError } from "@/lib/api/core";
 import { DataPlatformClient } from "@/lib/api/data-platform";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
@@ -24,11 +31,12 @@ const Plot = dynamic(() => import("./factor-value-plot").then((module) => module
   ssr: false,
   loading: () => <LoadingState>正在绘制因子值</LoadingState>,
 });
+type FactorObservationPage = { range: ChartDateRange; cursor: string | null };
 const PAGE_SIZE = 10;
 const percent = new Intl.NumberFormat("zh-CN", { style: "percent", maximumFractionDigits: 2 });
 
-export function FactorValuesPanel({ token, owner, configuration, factor }: {
-  token: string; owner: string; configuration: string; factor: string;
+export function FactorValuesPanel({ token, owner, configuration, factor, instrument, availableFactors = [factor] }: {
+  token: string; owner: string; configuration: string; factor: string; instrument?: string; availableFactors?: string[];
 }) {
   const query = useQuery({
     queryKey: ["fixed-factor-values", owner, configuration, factor],
@@ -39,22 +47,23 @@ export function FactorValuesPanel({ token, owner, configuration, factor }: {
   if (query.isError) return <FactorReadError error={query.error} retry={() => void query.refetch()} />;
   if (query.isPending) return <LoadingState>正在读取固定因子值与覆盖</LoadingState>;
   return query.data.page
-    ? <PagedFactorObservations key={query.data.dataset_id} token={token} owner={owner} initial={query.data} />
-    : <FactorObservations data={query.data} />;
+    ? <PagedFactorObservations key={query.data.dataset_id} token={token} owner={owner} initial={query.data}
+      instrument={instrument} availableFactors={availableFactors} />
+    : <FactorObservations key={factor} data={query.data} instrument={instrument} availableFactors={availableFactors} />;
 }
 
-function PagedFactorObservations({ token, owner, initial }: {
-  token: string; owner: string; initial: OpenApiSchemas["FactorValuesRead"];
+function PagedFactorObservations({ token, owner, initial, instrument, availableFactors }: {
+  token: string; owner: string; initial: OpenApiSchemas["FactorValuesRead"]; instrument?: string; availableFactors: string[];
 }) {
-  const [from, setFrom] = useState(initial.start);
-  const [to, setTo] = useState(initial.end);
-  const [symbol, setSymbol] = useState("all");
-  const completeRange = from === initial.start && to === initial.end && symbol === "all";
-  const valid = from >= initial.start && to <= initial.end && from < to;
+  const latest = shiftHistoryDate(initial.end, -1);
+  const range = initialIndicatorRange(latest, initial.start);
+  const [symbol, setSymbol] = useState(instrument ?? "all");
+  const valid = range.start <= range.end;
+  const firstPage: FactorObservationPage = { range, cursor: null };
   const query = useInfiniteQuery({
-    queryKey: ["factor-observation-pages", owner, initial.configuration_id, initial.dataset_id, initial.factor, from, to, symbol],
-    initialPageParam: null as string | null,
-    initialData: completeRange ? { pages: [initial], pageParams: [null] } : undefined,
+    queryKey: ["factor-observation-pages", owner, initial.configuration_id, initial.dataset_id, initial.factor, range.start, latest, symbol],
+    initialPageParam: firstPage,
+    initialData: range.start === initial.start && symbol === "all" ? { pages: [initial], pageParams: [firstPage] } : undefined,
     enabled: valid,
     staleTime: Infinity,
     gcTime: 0,
@@ -62,19 +71,47 @@ function PagedFactorObservations({ token, owner, initial }: {
     queryFn: async ({ pageParam, signal }) => {
       const next = await new DataPlatformClient(token).getFactorValues(
         initial.configuration_id, initial.factor, signal,
-        { start: from, end: to, symbols: symbol === "all" ? undefined : [symbol], cursor: pageParam },
+        { start: pageParam.range.start, end: shiftHistoryDate(pageParam.range.end, 1),
+          symbols: symbol === "all" ? undefined : [symbol], cursor: pageParam.cursor },
       );
       if (next.dataset_id !== initial.dataset_id || next.definition_hash !== initial.definition_hash) {
         throw new Error("固定观测身份已变化，请重新读取配置。");
       }
       return next;
     },
-    getNextPageParam: (last) => last.page?.next_cursor,
+    getNextPageParam: (last, _pages, current, previous) => {
+      const cursor = last.page?.next_cursor;
+      if (cursor) return previous.some((page) => page.range.start === current.range.start && page.cursor === cursor)
+        ? undefined : { range: current.range, cursor };
+      const older = olderIndicatorRange(current.range.start, initial.start);
+      return older ? { range: older, cursor: null } : undefined;
+    },
   });
+  const { fetchNextPage, hasNextPage, isError, isFetching, isFetchNextPageError } = query;
+  const pageParams = query.data?.pageParams as FactorObservationPage[] | undefined;
+  const lastWindow = pageParams?.at(-1)?.range;
+  const hasCursor = Boolean(query.data?.pages.at(-1)?.page?.next_cursor);
+  const settledWindow = hasCursor
+    ? pageParams?.findLast((page) => page.range.start !== lastWindow?.start)?.range : lastWindow;
+  const loadOlder = useCallback(() => { void fetchNextPage({ cancelRefetch: false }); }, [fetchNextPage]);
+  useEffect(() => {
+    if (valid && hasCursor && hasNextPage && !isFetching && !isError) loadOlder();
+  }, [hasCursor, hasNextPage, isError, isFetching, loadOlder, valid]);
+  useIndicatorPrefetch({
+    pending: isFetching, hasMore: hasNextPage && !isError, loadOlder,
+    shouldPrefetch: Boolean(lastWindow?.start === range.start && !hasCursor),
+  });
+  const history = {
+    pending: isFetching || (hasCursor && hasNextPage && !isError),
+    failed: isFetchNextPageError, hasMore: hasNextPage && !isError, loadOlder,
+  };
   const data = useMemo(() => {
-    const pages = query.data?.pages;
-    const first = pages?.[0];
-    if (!first || !pages) return undefined;
+    if (!query.data?.pages[0] || !pageParams) return undefined;
+    const first = query.data.pages[0];
+    const pages = query.data.pages
+      .map((page, index) => ({ page, start: pageParams[index].range.start }))
+      .sort((a, b) => a.start.localeCompare(b.start))
+      .map(({ page }) => page);
     return {
       ...first,
       rows: pages.flatMap((item) => item.rows),
@@ -84,14 +121,12 @@ function PagedFactorObservations({ token, owner, initial }: {
         values: pages.flatMap((item) => item.companions?.find((part) => part.name === line.name)?.values ?? item.rows.map(() => null)),
       })),
     };
-  }, [query.data]);
+  }, [query.data, pageParams]);
   const fault = query.error instanceof ApiClientError ? query.error : null;
   const inaccessible = fault && (fault.isPermissionDenied || fault.status === 404 || fault.status === 409);
   if (inaccessible) return <FactorReadError error={fault} retry={() => void query.refetch()} />;
   return <div className="flex min-w-0 flex-col gap-4">
-    <FieldGroup className="grid gap-3 sm:grid-cols-3">
-      <Field><FieldLabel htmlFor="factor-range-start">读取开始日</FieldLabel><DatePicker id="factor-range-start" aria-label="读取开始日" value={from} onChange={setFrom} /></Field>
-      <Field><FieldLabel htmlFor="factor-range-end">读取结束日（不含）</FieldLabel><DatePicker id="factor-range-end" aria-label="读取结束日（不含）" value={to} onChange={setTo} /></Field>
+    {!instrument ? <FieldGroup className="sm:max-w-xs">
       <Field><FieldLabel htmlFor="factor-range-symbol">读取证券</FieldLabel>
         <Select value={symbol} onValueChange={setSymbol}><SelectTrigger id="factor-range-symbol"><SelectValue /></SelectTrigger>
           <SelectContent><SelectGroup><SelectItem value="all">全部固定证券</SelectItem>
@@ -99,35 +134,40 @@ function PagedFactorObservations({ token, owner, initial }: {
           </SelectGroup></SelectContent>
         </Select>
       </Field>
-    </FieldGroup>
-    {!valid ? <Alert><AlertTitle>请选择固定区间内的有效日期范围</AlertTitle></Alert> :
-      query.isPending ? <LoadingState>正在读取此范围的固定观测</LoadingState> :
-      data ? <FactorObservations key={JSON.stringify([from, to, symbol])} data={data} /> : null}
-    {valid && query.isError ? <FactorReadError error={query.error} retry={() => {
-      if (query.isFetchNextPageError) void query.fetchNextPage();
+    </FieldGroup> : null}
+    {!valid ? <Alert><AlertTitle>该固定版本没有有效的样本日期</AlertTitle></Alert> :
+      query.isPending ? <LoadingState>正在读取近期固定观测</LoadingState> :
+      data ? <FactorObservations key={symbol} data={data} managedRange={{ start: settledWindow?.start ?? range.start, end: latest }}
+        history={history} availableFactors={availableFactors} sourceReport={initial} instrument={symbol === "all" ? undefined : symbol} /> : null}
+    {query.isError ? <FactorReadError error={query.error} retry={() => {
+      if (isFetchNextPageError) loadOlder();
       else void query.refetch();
     }} /> : null}
-    {valid && query.hasNextPage && !query.isError ? <Button type="button" variant="outline" className="w-fit"
-      disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
-      {query.isFetchingNextPage ? "正在读取下一批…" : "读取下一批观测"}
-    </Button> : null}
   </div>;
 }
 
-function FactorObservations({ data }: { data: OpenApiSchemas["FactorValuesRead"] }) {
+function FactorObservations({ data, managedRange, history, availableFactors, sourceReport = data, instrument }: {
+  data: OpenApiSchemas["FactorValuesRead"]; managedRange?: ChartDateRange; availableFactors: string[];
+  sourceReport?: OpenApiSchemas["FactorValuesRead"]; instrument?: string; history?: IndicatorHistoryControls;
+}) {
+  const latest = shiftHistoryDate(sourceReport.end, -1);
+  const range = managedRange ?? { start: sourceReport.start, end: latest };
   const [date, setDate] = useState("all");
-  const [symbol, setSymbol] = useState("all");
+  const [symbol, setSymbol] = useState(instrument ?? "all");
   const chartLines = Boolean(data.page) || Boolean(data.companions?.length) || data.factor === "sma_20d" || data.factor === "rsi_20d";
-  const defaultMode = data.start !== data.end && (!data.page || data.rows.some((row) => row.sample_date !== data.rows[0]?.sample_date)) ? "time" : "distribution";
+  const defaultMode = range.start !== range.end ? "time" : "distribution";
   const [mode, setMode] = useState<FactorPlotMode>(chartLines ? defaultMode : "distribution");
   const [missingOnly, setMissingOnly] = useState(false);
   const [page, setPage] = useState(0);
-  const dates = [...new Set(data.rows.map((row) => row.sample_date))];
-  const rows = useMemo(() => data.rows.filter((row) =>
+  const inRange = useMemo(() => data.rows.filter(({ sample_date }) => sample_date >= range.start && sample_date <= range.end),
+    [data.rows, range.start, range.end]);
+  const dates = [...new Set(inRange.map((row) => row.sample_date))].sort().reverse();
+  const chosenSymbol = instrument ?? (symbol === "all" ? sourceReport.symbols[0] : symbol);
+  const rows = useMemo(() => inRange.filter((row) =>
     (date === "all" || row.sample_date === date) &&
     (symbol === "all" || row.entity_id === symbol) &&
     (!missingOnly || row.value == null)
-  ), [data.rows, date, symbol, missingOnly]);
+  ), [inRange, date, symbol, missingOnly]);
   const available = rows.filter((row) => row.value != null).length;
   const excluded = rows.filter((row) => !row.dataset_eligible).length;
   const price = data.overlay;
@@ -137,20 +177,15 @@ function FactorObservations({ data }: { data: OpenApiSchemas["FactorValuesRead"]
   const lines = useMemo<FactorPlotLine[] | undefined>(() => {
     if (!chartLines) return undefined;
     const name = data.factor === "sma_20d" ? "SMA20" : data.factor === "rsi_20d" ? "RSI20" : seriesLabel(data.factor);
-    const main = { name, rows: data.rows };
+    const main = { name, rows: data.rows, unit: data.unit };
     const related = data.companions?.map((line) => ({
-      name: seriesLabel(line.name), rows: data.rows.map((row, index) => ({ ...row, value: line.values[index] ?? null })),
+      name: seriesLabel(line.name), unit: line.unit, rows: data.rows.map((row, index) => ({ ...row, value: line.values[index] ?? null })),
     })) ?? [];
-    return price ? [{ name: "后复权收盘价", rows: price.rows }, { ...main, dashed: true }, ...related] : [main, ...related];
-  }, [chartLines, data.companions, data.factor, data.rows, price]);
+    return price ? [{ name: "后复权收盘价", rows: price.rows, unit: price.unit }, main, ...related] : [main, ...related];
+  }, [chartLines, data.companions, data.factor, data.rows, data.unit, price]);
   const rowIndex = useMemo(() => new Map(data.rows.map((row, index) => [
     `${row.sample_date}:${row.entity_id}`, index,
   ])), [data.rows]);
-  const hasPricePoint = rows.some((row) => priceByKey.get(`${row.sample_date}:${row.entity_id}`) != null);
-  const hasCompanionPoint = rows.some((row) => {
-    const index = rowIndex.get(`${row.sample_date}:${row.entity_id}`) ?? -1;
-    return data.companions?.some((line) => line.values[index] != null);
-  });
   const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount - 1);
   const unit = data.unit ?? "库未声明";
@@ -166,15 +201,15 @@ function FactorObservations({ data }: { data: OpenApiSchemas["FactorValuesRead"]
         <Fact label="历史口径">{data.history_mode === "current_restated" ? "当前重述" : data.history_mode === "complete" ? "完整历史" : data.history_mode}</Fact>
       </dl>
 
-      <section className="flex min-w-0 flex-col gap-3 border-t pt-4" aria-label="冻结区间覆盖">
-        <h3 className="font-medium">冻结区间覆盖</h3>
+      <section className="flex min-w-0 flex-col gap-3 border-t pt-4" aria-label="所选区间的数据覆盖情况">
+        <h3 className="font-medium">所选区间的数据覆盖情况</h3>
         {data.coverage.length ? data.coverage.map((item) => (
           <div key={item.year} className="flex flex-col gap-1 text-sm">
             <p>{item.year} 年 · {item.expected ? <strong>{item.available}/{item.expected}（{percent.format(item.coverage)}）</strong> : "无预期样本"}</p>
             <p className="text-muted-foreground">缺失 {item.missing} · 时点未可知 {item.not_known} · 重复 {item.duplicate}</p>
           </div>
         )) : <p className="text-sm text-muted-foreground">库未返回所选因子的覆盖记录。</p>}
-        <p className="text-xs text-muted-foreground">覆盖来自冻结策略下的股票池与因子，筛选只影响下方图表及明细。</p>
+        <p className="text-xs text-muted-foreground">覆盖情况按预先锁定的股票池和因子计算。下方筛选仅影响图表和明细。</p>
         {!data.dataset_ready ? (
           <Alert>
             <AlertTitle>整组 Dataset 仍有就绪阻断</AlertTitle>
@@ -186,6 +221,11 @@ function FactorObservations({ data }: { data: OpenApiSchemas["FactorValuesRead"]
       </section>
 
       <div className="flex min-w-0 flex-col gap-4 border-t pt-4">
+        {chosenSymbol ? <div>
+          <MetricChartButton title="固定因子同图比较" initial={[savedFactorSeries(sourceReport, chosenSymbol)]}
+            choices={sourceReport.symbols.flatMap((entity) => availableFactors.map((factor) => savedFactorSeries(sourceReport, entity, factor)))}
+            range={range}>同图比较其他因子</MetricChartButton>
+        </div> : null}
         <FieldGroup className="grid gap-3 sm:grid-cols-3">
           <Field className="min-w-0">
             <FieldLabel htmlFor="factor-value-date">样本日</FieldLabel>
@@ -196,7 +236,7 @@ function FactorObservations({ data }: { data: OpenApiSchemas["FactorValuesRead"]
               </SelectGroup></SelectContent>
             </Select>
           </Field>
-          <Field className="min-w-0">
+          {!instrument ? <Field className="min-w-0">
             <FieldLabel htmlFor="factor-value-symbol">证券</FieldLabel>
             <Select value={symbol} onValueChange={(value) => { setSymbol(value); setPage(0); }}>
               <SelectTrigger id="factor-value-symbol" className="w-full"><SelectValue /></SelectTrigger>
@@ -204,7 +244,7 @@ function FactorObservations({ data }: { data: OpenApiSchemas["FactorValuesRead"]
                 {data.symbols.map((symbol) => <SelectItem key={symbol} value={symbol}>{symbol}</SelectItem>)}
               </SelectGroup></SelectContent>
             </Select>
-          </Field>
+          </Field> : null}
           <Field className="min-w-0">
             <FieldLabel htmlFor="factor-value-mode">图表</FieldLabel>
             <Select value={mode} onValueChange={(value) => setMode(value === "time" ? "time" : "distribution")}>
@@ -227,17 +267,21 @@ function FactorObservations({ data }: { data: OpenApiSchemas["FactorValuesRead"]
               每个点对应一条有值观测。当前切片有 {rows.length} 行，其中 {available} 行有值，整组排除 {excluded} 行。点可能重叠，明细可逐行核对。
             </p>
           </figcaption>
-          {available || (mode === "time" && (hasPricePoint || hasCompanionPoint)) ? (
-            <Plot rows={rows} mode={mode} unit={data.unit} lines={lines} pointsScale={data.factor === "rsi_20d"} />
+          {available || mode === "time" ? (
+            <Plot rows={rows} mode={mode} unit={data.unit} lines={lines} range={range} history={history} pointsScale={data.factor === "rsi_20d"} />
           ) : (
             <EmptyState title={rows.length ? "该切片没有可绘制的值" : "该切片没有匹配的观测"}>
               {rows.length ? "下方明细保留缺失状态和样本排除原因。" : "调整日期、证券或缺失筛选可查看其他观测。"}
             </EmptyState>
           )}
         </figure>
+        {mode === "distribution" && history?.hasMore && !history.failed ? <Button type="button" size="sm" variant="outline"
+          className="w-fit" disabled={history.pending} onClick={history.loadOlder}>
+          {history.pending ? "正在加载历史数据" : "加载更早的样本"}
+        </Button> : null}
         {rows.length ? (
           <>
-            <Table aria-label="因子值明细" className="min-w-[46rem]">
+            <Table aria-label="因子值明细" scrollLabel="因子值表格滚动区" className="min-w-[46rem]">
               <TableHeader><TableRow>
                 <TableHead>样本日</TableHead><TableHead>证券</TableHead><TableHead>因子值</TableHead>
                 {price ? <TableHead>后复权收盘价</TableHead> : null}
@@ -263,16 +307,13 @@ function FactorObservations({ data }: { data: OpenApiSchemas["FactorValuesRead"]
                 ))}
               </TableBody>
             </Table>
-            {pageCount > 1 ? <div className="flex flex-wrap items-center gap-2" aria-label="因子值明细分页">
-              <Button type="button" variant="outline" size="sm" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>上一页</Button>
-              <span className="text-sm tabular-nums">{currentPage + 1} / {pageCount}</span>
-              <Button type="button" variant="outline" size="sm" disabled={currentPage + 1 >= pageCount} onClick={() => setPage(currentPage + 1)}>下一页</Button>
-            </div> : null}
+            {pageCount > 1 ? <PagePagination label="因子值明细" page={currentPage} hasNext={currentPage + 1 < pageCount}
+              description={`第 ${currentPage + 1} 页，共 ${pageCount} 页`} onPageChange={setPage} /> : null}
           </>
         ) : null}
       </div>
       <dl className="grid min-w-0 gap-3 border-t pt-4 sm:grid-cols-2">
-        <Fact label="固定 Dataset">{data.dataset_id}</Fact>
+        <Fact label="锁定的数据集">{data.dataset_id}</Fact>
         <Fact label="覆盖策略">{data.policy_hash}</Fact>
         <Fact label="公共快照">{data.snapshot_id}</Fact>
         <Fact label="因子定义">{data.definition_hash}</Fact>
@@ -292,7 +333,7 @@ function featureStatus(row: OpenApiSchemas["FactorValueRowRead"]) {
 function seriesLabel(name: string): string {
   return ({
     adx_14d: "ADX14", plus_di_14d: "+DI14", minus_di_14d: "−DI14",
-    kdj_k_9_3_3: "K 线", kdj_d_9_3_3: "D 线", kdj_j_9_3_3: "J 线",
+    kdj_k_9_3_3: "KDJ · K 值", kdj_d_9_3_3: "KDJ · D 值", kdj_j_9_3_3: "KDJ · J 值",
     operating_cash_yield: "经营现金流收益率",
     industry_size_neutral_value: "行业和规模中性价值",
   } as Record<string, string>)[name] ?? name;

@@ -1,7 +1,7 @@
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, FiniteFloat
+from pydantic import BaseModel, ConfigDict, Field, FiniteFloat
 
 
 class SectorStrengthRead(BaseModel):
@@ -29,6 +29,22 @@ class SectorInternalsRead(BaseModel):
     amount_cny: FiniteFloat | None
 
 
+class SectorComparisonRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    absolute: dict[int, tuple[FiniteFloat | None, ...]]
+    relative: dict[int, tuple[FiniteFloat | None, ...]]
+    ranks: tuple[int | None, ...]
+    rank_change5: int | None
+
+
+class SectorCoverageRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    positive: int
+    observed: int
+
+
 class SectorStructureRead(BaseModel):
     symbol: str
     name: str
@@ -39,11 +55,15 @@ class SectorStructureRead(BaseModel):
     membership_date: date | None = None
     breadth_weakening: bool = False
     slope20: FiniteFloat | None = None
+    comparison: SectorComparisonRead | None = None
 
 
 class SectorGroupRead(BaseModel):
     top_k: int
     rows: list[SectorStructureRead]
+    expected: int | None = None
+    coverage: dict[int, SectorCoverageRead] = Field(default_factory=dict)
+    top_k_retention5: FiniteFloat | None = None
 
 
 class StyleWindowRead(BaseModel):
@@ -69,6 +89,7 @@ class MarketStructureRead(BaseModel):
     trade_date: date | None = None
     reference_returns: dict[int, FiniteFloat | None]
     rank_dates: list[date]
+    comparison_dates: list[date] = Field(default_factory=list)
     industries: SectorGroupRead
     themes: SectorGroupRead
     styles: list[MarketStyleRead]

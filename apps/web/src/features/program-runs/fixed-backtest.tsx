@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { type FormEvent, useId, useRef, useState } from "react";
 
+import { Fact } from "@/components/ui/fact-grid";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
@@ -17,8 +18,6 @@ import { useSession } from "@/features/auth/session-context";
 import { createRequestId } from "@/lib/api/core";
 import { fetchFixedBacktestMarketOptions, submitFixedBacktest } from "@/lib/api/program-runs";
 import type { FixedBacktestSubmission, FixedMarketBar } from "@/types/program-run";
-
-import { Fact } from "./run-presenters";
 
 type Signal = {
   signal_id: string;
@@ -59,7 +58,7 @@ export function FixedBacktestLauncher({
     || typeof value.record_hash !== "string"
   ) return null;
   if (portfolioBound) return <p className="text-sm text-muted-foreground">
-    固定回测从现金起步，请使用未绑定组合快照的策略运行。
+    回测从全现金组合开始，请选择未使用已有组合持仓的策略运行。
   </p>;
   const signals = (value.signals as Signal[]).filter((item) => {
     const assets = Object.keys(item.targets);
@@ -71,7 +70,7 @@ export function FixedBacktestLauncher({
     );
   });
   if (!signals.length) return <p className="text-sm text-muted-foreground">
-    本次信号未覆盖固定回测支持的沪市主板单证券整数股数规格。
+    当前回测仅支持沪市主板单只证券的整数股数信号，本次信号不符合条件。
   </p>;
   return open ? (
     <BacktestForm token={token} owner={session.user.id} sourceRunId={sourceRunId}
@@ -289,7 +288,7 @@ export function FixedBacktestFacts({ value }: { value: Record<string, unknown> }
       <Fact label="行情来源">{archivedMarket ? "固定归档 · 未复权报价" : "合成行情"}</Fact>
       <Fact label={archivedMarket ? "固定行情摘要" : "合成行情摘要"}>{String(value.market_snapshot_hash)}</Fact>
       {archivedMarket ? <>
-        <Fact label="执行行情 Dataset">{archivedMarket.dataset_id}</Fact>
+        <Fact label="成交模拟用行情数据集">{archivedMarket.dataset_id}</Fact>
         <Fact label="未复权行情版本">{archivedMarket.prices}</Fact>
         <Fact label="执行行情版本">{archivedMarket.execution}</Fact>
         <Fact label="交易状态版本">{archivedMarket.trading}</Fact>

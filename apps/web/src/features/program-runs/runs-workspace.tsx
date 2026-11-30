@@ -47,7 +47,7 @@ import {
 import { formatChinaDateTime } from "@/lib/time";
 import type { RunSubmission } from "@/types/program-run";
 
-import { duration, RunPhase, statusLabels } from "./run-presenters";
+import { duration, runOperationLabels, RunPhase, statusLabels } from "./run-presenters";
 import { RunSubmissionDialog } from "./run-submission-dialog";
 
 const RunDetailPanel = lazy(() =>
@@ -145,7 +145,7 @@ function Console({ token, owner, canValidate }: { token: string; owner: string; 
     <PageStack>
       <PageHeader
         title="程序运行"
-        description="从原运行查看已保存的结果、失败原因和重试记录。"
+        description="查看任务进度、保存的结果、失败原因和重试记录。"
         actions={
           <>
             <Button
@@ -191,13 +191,13 @@ function Console({ token, owner, canValidate }: { token: string; owner: string; 
         <Alert>
           <AlertTitle>当前提供风险计算运行</AlertTitle>
           <AlertDescription>
-            其他领域运行尚未接入此控制台，以下列表仅包含当前已接通的程序运行。
+            当前无法按此业务范围筛选，下方显示平台已支持的任务。
           </AlertDescription>
         </Alert>
       ) : null}
       {rawStatus !== status ? (
         <Alert>
-          <AlertTitle>已忽略无效状态筛选</AlertTitle>
+          <AlertTitle>状态筛选无效</AlertTitle>
           <AlertDescription>
             当前显示全部状态，可重新选择筛选。
           </AlertDescription>
@@ -223,11 +223,11 @@ function Console({ token, owner, canValidate }: { token: string; owner: string; 
                 <SelectTrigger id="run-operation-filter"><SelectValue /></SelectTrigger>
                 <SelectContent><SelectGroup>
                   <SelectItem value="all">全部类型</SelectItem>
-                  <SelectItem value="factor.evaluate">固定因子评估</SelectItem>
-                  <SelectItem value="strategy.run">策略执行</SelectItem>
-                  <SelectItem value="backtest.fixed">固定回测</SelectItem>
-                  <SelectItem value="model.baseline">基线训练与预测</SelectItem>
-                  <SelectItem value="model.validate">模型开发验证</SelectItem>
+                  <SelectItem value="factor.evaluate">{runOperationLabels["factor.evaluate"]}</SelectItem>
+                  <SelectItem value="strategy.run">{runOperationLabels["strategy.run"]}</SelectItem>
+                  <SelectItem value="backtest.fixed">{runOperationLabels["backtest.fixed"]}</SelectItem>
+                  <SelectItem value="model.baseline">{runOperationLabels["model.baseline"]}</SelectItem>
+                  <SelectItem value="model.validate">{runOperationLabels["model.validate"]}</SelectItem>
                 </SelectGroup></SelectContent>
               </Select>
             </Field>
@@ -311,7 +311,7 @@ function Console({ token, owner, canValidate }: { token: string; owner: string; 
                     }
                   >
                     <TableCell>
-                      <p className="font-medium">{run.operation === "model.validate" ? "模型开发验证" : run.operation === "model.baseline" ? "基线训练与预测" : run.operation === "backtest.fixed" ? "固定回测" : run.operation === "strategy.run" ? "策略执行" : run.operation === "factor.evaluate" ? "固定因子评估" : run.operation === "dataset.check" ? "输入就绪验证" : run.operation === "dataset.create" ? "Dataset 构建" : run.operation === "data.prepare" ? "数据准备" : "风险计算"}</p>
+                      <p className="font-medium">{runOperationLabels[run.operation] ?? "其他运行"}</p>
                       {run.factor_evaluation ? (
                         <p className="break-all text-xs text-muted-foreground">
                           {run.factor_evaluation.factor} · {run.factor_evaluation.horizon} 个交易日 · {run.factor_evaluation.direction === 1 ? "正向" : "反向"}

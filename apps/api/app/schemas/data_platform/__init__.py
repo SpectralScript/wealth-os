@@ -96,8 +96,8 @@ class StandardDataExpirationPolicyRead(DataPlatformReadModel):
 
 
 class StandardDataUpdatePolicyRead(DataPlatformReadModel):
-    storage_mode: Literal["persisted"]
-    trigger: Literal["on_request_materialized"]
+    storage_mode: Literal["persisted", "managed_observation", "registered_document"]
+    trigger: Literal["on_request_materialized", "on_request_observed", "on_import"]
     cadence: str
     description: str
     expiration_policy: StandardDataExpirationPolicyRead | None

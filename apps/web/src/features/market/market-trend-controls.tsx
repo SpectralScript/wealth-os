@@ -62,7 +62,7 @@ export function MarketTrendControls({ settings, onChange, daily = true }: {
   return (
     <Popover open={open} onOpenChange={(value) => { if (value) setDraft(fromSettings(settings)); setOpen(value); }}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm"><SlidersHorizontal aria-hidden="true" /> 指标</Button>
+        <Button variant="outline" size="sm"><SlidersHorizontal aria-hidden="true" /> 图表指标设置</Button>
       </PopoverTrigger>
       <PopoverContent align="end" aria-label="趋势指标设置"
         className="max-h-[min(72dvh,42rem)] w-[min(92vw,31rem)] overflow-y-auto overscroll-contain">
@@ -70,8 +70,9 @@ export function MarketTrendControls({ settings, onChange, daily = true }: {
           event.preventDefault();
           if (candidate) { onChange(candidate); setOpen(false); }
         }}>
+          <p className="text-xs leading-5 text-muted-foreground">调整内置趋势指标的周期和显示。有成交量数据时自动显示成交量副图。</p>
           <FieldSet className="gap-2">
-            <FieldLegend className="mb-1">均线 MA</FieldLegend>
+            <FieldLegend className="mb-1">主图 · 均线 MA</FieldLegend>
             <FieldDescription className="leading-5">{daily ? "周期按交易日计，短、中、长用于判断排列。" : "周期按所选 K 线的根数计，短、中、长用于判断排列。"}</FieldDescription>
             <FieldGroup className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {draft.ma.map((item, i) => (
@@ -91,7 +92,7 @@ export function MarketTrendControls({ settings, onChange, daily = true }: {
             </FieldGroup>
           </FieldSet>
           <FieldSet className="gap-2 border-t border-border pt-3">
-            <FieldLegend className="mb-1">回归斜率与加速度</FieldLegend>
+            <FieldLegend className="mb-1">副图 · 回归斜率、加速度与趋势质量</FieldLegend>
             <FieldGroup className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {draft.slopes.map((window, i) => (
                 <Field key={i} className="gap-1.5">
@@ -132,7 +133,7 @@ export function MarketTrendControls({ settings, onChange, daily = true }: {
                     <SelectGroup>
                       <SelectItem value="off">关闭</SelectItem>
                       {trendQualityPeriods.map((label, i) => (
-                        <SelectItem key={label} value={String(i)}>{label}（{draft.slopes[i] || "—"} 日）</SelectItem>
+                        <SelectItem key={label} value={String(i)}>{label}（{draft.slopes[i] || "—"} {daily ? "日" : "期"}）</SelectItem>
                       ))}
                     </SelectGroup>
                   </SelectContent>
@@ -153,12 +154,12 @@ export function MarketTrendControls({ settings, onChange, daily = true }: {
                 aria-describedby={`${id}-zero-tolerance-hint`} value={draft.zeroTolerancePercent}
                 onChange={(event) => setDraft({ ...draft, zeroTolerancePercent: event.target.value })} />
               <FieldDescription id={`${id}-zero-tolerance-hint`} className="text-xs leading-4">
-                斜率按 %／日，ACC 按百分点。
+                斜率按 %／{daily ? "日" : "期"}，ACC 按百分点。
               </FieldDescription>
             </Field>
           </FieldGroup>
           {!candidate ? <FieldDescription role="status" className="text-danger">
-            同组周期须互不重复，且为 2 至 250 天。短周期须小于长周期，阈值须在许可范围内。
+            同组周期须互不重复，且为 2 至 250 {daily ? "日" : "期"}。短周期须小于长周期，阈值须在许可范围内。
           </FieldDescription> : null}
           <div className="flex justify-between gap-2">
             <Button type="button" variant="ghost" size="sm" onClick={() => setDraft(fromSettings(defaultMarketTrend))}>恢复默认</Button>

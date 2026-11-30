@@ -1,12 +1,6 @@
 import { ReactNode } from "react";
 
-import {
-  WorkspaceInfoTile,
-  WorkspaceMetric,
-  WorkspacePanel,
-  WorkspaceSection,
-  WorkspaceStatusTile,
-} from "@/components/layout/workspace-panel";
+import { WorkspacePanel, WorkspaceSection } from "@/components/layout/workspace-panel";
 import { WorkflowReturnLink } from "@/components/layout/workflow-return-link";
 import { Field, FieldLabel } from "@/components/ui/field";
 import {
@@ -17,19 +11,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { StatusTone } from "@/components/ui/status-pill";
 import type { PortfolioRead } from "@/types/portfolio";
 
 type ReviewWorkspaceFrameProps = {
   title: string;
   description: string;
   badge?: ReactNode;
-  children: ReactNode;
-};
-
-type ReviewSectionProps = {
-  title: string;
-  description?: string;
   children: ReactNode;
 };
 
@@ -58,54 +45,6 @@ export function ReviewWorkspaceFrame({
   );
 }
 
-export function ReviewSection({ title, description, children }: ReviewSectionProps) {
-  return <WorkspaceSection description={description} title={title}>{children}</WorkspaceSection>;
-}
-
-export function ReviewMetric({
-  detail,
-  label,
-  status,
-  tone,
-  value,
-}: {
-  detail?: string;
-  label: string;
-  status?: string;
-  tone?: StatusTone;
-  value: string | number;
-}) {
-  return <WorkspaceMetric detail={detail} label={label} status={status} tone={tone} value={value} />;
-}
-
-export function ReviewInfoTile({
-  aside,
-  detail,
-  label,
-  value,
-}: {
-  aside?: ReactNode;
-  detail?: string;
-  label: string;
-  value: string;
-}) {
-  return <WorkspaceInfoTile aside={aside} detail={detail} label={label} value={value} />;
-}
-
-export function ReviewStatusTile({
-  detail,
-  label,
-  status,
-  tone,
-}: {
-  detail?: string;
-  label: string;
-  status: string;
-  tone: StatusTone;
-}) {
-  return <WorkspaceStatusTile detail={detail} label={label} status={status} tone={tone} />;
-}
-
 export function ReviewPortfolioScope({
   portfolios,
   selectedPortfolioId,
@@ -116,7 +55,7 @@ export function ReviewPortfolioScope({
   }
 
   return (
-    <ReviewSection
+    <WorkspaceSection
       description="每日复盘、交易复盘和绩效分析均按当前组合过滤。"
       title="分析范围"
     >
@@ -137,6 +76,13 @@ export function ReviewPortfolioScope({
           </SelectContent>
         </Select>
       </Field>
-    </ReviewSection>
+    </WorkspaceSection>
   );
 }
+
+export {
+  WorkspaceMetric as ReviewMetric,
+  WorkspaceInfoTile as ReviewInfoTile,
+  WorkspaceStatusTile as ReviewStatusTile,
+  WorkspaceSection as ReviewSection,
+} from "@/components/layout/workspace-panel";

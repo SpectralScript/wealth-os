@@ -17,6 +17,7 @@ from app.domain.residual_reversal import (
     ReversalEventInput,
     ReversalScope,
     ReversalSignalRead,
+    ReversalStockDayInput,
 )
 from app.domain.strategy_applications import FixedFields
 
@@ -33,6 +34,10 @@ class ReversalExecutionBarInput(LeadingExecutionBarInput):
 
 
 class ReversalReplayInput(LeadingReplayInput):
+    stocks: Annotated[
+        dict[StockCode, Annotated[tuple[ReversalStockDayInput, ...], Field(max_length=55)]],
+        Field(max_length=120),
+    ]  # type: ignore[assignment]
     events: Annotated[tuple[ReversalEventInput, ...], Field(max_length=240)] = ()
     execution: Annotated[tuple[ReversalExecutionBarInput, ...], Field(max_length=6_600)]
 
@@ -44,6 +49,7 @@ class ReversalOutcomeRead(FixedFields):
     exit_reason: str | None
     exit_observed_on: date | None
     executions: tuple[LeadingEventReturnRead, ...]
+    matched_symbol: StockCode | None = None
 
 
 class ReversalComparisonRead(FixedFields):
@@ -57,6 +63,8 @@ class ReversalComparisonRead(FixedFields):
     reference_variant: str | None
     paired: int
     paired_net_difference: Decimal | None
+    median_net_return: Decimal | None = None
+    positive_closed: int | None = None
 
 
 class ReversalPortfolioRead(FixedFields):

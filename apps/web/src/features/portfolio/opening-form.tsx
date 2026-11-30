@@ -38,7 +38,7 @@ export function OpenActualAccount({ token, portfolio, onSaved }: {
   return <Dialog open={open} onOpenChange={setOpen}>
     <DialogTrigger asChild><Button>{title}</Button></DialogTrigger>
     <DialogContent>
-      <DialogHeader><DialogTitle>{title}</DialogTitle><DialogDescription>创建内部账本账户后，可按凭据登记期初事实。</DialogDescription></DialogHeader>
+      <DialogHeader><DialogTitle>{title}</DialogTitle><DialogDescription>创建内部账本账户后，可按凭据登记期初记录。</DialogDescription></DialogHeader>
       <AccountForm token={token} portfolio={portfolio} onSaved={(account) => { setOpen(false); onSaved(account); }} />
     </DialogContent>
   </Dialog>;
@@ -95,7 +95,7 @@ export function OpeningDialog({ account, token, current, onSaved }: {
   const title = current ? "登记期初修正" : "登记期初";
   return <Dialog open={open} onOpenChange={setOpen}>
     <DialogTrigger asChild><Button>{title}</Button></DialogTrigger>
-    <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
+    <DialogContent size="form">
       <DialogHeader><DialogTitle>{title}</DialogTitle><DialogDescription>
         {current ? "修正沿用原期初日期，确认后保留前一版本及其凭据。"
           : "根据已核对凭据填写账户币种的余额、持仓和成本批次。"}
@@ -163,7 +163,7 @@ function OpeningForm({ account, token, current, onSaved }: {
       </FieldSet>
     </FieldGroup>
     {mutation.isError ? <ApiErrorAlert error={mutation.error} /> : null}
-    <Button type="submit" className="w-fit" disabled={disabled || !ready}>{current ? "确认修正" : "确认期初事实"}</Button>
+    <Button type="submit" className="w-fit" disabled={disabled || !ready}>{current ? "确认修正" : "确认期初记录"}</Button>
   </form>;
 }
 

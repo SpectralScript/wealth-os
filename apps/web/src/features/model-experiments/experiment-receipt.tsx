@@ -20,8 +20,8 @@ export function ExperimentReceipt({ snapshot, saved = false }: {
   const digests = [
     ["实验摘要", snapshot.snapshot_hash],
     ["固定配置", snapshot.configuration_hash],
-    ["Dataset", receipt.dataset_id],
-    ["Dataset 快照", receipt.dataset_snapshot_id],
+    ["数据集", receipt.dataset_id],
+    ["数据集快照", receipt.dataset_snapshot_id],
     ["源码环境", receipt.source_identity],
     ["实现版本", receipt.implementation_reference],
     ["标签定义", receipt.label_definition_hash],
@@ -40,7 +40,7 @@ export function ExperimentReceipt({ snapshot, saved = false }: {
       <CardContent className="flex min-w-0 flex-col gap-4">
         <p className="whitespace-pre-wrap break-words text-sm">{plan.objective}</p>
         <dl className="grid min-w-0 gap-3 text-sm sm:grid-cols-2">
-          <div><dt className="text-muted-foreground">固定 Dataset</dt><dd className="break-words">{snapshot.dataset_name}</dd></div>
+          <div><dt className="text-muted-foreground">锁定的数据集</dt><dd className="break-words">{snapshot.dataset_name}</dd></div>
           <div><dt className="text-muted-foreground">特征</dt><dd className="break-words">{receipt.feature_fields.join("、")}</dd></div>
           <div><dt className="text-muted-foreground">标签</dt><dd className="break-words">未来 1 个交易会话复权收益</dd></div>
           <div><dt className="text-muted-foreground">模型与参数</dt>

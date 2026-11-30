@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { TableCell, TableHead, TableRow } from "@/components/ui/table";
 import { DataTable } from "@/components/ui/data-table";
+import { MetricHistoryButton, type HistoryMetric } from "@/features/metrics/metric-history";
 import { cn } from "@/lib/utils";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
@@ -22,6 +23,11 @@ const maWindows = [5, 20, 60, 120] as const;
 const extremeWindows = [20, 60] as const;
 const percentText = (value?: number | null) => value == null ? "—" : percent.format(value);
 const pointsText = (value?: number | null) => value == null ? "—" : formatMarketNumber(value * 100, true);
+
+function breadthValue(day: string, key: string, label: string, unit: HistoryMetric["unit"], value: string) {
+  return <MetricHistoryButton subject={{ scope: "market", symbol: "all", name: "A 股市场广度", asOf: day }}
+    metric={{ key, label, unit }}>{value}</MetricHistoryButton>;
+}
 
 function advanceGroup(value: number) {
   if (value >= 0.8) return "极强普涨";
@@ -52,7 +58,7 @@ export function MarketBreadthPanel({ data, pending, error, retry }: {
       {loading ? <LoadingState>正在核验全市场日线和停牌数据…</LoadingState> :
         data?.status === "unconfigured" ? <EmptyState title="TuShare 数据源尚未启用"
           action={<Button asChild variant="outline" size="sm"><Link href="/data/sources">查看数据源</Link></Button>} /> :
-          <EmptyState title="暂无已核齐的市场广度数据"
+          <EmptyState title="暂无可用的市场广度数据"
             action={<Button variant="outline" size="sm" onClick={retry}>重试</Button>} />}
     </CardContent></Card> : <>
       {loading ? <p className="text-sm text-muted-foreground" role="status">
@@ -77,9 +83,9 @@ export function MarketBreadthPanel({ data, pending, error, retry }: {
                   const row = latest.above_ma[period];
                   return <TableRow key={period} className={cn((period === 20 || period === 60) && "font-semibold")}>
                     <TableHead scope="row" className="pl-4">B{period}</TableHead>
-                    <TableCell className="text-right tabular-nums">{percentText(row?.ratio)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{breadthValue(latest.trade_date, `breadth${period}`, `站上 ${period} 日均线的比例`, "percent", percentText(row?.ratio))}</TableCell>
                     <TableCell className="pr-4 text-right text-xs text-muted-foreground tabular-nums">
-                      {row ? `${counts.format(row.count)}／${counts.format(row.eligible)}` : "—"}
+                      {row ? <>{breadthValue(latest.trade_date, `breadthCount${period}`, `站上 ${period} 日均线的家数`, "count", counts.format(row.count))}／{breadthValue(latest.trade_date, `breadthEligible${period}`, `${period} 日均线有效样本数`, "count", counts.format(row.eligible))}</> : "—"}
                     </TableCell>
                   </TableRow>;
                 })}
@@ -102,14 +108,14 @@ export function MarketBreadthPanel({ data, pending, error, retry }: {
                     <TableHead scope="row" className="pl-4 leading-tight">{period} 日
                       {row ? <span className="mt-1 block text-xs font-normal text-muted-foreground">{counts.format(row.eligible)} 家有效</span> : null}
                     </TableHead>
-                    <TableCell className="text-right"><strong className="text-danger">{row ? counts.format(row.high_count) : "—"}</strong>
-                      <span className="block text-xs text-muted-foreground">{percentText(row?.high_ratio)}</span>
+                    <TableCell className="text-right"><strong className="text-market-rise">{breadthValue(latest.trade_date, `newHighCount${period}`, `${period} 日新高家数`, "count", row ? counts.format(row.high_count) : "—")}</strong>
+                      <span className="block text-xs text-muted-foreground">{breadthValue(latest.trade_date, `newHighRatio${period}`, `${period} 日新高比例`, "percent", percentText(row?.high_ratio))}</span>
                     </TableCell>
-                    <TableCell className="text-right"><strong className="text-success">{row ? counts.format(row.low_count) : "—"}</strong>
-                      <span className="block text-xs text-muted-foreground">{percentText(row?.low_ratio)}</span>
+                    <TableCell className="text-right"><strong className="text-market-fall">{breadthValue(latest.trade_date, `newLowCount${period}`, `${period} 日新低家数`, "count", row ? counts.format(row.low_count) : "—")}</strong>
+                      <span className="block text-xs text-muted-foreground">{breadthValue(latest.trade_date, `newLowRatio${period}`, `${period} 日新低比例`, "percent", percentText(row?.low_ratio))}</span>
                     </TableCell>
                     <TableCell className={cn("pr-4 text-right font-semibold", marketTone(row?.balance ?? null))}>
-                      {row ? `${pointsText(row.balance)} 个百分点` : "—"}
+                      {breadthValue(latest.trade_date, `newExtremeBalance${period}`, `${period} 日新高与新低占比差`, "points", row ? `${pointsText(row.balance)} 个百分点` : "—")}
                     </TableCell>
                   </TableRow>;
                 })}
@@ -166,9 +172,9 @@ export function MarketBreadthPanel({ data, pending, error, retry }: {
 function AdvanceCard({ point }: { point: BreadthPoint }) {
   const eligible = point.up + point.down + point.flat;
   const groups = [
-    { label: "上涨", count: point.up, bar: "bg-danger", text: "text-danger" },
-    { label: "平盘", count: point.flat, bar: "bg-muted-foreground/50", text: "text-muted-foreground" },
-    { label: "下跌", count: point.down, bar: "bg-success", text: "text-success" },
+    { key: "up", label: "上涨", count: point.up, bar: "bg-market-rise", text: "text-market-rise" },
+    { key: "flat", label: "平盘", count: point.flat, bar: "bg-muted-foreground/50", text: "text-muted-foreground" },
+    { key: "down", label: "下跌", count: point.down, bar: "bg-market-fall", text: "text-market-fall" },
   ];
   return <Card>
     <CardHeader className="px-4 py-3"><CardTitle asChild className="text-sm"><h3>涨跌分布</h3></CardTitle></CardHeader>
@@ -176,7 +182,7 @@ function AdvanceCard({ point }: { point: BreadthPoint }) {
       <dl>
         <dt className="mb-1 text-xs text-muted-foreground">上涨家数占比 AR</dt>
         <dd className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <strong className="text-2xl leading-none tabular-nums">{percentText(point.advance_ratio)}</strong>
+          <strong className="text-2xl leading-none tabular-nums">{breadthValue(point.trade_date, "advance", "上涨家数占比", "percent", percentText(point.advance_ratio))}</strong>
           <span className="text-xs text-muted-foreground">{advanceGroup(point.advance_ratio)} · {counts.format(eligible)} 家有效</span>
         </dd>
       </dl>
@@ -184,16 +190,16 @@ function AdvanceCard({ point }: { point: BreadthPoint }) {
         {groups.map(({ label, count, bar }) => <span key={label} className={bar} style={{ width: `${(count / eligible) * 100}%` }} />)}
       </div>
       <dl aria-label="涨跌家数" className="grid grid-cols-3 gap-2 text-xs tabular-nums">
-        {groups.map(({ label, count, text }) => <div key={label} className={text}>
-          <dt>{label}</dt><dd className="font-semibold">{counts.format(count)} 家</dd>
+        {groups.map(({ key, label, count, text }) => <div key={label} className={text}>
+          <dt>{label}</dt><dd className="font-semibold">{breadthValue(point.trade_date, key, `${label}家数`, "count", `${counts.format(count)} 家`)}</dd>
         </div>)}
       </dl>
       <dl className="grid grid-cols-2 gap-3 border-t border-border pt-3 text-xs">
         <div><dt className="text-muted-foreground">5 日平均 AR</dt>
-          <dd className="mt-1 text-sm font-semibold tabular-nums">{percentText(point.advance_ratio_5)}</dd></div>
+          <dd className="mt-1 text-sm font-semibold tabular-nums">{breadthValue(point.trade_date, "advance5", "五日平均上涨家数占比", "percent", percentText(point.advance_ratio_5))}</dd></div>
         <div><dt className="text-muted-foreground">B20 五日变动</dt>
           <dd className={cn("mt-1 text-sm font-semibold tabular-nums", marketTone(point.breadth_change_20_5))}>
-            {point.breadth_change_20_5 == null ? "—" : `${pointsText(point.breadth_change_20_5)} 个百分点`}
+            {breadthValue(point.trade_date, "breadthChange5", "20 日均线广度五日变化", "points", point.breadth_change_20_5 == null ? "—" : `${pointsText(point.breadth_change_20_5)} 个百分点`)}
           </dd></div>
       </dl>
     </CardContent>

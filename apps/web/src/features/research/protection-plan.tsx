@@ -13,6 +13,8 @@ import { createRequestId } from "@/lib/api/core";
 import type { HoldingDetail } from "@/lib/api/holding-research";
 import { fetchProtectionPreset, freezeProtectionStudy, type ProtectionPlan, type ProtectionPolicy } from "@/lib/api/protection-research";
 
+import { protectionExitLabel } from "./holding-labels";
+
 import type { JudgmentAccess } from "./research-evidence";
 
 type Dimension = ProtectionPolicy["edge_dimensions"][number];
@@ -28,14 +30,14 @@ const thresholds = [
   ["recovery_sessions", "退出后恢复观察（交易日）", 1, 60, 1],
 ] as const;
 
-function DimensionFields({ group, values, onChange, disabled }: {
-  group: string; values: Dimension[]; onChange: (items: Dimension[]) => void; disabled: boolean;
+function DimensionFields({ group, values, onChange, disabled, requireStructure = false }: {
+  group: string; values: Dimension[]; onChange: (items: Dimension[]) => void; disabled: boolean; requireStructure?: boolean;
 }) {
   const uid = useId();
   return <FieldGroup className="flex flex-wrap gap-3" aria-label={group}>
     {dimensions.map((dimension) => <Field key={dimension} orientation="horizontal" className="w-fit">
       <Checkbox id={`${uid}-${dimension}`} checked={values.includes(dimension)}
-        disabled={disabled || (group === "X3 趋势结构" && dimension === "structure")}
+        disabled={disabled || (requireStructure && dimension === "structure")}
         onCheckedChange={(checked) => onChange(checked ? [...values, dimension] : values.filter((value) => value !== dimension))} />
       <FieldLabel htmlFor={`${uid}-${dimension}`}>{dimensionLabels[dimension]}</FieldLabel>
     </Field>)}
@@ -87,7 +89,7 @@ function PlanFields({ access, holding, policy, objective, done }: {
           <SelectContent><SelectGroup>{holding.policy.holding_windows.map((value) => <SelectItem key={value} value={String(value)}>{value} 个交易日</SelectItem>)}</SelectGroup></SelectContent>
         </Select>
       </Field>
-      <Field><FieldLabel htmlFor={`${id}-time`}>X2 时间失效口径</FieldLabel>
+      <Field><FieldLabel htmlFor={`${id}-time`}>{protectionExitLabel("X2")}的时间判定</FieldLabel>
         <Select value={timeEdge} onValueChange={(value) => setTimeEdge(value as typeof timeEdge)} disabled={mutation.isPending}>
           <SelectTrigger id={`${id}-time`} className="w-full"><SelectValue /></SelectTrigger>
           <SelectContent><SelectGroup><SelectItem value="none">保留时间对照基线</SelectItem>
@@ -99,14 +101,14 @@ function PlanFields({ access, holding, policy, objective, done }: {
         <Input id={`${id}-${name}`} name={name} type="number" min={min} max={max} step={step} defaultValue={policy[name]}
           required disabled={mutation.isPending} /></Field>)}
     </FieldGroup>
-    <section aria-label="X2 优势失效"><h4 className="mb-2 text-sm font-medium">X2 优势失效维度</h4>
-      <DimensionFields group="X2 优势失效" values={edge} onChange={setEdge} disabled={mutation.isPending} />
+    <section aria-label={protectionExitLabel("X2")}><h4 className="mb-2 text-sm font-medium">{protectionExitLabel("X2")}维度</h4>
+      <DimensionFields group={protectionExitLabel("X2")} values={edge} onChange={setEdge} disabled={mutation.isPending} />
     </section>
-    <section aria-label="X3 趋势结构"><h4 className="mb-2 text-sm font-medium">X3 趋势结构维度</h4>
-      <DimensionFields group="X3 趋势结构" values={trend} onChange={setTrend} disabled={mutation.isPending} />
+    <section aria-label={protectionExitLabel("X3")}><h4 className="mb-2 text-sm font-medium">{protectionExitLabel("X3")}维度</h4>
+      <DimensionFields group={protectionExitLabel("X3")} requireStructure values={trend} onChange={setTrend} disabled={mutation.isPending} />
     </section>
     <section className="flex flex-col gap-3" aria-label="利润保护参数">
-      <h4 className="text-sm font-medium">X4 利润保护对照</h4>
+      <h4 className="text-sm font-medium">{protectionExitLabel("X4")}对照</h4>
       {trails.map((row, index) => <FieldGroup key={row.id} className="grid gap-3 sm:grid-cols-3">
         <Field><FieldLabel htmlFor={`${row.id}-start`}>方案 {index + 1} 激活（R）</FieldLabel>
           <Input id={`${row.id}-start`} name={`${row.id}-start`} type="number" min={0} max={20} step="any"
@@ -125,7 +127,7 @@ function PlanFields({ access, holding, policy, objective, done }: {
     </section>
     {error ? <FieldError>{error}</FieldError> : null}
     {mutation.isError ? <ApiErrorAlert error={mutation.error} /> : null}
-    <FieldDescription>X1 对所有方案生效。保护线在收盘更新，下一期才可用于触发。</FieldDescription>
+    <FieldDescription>{protectionExitLabel("X1")}退出对所有方案生效。保护线在收盘更新，下一期才可用于触发。</FieldDescription>
     <Button type="submit" className="w-fit" disabled={mutation.isPending}>{mutation.isPending ? "正在冻结" : "冻结退出方案"}</Button>
   </form>;
 }

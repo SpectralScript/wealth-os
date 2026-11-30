@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { Fact } from "@/components/ui/fact-grid";
+import { PagePagination } from "@/components/ui/table-pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -35,8 +37,8 @@ const quantities: Record<string, string> = {
 const reasons: Record<string, string> = {
   systemic_veto: "系统性风险触发否决",
   systemic_unverified: "缺少系统性风险证据",
-  candidate_market_veto: "候选的市场适配被否决",
-  candidate_market_unverified: "候选的市场适配尚未核实",
+  candidate_market_veto: "当前市场条件不符合该标的的策略要求",
+  candidate_market_unverified: "尚未核实标的与当前市场条件是否匹配",
   market_stress_missing: "缺少有冲击的全市场情景",
   stress_budget: "已有组合压力损失超限",
   stress_coverage: "压力情景覆盖不足",
@@ -57,7 +59,7 @@ const reasons: Record<string, string> = {
   strategy_veto: "策略健康或独立审核否决",
   strategy_unverified: "策略健康或独立审核尚未完成",
   strategy_budget: "策略或配置仓额度不足",
-  execution_veto: "候选可成交性被否决",
+  execution_veto: "候选标的未通过可成交性检查",
   execution_unverified: "交易规则和可成交性尚未核实",
   liquidity_unverified: "缺少成交额或可执行数量",
   liquidity_minimum: "候选成交额低于门槛",
@@ -79,7 +81,7 @@ export function PortfolioAdmissionResult({ report }: { report: AdmissionRead }) 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <CardTitle asChild><h2>独立风险审核</h2></CardTitle>
           <Button size="sm" variant="outline"
-            onClick={() => downloadResearchJson("wealth-atlas-组合风控模拟.json", report)}>导出研究底稿与结果</Button>
+            onClick={() => downloadResearchJson("wealth-atlas-组合风控模拟.json", report)}>导出组合数据与结果</Button>
         </div>
         <CardDescription>{origins[report.request.origin]} · {formatChinaDateTime(report.request.inputs.cutoff)}</CardDescription>
       </CardHeader>
@@ -100,7 +102,7 @@ export function PortfolioAdmissionResult({ report }: { report: AdmissionRead }) 
           </TableRow>)}</TableBody>
         </Table>
         {Object.keys(result.quantity_limits).length > 0 && <dl className="grid gap-3 sm:grid-cols-3" aria-label="各项数量约束">
-          {Object.entries(result.quantity_limits).map(([key, value]) => <Metric key={key} label={quantities[key] ?? key} value={`${integer.format(value)} 份`} />)}
+          {Object.entries(result.quantity_limits).map(([key, value]) => <Fact key={key} label={quantities[key] ?? key} value={`${integer.format(value)} 份`} />)}
         </dl>}
       </CardContent>
     </Card>
@@ -140,17 +142,17 @@ export function PortfolioAdmissionResult({ report }: { report: AdmissionRead }) 
     </Card>
     <Card>
       <CardHeader><CardTitle asChild><h2>组合净值与现金</h2></CardTitle>
-        <CardDescription>{stats.observations} 个已可用日度观测。尾部损失及市场 β 至少需要 20 个有效观测。现金机会成本使用每日现金权重与基准、现金收益差。</CardDescription>
+        <CardDescription>{stats.observations} 个有效日度观测。计算尾部损失和市场 β 至少需要 20 个有效观测。现金机会成本按每日现金权重和基准与现金的收益差计算。</CardDescription>
       </CardHeader>
       <CardContent><dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Metric label="历史最大回撤" value={pct(stats.max_drawdown)} />
-        <Metric label="年化波动率" value={pct(stats.annualized_volatility)} />
-        <Metric label="年化下行波动" value={pct(stats.downside_deviation)} />
-        <Metric label="日度 95% 历史预期损失" value={pct(stats.expected_shortfall_95)} />
-        <Metric label="市场 β" value={stats.market_beta == null ? "—" : amount.format(stats.market_beta)} />
-        <Metric label="日均换手" value={pct(stats.mean_turnover)} />
-        <Metric label="现金占净值" value={pct(stats.cash_ratio)} />
-        <Metric label="区间现金机会成本（算术累计）" value={pct(stats.cash_opportunity_cost)} />
+        <Fact label="历史最大回撤" value={pct(stats.max_drawdown)} />
+        <Fact label="年化波动率" value={pct(stats.annualized_volatility)} />
+        <Fact label="年化下行波动" value={pct(stats.downside_deviation)} />
+        <Fact label="日度 95% 历史预期损失" value={pct(stats.expected_shortfall_95)} />
+        <Fact label="市场 β" value={stats.market_beta == null ? "—" : amount.format(stats.market_beta)} />
+        <Fact label="日均换手" value={pct(stats.mean_turnover)} />
+        <Fact label="现金占净值" value={pct(stats.cash_ratio)} />
+        <Fact label="区间现金机会成本（算术累计）" value={pct(stats.cash_opportunity_cost)} />
       </dl></CardContent>
     </Card>
   </section>;
@@ -179,19 +181,16 @@ function Exposure({ result }: { result: AdmissionRead["result"] }) {
       </Field>
       {result.unknown[axis] !== undefined && <p className="text-sm text-muted-foreground">未覆盖净值 {pct(result.unknown[axis])}</p>}
       <Table aria-label={axes[axis]}>
-        <TableHeader><TableRow><TableHead>{axes[axis]}</TableHead><TableHead>净值权重</TableHead></TableRow></TableHeader>
+        <TableHeader><TableRow><TableHead>{axes[axis]}</TableHead><TableHead numeric>净值权重</TableHead></TableRow></TableHeader>
         <TableBody>{rows.slice(start, start + 20).map(([label, weight]) =>
-          <TableRow key={label}><TableCell>{label}</TableCell><TableCell className="tabular-nums">{pct(weight)}</TableCell></TableRow>
+          <TableRow key={label}><TableCell>{label}</TableCell><TableCell numeric>{pct(weight)}</TableCell></TableRow>
         )}{rows.length === 0 && <TableRow><TableCell colSpan={2}>暂无已识别暴露。</TableCell></TableRow>}</TableBody>
       </Table>
-      {rows.length > 20 && <div className="flex gap-2">
-        <Button size="sm" variant="outline" disabled={!page} onClick={() => setPage(page - 1)}>上一页</Button>
-        <Button size="sm" variant="outline" disabled={start + 20 >= rows.length} onClick={() => setPage(page + 1)}>下一页</Button>
-      </div>}
+      {rows.length > 20 && <PagePagination label="已识别暴露" page={page} hasNext={start + 20 < rows.length} onPageChange={setPage} />}
       {overlaps.length > 0 && <details>
         <summary className="cursor-pointer text-sm font-medium">查看同一证券的多路暴露（{overlaps.length} 项）</summary>
         <div className="mt-3 max-h-72 overflow-y-auto">
-          <Table aria-label="重叠穿透暴露">
+          <Table aria-label="重叠穿透暴露" scrollLabel="重叠暴露表格滚动区">
             <TableHeader><TableRow><TableHead>穿透后证券</TableHead><TableHead>直接持仓贡献</TableHead></TableRow></TableHeader>
             <TableBody>{overlaps.slice(overlapStart, overlapStart + 20).map(([security, holdings]) => <TableRow key={security}>
               <TableCell>{security}</TableCell>
@@ -208,8 +207,4 @@ function Exposure({ result }: { result: AdmissionRead["result"] }) {
       </details>}
     </CardContent>
   </Card>;
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-  return <div><dt className="text-sm text-muted-foreground">{label}</dt><dd className="font-medium tabular-nums">{value}</dd></div>;
 }

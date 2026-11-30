@@ -85,7 +85,7 @@ describe("review action model", () => {
     ).toEqual([]);
   });
 
-  it("有错误沉淀但改进动作已关闭时提示复查错误模式", () => {
+  it("有错误记录但改进动作已关闭时提示复查错误模式", () => {
     expect(
       buildReviewActionItems({
         ...overview,
@@ -94,10 +94,10 @@ describe("review action model", () => {
       }),
     ).toEqual([
       {
-        title: "本期错误沉淀需要复查",
+        title: "本期错误记录需要复查",
         description: "3 条错误记录已沉淀，建议回看错误类型和触发场景，确认下期交易前检查是否需要调整。",
         href: "/reviews/decisions",
-        label: "错误沉淀",
+        label: "错误记录",
         actionLabel: "去复查错误",
         tone: "neutral",
       },

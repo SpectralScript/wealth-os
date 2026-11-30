@@ -183,7 +183,7 @@ function WorkflowStepRow({
             "inline-flex items-center gap-1 text-xs font-medium",
             step.status === "completed" ? "text-success" : null,
             step.status === "blocked" ? "text-danger" : null,
-            step.status === "action" ? "text-amber-700" : null,
+            step.status === "action" ? "text-warning" : null,
             step.status === "waiting" ? "text-muted-foreground" : null,
           )}>
             <StatusIcon className="size-3.5" />

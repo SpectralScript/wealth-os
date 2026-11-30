@@ -1,3 +1,5 @@
+import { businessNumberLabel } from "@/lib/business-number";
+
 const labels: Record<string, string> = {
   confirmed: "已确认", awaiting: "等待确认", rejected: "已否决", expired: "确认超期",
   filled: "已成交", partial: "部分成交", holding: "持有中", closed: "已清仓", entry_blocked: "入场受阻",
@@ -10,3 +12,13 @@ const labels: Record<string, string> = {
 };
 
 export const holdingLabel = (code: string) => labels[code] ?? code;
+
+
+const protectionStates = { H0: "初始反馈", H1: "假设兑现", H2: "正常调整观察", H3: "衰减及风险复核", H4: "持有假设失效" };
+const protectionExits = { X1: "生存风险", X2: "优势失效", X3: "趋势结构", X4: "动态利润保护" };
+
+export const protectionStateLabel = (code: keyof typeof protectionStates) =>
+  businessNumberLabel("HLD", code.slice(1), protectionStates[code]);
+
+export const protectionExitLabel = (code: keyof typeof protectionExits) =>
+  businessNumberLabel("EXIT", code.slice(1), protectionExits[code]);

@@ -9,12 +9,22 @@ from app.application.standard_data_catalog import StandardDataCatalog
 from app.main import create_app
 
 
-def test_catalog_only_publishes_wealth_quant_snapshot_products() -> None:
+def test_catalog_preserves_fixed_products_and_registers_external_sources() -> None:
     catalog = StandardDataCatalog()
     items = catalog.list_items()
 
-    assert len(items) == 27
-    assert all(item.update_policy.storage_mode == "persisted" for item in items)
+    assert sum(item.update_policy.storage_mode == "persisted" for item in items) == 27
+    observations = {
+        item.code: item
+        for item in items
+        if item.update_policy.storage_mode == "managed_observation"
+    }
+    assert observations["global_market_quotes"].sources[0].connector_code == "sina_finance"
+    assert observations["wind_all_a_daily_bars"].storage_strategy is None
+    assert (
+        catalog.get_item("external_news_documents").update_policy.storage_mode
+        == "registered_document"
+    )
     assert all(not item.code.startswith("live_") for item in items)
     assert {item.code for item in catalog.list_items(search="daily")} >= {
         "cn_a_daily_bars",
@@ -34,11 +44,10 @@ def test_standard_data_http_catalog_has_no_legacy_live_read_surface() -> None:
 
     response = client.get("/api/v1/data/standard-items")
     assert response.status_code == 200
-    assert response.json()["total"] == 27
-    assert all(
-        item["update_policy"]["storage_mode"] == "persisted"
-        for item in response.json()["items"]
-    )
+    items = response.json()["items"]
+    assert response.json()["total"] == len(items)
+    assert sum(item["update_policy"]["storage_mode"] == "persisted" for item in items) == 27
+    assert any(item["code"] == "ecb_reference_fx" for item in items)
 
     paths = set(app.openapi()["paths"])
     assert "/api/v1/data/standard-items/{item_code}/live" not in paths

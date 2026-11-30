@@ -52,10 +52,10 @@ export function PortfolioPerformance({ owner, token, portfolio, account, valuati
     <Card id="portfolio-period">
       <CardHeader>
         <CardTitle asChild><h2>区间绩效与归因</h2></CardTitle>
-        <CardDescription>选择一份连续确认账单两端的估值及同一期间的价格指数。</CardDescription>
+        <CardDescription>选择同一份已确认账单对应的期初和期末估值，以及同一期间的价格指数。</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        {valuations.length < 2 && <EmptyState title="还需两个已保存估值"
+        {valuations.length < 2 && <EmptyState title="至少需要两份已保存的估值"
           action={<Button asChild variant="outline"><a href="#freeze-valuation">查看估值输入</a></Button>}>
           先保存同一账户的期初与期末估值。
         </EmptyState>}

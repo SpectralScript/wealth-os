@@ -40,6 +40,8 @@ class LeadingExecutionBarInput(FixedFields):
     volume_basis: Annotated[int, Field(ge=0, le=10**10)]
     suspended: bool
     corporate_action: bool
+    volume_known_at: AwareDatetime | None = None
+    source_version: Code | None = None
 
 
 class LeadingReplayCostInput(FixedFields):
@@ -97,6 +99,12 @@ class LeadingEventReturnRead(FixedFields):
     fees: Decimal
     net_return: Decimal | None
     execution_reason: str | None
+    entry_price: Decimal | None = None
+    remaining: int | None = None
+    exit_trigger_on: date | None = None
+    exit_rule: str | None = None
+    protection_line: FiniteFloat | None = None
+    peak_r: FiniteFloat | None = None
 
 
 class LeadingOutcomeRead(FixedFields):
@@ -106,6 +114,23 @@ class LeadingOutcomeRead(FixedFields):
     executions: tuple[LeadingEventReturnRead, ...]
 
 
+class LeadingCohortDayRead(FixedFields):
+    day: date
+    equity: Decimal
+    cash: Decimal
+
+
+class LeadingPortfolioRead(FixedFields):
+    horizon: int
+    state: Literal["coverage_gap", "pending", "closed", "cash"]
+    candidates: int
+    opened: int
+    fees: Decimal
+    net_return: Decimal | None
+    positions: dict[str, int] | None = None
+    equity: tuple[LeadingCohortDayRead, ...]
+
+
 class LeadingReplayRead(FixedFields):
     input_fingerprint: str
     as_of: AwareDatetime
@@ -113,3 +138,6 @@ class LeadingReplayRead(FixedFields):
     extension_comparison: tuple[LeadingComparisonRead, ...]
     feedback: tuple[LeadingFeedbackRead, ...]
     outcomes: tuple[LeadingOutcomeRead, ...]
+    engine_version: str | None = None
+    effective_participation: Decimal | None = None
+    portfolio: tuple[LeadingPortfolioRead, ...] = ()

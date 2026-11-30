@@ -112,7 +112,7 @@ export function TradingRecordsPanel({ overview }: TradingRecordsPanelProps) {
               {overview.trades.map((trade) => {
                 const source = buildDecisionSource(trade.source_type, trade.source_id);
                 return (
-                  <Card className="bg-muted/20 shadow-none" key={trade.id}>
+                  <Card variant="inset" key={trade.id}>
                     <CardContent className="p-4">
                       <div className="flex items-start justify-between gap-3">
                         <div>
@@ -175,7 +175,7 @@ export function TradingRecordsPanel({ overview }: TradingRecordsPanelProps) {
       >
         <div className="flex flex-col gap-3">
           {overview.timeline.map((item) => (
-            <Card className="bg-muted/20 shadow-none" key={item.id}>
+            <Card variant="inset" key={item.id}>
               <CardContent className="p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>

@@ -61,7 +61,7 @@ it("只汇总核心运行，结果和异常回链到原记录", async () => {
   open();
 
   expect(await screen.findByText("book_to_price · 1 日")).toBeTruthy();
-  expect(screen.getByRole("link", { name: "查看固定因子评估结果" }).getAttribute("href")).toBe(
+  expect(screen.getByRole("link", { name: "查看因子评估结果" }).getAttribute("href")).toBe(
     "/tasks/runs?runId=factor.evaluate-run&operation=factor.evaluate#run-detail",
   );
   expect((await screen.findByRole("link", { name: "处理计划异常" })).getAttribute("href")).toBe(
@@ -78,7 +78,7 @@ it("单项读取失败可以重试，其他区域保留真实空态", async () =
   open();
   expect(await screen.findByText("健康检查暂时不可用")).toBeTruthy();
   expect(await screen.findByText("暂无启用的运行计划")).toBeTruthy();
-  expect(await screen.findByText("本批暂无可查看的固定因子评估结果")).toBeTruthy();
+  expect(await screen.findByText("近期暂无可查看的因子评估结果")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "重试" }));
   expect(await screen.findByText("正常")).toBeTruthy();
 });

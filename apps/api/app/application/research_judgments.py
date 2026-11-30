@@ -271,6 +271,7 @@ class ResearchJudgments:
                 "earnings_event": fundamentals.earnings if fundamentals else None,
                 "operating_quality": fundamentals.quality if fundamentals else None,
                 "earnings_event_key": fundamentals.event_key if fundamentals else None,
+                "industrial_assessment": fundamentals.industrial if fundamentals else None,
                 "disposed_at": disposed_at,
                 "disposal_evidence_id": row.disposal_evidence_id,
                 "disposal_reason": row.disposal_reason,

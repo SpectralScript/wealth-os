@@ -41,12 +41,21 @@ function FieldLegend({
   );
 }
 
-function FieldGroup({ className, ...props }: React.ComponentProps<"div">) {
+const fieldGroupLayouts = {
+  stack: "flex flex-col gap-7 [&>[data-slot=field-group]]:gap-4",
+  filters: "grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3",
+  search: "grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(12rem,16rem)]",
+} as const;
+
+function FieldGroup({ className, layout = "stack", ...props }: React.ComponentProps<"div"> & {
+  layout?: keyof typeof fieldGroupLayouts;
+}) {
   return (
     <div
       data-slot="field-group"
       className={cn(
-        "group/field-group @container/field-group flex w-full flex-col gap-7 data-[slot=checkbox-group]:gap-3 [&>[data-slot=field-group]]:gap-4",
+        "group/field-group @container/field-group w-full min-w-0 data-[slot=checkbox-group]:gap-3",
+        fieldGroupLayouts[layout],
         className
       )}
       {...props}
@@ -55,7 +64,7 @@ function FieldGroup({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 const fieldVariants = cva(
-  "group/field data-[invalid=true]:text-destructive flex w-full gap-3",
+  "group/field data-[invalid=true]:text-destructive flex w-full min-w-0 gap-3",
   {
     variants: {
       orientation: {

@@ -56,7 +56,7 @@ describe("有限范围数据准备", () => {
   it("显示归档缺失并给出控制台恢复入口", async () => {
     detail.mockResolvedValue({ summary: { phase: "failed", status: "FAILED", attempt_number: 1, failure_code: "data_archive_missing" } } as unknown as RunDetail);
     view(); await fill(); fireEvent.click(screen.getByRole("button", { name: "提交数据准备" }));
-    expect(await screen.findByText(/原始归档未覆盖该证券或月份/)).toBeTruthy();
+    expect(await screen.findByText(/原始数据未覆盖该证券或月份/)).toBeTruthy();
     expect(screen.queryByText("标准版本已保存并登记")).toBeNull();
   });
   it("网络重试保留幂等键，修改范围后使用新键", async () => {

@@ -5,11 +5,18 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import date, time
 from decimal import Decimal, InvalidOperation
+from hashlib import sha256
+from io import StringIO
 from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.infrastructure.managed_data import (
+    DataSourceNotAdmittedError,
+    record_standard_data_import,
+    require_standard_data_admission,
+)
 from app.models import Exchange, Instrument, Market, MarketCalendar, MarketRule, MarketSession
 
 
@@ -46,12 +53,8 @@ KNOWN_MARKET_COUNTRY_CODES = {
 }
 
 
-def read_rows(input_dir: Path, file_name: str) -> list[MarketImportRow]:
-    path = input_dir / file_name
-    if not path.exists():
-        return []
-
-    with path.open(newline="", encoding="utf-8-sig") as handle:
+def read_rows(content: bytes) -> list[MarketImportRow]:
+    with StringIO(content.decode("utf-8-sig"), newline="") as handle:
         reader = csv.DictReader(handle)
         return [
             MarketImportRow(
@@ -362,13 +365,27 @@ def run_import_steps(db: Session, input_dir: Path, summary: MarketImportSummary)
         ("market_rules.csv", import_rules),
     ]
 
+    try:
+        admission = require_standard_data_admission("market_reference_import", db=db)
+    except DataSourceNotAdmittedError as error:
+        raise MarketImportError(str(error)) from error
+    manifest: dict[str, str] = {}
     for file_name, importer in import_steps:
-        rows = read_rows(input_dir, file_name)
+        path = input_dir / file_name
+        if not path.is_file():
+            summary.rows_by_file[file_name] = 0
+            continue
+        content = path.read_bytes()
+        manifest[file_name] = sha256(content).hexdigest()
+        rows = read_rows(content)
         try:
             importer(db, rows)
         except MarketImportError as exc:
             raise MarketImportError(f"{file_name}: {exc}") from exc
         summary.rows_by_file[file_name] = len(rows)
+    if manifest:
+        digest = sha256(json.dumps(manifest, sort_keys=True).encode("utf-8")).hexdigest()
+        record_standard_data_import(db, admission, digest)
 
 
 def import_market_master_data(

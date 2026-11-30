@@ -21,31 +21,31 @@ function view(value = result, canBuild = true, runStatus = "QUEUED") {
   return { materialize, getRun, queries };
 }
 
-describe("固定 Dataset 的显式构建与恢复", () => {
+describe("锁定数据集的创建与恢复", () => {
   it("只在显式点击后登记作业并显示运行入口和等待状态", async () => {
     const { materialize } = view();
     expect(materialize).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "构建并保存 Dataset" }));
-    expect((await screen.findByRole("link", { name: "查看 Dataset 构建运行" })).getAttribute("href")).toBe("/tasks/runs?runId=new-run#run-detail");
+    fireEvent.click(screen.getByRole("button", { name: "创建并保存数据集" }));
+    expect((await screen.findByRole("link", { name: "查看数据集创建记录" })).getAttribute("href")).toBe("/tasks/runs?runId=new-run#run-detail");
     expect(materialize).toHaveBeenCalledWith("config-1", expect.any(String));
-    expect(screen.getByText("正在等待 Worker 构建和保存固定输入")).toBeTruthy();
-    expect(screen.queryByText("固定 Dataset 已保存")).toBeNull();
+    expect(screen.getByText("后台正在创建并保存数据集")).toBeTruthy();
+    expect(screen.queryByText("数据集已保存")).toBeNull();
   });
 
   it("页面恢复失败运行后保留终态链接并允许明确新提交", async () => {
     const { materialize, getRun } = view({ ...result, dataset_run_id: "old-run" }, true, "FAILED");
-    expect(await screen.findByText("本次构建未完成")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "查看 Dataset 构建运行" }).getAttribute("href")).toBe("/tasks/runs?runId=old-run#run-detail");
-    fireEvent.click(screen.getByRole("button", { name: "构建并保存 Dataset" }));
+    expect(await screen.findByText("未能创建数据集")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "查看数据集创建记录" }).getAttribute("href")).toBe("/tasks/runs?runId=old-run#run-detail");
+    fireEvent.click(screen.getByRole("button", { name: "创建并保存数据集" }));
     await waitFor(() => expect(materialize).toHaveBeenCalledOnce());
     expect(getRun).toHaveBeenCalledWith("old-run", expect.any(AbortSignal));
-    expect(screen.getByRole("link", { name: "查看 Dataset 构建运行" }).getAttribute("href")).toBe("/tasks/runs?runId=new-run#run-detail");
+    expect(screen.getByRole("link", { name: "查看数据集创建记录" }).getAttribute("href")).toBe("/tasks/runs?runId=new-run#run-detail");
   });
 
   it("只读角色没有构建入口", () => {
     const { materialize } = view(result, false);
-    expect(screen.queryByRole("button", { name: "构建并保存 Dataset" })).toBeNull();
-    expect(screen.getByText(/当前角色可回读本人输入/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "创建并保存数据集" })).toBeNull();
+    expect(screen.getByText(/当前账号可查看自己的输入配置/)).toBeTruthy();
     expect(materialize).not.toHaveBeenCalled();
   });
 
@@ -54,8 +54,8 @@ describe("固定 Dataset 的显式构建与恢复", () => {
       dataset: { start: "2026-09-21", end: "2026-09-24", symbols: ["000001.SZ"], history_mode: "current_restated", rows: [{ sample_date: "2026-09-21", feature: null }] },
     } as unknown as InputConfigurationRead;
     view(saved);
-    expect(screen.getByText("Dataset：sha256:dataset-a")).toBeTruthy();
-    expect(screen.getByText(/执行会核对数据就绪状态和标签成熟度/)).toBeTruthy();
+    expect(screen.getByText("数据集：sha256:dataset-a")).toBeTruthy();
+    expect(screen.getByText(/运行前会检查数据是否齐全、标签是否完整/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "前往因子目录" }).getAttribute("href")).toBe("/quant/factors");
     fireEvent.click(screen.getByText("查看固定样本预览（1 行）"));
     expect(screen.getByText("缺失")).toBeTruthy();

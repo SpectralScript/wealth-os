@@ -55,7 +55,7 @@ function Workspace({ initial, access }: { initial: Selection; access: Access }) 
   const accountOptions = accounts.data ?? [];
   const account = selection.account ? accountOptions.find((row) => row.id === selection.account) : accountOptions[0];
   return <PageStack>
-    <PageHeader title="决定记录" description="记录采纳、拒绝或暂缓调整的理由，供后续复盘核对。" />
+    <PageHeader title="决策记录" description="记录采纳、拒绝或暂缓调整的理由，供后续复盘核对。" />
     {portfolios.isPending && <LoadingState>正在读取真实组合</LoadingState>}
     {portfolios.isError && <ApiErrorAlert error={portfolios.error} onRetry={() => void portfolios.refetch()} />}
     {portfolios.isSuccess && !portfolioOptions.length && <EmptyState title="暂无真实组合"
@@ -178,7 +178,7 @@ function DecisionRecord({ record, access, onPick, onReplace, onSaved }: {
           {record.scenario && <div><dt className="text-muted-foreground">接受方案</dt><dd>{scenarioLabel[record.scenario]}</dd></div>}
           <div className="sm:col-span-2"><dt className="text-muted-foreground">决定理由</dt>
             <dd className="whitespace-pre-wrap break-words">{record.reason}</dd></div>
-          {record.retired_at && <div><dt className="text-muted-foreground">处置时间</dt><dd>{formatChinaDateTime(record.retired_at)}</dd></div>}
+          {record.retired_at && <div><dt className="text-muted-foreground">更新状态时间</dt><dd>{formatChinaDateTime(record.retired_at)}</dd></div>}
           {record.withdrawal_reason && <div className="sm:col-span-2"><dt className="text-muted-foreground">撤回理由</dt>
             <dd className="whitespace-pre-wrap break-words">{record.withdrawal_reason}</dd></div>}
         </dl>

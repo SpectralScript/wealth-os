@@ -7,6 +7,8 @@ from uuid import UUID
 from app.domain.fundamental_research import (
     A1EPSInput,
     A1ResearchPlan,
+    A2AssessmentInput,
+    A2AssessmentRead,
     EarningsEventRead,
     FrozenFundamentalResearch,
     OperatingQualityRead,
@@ -16,12 +18,14 @@ from app.domain.fundamental_research import (
 def freeze_earnings_plan(
     plan: A1ResearchPlan, known_times: dict[UUID, datetime]
 ) -> FrozenFundamentalResearch:
+    from wealth_quant.features.targets.earnings_confirmation import ReactionBar
     from wealth_quant.features.targets.fundamental_repricing import (
         EarningsDisclosure,
         EPSObservation,
         EventSession,
         ForecastSnapshot,
         assess_earnings_event,
+        assess_forecast_revision_30,
         operating_quality,
         top_sue_quintile,
     )
@@ -54,7 +58,7 @@ def freeze_earnings_plan(
     sessions = []
     for row in plan.sessions:
         evidence_id = row.evidence_id or plan.market_evidence_id
-        has_data = any(
+        has_data = row.reaction_bar is not None or any(
             value is not None
             for value in (
                 row.stock_return,
@@ -81,6 +85,9 @@ def freeze_earnings_plan(
                 row.industry_return,
                 row.stock_overnight,
                 row.industry_overnight,
+                ReactionBar(known_at=known, **row.reaction_bar.model_dump())
+                if known and row.reaction_bar
+                else None,
             )
         )
     revision = None
@@ -101,6 +108,10 @@ def freeze_earnings_plan(
         plan.liquidity_evidence_id,
         plan.quality.evidence_id if plan.quality else None,
         cohort.evidence_id if cohort else None,
+        plan.market_evidence_id if plan.confirmation_rule == "post_earnings_v2" else None,
+        plan.sustainability_evidence_id,
+        plan.valuation_evidence_id,
+        plan.market_regime_evidence_id,
     )
     admission_times = [known_times[identifier] for identifier in admission_ids if identifier]
     if cohort:
@@ -114,6 +125,18 @@ def freeze_earnings_plan(
         alternate_scale=plan.alternate_scale,
         annual_revision=revision,
         admission_known_at=max(admission_times, default=None),
+        confirmation_rule=plan.confirmation_rule,
+    )
+    window = plan.revision_window
+    revision_review = (
+        assess_forecast_revision_30(
+            revision,
+            as_of=plan.as_of,
+            trading_days=window.trading_days,
+            counts=window.paired_analysts,
+        )
+        if window
+        else None
     )
     ranking = None
     if cohort and result.sue is not None:
@@ -129,8 +152,43 @@ def freeze_earnings_plan(
                 **asdict(result),
                 "cohort_size": len(cohort.peer_scores) + 1 if cohort else None,
                 "top_sue_quintile": ranking,
+                "forecast_revision_30": revision_review.change_30 if revision_review else None,
+                "revision_breadth_30": revision_review.breadth_30 if revision_review else None,
             }
         ),
         quality=quality,
         event_key=f"{plan.symbol}:{plan.period.isoformat()}",
+    )
+
+
+def freeze_industrial_assessment(plan: A2AssessmentInput) -> A2AssessmentRead:
+    from wealth_quant.features.targets.industrial_repricing import (
+        evaluate_industrial_valuation,
+        industrial_trend_checks,
+        repricing_evidence_score,
+    )
+
+    valuation = plan.valuation
+    metrics = (
+        evaluate_industrial_valuation(
+            valuation.reference_price,
+            valuation.current_eps,
+            {name: (scenario.eps, scenario.pe) for name, scenario in valuation.scenarios.items()},
+        )
+        if valuation
+        else None
+    )
+    return A2AssessmentRead.model_validate(
+        {
+            "industry_score": repricing_evidence_score(
+                {name: row.level for name, row in plan.industry.items()}, scope="industry"
+            ),
+            "company_score": repricing_evidence_score(
+                {name: row.level for name, row in plan.company.items()}, scope="company"
+            ),
+            "valuation": asdict(metrics) if metrics else None,
+            "trend_checks": industrial_trend_checks(
+                {name: row.value for name, row in plan.trend.items()}
+            ),
+        }
     )

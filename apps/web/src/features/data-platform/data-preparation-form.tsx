@@ -86,7 +86,7 @@ export function DataPreparationForm({ onBrowse }: { onBrowse: () => void }) {
           <Field><FieldLabel htmlFor="prepare-start">开始日期（含）</FieldLabel><DatePicker id="prepare-start" aria-label="准备开始日期" value={start} onChange={setStart} disabled={busy} /></Field>
           <Field><FieldLabel htmlFor="prepare-end">结束日期（不含）</FieldLabel><DatePicker id="prepare-end" aria-label="准备结束日期" value={end} onChange={setEnd} disabled={busy} /></Field>
         </div>
-        <Field orientation="horizontal"><Checkbox id="prepare-shared" checked={shared} onCheckedChange={(v) => setShared(v === true)} disabled={busy} /><div className="flex flex-col gap-1"><FieldLabel htmlFor="prepare-shared">成功后共享只读版本</FieldLabel><FieldDescription>默认仅本人可见。共享意图随输入冻结，已有版本的权限不会隐式改变。</FieldDescription></div></Field>
+        <Field orientation="horizontal"><Checkbox id="prepare-shared" checked={shared} onCheckedChange={(v) => setShared(v === true)} disabled={busy} /><div className="flex flex-col gap-1"><FieldLabel htmlFor="prepare-shared">成功后共享只读版本</FieldLabel><FieldDescription>默认仅本人可见。提交时会保存这次的共享设置。已有版本继续按原权限访问。</FieldDescription></div></Field>
       </FieldGroup>
       {validation && <Alert variant="destructive"><AlertTitle>请检查输入</AlertTitle><AlertDescription>{validation}</AlertDescription></Alert>}
       {submission.isError && <ApiErrorAlert error={submission.error} />}
@@ -96,9 +96,9 @@ export function DataPreparationForm({ onBrowse }: { onBrowse: () => void }) {
       {run.isPending ? <LoadingState>正在读取准备任务</LoadingState> : run.isError ? <ApiErrorAlert error={run.error} onRetry={() => void run.refetch()} /> : <>
         <RunPhase phase={run.data.summary.phase} />
         <p className="break-all text-sm">任务：{runId} · 第 {run.data.summary.attempt_number} 次尝试</p>
-        {run.data.input_snapshot && <p className="break-all text-sm text-muted-foreground">本任务冻结范围：{(run.data.input_snapshot.symbols as string[]).join("、")} · {String(run.data.input_snapshot.start)} 至 {String(run.data.input_snapshot.end)}（不含结束日）。{run.data.input_snapshot.shared ? "共享只读" : "仅本人可见"}。</p>}
+        {run.data.input_snapshot && <p className="break-all text-sm text-muted-foreground">本次任务使用的数据范围：{(run.data.input_snapshot.symbols as string[]).join("、")} · {String(run.data.input_snapshot.start)} 至 {String(run.data.input_snapshot.end)}（不含结束日）。{run.data.input_snapshot.shared ? "共享只读" : "仅本人可见"}。</p>}
         {run.data.summary.failure_code && <Alert variant="destructive"><AlertTitle>数据准备未完成</AlertTitle><AlertDescription>{failureMessage(run.data.summary.failure_code)}</AlertDescription></Alert>}
-        {run.data.summary.status === "SUCCEEDED" && <Alert><AlertTitle>标准版本已保存并登记</AlertTitle><AlertDescription className="break-all">{String(run.data.result_projection?.version_id ?? "")}<br />可在固定数据版本中授权回读。</AlertDescription></Alert>}
+        {run.data.summary.status === "SUCCEEDED" && <Alert><AlertTitle>标准版本已保存并登记</AlertTitle><AlertDescription className="break-all">{String(run.data.result_projection?.version_id ?? "")}<br />可在数据版本页面查看，访问权限以该版本设置为准。</AlertDescription></Alert>}
         {run.data.summary.status === "SUCCEEDED" && <Button variant="outline" onClick={() => { void queryClient.invalidateQueries({ queryKey: ["data-platform", "fixed-versions"] }); onBrowse(); }}>查看准备后的固定版本</Button>}
       </>}
       <Button asChild variant="link"><Link href={`/tasks/runs?runId=${encodeURIComponent(runId)}#run-detail`}>打开运行控制台，查看资源、取消或重试</Link></Button>

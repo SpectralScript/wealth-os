@@ -62,5 +62,5 @@ it("缺少逐指标原因时如实显示公共空值", () => {
   const run = saved(5);
   (run.result.summary as { icir: number | null }).icir = null;
   render(<FactorDiagnostics saved={run} />);
-  expect(screen.getByText("ICIR 未定义。库返回空值，当前制品未提供逐指标原因。")).toBeTruthy();
+  expect(screen.getByText("ICIR 未定义。该指标无结果，原报告未说明具体原因。")).toBeTruthy();
 });

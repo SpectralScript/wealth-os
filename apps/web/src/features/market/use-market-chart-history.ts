@@ -3,21 +3,31 @@
 import { useInfiniteQuery, type QueryKey } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo } from "react";
 
-type HistoryPage = { rows: { trade_date: string }[]; next_before?: string | null };
+type HistoryPage = {
+  rows: { trade_date: string }[]; next_before?: string | null;
+  adjustment_anchor?: string | null; adjustment_basis?: number | null;
+};
+type HistoryCursor = { before: string | null; anchor?: string | null; basis?: number | null };
 
 export function useMarketChartHistory<Page extends HistoryPage>({ queryKey, enabled, prefetch, staleTime = 60_000, fetchPage }: {
   queryKey: QueryKey;
   enabled: boolean;
   prefetch: boolean;
   staleTime?: number;
-  fetchPage: (before: string | null, signal: AbortSignal) => Promise<Page>;
+  fetchPage: (before: string | null, signal: AbortSignal, anchor?: string | null) => Promise<Page>;
 }) {
   const query = useInfiniteQuery({
     queryKey,
-    queryFn: ({ pageParam, signal }) => fetchPage(pageParam, signal),
-    initialPageParam: null as string | null,
-    getNextPageParam: (last, _pages, before) => last.next_before && (!before || last.next_before < before)
-      ? last.next_before : undefined,
+    queryFn: async ({ pageParam, signal }) => {
+      const page = await fetchPage(pageParam.before, signal, pageParam.anchor);
+      if (pageParam.anchor && page.rows.length && (
+        page.adjustment_anchor !== pageParam.anchor || page.adjustment_basis !== pageParam.basis
+      )) throw new Error("复权基准已更新，请重新读取行情。");
+      return page;
+    },
+    initialPageParam: { before: null } as HistoryCursor,
+    getNextPageParam: (last, [head], cursor) => last.next_before && (!cursor.before || last.next_before < cursor.before)
+      ? { before: last.next_before, anchor: head.adjustment_anchor, basis: head.adjustment_basis } : undefined,
     enabled,
     staleTime,
     gcTime: 30 * 60_000,
@@ -56,6 +66,7 @@ export function useMarketChartHistory<Page extends HistoryPage>({ queryKey, enab
       failed: isFetchNextPageError,
       hasMore: hasNextPage,
       loadOlder,
+      nextBefore: pages?.at(-1)?.next_before,
     },
   };
 }

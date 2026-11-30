@@ -47,7 +47,7 @@ it("待办回到原失败和启用计划的通知入口", async () => {
   expect((await screen.findByRole("link", { name: "查看失败详情" })).getAttribute("href")).toBe(
     "/tasks/runs?runId=failure-id#run-detail",
   );
-  expect((await screen.findByRole("link", { name: "查看计划通知" })).getAttribute("href")).toBe(
+  expect((await screen.findByRole("link", { name: "查看此计划的通知" })).getAttribute("href")).toBe(
     "/quant/strategies?plan=plan-id#automation-plans",
   );
   expect(fetchAutomationPlans).toHaveBeenCalledWith("sample", "", expect.any(AbortSignal), { limit: 4, enabled: true });
@@ -60,7 +60,7 @@ it("提交检索后按新条件读取并可重试暂时错误", async () => {
 
   vi.mocked(fetchTaskRuns).mockRejectedValueOnce(new Error("检索暂时不可用"));
   const search = screen.getByRole("searchbox", {
-    name: "运行检索词",
+    name: "搜索关键词",
     description: "可输入运行编号、操作代码、因子代码或策略名称。",
   });
   fireEvent.change(search, { target: { value: "  failure  " } });

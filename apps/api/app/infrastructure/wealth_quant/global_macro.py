@@ -33,6 +33,7 @@ from wealth_quant.providers.tushare import TushareProviderError
 from wealth_quant.providers.tushare.treasury_futures import read_treasury_contracts
 
 from app.core.time import now_china
+from app.infrastructure.managed_data import standard_data_admission
 from app.infrastructure.wealth_quant.market_breadth import market_data_cutoff
 from app.infrastructure.wealth_quant.market_cache import _read_cache, _write_cache, refresh_lock
 from app.infrastructure.wealth_quant.market_monitor import _enabled_source
@@ -55,14 +56,18 @@ _LAST_GOOD_TTL = 86_400 * 7
 
 
 def _cached[T](
-    key: str,
+    item_code: str,
+    variant: str,
     label: str,
     schema: TypeAdapter[T],
     read: Callable[[], T | None],
     valid: Callable[[T], bool],
     ttl: int,
 ) -> tuple[T | None, GlobalMacroIssueRead | None]:
-    key = f"wealth-os:global-macro:v1:{key}"
+    admission = standard_data_admission(item_code)
+    if admission is None:
+        return None, GlobalMacroIssueRead(source=label, status="unconfigured")
+    key = f"wealth-os:global-macro:v2:{admission.cache_key}:{variant}"
     fresh_key = f"{key}:fresh"
     failure_key = f"{key}:retry"
     if (fresh := _read_cache(fresh_key, schema)) is not None:
@@ -97,14 +102,22 @@ def _cached[T](
 
 
 def _series(
-    key: str, label: str, read: Callable[[], tuple[MacroSeries, ...]], ttl: int = 3600
+    item_code: str,
+    label: str,
+    read: Callable[[], tuple[MacroSeries, ...]],
+    ttl: int = 3600,
+    *,
+    variant: str = "series",
 ) -> tuple[tuple[MacroSeries, ...] | None, GlobalMacroIssueRead | None]:
-    return _cached(key, label, _SERIES, read, lambda rows: any(row.points for row in rows), ttl)
+    return _cached(
+        item_code, variant, label, _SERIES, read, lambda rows: any(row.points for row in rows), ttl
+    )
 
 
 def _quotes() -> tuple[tuple[GlobalQuote, ...] | None, GlobalMacroIssueRead | None]:
     return _cached(
-        "quotes",
+        "global_market_quotes",
+        "latest",
         "新浪财经公开行情",
         _QUOTE,
         read_global_quotes,
@@ -116,15 +129,16 @@ def _quotes() -> tuple[tuple[GlobalQuote, ...] | None, GlobalMacroIssueRead | No
 def _curve(
     market: CurveMarket, end: date
 ) -> tuple[SovereignCurve | None, GlobalMacroIssueRead | None]:
-    label = {
-        "CN": "财政部／中债",
-        "US": "美国财政部",
-        "US_REAL": "美国财政部实际收益率",
-        "JP": "日本财务省",
-    }
+    item_code, label = {
+        "CN": ("cn_sovereign_curve", "财政部／中债"),
+        "US": ("us_nominal_curve", "美国财政部"),
+        "US_REAL": ("us_real_curve", "美国财政部实际收益率"),
+        "JP": ("jp_sovereign_curve", "日本财务省"),
+    }[market]
     return _cached(
-        f"curve:{market}",
-        label[market],
+        item_code,
+        "latest",
+        label,
         _CURVE,
         lambda: read_sovereign_curve(market, end),
         lambda curve: bool(curve.frames),
@@ -140,7 +154,8 @@ def _futures() -> tuple[
         return None, GlobalMacroIssueRead(source="TuShare 国债期货", status="unconfigured")
     end = market_data_cutoff()
     return _cached(
-        f"cffex:{source.key}",
+        "cn_treasury_futures_observations",
+        source.key,
         "TuShare 国债期货",
         _FUTURES,
         lambda: read_treasury_contracts(source.provider(), end),
@@ -223,13 +238,23 @@ def read_global_macro(section: GlobalMacroSection) -> GlobalMacroRead:
         structure = None
 
         if section == "assets":
-            exchange = pool.submit(_series, "fx", "欧洲央行参考汇率", lambda: read_ecb_fx(end))
+            exchange = pool.submit(
+                _series, "ecb_reference_fx", "欧洲央行参考汇率", lambda: read_ecb_fx(end)
+            )
             bonds = pool.submit(_curve, "US", end)
             wti = pool.submit(
-                _series, "wti-spot", "EIA WTI 现货", lambda: (read_oil_history("RWTC", end),)
+                _series,
+                "eia_oil_spot",
+                "EIA WTI 现货",
+                lambda: (read_oil_history("RWTC", end),),
+                variant="RWTC",
             )
             brent = pool.submit(
-                _series, "brent-spot", "EIA 布伦特现货", lambda: (read_oil_history("RBRTE", end),)
+                _series,
+                "eia_oil_spot",
+                "EIA 布伦特现货",
+                lambda: (read_oil_history("RBRTE", end),),
+                variant="RBRTE",
             )
             quotes = accept(_quotes()) or ()
             history.extend(accept(exchange.result()) or ())
@@ -240,9 +265,14 @@ def read_global_macro(section: GlobalMacroSection) -> GlobalMacroRead:
         elif section == "rates":
             markets: tuple[CurveMarket, ...] = ("US", "CN", "JP", "US_REAL")
             curves = {market: pool.submit(_curve, market, end) for market in markets}
-            us_rates = pool.submit(_series, "fed-rates", "纽约联储", lambda: read_ny_fed_rates(end))
+            us_rates = pool.submit(
+                _series, "ny_fed_reference_rates", "纽约联储", lambda: read_ny_fed_rates(end)
+            )
             eu_rates = pool.submit(
-                _series, "ecb-rate", "欧洲央行政策利率", lambda: (read_ecb_policy_rate(end),)
+                _series,
+                "ecb_policy_rates",
+                "欧洲央行政策利率",
+                lambda: (read_ecb_policy_rate(end),),
             )
             for market in markets:
                 if curve := accept(curves[market].result()):
@@ -260,7 +290,7 @@ def read_global_macro(section: GlobalMacroSection) -> GlobalMacroRead:
         else:
             euro = pool.submit(
                 _series,
-                "ecb-balance",
+                "ecb_balance_sheet",
                 "欧洲央行资产负债表",
                 lambda: (read_ecb_balance(end),),
                 7200,
@@ -268,7 +298,7 @@ def read_global_macro(section: GlobalMacroSection) -> GlobalMacroRead:
             history.extend(
                 accept(
                     _series(
-                        "fed-balance",
+                        "fed_balance_sheet",
                         "美联储 H.4.1",
                         lambda: read_fed_balance(end),
                         7200,

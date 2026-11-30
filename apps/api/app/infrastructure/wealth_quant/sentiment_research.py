@@ -14,6 +14,7 @@ from app.domain.sentiment_research import (
     SentimentPolicyInput,
     SentimentSnapshotInput,
     ThemeEventInput,
+    ThemeLinkInput,
 )
 
 if TYPE_CHECKING:
@@ -21,6 +22,7 @@ if TYPE_CHECKING:
         SentimentDay,
         SentimentSnapshot,
         ThemeEvent,
+        ThemeLink,
     )
 
 
@@ -37,10 +39,26 @@ def _days(rows: tuple[SentimentDayInput, ...]) -> tuple[SentimentDay, ...]:
 
 
 def _events(rows: tuple[ThemeEventInput, ...]) -> tuple[ThemeEvent, ...]:
-    from wealth_quant.strategy.sentiment_research.contracts import ThemeEvent
+    from wealth_quant.strategy.sentiment_research.contracts import EventScore, ThemeEvent
 
     return tuple(
-        ThemeEvent(**row.model_dump(exclude={"evidence_id"}), evidence_id=str(row.evidence_id))
+        ThemeEvent(
+            **row.model_dump(exclude={"evidence_id", "score"}),
+            evidence_id=str(row.evidence_id),
+            score=EventScore(**row.score.model_dump()) if row.score else None,
+        )
+        for row in rows
+    )
+
+
+def _themes(rows: tuple[ThemeLinkInput, ...]) -> tuple[ThemeLink, ...]:
+    from wealth_quant.strategy.sentiment_research.contracts import ThemeLink
+
+    return tuple(
+        ThemeLink(
+            **row.model_dump(exclude={"evidence_id"}),
+            evidence_id=str(row.evidence_id) if row.evidence_id else None,
+        )
         for row in rows
     )
 
@@ -49,14 +67,13 @@ def _snapshot(snapshot: SentimentSnapshotInput) -> SentimentSnapshot:
     from wealth_quant.strategy.sentiment_research.contracts import (
         SentimentSegment,
         SentimentSnapshot,
-        ThemeLink,
     )
 
     return SentimentSnapshot(
         **snapshot.model_dump(exclude={"segment", "observations", "themes", "events"}),
         segment=SentimentSegment(**snapshot.segment.model_dump()),
         observations=_days(snapshot.observations),
-        themes=tuple(ThemeLink(**row.model_dump()) for row in snapshot.themes),
+        themes=_themes(snapshot.themes),
         events=_events(snapshot.events),
     )
 
@@ -83,6 +100,7 @@ def replay_sentiment(
         MinuteQuote,
         QueueObservation,
     )
+    from wealth_quant.research.studies.themes.sentiment_confirmation import IntradayConfirmation
     from wealth_quant.research.studies.themes.sentiment_events import (
         SentimentReplayInput as NativeSentimentReplay,
     )
@@ -91,7 +109,7 @@ def replay_sentiment(
         ExecutionCost,
         ExecutionStock,
     )
-    from wealth_quant.strategy.sentiment_research.contracts import SentimentPolicy, ThemeLink
+    from wealth_quant.strategy.sentiment_research.contracts import SentimentPolicy
 
     result = run_sentiment_replay(
         _snapshot(study.plan.snapshot),
@@ -107,7 +125,10 @@ def replay_sentiment(
             queues=tuple(QueueObservation(**row.model_dump()) for row in packet.queues),
             instruments=tuple(ExecutionStock(**row.model_dump()) for row in packet.instruments),
             cost=ExecutionCost(**packet.cost.model_dump()),
-            themes=tuple(ThemeLink(**row.model_dump()) for row in packet.themes),
+            themes=_themes(packet.themes),
+            confirmations=tuple(
+                IntradayConfirmation(**row.model_dump()) for row in packet.confirmations
+            ),
         ),
     )
     return SentimentReplayRead.model_validate(

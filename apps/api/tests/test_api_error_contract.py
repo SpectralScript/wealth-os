@@ -30,7 +30,7 @@ def test_all_http_errors_include_canonical_error_envelope_and_request_id() -> No
             "message": "Not Found",
             "request_id": "web-request-123",
             "retryable": False,
-            "suggestion": "请刷新列表并确认资源地址或标识是否正确。",
+            "suggestion": "请刷新列表，或检查链接和编号是否正确。",
             "title": "资源不存在",
         },
     }
@@ -105,3 +105,38 @@ def test_error_messages_and_validation_inputs_hide_credentials() -> None:
     assert http_response.status_code == 503
     assert "should-not-leak" not in http_response.text
     assert "token=<已隐藏>" in http_response.json()["detail"]
+
+
+def test_服务端日志可以用请求编号定位且隐藏请求详情() -> None:
+    import json
+    import logging
+    from io import StringIO
+
+    from app.observability.structured_logging import SafeJsonFormatter
+
+    app = create_app()
+
+    @app.get("/_test/unhandled/{identifier}", include_in_schema=False)
+    def unhandled(identifier: str) -> None:
+        raise RuntimeError(identifier)
+
+    stream = StringIO()
+    handler = logging.StreamHandler(stream)
+    handler.setFormatter(SafeJsonFormatter())
+    logger = logging.getLogger("app.api.error_handlers")
+    logger.addHandler(handler)
+    try:
+        response = TestClient(app, raise_server_exceptions=False).get(
+            "/_test/unhandled/private-value?token=private-query",
+            headers={"X-Request-ID": "route-regression"},
+        )
+    finally:
+        logger.removeHandler(handler)
+
+    data = json.loads(stream.getvalue())
+    assert data["request_id"] == response.headers["X-Request-ID"] == "route-regression"
+    assert data["method"] == "GET"
+    assert data["route"] == "/_test/unhandled/{identifier}"
+    assert data["exception_type"] == "RuntimeError"
+    assert "private-value" not in stream.getvalue()
+    assert "private-query" not in stream.getvalue()

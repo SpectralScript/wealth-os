@@ -34,7 +34,7 @@ import type {
 } from "@/types/market";
 import type { NewsArticleRead } from "@/types/news";
 
-import { useInstrumentMarketDialog } from "./instrument-market-dialog";
+import { InlineInstrumentMarket, useInstrumentMarketDialog } from "./instrument-market-dialog";
 import { InstrumentResearchIdentity } from "./instrument-research-identity";
 import { MarketStockGroupActions } from "./market-add-to-stock-group";
 import {
@@ -43,6 +43,8 @@ import {
   formatMarketVolume,
   newsEventTypeText,
 } from "./market-format";
+import type { MarketInstrumentTarget } from "./instrument-market-panels";
+import { securityRegimeHref } from "./market-mechanisms";
 import { isMarketIndexSymbol } from "./market-monitor-client";
 import { SymbolChangeDialog } from "./symbol-change-dialog";
 
@@ -334,7 +336,7 @@ export function InstrumentDetail({
     InstrumentLifecycleEventApplicationRead[]
   >([]);
   const [lifecycleError, setLifecycleError] = useState<string | null>(null);
-  const [newsArticles, setNewsArticles] = useState<NewsArticleRead[] | null>([]);
+  const [newsArticles, setNewsArticles] = useState<NewsArticleRead[] | null | undefined>(undefined);
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [reloadVersion, setReloadVersion] = useState(0);
   const exchange = instrument?.exchange.code.toUpperCase();
@@ -345,11 +347,15 @@ export function InstrumentDetail({
     : instrumentType === "stock" || instrumentType === "etf";
   const marketKind = instrumentType === "etf" || instrumentType === "fund" ? "fund" :
     instrumentType === "index" || instrumentType === "stock" ? instrumentType : null;
-  const rawSymbol = instrument?.symbol.trim().toUpperCase() ?? "";
+  const rawSymbol = instrument?.symbol.trim().toUpperCase().replace(/\.SS$/, ".SH") ?? "";
   const marketSymbol = suffix && /^\d{6}$/.test(rawSymbol) ? `${rawSymbol}.${suffix}` : rawSymbol;
   const listingBoard = stockBoardLabel(instrument?.listing_board);
   const canOpenMarket = marketKind === "index" ? isMarketIndexSymbol(marketSymbol) :
-    Boolean(suffix) && /^\d{6}\.(SH|SZ|BJ)$/.test(marketSymbol);
+    Boolean(suffix) && /^\d{6}\.(SH|SZ|BJ)$/.test(marketSymbol) && marketSymbol.endsWith(`.${suffix}`);
+
+  const marketTarget: MarketInstrumentTarget | undefined = instrument && marketKind && canOpenMarket ? {
+    kind: marketKind, symbol: marketSymbol, name: instrument.name, listing_board: instrument.listing_board,
+  } : undefined;
 
   useEffect(() => {
     let mounted = true;
@@ -361,16 +367,12 @@ export function InstrumentDetail({
 
       setState({ status: "loading" });
       try {
-        const [profile, nextNewsArticles] = await Promise.all([
-          fetchInstrumentProfile(accessToken, marketCode, symbol).catch(async (error: unknown) => {
-            if (!(error instanceof ApiClientError) || error.status < 500) throw error;
-            return { instrument: await fetchInstrument(accessToken, marketCode, symbol) };
-          }),
-          fetchNewsArticles(accessToken, { market: marketCode, symbol, limit: 5 }).catch(() => null),
-        ]);
+        const profile = await fetchInstrumentProfile(accessToken, marketCode, symbol).catch(async (error: unknown) => {
+          if (!(error instanceof ApiClientError) || error.status < 500) throw error;
+          return { instrument: await fetchInstrument(accessToken, marketCode, symbol) };
+        });
         if (mounted) {
           setInstrument(profile.instrument);
-          setNewsArticles(nextNewsArticles);
           if ("daily_bars" in profile) {
             setDailyBars(profile.daily_bars);
             setDataFreshness(profile.data_freshness);
@@ -395,6 +397,12 @@ export function InstrumentDetail({
       }
     }
 
+    if (accessToken) {
+      setNewsArticles(undefined);
+      void fetchNewsArticles(accessToken, { market: marketCode, symbol, limit: 5 })
+        .then((articles) => { if (mounted) setNewsArticles(articles); })
+        .catch(() => { if (mounted) setNewsArticles(null); });
+    }
     void loadInstrument();
 
     return () => {
@@ -437,16 +445,19 @@ export function InstrumentDetail({
       <PageHeader
         title={instrument?.name ?? "标的详情"}
         description={marketKind === "stock" && instrument
-          ? [instrument.symbol, stockListingLabel(marketSymbol, instrument.listing_board) || instrument.exchange.name].join(" · ")
+          ? [marketTarget?.symbol ?? instrument.symbol, stockListingLabel(marketSymbol, instrument.listing_board) || instrument.exchange.name].join(" · ")
           : `${instrument?.market.code ?? marketCode} / ${instrument?.symbol ?? symbol}`}
         actions={<>
-          {marketDialog && instrument && marketKind === "stock" && suffix ? (
+          {marketDialog && instrument && marketTarget?.kind === "stock" ? (
             <MarketStockGroupActions key={marketSymbol} symbol={marketSymbol} name={instrument.name} />
           ) : null}
-          {marketDialog && instrument && marketKind && canOpenMarket ? (
-            <Button variant="outline" size="sm" onClick={() => marketDialog.open({
-              kind: marketKind, symbol: marketSymbol, name: instrument.name, listing_board: instrument.listing_board,
-            })}>查看最新日线</Button>
+          {marketDialog && marketTarget ? (
+            <Button variant="outline" size="sm" onClick={() => marketDialog.open(marketTarget)}>弹出行情</Button>
+          ) : null}
+          {marketTarget && (marketTarget.kind === "stock" || marketTarget.kind === "fund") ? (
+            <Button asChild variant="outline" size="sm">
+              <Link href={securityRegimeHref(marketTarget.symbol, marketTarget.kind)}>查看局部状态</Link>
+            </Button>
           ) : null}
           {marketDialog && instrument && marketKind === "index" && canOpenMarket ? (
             <Button variant="outline" size="sm" onClick={() => marketDialog.open({
@@ -456,6 +467,11 @@ export function InstrumentDetail({
           <Button asChild size="sm" variant="outline"><Link href="/research/projects">返回研究项目</Link></Button>
         </>}
       />
+      {marketTarget && (state.status === "ready" || state.status === "partial") ? (
+        <Card asChild variant="flat"><section aria-label="标的行情与走势">
+          <InlineInstrumentMarket key={marketTarget.symbol} target={marketTarget} showIdentity={false} />
+        </section></Card>
+      ) : null}
       <Card>
         <CardContent className="p-5 sm:p-6">
           {state.status === "loading" ? (
@@ -748,7 +764,7 @@ export function InstrumentDetail({
           </CardHeader>
 
           <CardContent className="p-5">
-          {!newsArticles?.length ? (
+          {newsArticles === undefined ? <LoadingState>正在读取关联新闻公告</LoadingState> : !newsArticles?.length ? (
             <EmptyState title={newsArticles ? "暂无关联新闻公告" : "暂时无法读取新闻公告"}
               action={
                 <EmptyActionGroup label="标的新闻公告恢复路径">
@@ -766,7 +782,7 @@ export function InstrumentDetail({
           ) : (
             <div className="flex flex-col gap-3">
               {newsArticles.map((article) => (
-                <Card className="shadow-none" key={article.id}>
+                <Card variant="flat" key={article.id}>
                   <CardContent className="p-4">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>

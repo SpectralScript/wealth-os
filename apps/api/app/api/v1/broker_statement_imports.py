@@ -5,6 +5,10 @@ from sqlalchemy.orm import Session
 
 from app.api.v1.auth import get_current_user
 from app.db.session import get_db
+from app.infrastructure.managed_data import (
+    DataSourceNotAdmittedError,
+    require_standard_data_admission,
+)
 from app.models import BrokerStatementImport, User
 from app.schemas.broker_statement import (
     BrokerStatementImportCreate,
@@ -151,11 +155,13 @@ def post_ibkr_flex_corporate_action_import(
 def post_futu_opend_cash_flow_preview(
     payload: FutuOpenDCashFlowPreviewCreate,
     current_user: CurrentUser,
+    db: DbSession,
 ) -> FutuOpenDCashFlowPreviewRead:
     _require_statement_import_operator(current_user)
     try:
+        require_standard_data_admission("broker_statement_facts", db=db)
         return preview_futu_opend_cash_flow(content=payload.content)
-    except BrokerStatementImportError as exc:
+    except (BrokerStatementImportError, DataSourceNotAdmittedError) as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(exc),

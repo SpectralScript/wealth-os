@@ -30,6 +30,10 @@ vi.mock("next/link", () => ({
 vi.mock("@/lib/api/corporate-actions", () => apiMocks);
 vi.mock("@/lib/api/market", () => apiMocks);
 vi.mock("@/lib/api/research", () => apiMocks);
+vi.mock("./instrument-market-dialog", () => ({
+  useInstrumentMarketDialog: () => null,
+  InlineInstrumentMarket: ({ target }: { target: { symbol: string } }) => <p>行情代码 {target.symbol}</p>,
+}));
 
 import { InstrumentDetail } from "./instrument-detail";
 
@@ -160,6 +164,13 @@ describe("标的详情", () => {
     const backLink = await screen.findByRole("link", { name: "返回研究项目" });
 
     expect(backLink.getAttribute("href")).toBe("/research/projects");
+  });
+
+  it("使用交易所行情代码打开详情首屏的共享行情区", async () => {
+    render(<InstrumentDetail accessToken="access-token" marketCode="CN" symbol="600000.SS" />);
+
+    const market = await screen.findByRole("region", { name: "标的行情与走势" });
+    expect(within(market).getByText("行情代码 600000.SH")).toBeTruthy();
   });
 
   it("标的不存在时展示带恢复路径的错误状态", async () => {

@@ -59,8 +59,8 @@ it("可重试全局错误，也可单独重验丢失的制品", async () => {
 
   expect(await screen.findByText("暂时无法读取目录。")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "重试" }));
-  expect(await screen.findByText("部分策略制品不可用")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "重新核对制品" }));
-  await screen.findByText("暂无可登记的制品");
-  expect(screen.queryByText("部分策略制品不可用")).toBeNull();
+  expect(await screen.findByText("部分策略包不可用")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "重新检查策略包" }));
+  await screen.findByText("暂无可登记的策略包");
+  expect(screen.queryByText("部分策略包不可用")).toBeNull();
 });

@@ -99,7 +99,7 @@ export function RunSubmissionDialog({
       }}
     >
       <DialogContent
-        className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl"
+        size="form"
         onCloseAutoFocus={(event) => {
           if (triggerRef.current) {
             event.preventDefault();
@@ -196,7 +196,7 @@ export function RunSubmissionDialog({
                 </FieldLabel>
                 <FieldDescription>
                   {profile?.result_storage_available
-                    ? "保存后可通过原引用重新读取，纯内存结果仍可查看展示投影。"
+                    ? "保存后可再次打开完整结果。仅在内存中计算的任务仍可查看结果摘要。"
                     : "当前环境未配置长期结果存储。"}
                 </FieldDescription>
               </div>

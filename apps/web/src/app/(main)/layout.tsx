@@ -1,6 +1,7 @@
 import { MainShell } from "@/components/layout/main-shell";
 import { ProtectedRoute } from "@/components/layout/protected-route";
 import { InstrumentMarketProvider } from "@/features/market/instrument-market-dialog";
+import { MetricHistoryProvider } from "@/features/metrics/metric-history";
 
 export default function MainLayout({
   children,
@@ -9,9 +10,11 @@ export default function MainLayout({
 }>) {
   return (
     <ProtectedRoute>
-      <InstrumentMarketProvider>
-        <MainShell>{children}</MainShell>
-      </InstrumentMarketProvider>
+      <MetricHistoryProvider>
+        <InstrumentMarketProvider>
+          <MainShell>{children}</MainShell>
+        </InstrumentMarketProvider>
+      </MetricHistoryProvider>
     </ProtectedRoute>
   );
 }

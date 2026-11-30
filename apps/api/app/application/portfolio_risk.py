@@ -14,7 +14,11 @@ from sqlalchemy.orm import Session
 from app.application.portfolio_opening import OpeningConflict, OpeningForbidden, OpeningNotFound
 from app.application.portfolio_risk_data import RiskDataIncomplete, freeze_risk_history
 from app.application.portfolio_valuation import PortfolioValuations
-from app.application.program_runs import ExecutionEnvironmentError, submit_execution
+from app.application.program_runs import (
+    ExecutionEnvironmentError,
+    ExecutionRecord,
+    submit_execution,
+)
 from app.application.quant_gateway import QuantGateway, QuantGatewayInputError
 from app.core.canonical import stable_hash
 from app.core.config import get_settings
@@ -27,6 +31,7 @@ from app.domain.portfolio_risk import (
     PortfolioRiskBreach,
     PortfolioRiskInput,
     PortfolioRiskList,
+    PortfolioRiskListEntry,
     PortfolioRiskNative,
     PortfolioRiskRead,
     PortfolioRiskSummary,
@@ -140,8 +145,21 @@ class PortfolioRisks:
                 PortfolioRiskAssessment.id.desc(),
             ).limit(PAGE_SIZE + 1)
         ).all()
+        page = rows[:PAGE_SIZE]
+        records = self.runs.owned_many(
+            self.owner, {row.program_run_id for row in page if row.program_run_id}
+        )
         return PortfolioRiskList(
-            items=[self._summary(row) for row in rows[:PAGE_SIZE]],
+            items=[
+                PortfolioRiskListEntry(
+                    **self._summary(row, inputs).model_dump(),
+                    history_metrics=self._technical(records.get(row.program_run_id or "")),
+                    history_exposures=inputs.exposures,
+                )
+                for row, inputs in (
+                    (row, PortfolioRiskInput.model_validate(row.inputs)) for row in page
+                )
+            ],
             next_cursor=rows[PAGE_SIZE - 1].id if len(rows) > PAGE_SIZE else None,
         )
 
@@ -320,8 +338,13 @@ class PortfolioRisks:
         return result
 
     @staticmethod
-    def _summary(row: PortfolioRiskAssessment) -> PortfolioRiskSummary:
-        inputs = PortfolioRiskInput.model_validate(row.inputs)
+    def _technical(record: ExecutionRecord | None) -> PortfolioRiskNative | None:
+        if record and record.run.status == ProgramRunStatus.SUCCEEDED and record.result_projection:
+            return PortfolioRiskNative.model_validate(record.result_projection)
+        return None
+
+    @staticmethod
+    def _summary(row: PortfolioRiskAssessment, inputs: PortfolioRiskInput) -> PortfolioRiskSummary:
         return PortfolioRiskSummary(
             id=row.id,
             created_at=ensure_china_timezone(row.created_at),
@@ -333,13 +356,12 @@ class PortfolioRisks:
         inputs = PortfolioRiskInput.model_validate(row.inputs)
         current = self._current(account, inputs.checkpoint_id)
         record = self.runs.owned(self.owner, row.program_run_id) if row.program_run_id else None
-        technical = None
-        result_hash = None
-        if record and record.run.status == ProgramRunStatus.SUCCEEDED and record.result_projection:
-            technical = PortfolioRiskNative.model_validate(record.result_projection)
-            result_hash = str(
-                stable_hash({"run_id": row.program_run_id, "result": technical.model_dump()})
-            )
+        technical = self._technical(record)
+        result_hash = (
+            str(stable_hash({"run_id": row.program_run_id, "result": technical.model_dump()}))
+            if technical
+            else None
+        )
         breaches = _breaches(inputs, technical)
         exception = self._latest_exception(row.id)
         active = bool(
@@ -366,7 +388,7 @@ class PortfolioRisks:
             else "review_required"
         )
         return PortfolioRiskRead(
-            **self._summary(row).model_dump(),
+            **self._summary(row, inputs).model_dump(),
             inputs=inputs,
             run_id=row.program_run_id,
             run_status=record.run.status.value if record else None,

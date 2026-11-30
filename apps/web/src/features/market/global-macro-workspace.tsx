@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { WorkspaceSplit } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
@@ -16,12 +17,17 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { useSession } from "@/features/auth/session-context";
 import { DataPlatformErrorState } from "@/features/data-platform/data-platform-presenters";
+import { MetricHistoryButton, type HistoryDataset, type HistoryMetric } from "@/features/metrics/metric-history";
+import { metricPoints } from "@/features/metrics/metric-history-data";
 import { getJson } from "@/lib/api/core";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 import { marketTone } from "./market-monitor-client";
 import { MarketWorkspaceTabs, updateMarketQuery, useMarketQuery } from "./market-workspace-layout";
 
+const MacroTimeChart = dynamic(() => import("@/features/metrics/metric-series-chart").then((module) => module.MetricSeriesChart), {
+  ssr: false, loading: () => <LoadingState>正在打开指标走势</LoadingState>,
+});
 const GlobalMacroChart = dynamic(() => import("./global-macro-chart").then((module) => module.GlobalMacroChart), {
   ssr: false, loading: () => <LoadingState>正在打开宏观图表…</LoadingState>,
 });
@@ -88,7 +94,7 @@ export function GlobalMacroWorkspace() {
       {query.isError ? <DataPlatformErrorState error={query.error} onRetry={retry} /> : null}
       {data?.issues?.length ? <Alert><AlertDescription className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         {data.issues.map(({ source, status }) => <span key={source}>{source} · {
-          status === "unconfigured" ? "尚未配置" : status === "delayed" ? "上次可用数据" : "暂不可用"
+          status === "unconfigured" ? "来源尚未启用" : status === "delayed" ? "上次可用数据" : "暂不可用"
         }</span>)}
         {data.issues.some((item) => item.status === "unconfigured") ?
           <Link href="/data/sources" className="text-primary hover:underline">查看数据源</Link> : null}
@@ -111,6 +117,16 @@ export function GlobalMacroWorkspace() {
   </Tabs>;
 }
 
+function macroHistory(series: Series, value: string) {
+  const percent = series.unit === "%";
+  const source: HistoryDataset = {
+    name: series.name, description: `${series.source} · ${series.frequency}${percent ? "" : ` · ${series.unit}`}`,
+    points: metricPoints(series.points, (point) => point.date, (point) => ({ value: percent ? point.value / 100 : point.value })),
+  };
+  const chart: HistoryMetric["chart"] = series.frequency === "调整日" ? "step" : "line";
+  return <MetricHistoryButton subject={source} metric={{ key: "value", label: series.name, unit: percent ? "percent" : "number", chart }}>{value}</MetricHistoryButton>;
+}
+
 function AssetOverview({ quotes, series }: { quotes: Quote[]; series: Series[] }) {
   const [asset, setAsset] = useState("all");
   const rows = asset === "all" ? quotes : quotes.filter((quote) => quote.asset === asset);
@@ -128,14 +144,14 @@ function AssetOverview({ quotes, series }: { quotes: Quote[]; series: Series[] }
       {headline.map(({ name, quote, series: item }) => <Card key={name} className="min-w-0 gap-0 shadow-none">
         <CardContent className="grid gap-1 px-4 py-3">
           <span className="text-xs text-muted-foreground">{name}</span>
-          <strong className="text-lg tabular-nums">{format(item ? observation(item)?.value : quote?.price, item?.unit ?? quote?.unit)}</strong>
+          <strong className="text-lg tabular-nums">{item ? macroHistory(item, format(observation(item)?.value, item.unit)) : format(quote?.price, quote?.unit)}</strong>
           <span className="text-xs tabular-nums text-muted-foreground">
             {item ? observation(item)?.date ?? "—" : quote?.observed_at ?? quote?.code ?? "—"}
           </span>
         </CardContent>
       </Card>)}
     </div>
-    {quotes.length ? <Card className="min-w-0 shadow-none">
+    {quotes.length ? <Card variant="flat" className="min-w-0">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
         <div className="grid gap-1">
           <CardTitle asChild><h2>海外股票、外汇与商品报价</h2></CardTitle>
@@ -182,9 +198,9 @@ function SeriesPanel({ title, series }: { title: string; series: Series[] }) {
     series.find((row) => row.points.length);
   if (!series.length) return null;
   const latest = current && observation(current);
-  return <Card className="min-w-0 shadow-none">
+  return <Card variant="flat" className="min-w-0">
     <CardHeader><CardTitle asChild><h2>{title}</h2></CardTitle></CardHeader>
-    <CardContent className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(20rem,4fr)_minmax(0,5fr)]">
+    <WorkspaceSplit asChild columns="balanced"><CardContent>
       <div className="min-w-0">
         <DataTable rows={series} aria-label={title} pageSize={10} columns={[
           { label: "指标", value: (row) => row.name },
@@ -196,7 +212,7 @@ function SeriesPanel({ title, series }: { title: string; series: Series[] }) {
               <Button type="button" variant="ghost" size="sm" disabled={!row.points.length} aria-pressed={row === current}
                 className="h-auto min-h-8 whitespace-normal px-1.5 text-left" onClick={() => setSelected(row.code)}>{row.name}</Button>
             </TableCell>
-            <TableCell className="whitespace-nowrap text-right tabular-nums">{format(observation(row)?.value, row.unit)}</TableCell>
+            <TableCell className="whitespace-nowrap text-right tabular-nums">{macroHistory(row, format(observation(row)?.value, row.unit))}</TableCell>
             <TableCell className="whitespace-nowrap tabular-nums text-muted-foreground">{observation(row)?.date ?? "—"}</TableCell>
           </TableRow>)}
         </DataTable>
@@ -207,13 +223,16 @@ function SeriesPanel({ title, series }: { title: string; series: Series[] }) {
           <SourceLink href={current.source_url} label={`${current.source} · ${current.frequency}`} />
         </div>
         <p className="text-sm tabular-nums">
-          <strong>{format(latest.value, current.unit)}</strong>
+          <strong>{macroHistory(current, format(latest.value, current.unit))}</strong>
           <time className="ml-2 text-xs text-muted-foreground" dateTime={latest.date}>{latest.date}</time>
         </p>
-        <GlobalMacroChart label={`${current.name}历史走势`} unit={current.unit} steps={current.frequency === "调整日"}
-          lines={[{ name: current.name, points: current.points.map(({ date, value }): [string, number] => [date, value]) }]} />
+        <MacroTimeChart key={current.code} label={`${current.name}历史走势`} compact
+          range={{ start: current.points.reduce((earliest, { date }) => date < earliest ? date : earliest, latest.date), end: latest.date }}
+          plots={[{ id: current.code, name: current.name, unit: current.unit === "%" ? "percent" : "number",
+            unitLabel: current.unit || undefined, chart: current.frequency === "调整日" ? "step" : "line",
+            points: current.points.map(({ date, value }) => [date, current.unit === "%" ? value / 100 : value]) }]} />
       </section> : <EmptyState title="暂无可绘制的观察值" />}
-    </CardContent>
+    </CardContent></WorkspaceSplit>
   </Card>;
 }
 
@@ -237,7 +256,7 @@ function CurveChart({ curve, curves, setCountry }: { curve: Curve; curves: Curve
     term, value: current.points.find((point) => point.months === term)?.value,
     reference: reference?.points.find((point) => point.months === term)?.value,
   }));
-  return <Card className="min-w-0 shadow-none">
+  return <Card variant="flat" className="min-w-0">
     <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
       <div className="grid gap-1">
         <CardTitle asChild><h2>国债收益率曲线</h2></CardTitle>
@@ -275,11 +294,22 @@ function CurveChart({ curve, curves, setCountry }: { curve: Curve; curves: Curve
           { label: "观察日", value: (row) => row.value, className: "text-right" },
           ...(reference ? [{ label: "对照日", value: (row: (typeof rows)[number]) => row.reference, className: "text-right" }] : []),
         ]}>
-        {(items) => items.map((row) => <TableRow key={row.term}>
-          <TableCell className="whitespace-nowrap py-1.5">{maturity(row.term)}</TableCell>
-          <TableCell className="text-right tabular-nums">{format(row.value, "%")}</TableCell>
-          {reference ? <TableCell className="text-right tabular-nums">{format(row.reference, "%")}</TableCell> : null}
-        </TableRow>)}
+        {(items) => items.map((row) => {
+          const subject: HistoryDataset = {
+            name: curve.name, description: `同一期限的已载入收益率 · ${curve.source}`, frequency: "日线",
+            points: metricPoints(frames, (frame) => frame.date, (frame) => {
+              const value = frame.points.find((point) => point.months === row.term)?.value;
+              return { yield: value == null ? null : value / 100 };
+            }),
+          };
+          const view = (value?: number) => <MetricHistoryButton subject={subject}
+            metric={{ key: "yield", label: `${maturity(row.term)}国债收益率`, unit: "percent" }}>{format(value, "%")}</MetricHistoryButton>;
+          return <TableRow key={row.term}>
+            <TableCell className="whitespace-nowrap py-1.5">{maturity(row.term)}</TableCell>
+            <TableCell className="text-right tabular-nums">{view(row.value)}</TableCell>
+            {reference ? <TableCell className="text-right tabular-nums">{view(row.reference)}</TableCell> : null}
+          </TableRow>;
+        })}
       </DataTable>
     </CardContent>
   </Card>;
@@ -295,7 +325,7 @@ function FuturesPanel({ data }: { data: Macro }) {
 
 function TreasuryTable({ structure }: { structure: Structure }) {
   return <>
-    <Card className="min-w-0 shadow-none">
+    <Card variant="flat" className="min-w-0">
       <CardHeader>
         <CardTitle asChild><h2>中金所国债期现结构</h2></CardTitle>
         <p className="text-xs text-muted-foreground">{structure.date} · 现券采用同日中债收益率，期货采用结算价。跨期价差为次近月减近月。</p>
@@ -320,7 +350,7 @@ function TreasuryTable({ structure }: { structure: Structure }) {
         </DataTable>
       </CardContent>
     </Card>
-    <Card className="min-w-0 shadow-none">
+    <Card variant="flat" className="min-w-0">
       <CardHeader>
         <CardTitle asChild><h2>各交割月合约</h2></CardTitle>
         <SourceLink href="https://tushare.pro/document/2?doc_id=138" label="TuShare · 中金所日行情" />

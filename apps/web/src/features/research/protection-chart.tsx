@@ -1,18 +1,36 @@
 "use client";
 
 import { LineChart, ScatterChart } from "echarts/charts";
-import { GridComponent, LegendComponent, TooltipComponent } from "echarts/components";
+import { DataZoomComponent, GridComponent, LegendComponent, TooltipComponent } from "echarts/components";
 import { init, use as registerCharts } from "echarts/core";
 import { SVGRenderer } from "echarts/renderers";
 import { useEffect, useRef } from "react";
 
+import { MetricSeriesChart } from "@/features/metrics/metric-series-chart";
 import { echartsThemeColor } from "@/lib/echarts-theme";
 
-registerCharts([LineChart, ScatterChart, GridComponent, LegendComponent, TooltipComponent, SVGRenderer]);
+registerCharts([LineChart, ScatterChart, DataZoomComponent, GridComponent, LegendComponent, TooltipComponent, SVGRenderer]);
 
 export type ProtectionChartPoint = { label: string; price: number | null; line: number | null; trigger: boolean };
 
 export function ProtectionChart({ points }: { points: ProtectionChartPoint[] }) {
+  const start = points[0]?.label;
+  const end = points.at(-1)?.label;
+  if (!start || !end) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(start) && /^\d{4}-\d{2}-\d{2}$/.test(end)) {
+    return <MetricSeriesChart label="收盘价、上一期保护线和首次触发时点" range={{ start, end }} compact
+      plots={[
+        { id: "close", name: "收盘价", chart: "line", unit: "price", points: points.map((item) => [item.label, item.price]) },
+        { id: "protection", name: "当期有效保护线", chart: "step", unit: "price", color: "--warning",
+          points: points.map((item) => [item.label, item.line]) },
+        { id: "trigger", name: "首次触发", chart: "points", unit: "price", color: "--destructive",
+          points: points.flatMap((item) => item.trigger ? [[item.label, item.price]] : []) },
+      ]} />;
+  }
+  return <ProtectionSessionChart points={points} />;
+}
+
+function ProtectionSessionChart({ points }: { points: ProtectionChartPoint[] }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const element = ref.current;
@@ -28,6 +46,7 @@ export function ProtectionChart({ points }: { points: ProtectionChartPoint[] }) 
       textStyle: { fontFamily: "inherit", color: tick },
       legend: { top: 0, textStyle: { color: tick }, data: ["收盘价", "当期有效保护线", "首次触发"] },
       tooltip: { trigger: "axis" },
+      dataZoom: [{ type: "inside", zoomOnMouseWheel: true, moveOnMouseMove: true, moveOnMouseWheel: false }],
       grid: { left: 54, right: 18, top: 38, bottom: 28 },
       xAxis: { type: "category", data: labels, axisLabel: { hideOverlap: true, color: tick } },
       yAxis: { type: "value", scale: true, axisLabel: { color: tick }, splitLine: { lineStyle: { color: border } } },

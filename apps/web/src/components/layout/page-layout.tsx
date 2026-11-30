@@ -1,23 +1,14 @@
+import { Slot } from "@radix-ui/react-slot";
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
-type PageContainerProps = {
+type LayoutProps = {
   children: ReactNode;
   className?: string;
 };
 
-type PageStackProps = {
-  children: ReactNode;
-  className?: string;
-};
-
-type CardGridProps = {
-  children: ReactNode;
-  className?: string;
-};
-
-export function PageContainer({ children, className }: PageContainerProps) {
+export function PageContainer({ children, className }: LayoutProps) {
   return (
     <div
       className={cn(
@@ -30,23 +21,45 @@ export function PageContainer({ children, className }: PageContainerProps) {
   );
 }
 
-export function PageStack({ children, className }: PageStackProps) {
+export function PageStack({ children, className }: LayoutProps) {
   return (
-    <section className={cn("flex min-w-0 flex-col gap-5", className)}>
+    <section className={cn("flex min-w-0 flex-col gap-5 lg:gap-6", className)}>
       {children}
     </section>
   );
 }
 
-export function CardGrid({ children, className }: CardGridProps) {
+export function CardGrid({ children, className, align = "stretch" }: LayoutProps & { align?: "start" | "stretch" }) {
   return (
     <div
       className={cn(
-        "grid min-w-0 items-stretch gap-4 [&>*]:min-w-0 [&>*]:h-full",
+        "grid min-w-0 gap-4 lg:gap-5 [&>*]:min-w-0",
+        align === "stretch" ? "items-stretch [&>*]:h-full" : "items-start",
         className,
       )}
     >
       {children}
     </div>
   );
+}
+
+const splitColumns = {
+  left: "xl:grid-cols-[minmax(16rem,1fr)_minmax(0,2.5fr)]",
+  right: "xl:grid-cols-[minmax(0,2.5fr)_minmax(16rem,1fr)]",
+  balanced: "lg:grid-cols-2",
+  chart: "2xl:grid-cols-[minmax(0,2.25fr)_minmax(16rem,1fr)]",
+  catalog: "md:grid-cols-[minmax(10rem,0.7fr)_minmax(0,1fr)] xl:grid-cols-[minmax(11rem,0.65fr)_minmax(13rem,0.8fr)_minmax(0,2fr)]",
+} as const;
+
+export function WorkspaceSplit({ asChild, children, className, sidebar = "right", columns = sidebar }: LayoutProps & {
+  asChild?: boolean;
+  sidebar?: "left" | "right";
+  columns?: keyof typeof splitColumns | "single";
+}) {
+  const Component = asChild ? Slot : "div";
+  return <Component className={cn(
+    "grid min-w-0 items-start gap-4 [&>*]:min-w-0",
+    columns !== "single" && splitColumns[columns],
+    className,
+  )}>{children}</Component>;
 }

@@ -7,6 +7,7 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import { DataTable } from "@/components/ui/data-table";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
+import { coreFactorPriorityLabels } from "./market-mechanisms";
 import { formatMarketNumber, formatMarketPercent } from "./market-monitor-client";
 
 type FactorSet = OpenApiSchemas["MarketCoreFactorsRead"];
@@ -38,7 +39,7 @@ export function MarketCoreFactors({ data }: { data: FactorSet }) {
     </summary>
     {open ? <div className="mt-3 grid min-w-0 gap-3">
       {blocking.length ? <p className="text-sm text-muted-foreground">
-        P0 缺口 · {blocking.map((row) => row.definition.label).join("、")}
+        必需因子缺口 · {blocking.map((row) => row.definition.label).join("、")}
       </p> : null}
       <DataTable aria-label="市场环境核心因子" rows={data.factors} headerRowClassName="bg-muted/30"
         columns={[
@@ -57,7 +58,7 @@ export function MarketCoreFactors({ data }: { data: FactorSet }) {
             <TableCell className="whitespace-nowrap">
               {definition.sessions === 1 && definition.unit === "ratio" ? "当日" : `${definition.sessions} 日`}
             </TableCell>
-            <TableCell>{definition.priority}</TableCell>
+            <TableCell>{coreFactorPriorityLabels[definition.priority]}</TableCell>
             <TableCell className="whitespace-nowrap text-right tabular-nums">
               {definition.scope === "industry"
                 ? `${row.observed} 个行业 · 最低 ${row.required}`

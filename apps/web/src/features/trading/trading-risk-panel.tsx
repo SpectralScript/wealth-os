@@ -192,7 +192,7 @@ export function TradingRiskPanel({
       >
         {latestRiskSnapshot ? (
           <div className="flex flex-col gap-4">
-            <Card className="bg-surface shadow-none">
+            <Card variant="flat">
               <CardContent className="p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
@@ -365,7 +365,7 @@ export function TradingRiskPanel({
                 </CardContent>
               </Card>
             ) : (
-              <Card className="border-border/70 bg-muted/20 shadow-none">
+              <Card variant="inset" className="border-border/70">
                 <CardContent className="p-4 text-sm leading-6 text-muted-foreground">
                   该历史快照尚未保存非参数尾部证据。更新当日快照后可查看历史
                   VaR、ES、最差日和当前权重历史回撤。
@@ -488,7 +488,7 @@ export function TradingRiskPanel({
                 </CardContent>
               </Card>
             ) : (
-              <Card className="border-border/70 bg-muted/20 shadow-none">
+              <Card variant="inset" className="border-border/70">
                 <CardContent className="p-4 text-sm leading-6 text-muted-foreground">
                   该历史快照尚未保存前瞻路径证据。更新当日快照后可查看
                   Student-t 厚尾、事件簇 Bootstrap 和两者的保守风险包络。
@@ -497,7 +497,7 @@ export function TradingRiskPanel({
             )}
 
             <div className="grid gap-3 lg:grid-cols-[1.1fr_0.9fr]">
-              <Card className="bg-muted/20 shadow-none">
+              <Card variant="inset">
                 <CardContent className="p-4">
                   <p className="text-sm font-semibold text-foreground">
                     主要方差贡献
@@ -526,7 +526,7 @@ export function TradingRiskPanel({
                   </div>
                 </CardContent>
               </Card>
-              <Card className="bg-muted/20 shadow-none">
+              <Card variant="inset">
                 <CardContent className="p-4">
                   <p className="text-sm font-semibold text-foreground">
                     模型使用边界
@@ -617,7 +617,7 @@ export function TradingRiskPanel({
       >
         <div className="flex flex-col gap-3">
           {reconciliationIssues.map((issue) => (
-            <Card className="bg-muted/20 shadow-none" key={issue.id}>
+            <Card variant="inset" key={issue.id}>
               <CardContent className="p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
@@ -707,7 +707,7 @@ export function TradingRiskPanel({
       >
         <div className="flex flex-col gap-3">
           {overview.risk_checks.map((check) => (
-            <Card className="bg-surface shadow-none" key={check.id}>
+            <Card variant="flat" key={check.id}>
               <CardContent className="p-4">
                 <div className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
                   <div>
@@ -822,7 +822,7 @@ export function TradingRiskPanel({
       >
         <div className="flex flex-col gap-3">
           {overview.broker_status.safety_switches.map((safetySwitch) => (
-            <Card className="bg-muted/20 shadow-none" key={safetySwitch.id}>
+            <Card variant="inset" key={safetySwitch.id}>
               <CardContent className="p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <p className="text-sm font-semibold text-foreground">

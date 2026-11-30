@@ -1,4 +1,5 @@
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { SelectItem } from "@/components/ui/select";
+import { SelectControl } from "@/components/ui/select-field";
 
 export type SelectOption = { id: string; label: string };
 
@@ -6,11 +7,9 @@ export function Choice({ id, value, placeholder, options, onChange, disabled, cl
   id: string; value: string; placeholder: string; options: SelectOption[];
   disabled?: boolean; clear?: boolean; onChange: (value: string) => void;
 }) {
-  return <Select value={value} disabled={disabled} onValueChange={(next) => onChange(next === "__none" ? "" : next)}>
-    <SelectTrigger id={id} className="w-full min-w-0"><SelectValue placeholder={placeholder} /></SelectTrigger>
-    <SelectContent><SelectGroup>
-      {clear && <SelectItem value="__none">未关联</SelectItem>}
-      {options.map((row) => <SelectItem value={row.id} key={row.id}>{row.label}</SelectItem>)}
-    </SelectGroup></SelectContent>
-  </Select>;
+  return <SelectControl id={id} value={value} disabled={disabled} placeholder={placeholder}
+    onChange={(next) => onChange(next === "__none" ? "" : next)}
+    options={options.map(({ id, label }) => ({ value: id, label }))}>
+    {clear && <SelectItem value="__none">未关联</SelectItem>}
+  </SelectControl>;
 }

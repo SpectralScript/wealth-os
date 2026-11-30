@@ -63,7 +63,7 @@ export function InstrumentResearchIdentity({ instrument, token }: {
         : query.isError ? <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} />
         : <>
           <p className="text-sm text-muted-foreground">
-            行业归属按 {query.data.as_of} 的有效关系和 {formatChinaDateTime(query.data.known_at)} 前可知的来源查询。
+            查询 {query.data.as_of} 当日有效的行业归属，资料须在 {formatChinaDateTime(query.data.known_at)} 前已可获取。
           </p>
           {query.data.memberships.length ? <Table aria-label="历史行业归属">
             <TableHeader><TableRow>
@@ -83,7 +83,7 @@ export function InstrumentResearchIdentity({ instrument, token }: {
                 </details>
               </TableCell>
             </TableRow>)}</TableBody>
-          </Table> : <EmptyState title="该时点暂无可核验的行业归属" />}
+          </Table> : <EmptyState title="该日期暂无可核实的行业归属" />}
         </>)}
     </CardContent>
   </Card>;

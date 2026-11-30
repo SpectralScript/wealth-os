@@ -5,38 +5,45 @@
 @tailwind utilities;
 
 :root {
-  --background: 210 35% 98%;
-  --foreground: 222 47% 11%;
+  --background: 216 28% 96%;
+  --foreground: 222 42% 13%;
   --card: 0 0% 100%;
   --card-foreground: 222 47% 11%;
   --popover: 0 0% 100%;
   --popover-foreground: 222 47% 11%;
-  --muted: 214 26% 93%;
-  --muted-foreground: 215 16% 47%;
+  --muted: 217 27% 94%;
+  --muted-foreground: 216 18% 37%;
   --secondary: 214 26% 93%;
   --secondary-foreground: 222 47% 11%;
-  --accent: 214 26% 93%;
+  --accent: 216 45% 94%;
   --accent-foreground: 222 47% 11%;
   --surface: 0 0% 100%;
-  --border: 214 20% 86%;
-  --input: 214 20% 86%;
-  --ring: 211 78% 41%;
-  --primary: 211 78% 41%;
+  --border: 216 23% 87%;
+  --input: 216 18% 57%;
+  --ring: 215 73% 44%;
+  --primary: 215 72% 40%;
   --primary-foreground: 0 0% 100%;
   --destructive: 355 71% 50%;
   --destructive-foreground: 0 0% 100%;
-  --success: 165 70% 32%;
-  --warning: 39 90% 46%;
-  --danger: 355 71% 50%;
-  --radius: 0.5rem;
-  --sidebar-background: 0 0% 98%;
-  --sidebar-foreground: 240 5.3% 26.1%;
-  --sidebar-primary: 211 78% 41%;
-  --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 214 26% 93%;
-  --sidebar-accent-foreground: 222 47% 11%;
-  --sidebar-border: 214 20% 86%;
-  --sidebar-ring: 211 78% 41%;
+  --success: 163 73% 27%;
+  --warning: 34 89% 33%;
+  --danger: 355 73% 43%;
+  --market-rise: 353 76% 43%;
+  --market-fall: 158 77% 27%;
+  --chart-2: 174 71% 29%;
+  --chart-3: 261 51% 48%;
+  --chart-4: 32 77% 36%;
+  --chart-5: 217 16% 48%;
+  --radius: 0.75rem;
+  --workspace-bar-height: 4rem;
+  --sidebar-background: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--primary);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
 }
 
 .dark {
@@ -68,6 +75,22 @@ body {
 }
 
 @layer components {
+  [data-sidebar="menu-button"][aria-current="page"] {
+    box-shadow: inset 2px 0 hsl(var(--sidebar-primary));
+  }
+
+  [data-slot="dialog-scroll"] {
+    @apply p-4 sm:p-5;
+  }
+
+  [data-slot="dialog-scroll"]:where(:has(> [data-slot="dialog-header"]:first-child)) {
+    @apply pt-0;
+  }
+
+  :where([data-slot="dialog-scroll"]) > [data-slot="dialog-header"]:first-child {
+    @apply sticky top-0 z-10 -mx-4 border-b bg-background px-4 pb-3 pt-4 sm:-mx-5 sm:px-5 sm:pt-5;
+  }
+
   [data-slot="card-header"],
   [data-slot="card-content"],
   [data-slot="card-footer"] {
@@ -84,6 +107,19 @@ body {
 
   [data-slot="card-footer"]:where([data-slot="card-content"] + *) {
     @apply pt-0;
+  }
+
+  :where([data-slot="card"][data-density="compact"]) > :is([data-slot="card-header"], [data-slot="card-content"], [data-slot="card-footer"]) {
+    @apply p-3 sm:p-4;
+  }
+
+  :where([data-slot="card"][data-density="compact"]) > [data-slot="card-header"]:where(:has(+ [data-slot="card-content"])),
+  :where([data-slot="card"][data-density="compact"]) > [data-slot="card-content"]:where(:has(+ [data-slot="card-footer"])) {
+    @apply pb-2;
+  }
+
+  :where([data-slot="card"][data-density="flush"]) > :is([data-slot="card-content"], [data-slot="card-footer"]) {
+    @apply p-0;
   }
 }
 

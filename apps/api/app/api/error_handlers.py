@@ -112,9 +112,15 @@ async def _unhandled_exception_handler(
     error: Exception,
 ) -> JSONResponse:
     request_id = _request_id(request)
+    route = request.scope.get("route")
     logger.exception(
         "未处理的 API 异常",
-        extra={"request_id": request_id, "path": request.url.path},
+        extra={
+            "request_id": request_id,
+            "method": request.method,
+            "route": getattr(route, "path", None),
+            "exception_type": type(error).__name__,
+        },
         exc_info=error,
     )
     api_error = build_api_error("internal_error", request_id=request_id)

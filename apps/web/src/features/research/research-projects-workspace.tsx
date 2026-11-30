@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 
 import { PageHeader } from "@/components/layout/page-header";
+import { PageSectionLinks } from "@/components/layout/page-section-links";
 import { PageStack } from "@/components/layout/page-layout";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
@@ -18,7 +19,9 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { LoginRequiredState } from "@/features/auth/login-required-state";
 import { useSession } from "@/features/auth/session-context";
-import { boardPath, boards } from "@/features/strategies/strategy-board-config";
+import { boardPath } from "@/features/strategies/strategy-board-config";
+import { factorValidationLink } from "@/features/strategies/strategy-workflow-links";
+import { strategyLabel } from "@/features/strategies/strategy-board-config";
 import { createRequestId } from "@/lib/api/core";
 import { createResearchProject, fetchResearchProject, fetchResearchProjects, type ResearchProjectInput } from "@/lib/api/research-projects";
 import { readStrategyWatch, strategyWatchKey, type StrategyWatchTarget } from "@/lib/api/strategy-watch";
@@ -30,15 +33,32 @@ import { ResearchReferences } from "./research-references";
 import { ResearchConclusions, ResearchEvents } from "./research-synthesis";
 
 const projectLists = {
-  events: { title: "人工事件候选", description: "从项目查看登记的事件及人工复核记录。", action: "查看事件", fragment: "#events" },
-  list: { title: "研究项目", description: undefined, action: "查看项目", fragment: "" },
-  materials: { title: "材料引用", description: "外部材料和固定量化结果按项目保存。", action: "查看引用", fragment: "#references" },
+  events: { title: "研究事件", description: "从项目查看登记的事件及人工复核记录。", action: "查看事件", fragment: "#events" },
+  list: { title: "研究项目", description: "按项目整理材料、证据、假设和事件。", action: "查看项目", fragment: "" },
+  materials: { title: "研究材料", description: "外部材料和固定量化结果按项目保存。", action: "查看引用", fragment: "#references" },
   evidence: { title: "研究证据", description: "从项目查看支持或反对研究判断的证据。", action: "查看证据", fragment: "#evidence" },
-  hypotheses: { title: "研究假设", description: "从项目核对假设的检验期限、证伪条件和历史版本。", action: "查看假设", fragment: "#hypotheses" },
+  hypotheses: { title: "研究假设", description: "查看各项目的检验期限、证伪条件和假设版本。", action: "查看假设", fragment: "#hypotheses" },
 };
 type ListMode = keyof typeof projectLists;
 type Access = { token: string; owner: string; canManage: boolean };
 type ProjectOrigin = NonNullable<ResearchProjectInput["strategy_origin"]>;
+const projectViews = [
+  { mode: "list", href: "/research/projects", label: "项目列表" },
+  { mode: "materials", href: "/research/materials", label: "材料" },
+  { mode: "evidence", href: "/research/evidence", label: "证据" },
+  { mode: "hypotheses", href: "/research/hypotheses", label: "假设" },
+  { mode: "events", href: "/research/events", label: "事件" },
+] as const;
+const projectSections = [
+  { href: "#references", label: "材料引用" },
+  { href: "#evidence", label: "证据" },
+  { href: "#hypotheses", label: "假设" },
+  { href: "#events", label: "事件候选" },
+  { href: "#advantage-studies", label: "交易优势" },
+  { href: "#fusion-studies", label: "量化与主观融合" },
+  { href: "#holding-studies", label: "持有与退出" },
+  { href: "#conclusions", label: "研究结论" },
+] as const;
 const createLink = { href: "/research/projects/new", label: "新建研究项目" };
 const backLink = { href: "/research/projects", label: "返回研究项目", variant: "outline" as const };
 const dailyLink = { href: "/research/daily", label: "日常研究", variant: "outline" as const };
@@ -66,6 +86,9 @@ function DeferredResearchPanel({ access, kind }: { access: JudgmentAccess; kind:
         {opened ? "收起研究" : "打开研究"}
       </Button>
     </div></CardHeader>
+    {kind === "fusion" && !opened ? <CardContent className="text-sm text-muted-foreground">
+      先记录当时可见的量化信号和人工判断，再用历史盲测或前向跟踪比较纯量化、量化加人工筛选和独立主观判断。
+    </CardContent> : null}
     {opened ? <CardContent><Workspace access={access} /></CardContent> : null}
   </Card>;
 }
@@ -102,8 +125,10 @@ function ProjectList({ access, mode }: { access: Access; mode: ListMode }) {
       <PageHeader
         title={presentation.title}
         description={presentation.description}
-        actionItems={[dailyLink, ...(access.canManage ? [mode === "list" ? createLink : { ...createLink, variant: "outline" as const }] : [])]}
+        actionItems={[...(access.canManage ? [mode === "list" ? createLink : { ...createLink, variant: "outline" as const }] : []), dailyLink]}
       />
+      <PageSectionLinks label="研究项目视图" items={projectViews}
+        activeHref={projectViews.find((view) => view.mode === mode)?.href} />
       {query.isPending ? <LoadingState>正在读取研究项目</LoadingState> : null}
       {query.isError ? <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} /> : null}
       {page && !page.items.length ? (
@@ -113,12 +138,13 @@ function ProjectList({ access, mode }: { access: Access; mode: ListMode }) {
       ) : null}
       {page?.items.length ? (
         <Card>
-          <CardContent className="divide-y px-4">
+          <CardContent className="divide-y px-4 py-1 sm:px-5">
             {page.items.map((project) => (
-              <article key={project.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
-                <div className="min-w-0 grow basis-72">
+              <article key={project.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-4 sm:gap-5">
+                <div className="grid min-w-0 gap-1">
                   <h2 className="break-words font-semibold">{project.title}</h2>
-                  <p className="break-words text-sm text-muted-foreground">{project.focus} · {project.question}</p>
+                  <p className="break-words text-sm leading-snug text-muted-foreground">{project.focus} · {project.question}</p>
+                  {project.strategy_origin ? <p className="mt-1 text-sm text-muted-foreground">{strategyLabel(project.strategy_origin.strategy)}</p> : null}
                 </div>
                 <Button asChild variant="outline" size="sm">
                   <Link href={`/research/projects/${project.id}${presentation.fragment}`}>{presentation.action}</Link>
@@ -173,7 +199,7 @@ function ProjectForm({ access, watch }: {
   return (
     <PageStack>
       <PageHeader title="新建研究项目"
-        description={watch ? `${watch.origin.strategy} · ${boards[watch.origin.strategy].title}` : undefined}
+        description={watch ? strategyLabel(watch.origin.strategy) : undefined}
         actionItems={[watch ? { ...backLink, href: boardPath(watch.origin.strategy), label: "返回策略看板" } : backLink]} />
       {access.canManage ? (
         <Card className="max-w-3xl">
@@ -182,7 +208,7 @@ function ProjectForm({ access, watch }: {
               <FieldGroup>
                 <Field><FieldLabel htmlFor="project-title">项目名称</FieldLabel>
                   <Input id="project-title" name="title" required maxLength={160} disabled={command.isPending}
-                    defaultValue={watch ? `${watch.origin.strategy} · ${watch.target.name}`.slice(0, 160) : undefined} /></Field>
+                    defaultValue={watch ? `${strategyLabel(watch.origin.strategy)} · ${watch.target.name}`.slice(0, 160) : undefined} /></Field>
                 <Field><FieldLabel htmlFor="project-focus">关注对象</FieldLabel>
                   <Input id="project-focus" name="focus" required maxLength={160} disabled={command.isPending}
                     defaultValue={watch ? `${watch.target.name}（${watch.target.quote_symbol ?? watch.target.symbol}）`.slice(0, 160) : undefined} /></Field>
@@ -200,7 +226,7 @@ function ProjectForm({ access, watch }: {
             </form>
           </CardContent>
         </Card>
-      ) : <EmptyState title="当前账号只能查看研究项目">返回列表可回读已保存的项目。</EmptyState>}
+      ) : <EmptyState title="当前账号只有查看权限">可返回项目列表查看已保存的研究。</EmptyState>}
     </PageStack>
   );
 }
@@ -219,32 +245,30 @@ function ProjectDetail({ access, id, evidenceId, hypothesisId, conclusionId, eve
     <PageStack>
       <PageHeader
         title={project?.title ?? "研究项目"}
-        description={project ? `${project.focus} · ${project.question}` : undefined}
+        description={project
+          ? [project.strategy_origin ? strategyLabel(project.strategy_origin.strategy) : null, project.focus, project.question].filter(Boolean).join(" · ")
+          : undefined}
         actionItems={project ? [
-          backLink, { ...dailyLink, href: `/research/daily?project=${project.id}`, label: "本项目研究机会" },
+          backLink, { ...dailyLink, href: `/research/daily?project=${project.id}`, label: "本项目研究机会" }, factorValidationLink,
           ...(project.strategy_origin ? [{
             href: boardPath(project.strategy_origin.strategy), label: "来源策略看板", variant: "outline" as const,
           }] : []),
-          { href: "#advantage-studies", label: "交易优势研究", variant: "outline" },
-          { href: "#fusion-studies", label: "量化与主观融合", variant: "outline" },
-          { href: "#holding-studies", label: "右侧确认与多周期持有", variant: "outline" },
-          { href: "#conclusions", label: "研究结论", variant: "outline" },
-          { href: "#events", label: "人工事件候选", variant: "outline" },
         ] : [backLink]}
       />
       {query.isPending ? <LoadingState>正在读取研究项目</LoadingState> : null}
       {query.isError ? <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} /> : null}
       {project?.scope ? <p className="break-words text-sm text-muted-foreground">研究范围 · {project.scope}</p> : null}
       {project ? <>
+        <PageSectionLinks label="项目内导航" items={projectSections} />
         <ResearchReferences {...judgments} />
         <ResearchEvidence key={evidenceId ?? "evidence"} access={judgments} focused={evidenceId} />
         <ResearchHypotheses key={hypothesisId ?? "hypotheses"} access={judgments} focused={hypothesisId}
           initialStrategy={project.strategy_origin?.strategy} />
+        <ResearchEvents key={eventId ?? "events"} access={judgments} focused={eventId} />
         <AdvantageWorkbench access={judgments} />
         <DeferredResearchPanel access={judgments} kind="fusion" />
         <DeferredResearchPanel access={judgments} kind="holding" />
         <ResearchConclusions key={conclusionId ?? "conclusions"} access={judgments} focused={conclusionId} />
-        <ResearchEvents key={eventId ?? "events"} access={judgments} focused={eventId} />
       </> : null}
     </PageStack>
   );

@@ -2,13 +2,12 @@
 
 import Link from "next/link";
 
+import { Fact } from "@/components/ui/fact-grid";
 import { Button } from "@/components/ui/button";
 import {
   Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
 import type { BacktestDetailRow, BacktestDetailsRead } from "@/types/program-run";
-
-import { Fact } from "./run-presenters";
 
 const monetary = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 4 });
 
@@ -68,7 +67,7 @@ export function BacktestDetailEvidence({ row, data, href }: {
   return (
     <Dialog>
       <DialogTrigger asChild><Button size="sm" variant="outline">查看证据</Button></DialogTrigger>
-      <DialogContent className="max-h-[85dvh] max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-lg sm:max-w-xl">
+      <DialogContent size="form">
         <DialogHeader>
           <DialogTitle>{row.kind === "session" ? "会话核对" : row.kind === "fill" ? "订单执行证据" : "账本记录"}</DialogTitle>
           <DialogDescription>{row.trade_date} · 固定模拟回测</DialogDescription>
@@ -101,7 +100,7 @@ export function BacktestDetailEvidence({ row, data, href }: {
           </dl>
         )}
         <dl className="grid min-w-0 grid-cols-2 gap-3 border-t pt-3">
-          <Fact label="原生制品摘要">{data.artifact_hash}</Fact>
+          <Fact label="原始结果校验值">{data.artifact_hash}</Fact>
           <Fact label="回测结果摘要">{data.result_hash}</Fact>
           <Fact label="账本核对报告摘要">{data.ledger_report_hash}</Fact>
         </dl>

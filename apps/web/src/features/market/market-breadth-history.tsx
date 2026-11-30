@@ -13,6 +13,8 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { TableCell, TableRow } from "@/components/ui/table";
 import { DataTable } from "@/components/ui/data-table";
 import { useSession } from "@/features/auth/session-context";
+import type { HistoryMetric, HistorySubject } from "@/features/metrics/metric-series";
+import { useIndicatorSeriesTimeline } from "@/features/metrics/use-indicator-series-timeline";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 import type { BreadthChartLine } from "./market-breadth-chart";
@@ -21,7 +23,7 @@ import {
 } from "./market-monitor-client";
 
 const BreadthChart = dynamic(
-  () => import("./market-breadth-chart").then((module) => module.MarketBreadthChart),
+  () => import("@/features/metrics/metric-series-chart").then((module) => module.MetricSeriesChart),
   { ssr: false, loading: () => <div className="p-4"><LoadingState>正在打开广度图表…</LoadingState></div> },
 );
 const benchmarks: Record<BreadthBenchmarkSymbol, string> = { "000985.CSI": "中证全指", "000300.SH": "沪深 300" };
@@ -38,15 +40,14 @@ const observationLabels: Record<Observation, string> = {
 const percent = new Intl.NumberFormat("zh-CN", { style: "percent", maximumFractionDigits: 2 });
 const number = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 0, signDisplay: "exceptZero" });
 const movingAverages = [
-  { period: 5, color: "#8379b4" }, { period: 20, color: "#386cc1" },
-  { period: 60, color: "#148176" }, { period: 120, color: "#a87538" },
-];
+  { period: 5, color: "--chart-3" }, { period: 20, color: "--primary" },
+  { period: 60, color: "--chart-2" }, { period: 120, color: "--chart-4" },
+] as const;
 
 export function MarketBreadthHistory({ overviewDate }: { overviewDate: string }) {
   const { accessToken, user } = useSession();
   const id = useId();
   const [view, setView] = useState<View>("averages");
-  const [range, setRange] = useState("60");
   const [window, setWindow] = useState("20");
   const [symbol, setSymbol] = useState<BreadthBenchmarkSymbol>("000985.CSI");
   const [date, setDate] = useState<string>();
@@ -56,13 +57,43 @@ export function MarketBreadthHistory({ overviewDate }: { overviewDate: string })
     enabled: !!accessToken, staleTime: 60_000, retry: false,
     refetchInterval: (query) => query.state.data?.status === "loading" ? 3_000 : false,
   });
-  const chart = useMemo(() => buildChart(query.data, range, view, window, symbol), [query.data, range, view, window, symbol]);
-  const picked = date && chart.dates.includes(date) ? date : chart.latest;
-  const index = picked ? chart.dates.indexOf(picked) : -1;
+  const chart = useMemo(() => buildChart(query.data, view, window, symbol), [query.data, view, window, symbol]);
+  const market: HistorySubject = { scope: "market", symbol: "all", name: "全市场" };
+  const reference: HistorySubject = { scope: "price", symbol, name: benchmarks[symbol], kind: "index" };
+  const keys = view === "advance" ? ["advance", "advance5"] : view === "averages"
+    ? [...movingAverages.map(({ period }) => `breadth${period}`), "breadthChange5"]
+    : [`newHighRatio${window}`, `newLowRatio${window}`, `newExtremeBalance${window}`];
+  const benchmarkMetric: HistoryMetric = { key: "close", label: benchmarks[symbol], unit: "index" };
+  const series = chart.lines.map((line, index) => ({
+    subject: market, metric: { key: keys[index], label: line.name,
+      unit: line.unit === "%" ? "percent" : "points", chart: line.type ?? "line" } satisfies HistoryMetric,
+  }));
+  const timeline = useIndicatorSeriesTimeline([{ subject: reference, metric: benchmarkMetric }, ...series],
+    chart.dates.at(-1) ?? overviewDate, accessToken, user?.id);
+  const lineValues = timeline.results.map(({ plot }, index) => {
+    const line = index ? chart.lines[index - 1] : chart.benchmark;
+    const values = new Map(plot.points);
+    chart.dates.forEach((day, i) => {
+      const value = line.values[i];
+      if (value != null) values.set(day, index ? value / 100 : value);
+    });
+    return values;
+  });
+  const plots = timeline.results.map(({ plot }, index) => ({
+    ...plot, color: index ? chart.lines[index - 1].color : "--primary",
+    points: [...lineValues[index]].sort(([a], [b]) => a.localeCompare(b)),
+    bounds: index && view !== "extremes" && plot.unit === "percent" ? [0, 1] as [number, number] : undefined,
+  })).filter((plot, index) => index || plot.points.some(([, value]) => value != null));
+  const dates = [...new Set([...chart.dates, ...lineValues.flatMap((values) => [...values.keys()])])].sort();
+  const picked = date && dates.includes(date) ? date : chart.latest ?? dates.at(-1);
+  const index = picked ? dates.indexOf(picked) : -1;
+  const recordedExtremes = picked ? chart.extremes[chart.dates.indexOf(picked)] : undefined;
+  const marketRecord = timeline.results[1]?.points.find((row) => row.date === picked);
+  const highCount = recordedExtremes?.high_count ?? marketRecord?.values[`newHighCount${window}`];
+  const lowCount = recordedExtremes?.low_count ?? marketRecord?.values[`newLowCount${window}`];
   const pending = query.isPending || query.data?.status === "loading";
   const incomplete = query.data?.status === "incomplete";
-  const populated = chart.lines.some((line) => line.values.some((value) => value != null));
-  const benchmarkAvailable = chart.benchmark.values.some((value) => value != null);
+  const benchmarkAvailable = [...lineValues[0].values()].some((value) => value != null);
 
   return <Card className="min-w-0">
     <CardHeader className="gap-3 px-4 py-3">
@@ -76,15 +107,6 @@ export function MarketBreadthHistory({ overviewDate }: { overviewDate: string })
         </div>
         <FieldGroup className="w-auto flex-row flex-wrap gap-3">
           <Field orientation="horizontal" className="w-auto gap-2">
-            <FieldLabel htmlFor={`${id}-range`} className="shrink-0">历史范围</FieldLabel>
-            <Select value={range} onValueChange={setRange}>
-              <SelectTrigger id={`${id}-range`} className="h-8 w-auto"><SelectValue /></SelectTrigger>
-              <SelectContent><SelectGroup>
-                <SelectItem value="20">近 20 日</SelectItem><SelectItem value="60">近 60 日</SelectItem>
-              </SelectGroup></SelectContent>
-            </Select>
-          </Field>
-          <Field orientation="horizontal" className="w-auto gap-2">
             <FieldLabel htmlFor={`${id}-benchmark`} className="shrink-0">对照基准</FieldLabel>
             <Select value={symbol} onValueChange={(value: BreadthBenchmarkSymbol) => setSymbol(value)}>
               <SelectTrigger id={`${id}-benchmark`} className="h-8 w-auto"><SelectValue /></SelectTrigger>
@@ -96,7 +118,7 @@ export function MarketBreadthHistory({ overviewDate }: { overviewDate: string })
         </FieldGroup>
       </div>
     </CardHeader>
-    {!chart.dates.length ? <CardContent className="px-4 pb-4">
+    {!dates.length && (pending || !timeline.history.hasMore) ? <CardContent className="px-4 pb-4">
       {pending ? <LoadingState>正在读取市场广度历史…</LoadingState> :
         <EmptyState title="暂无可用的市场广度历史"
           action={<Button variant="outline" size="sm" onClick={() => void query.refetch()}>重试</Button>} />}
@@ -105,32 +127,29 @@ export function MarketBreadthHistory({ overviewDate }: { overviewDate: string })
         {pending ? "部分交易日仍在核验，缺口保留。" : incomplete || query.isError ?
           "部分交易日尚未核齐，显示已有数据。" : "所选基准暂无可对齐行情。"}
       </p> : null}
-      {populated ? <BreadthChart dates={chart.dates} benchmark={chart.benchmark} lines={chart.lines}
-        fixedRatio={view !== "extremes"} separateChange={view !== "advance"} onDate={setDate} /> :
-        <div className="px-4 pb-3"><EmptyState title="该区间暂无已核验的指标观测" /></div>}
+      <BreadthChart label="市场广度与基准联动图" plots={plots} range={timeline.extent} history={timeline.history} onDate={setDate} compact />
       {picked ? <div className="grid gap-2 border-y border-border px-4 py-3">
         <div className="flex flex-wrap items-center gap-2">
           <time dateTime={picked} className="text-sm font-medium tabular-nums">{picked}</time>
           <Button type="button" size="icon" variant="ghost" aria-label="前一交易日" className="size-7"
-            disabled={index <= 0} onClick={() => setDate(chart.dates[index - 1])}><ChevronLeft aria-hidden="true" /></Button>
+            disabled={index <= 0} onClick={() => setDate(dates[index - 1])}><ChevronLeft aria-hidden="true" /></Button>
           <Button type="button" size="icon" variant="ghost" aria-label="后一交易日" className="size-7"
-            disabled={index >= chart.dates.length - 1} onClick={() => setDate(chart.dates[index + 1])}><ChevronRight aria-hidden="true" /></Button>
+            disabled={index >= dates.length - 1} onClick={() => setDate(dates[index + 1])}><ChevronRight aria-hidden="true" /></Button>
         </div>
         <dl aria-label="所选交易日广度" className="flex flex-wrap gap-x-5 gap-y-2 text-xs tabular-nums">
           <div><dt className="text-muted-foreground">{benchmarks[symbol]}收盘</dt>
-            <dd className="mt-1 font-medium">{formatMarketNumber(chart.benchmark.values[index] ?? null)}</dd>
+            <dd className="mt-1 font-medium">{formatMarketNumber(lineValues[0].get(picked) ?? null)}</dd>
           </div>
-          {chart.lines.map((line) => {
-            const value = line.values[index];
+          {chart.lines.map((line, lineIndex) => {
+            const value = lineValues[lineIndex + 1].get(picked);
             return <div key={line.name}><dt className="text-muted-foreground">{line.name}</dt>
               <dd className="mt-1 font-medium">{value == null ? "—" : line.unit === "%" ?
-                percent.format(value / 100) : `${formatMarketNumber(value, true)} 个百分点`}</dd>
+                percent.format(value) : `${formatMarketNumber(value * 100, true)} 个百分点`}</dd>
             </div>;
           })}
           {view === "extremes" ? <div>
             <dt className="text-muted-foreground">新高／新低家数</dt>
-            <dd className="mt-1 font-medium">{chart.extremes[index] ?
-              `${chart.extremes[index].high_count}／${chart.extremes[index].low_count}` : "—"}</dd>
+            <dd className="mt-1 font-medium">{highCount != null && lowCount != null ? `${highCount}／${lowCount}` : "—"}</dd>
           </div> : null}
         </dl>
       </div> : null}
@@ -149,7 +168,7 @@ export function MarketBreadthHistory({ overviewDate }: { overviewDate: string })
             </Field>
           </FieldGroup>
         </div>
-        {chart.events.length ? <div className="min-w-0 [&>div]:max-h-64"><DataTable aria-label="市场广度背离与分化记录" rows={chart.events} pageSize={10} initialSort={{ column: 0, direction: "descending" }} resetKey={`${symbol}:${window}:${range}`}
+        {chart.events.length ? <div className="min-w-0 [&>div]:max-h-64"><DataTable aria-label="市场广度背离与分化记录" rows={chart.events} pageSize={10} initialSort={{ column: 0, direction: "descending" }} resetKey={`${symbol}:${window}`}
           columns={[
             { label: "交易日", value: r => r.day },
             { label: "观察", value: r => r.change.observations.map(name => observationLabels[name]).join("、") },
@@ -176,14 +195,37 @@ export function MarketBreadthHistory({ overviewDate }: { overviewDate: string })
   </Card>;
 }
 
-function buildChart(data: History | undefined, range: string, view: View, window: string, symbol: BreadthBenchmarkSymbol) {
-  const dates = (data?.trading_days ?? []).slice(-Number(range));
+export function MarketBreadthTrend({ day, period, recent }: {
+  day: string; period: 20 | 60; recent: { date: string; ratio: number | null }[];
+}) {
+  const { accessToken, user } = useSession();
+  const [active, setActive] = useState<string>();
+  const timeline = useIndicatorSeriesTimeline([{
+    subject: { scope: "market", symbol: "all", name: "全市场" },
+    metric: { key: `breadth${period}`, label: `${period} 日均线广度 B${period}`, unit: "percent" },
+  }], day, accessToken, user?.id);
+  const [{ plot }] = timeline.results;
+  const points = new Map(plot.points);
+  for (const row of recent) if (row.ratio != null || !points.has(row.date)) points.set(row.date, row.ratio);
+  const dates = [...points.keys()].sort();
+  const picked = active && points.has(active) ? active : dates.at(-1);
+  return <>
+    <BreadthChart label={plot.name} plots={[{ ...plot, points: dates.map((date) => [date, points.get(date) ?? null]),
+      bounds: [0, 1] }]} range={timeline.extent} history={timeline.history} onDate={setActive} compact />
+    {picked ? <p className="text-xs tabular-nums text-muted-foreground">
+      {picked} · 站上 {period} 日均线 {formatMarketPercent(points.get(picked) ?? null)}
+    </p> : null}
+  </>;
+}
+
+function buildChart(data: History | undefined, view: View, window: string, symbol: BreadthBenchmarkSymbol) {
+  const dates = data?.trading_days ?? [];
   const visible = new Set(dates);
   const breadthRows = new Map((data?.rows ?? []).map((row) => [row.trade_date, row]));
   const benchmarkRows = new Map((data?.benchmark ?? []).map((row) => [row.trade_date, row]));
   const benchmark = { name: benchmarks[symbol], values: dates.map((day) => benchmarkRows.get(day)?.close ?? null) };
   const line = (
-    name: string, color: string, value: (row: BreadthPoint) => number | null | undefined,
+    name: string, color: BreadthChartLine["color"], value: (row: BreadthPoint) => number | null | undefined,
     unit: BreadthChartLine["unit"] = "%", type?: BreadthChartLine["type"],
   ): BreadthChartLine => ({
     name, color, unit, type, values: dates.map((day) => {
@@ -193,14 +235,14 @@ function buildChart(data: History | undefined, range: string, view: View, window
     }),
   });
   const lines = view === "advance" ? [
-    line("AR", "#386cc1", (row) => row.advance_ratio), line("AR5", "#148176", (row) => row.advance_ratio_5),
+    line("AR", "--primary", (row) => row.advance_ratio), line("AR5", "--chart-2", (row) => row.advance_ratio_5),
   ] : view === "averages" ? [
     ...movingAverages.map(({ period, color }) => line(`B${period}`, color, (row) => row.above_ma[period]?.ratio)),
-    line("B20 五日变动", "#8595ac", (row) => row.breadth_change_20_5, "百分点", "bar"),
+    line("B20 五日变动", "--chart-5", (row) => row.breadth_change_20_5, "百分点", "bar"),
   ] : [
-    line("新高占比", "#c85259", (row) => row.extremes[window]?.high_ratio),
-    line("新低占比", "#148176", (row) => row.extremes[window]?.low_ratio),
-    line("新高减新低", "#8595ac", (row) => row.extremes[window]?.balance, "百分点", "bar"),
+    line("新高占比", "--market-rise", (row) => row.extremes[window]?.high_ratio),
+    line("新低占比", "--market-fall", (row) => row.extremes[window]?.low_ratio),
+    line("新高减新低", "--chart-5", (row) => row.extremes[window]?.balance, "百分点", "bar"),
   ];
   const events = [...(data?.benchmark ?? [])].reverse().flatMap((row) => {
     const change = row.changes[window];

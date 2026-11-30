@@ -49,6 +49,10 @@ class SafeJsonFormatter(logging.Formatter):
         context = getattr(record, "data_context", None)
         if isinstance(context, dict):
             payload.update(context)
+        for key in ("request_id", "method", "route", "exception_type"):
+            value = getattr(record, key, None)
+            if isinstance(value, str):
+                payload[key] = value
         return json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
 
 

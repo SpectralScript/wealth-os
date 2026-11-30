@@ -29,6 +29,8 @@ from app.infrastructure.wealth_quant.sector_memberships import shenwan_catalog, 
 from app.schemas.market_structure import (
     MarketStructureRead,
     MarketStyleRead,
+    SectorComparisonRead,
+    SectorCoverageRead,
     SectorGroupRead,
     SectorInternalsRead,
     SectorPersistenceRead,
@@ -70,6 +72,7 @@ _STYLES = (
     ("equal_weighted", "等权相对市值加权", _EQUAL, _MARKET),
 )
 _INDUSTRY_TOP, _THEME_TOP = 5, 2
+_INDUSTRY_COUNT = 31
 _SCHEMA = TypeAdapter(MarketStructureRead)
 
 
@@ -90,16 +93,17 @@ def read_market_structure() -> tuple[MarketStructureRead, bool]:
     source = _enabled_source()
     if source is None:
         return _blank("unconfigured"), False
-    key = f"{_SERIES_CACHE}:structure:v2:{source.key}"
+    key = f"{_SERIES_CACHE}:structure:v3:{source.key}"
     result = _read_cache(key, _SCHEMA)
+    previous = result or _read_cache(f"{_SERIES_CACHE}:structure:v2:{source.key}", _SCHEMA)
     try:
         fresh = _cache().exists(f"{key}:fresh:{market_data_cutoff()}")
         running = _cache().exists(f"{key}:fill")
     except RedisError:
-        return result or _blank("unavailable"), False
+        return previous or _blank("unavailable"), False
     if result is not None and fresh:
         return result, False
-    return (result or _blank("loading")).model_copy(update={"status": "loading"}), not running
+    return (previous or _blank("loading")).model_copy(update={"status": "loading"}), not running
 
 
 def refresh_market_structure() -> None:
@@ -109,7 +113,7 @@ def refresh_market_structure() -> None:
     if source is None:
         return
     end = market_data_cutoff()
-    key = f"{_SERIES_CACHE}:structure:v2:{source.key}"
+    key = f"{_SERIES_CACHE}:structure:v3:{source.key}"
     fresh_key = f"{key}:fresh:{end}"
     lock = Lock(_cache(), f"{key}:fill", timeout=180, blocking_timeout=0)
     acquired = False
@@ -118,11 +122,19 @@ def refresh_market_structure() -> None:
         if not acquired or _cache().exists(fresh_key):
             return
         result = _load_structure(source, end)
+        if result.trade_date is None:
+            previous = _read_cache(key, _SCHEMA) or _read_cache(
+                f"{_SERIES_CACHE}:structure:v2:{source.key}", _SCHEMA
+            )
+            if previous is not None and previous.trade_date is not None:
+                result = previous.model_copy(update={"status": "incomplete"})
         _write_cache(key, result.model_dump_json(), 345_600)
         if result.status != "loading":
             _write_cache(fresh_key, "1", 86_400 if result.status == "ok" else 120)
     except (RedisError, TushareProviderError, TypeError, ValueError, KeyError):
-        previous = _read_cache(key, _SCHEMA)
+        previous = _read_cache(key, _SCHEMA) or _read_cache(
+            f"{_SERIES_CACHE}:structure:v2:{source.key}", _SCHEMA
+        )
         fallback = (
             previous.model_copy(update={"status": "incomplete"})
             if previous
@@ -141,6 +153,7 @@ def _load_structure(source: _Source, end: date) -> MarketStructureRead:
         BREADTH_CHANGE_PERIOD,
         PERIODS,
         PERSISTENCE_PERIOD,
+        ROTATION_HISTORY_SESSIONS,
         SECTOR_MA_PERIOD,
         cumulative_return,
         index_return_series,
@@ -168,7 +181,9 @@ def _load_structure(source: _Source, end: date) -> MarketStructureRead:
     if not reference.rows:
         return _blank("unavailable")
     target = reference.rows[-1].trade_date
-    days = tuple(day for day in calendar if day <= target)[-(max(PERIODS) + 1) :]
+    days = tuple(day for day in calendar if day <= target)[
+        -(max(PERIODS) + ROTATION_HISTORY_SESSIONS) :
+    ]
     if not days or days[-1] != target:
         return _blank("incomplete")
     industry_names: dict[str, str] = {}
@@ -182,9 +197,7 @@ def _load_structure(source: _Source, end: date) -> MarketStructureRead:
             zip(
                 separate,
                 pool.map(
-                    lambda code: _market_series(
-                        code, "index", target - timedelta(days=120), target, source
-                    ),
+                    lambda code: _market_series(code, "index", days[0], target, source),
                     separate,
                 ),
                 strict=True,
@@ -260,12 +273,22 @@ def _load_structure(source: _Source, end: date) -> MarketStructureRead:
         industry_internals,
         {},
         _INDUSTRY_TOP,
+        _INDUSTRY_COUNT,
     )
     themes = _sector_group(
-        days, _THEMES, market, returns, closes, observed, theme_internals, theme_dates, _THEME_TOP
+        days,
+        _THEMES,
+        market,
+        returns,
+        closes,
+        observed,
+        theme_internals,
+        theme_dates,
+        _THEME_TOP,
+        len(_THEMES),
     )
     complete = (
-        len(industry.rows) == 31
+        len(industry.rows) == _INDUSTRY_COUNT
         and all(
             row.trade_date == target and row.internals is not None and row.slope20 is not None
             for row in industry.rows
@@ -278,6 +301,7 @@ def _load_structure(source: _Source, end: date) -> MarketStructureRead:
         trade_date=target,
         reference_returns={period: cumulative_return(days, market, period) for period in PERIODS},
         rank_dates=list(days[-PERSISTENCE_PERIOD:]),
+        comparison_dates=list(days[-ROTATION_HISTORY_SESSIONS:]),
         industries=industry,
         themes=themes,
         styles=styles,
@@ -308,27 +332,15 @@ def _theme_members(
     target: date,
     earlier: date,
 ) -> tuple[dict[str, set[str]], dict[str, set[str]], dict[str, date]]:
-    from wealth_quant.providers.tushare import TushareProviderError
-    from wealth_quant.providers.tushare.instrument_details import index_constituent_snapshot
-
-    schema = TypeAdapter(tuple[date, dict[str, float]])
-
-    def snapshot(code: str, day: date) -> tuple[date, dict[str, float]] | None:
-        key = f"{_SERIES_CACHE}:structure:members:{source.key}:{code}:{day}"
-        result = _read_cache(key, schema)
-        if result is not None:
-            return result
-        with suppress(TushareProviderError, TypeError, ValueError, KeyError):
-            result = index_constituent_snapshot(source.provider(), code, day)
-            if result is not None:
-                _write_cache(key, schema.dump_json(result), 86_400)
-        return result
-
     def load(
         code: str,
     ) -> tuple[str, tuple[date, dict[str, float]] | None, tuple[date, dict[str, float]] | None]:
-        current = snapshot(code, target)
-        prior = current if current and current[0] <= earlier else snapshot(code, earlier)
+        current = theme_membership_snapshot(source, code, target)
+        prior = (
+            current
+            if current and current[0] <= earlier
+            else theme_membership_snapshot(source, code, earlier)
+        )
         return code, current, prior
 
     current_members: dict[str, set[str]] = {}
@@ -344,6 +356,30 @@ def _theme_members(
     return current_members, prior_members, dates
 
 
+def theme_membership_snapshot(
+    source: _Source, code: str, day: date
+) -> tuple[date, dict[str, float]] | None:
+    from wealth_quant.providers.tushare import TushareProviderError
+    from wealth_quant.providers.tushare.instrument_details import index_constituent_snapshot
+
+    schema = TypeAdapter(tuple[date, dict[str, float]])
+    key = f"{_SERIES_CACHE}:structure:members:{source.key}:{code}:{day}"
+    result = _read_cache(key, schema)
+    if result is not None:
+        return result
+    with suppress(TushareProviderError, TypeError, ValueError, KeyError):
+        result = index_constituent_snapshot(source.provider(), code, day)
+        if result is not None:
+            _write_cache(key, schema.dump_json(result), 86_400)
+    return result
+
+
+def theme_members_at(source: _Source, day: date) -> tuple[dict[str, set[str]], dict[str, date]]:
+    """复用行情工作区的主题指数名单及当时可用成分快照。"""
+    members, _, dates = _theme_members(source, day, day)
+    return members, dates
+
+
 def _sector_group(
     days: tuple[date, ...],
     names: dict[str, str],
@@ -354,14 +390,20 @@ def _sector_group(
     internals: dict[str, SectorInternals],
     membership_dates: dict[str, date],
     top_k: int,
+    expected: int,
 ) -> SectorGroupRead:
     from wealth_quant.features.market_environment import sector_slope20
-    from wealth_quant.features.market_structure import sector_persistence, sector_strength
+    from wealth_quant.features.market_structure import (
+        sector_persistence,
+        sector_rotation_comparison,
+        sector_strength,
+    )
 
     cohort = {symbol: returns[symbol] for symbol in names}
     if not cohort:
-        return SectorGroupRead(top_k=top_k, rows=[])
+        return SectorGroupRead(top_k=top_k, rows=[], expected=expected)
     persistence = sector_persistence(days, cohort, top_k)
+    comparison = sector_rotation_comparison(days, cohort, market, expected=expected, top_k=top_k)
     rows = []
     for symbol, name in names.items():
         internals_value = internals.get(symbol)
@@ -387,6 +429,16 @@ def _sector_group(
                 membership_date=membership_dates.get(symbol),
                 breadth_weakening=weakening,
                 slope20=sector_slope20(days, closes[symbol]),
+                comparison=SectorComparisonRead.model_validate(comparison.series[symbol]),
             )
         )
-    return SectorGroupRead(top_k=top_k, rows=rows)
+    return SectorGroupRead(
+        top_k=top_k,
+        rows=rows,
+        expected=expected,
+        coverage={
+            period: SectorCoverageRead.model_validate(value)
+            for period, value in comparison.coverage.items()
+        },
+        top_k_retention5=comparison.top_k_retention5,
+    )

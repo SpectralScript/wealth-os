@@ -16,6 +16,8 @@ import { useSession } from "@/features/auth/session-context";
 import { Pager } from "@/components/ui/cursor-pager";
 import { COMPARISONS_PATH } from "@/lib/api/model-comparisons";
 import { EXPERIMENTS_PATH, fetchExperiment, fetchExperiments } from "@/lib/api/model-experiments";
+import { StrategyBacktestEntries } from "@/features/strategies/strategy-backtest-entries";
+import { factorValidationLink, strategyBacktestPath, strategyBoardPath } from "@/features/strategies/strategy-workflow-links";
 
 import { ExperimentForm } from "./experiment-form";
 import { ExperimentReceipt } from "./experiment-receipt";
@@ -24,15 +26,28 @@ import { ModelBaselineRuns } from "./model-baseline-runs";
 
 export function ModelExperimentsWorkspace() {
   const { accessToken, user } = useSession();
-  const comparing = useSearchParams().get("view") === "compare";
+  const view = useSearchParams().get("view");
+  const comparing = view === "compare";
   const canManage = user?.roles.some((role) => ["admin", "operator", "researcher"].includes(role)) ?? false;
+
+  if (view === "backtest") return (
+    <PageStack>
+      <PageHeader title="纯量化回测"
+        description="从已登记的策略版本发起信号和成交回放，查看样本外与前向验证所需的证据。"
+        actionItems={[factorValidationLink, { href: "#single-signal-replay", label: "单次成交回放", variant: "outline" },
+          { href: EXPERIMENTS_PATH, label: "模型实验", variant: "outline" },
+          { href: strategyBoardPath, label: "策略看板", variant: "outline" }]} />
+      <StrategyBacktestEntries />
+    </PageStack>
+  );
 
   return (
     <PageStack>
       <PageHeader
         title="实验与回测"
+        actionItems={[{ href: strategyBacktestPath, label: "纯量化回测" }]}
         description={comparing
-          ? "核对基线与候选验证的输入和评估口径，确认结果是否可比。"
+          ? "核对基线和候选方案使用的数据与评估口径，确认两份结果能否比较。"
           : "为实验固定数据版本、模型参数与时间切分，便于复现训练和验证。"}
       />
       {accessToken && user ? (

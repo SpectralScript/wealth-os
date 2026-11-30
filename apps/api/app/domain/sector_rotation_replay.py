@@ -7,7 +7,14 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, Field, FiniteFloat
 
-from app.domain.sector_rotation import Code, ETFCode, RotationSnapshotInput, RotationVersion
+from app.domain.sector_rotation import (
+    Code,
+    ETFCode,
+    RotationHoldingRead,
+    RotationSnapshotInput,
+    RotationState,
+    RotationVersion,
+)
 from app.domain.strategy_applications import FixedFields
 
 
@@ -78,10 +85,21 @@ class RotationReplayInput(EtfReplayTape):
     snapshots: Annotated[tuple[RotationSnapshotInput, ...], Field(min_length=2, max_length=150)]
 
 
+class RotationDailyDecisionRead(FixedFields):
+    state: RotationState
+    rebalance_due: bool
+    market_veto: bool | None
+    ranks: dict[str, int]
+    targets: dict[str, FiniteFloat]
+    holdings: tuple[RotationHoldingRead, ...]
+    blockers: tuple[str, ...]
+
+
 class RotationDailyRead(FixedFields):
     day: date
     equity: FiniteFloat | None
     cash: FiniteFloat
+    decision: RotationDailyDecisionRead | None = None
 
 
 class RotationReplayVersionRead(FixedFields):
@@ -94,6 +112,9 @@ class RotationReplayVersionRead(FixedFields):
     fills: int
     execution_issues: dict[str, int]
     final_positions: dict[str, int]
+    maximum_drawdown: FiniteFloat | None = None
+    sharpe_zero_rate: FiniteFloat | None = None
+    excess_vs_market: FiniteFloat | None = None
 
 
 class RotationReplayRead(FixedFields):
@@ -103,3 +124,6 @@ class RotationReplayRead(FixedFields):
     sessions: int
     initial_cash: FiniteFloat
     versions: tuple[RotationReplayVersionRead, ...]
+    benchmark_return: FiniteFloat | None = None
+    engine_version: str = ""
+    slippage_bps: FiniteFloat | None = None

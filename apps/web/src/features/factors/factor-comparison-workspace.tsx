@@ -102,7 +102,7 @@ function ComparisonPicker({ token, owner, left, right }: { token: string; owner:
       </Card>
       {samePair && ready ? (
         comparison.isError ? <ApiErrorAlert error={comparison.error} onRetry={() => void comparison.refetch()} /> :
-        comparison.isPending ? <LoadingState>正在验真两个固定制品</LoadingState> :
+        comparison.isPending ? <LoadingState>正在校验两份已保存的评估结果</LoadingState> :
         <FactorComparisonResult token={token} owner={owner} result={comparison.data} refreshing={comparison.isFetching} />
       ) : null}
     </>

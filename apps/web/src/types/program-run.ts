@@ -39,7 +39,7 @@ export type FactorGroupPoint = {
 };
 
 export type FactorDiagnosticResult = {
-  input: { parameters: { horizon: 1 | 5; direction: -1 | 1; groups: number } };
+  input: { factor: string; parameters: { horizon: 1 | 5; direction: -1 | 1; groups: number } };
   summary: {
     ic: number | null;
     rank_ic: number | null;

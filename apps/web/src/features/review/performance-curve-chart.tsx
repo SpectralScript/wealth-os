@@ -1,191 +1,38 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import dynamic from "next/dynamic";
 
-import { echartsThemeColor } from "@/lib/echarts-theme";
+import { LoadingState } from "@/components/ui/feedback-state";
+import type { MetricPlotSeries } from "@/features/metrics/metric-series";
 import type { PerformanceAnalyticsPoint } from "@/types/review";
 
-type PerformanceCurveChartProps = {
+const HistoryChart = dynamic(() => import("@/features/metrics/metric-series-chart").then((module) => module.MetricSeriesChart), {
+  ssr: false, loading: () => <LoadingState>正在打开绩效曲线</LoadingState>,
+});
+
+export function PerformanceCurveChart({ points, benchmarkLabel }: {
   points: PerformanceAnalyticsPoint[];
   benchmarkLabel: string | null;
-};
-
-export function PerformanceCurveChart({
-  points,
-  benchmarkLabel,
-}: PerformanceCurveChartProps) {
-  const chartRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const element = chartRef.current;
-    if (
-      !element ||
-      points.length === 0 ||
-      (typeof navigator !== "undefined" && navigator.userAgent.includes("jsdom"))
-    ) {
-      return;
-    }
-    let disposed = false;
-    let chart: import("echarts").ECharts | null = null;
-    let cleanupChartListeners = () => {};
-
-    void import("echarts").then((echarts) => {
-      if (disposed || !chartRef.current) {
-        return;
-      }
-      const styles = getComputedStyle(document.documentElement);
-      const color = (token: string, fallback: string) => echartsThemeColor(styles, token, fallback);
-      const foreground = color("--foreground", "#0f172a");
-      const muted = color("--muted-foreground", "#64748b");
-      const border = color("--border", "#e2e8f0");
-      const primary = color("--primary", "#2563eb");
-      const danger = color("--danger", "#dc2626");
-      const warning = color("--warning", "#d97706");
-      const background = color("--background", "#ffffff");
-
-      chart = echarts.init(element, undefined, { renderer: "svg" });
-      chart.setOption({
-        animationDuration: 320,
-        textStyle: {
-          color: foreground,
-          fontFamily: "inherit",
-        },
-        legend: {
-          left: 8,
-          top: 0,
-          itemHeight: 8,
-          itemWidth: 18,
-          textStyle: { color: muted, fontSize: 11 },
-          data: benchmarkLabel ? ["组合 TWR", benchmarkLabel, "水下回撤"] : ["组合 TWR", "水下回撤"],
-        },
-        tooltip: {
-          trigger: "axis",
-          backgroundColor: background,
-          borderColor: border,
-          borderWidth: 1,
-          textStyle: { color: foreground, fontSize: 12 },
-          valueFormatter: (value: unknown) =>
-            typeof value === "number" ? `${(value * 100).toFixed(2)}%` : "—",
-        },
-        grid: [
-          { left: 52, right: 20, top: 42, height: "50%" },
-          { left: 52, right: 20, top: "73%", height: "18%" },
-        ],
-        xAxis: [
-          {
-            type: "category",
-            boundaryGap: false,
-            data: points.map((point) => point.performance_date),
-            axisLabel: { color: muted, fontSize: 10, hideOverlap: true },
-            axisLine: { lineStyle: { color: border } },
-            axisTick: { show: false },
-          },
-          {
-            type: "category",
-            gridIndex: 1,
-            boundaryGap: false,
-            data: points.map((point) => point.performance_date),
-            axisLabel: { show: false },
-            axisLine: { lineStyle: { color: border } },
-            axisTick: { show: false },
-          },
-        ],
-        yAxis: [
-          {
-            type: "value",
-            axisLabel: {
-              color: muted,
-              fontSize: 10,
-              formatter: (value: number) => `${(value * 100).toFixed(0)}%`,
-            },
-            splitLine: { lineStyle: { color: border, type: "dashed", opacity: 0.65 } },
-          },
-          {
-            type: "value",
-            gridIndex: 1,
-            max: 0,
-            axisLabel: {
-              color: muted,
-              fontSize: 10,
-              formatter: (value: number) => `${(value * 100).toFixed(0)}%`,
-            },
-            splitLine: { lineStyle: { color: border, type: "dashed", opacity: 0.65 } },
-          },
-        ],
-        series: [
-          {
-            name: "组合 TWR",
-            type: "line",
-            data: points.map((point) => Number(point.cumulative_return)),
-            showSymbol: points.length < 16,
-            symbolSize: 5,
-            smooth: false,
-            lineStyle: { color: primary, width: 2.5 },
-            itemStyle: { color: primary },
-            emphasis: { focus: "series" },
-          },
-          ...(benchmarkLabel
-            ? [
-                {
-                  name: benchmarkLabel,
-                  type: "line",
-                  data: points.map((point) =>
-                    point.benchmark_cumulative_return === null
-                      ? null
-                      : Number(point.benchmark_cumulative_return),
-                  ),
-                  connectNulls: false,
-                  showSymbol: false,
-                  lineStyle: { color: warning, width: 2, type: "dashed" },
-                  itemStyle: { color: warning },
-                  emphasis: { focus: "series" },
-                },
-              ]
-            : []),
-          {
-            name: "水下回撤",
-            type: "line",
-            xAxisIndex: 1,
-            yAxisIndex: 1,
-            data: points.map((point) => Number(point.drawdown)),
-            showSymbol: false,
-            lineStyle: { color: danger, width: 1.5 },
-            areaStyle: { color: danger, opacity: 0.12 },
-            itemStyle: { color: danger },
-            emphasis: { focus: "series" },
-          },
-        ],
-      });
-
-      const resize = () => chart?.resize();
-      window.addEventListener("resize", resize);
-      const observer =
-        typeof ResizeObserver === "undefined" ? null : new ResizeObserver(resize);
-      observer?.observe(element);
-      element.dataset.chartReady = "true";
-      cleanupChartListeners = () => {
-        observer?.disconnect();
-        window.removeEventListener("resize", resize);
-      };
-    });
-
-    return () => {
-      disposed = true;
-      cleanupChartListeners();
-      chart?.dispose();
-    };
-  }, [benchmarkLabel, points]);
-
-  return (
-    <div
-      aria-label={
-        benchmarkLabel
-          ? `组合 TWR、${benchmarkLabel}与水下回撤时间序列`
-          : "组合 TWR 与水下回撤时间序列"
-      }
-      className="h-[360px] w-full min-w-0"
-      ref={chartRef}
-      role="img"
-    />
-  );
+}) {
+  const rows = [...points].sort((a, b) => a.performance_date.localeCompare(b.performance_date));
+  const start = rows[0]?.performance_date;
+  const end = rows.at(-1)?.performance_date;
+  if (!start || !end) return null;
+  const plots: MetricPlotSeries[] = [{
+    id: "twr", name: "组合 TWR", chart: "line", unit: "percent",
+    points: rows.map((row) => [row.performance_date, Number(row.cumulative_return)]),
+  }];
+  if (benchmarkLabel) plots.push({
+    id: "benchmark", name: benchmarkLabel, chart: "line", unit: "percent", color: "--warning",
+    points: rows.map((row) => [row.performance_date,
+      row.benchmark_cumulative_return == null ? null : Number(row.benchmark_cumulative_return)]),
+  });
+  const drawdown = rows.map((row): [string, number] => [row.performance_date, Number(row.drawdown)]);
+  plots.push({
+    id: "drawdown", name: "水下回撤", chart: "area", unit: "percent", unitLabel: "回撤", color: "--danger",
+    bounds: [drawdown.reduce((min, [, value]) => Math.min(min, value), -0.01), 0], points: drawdown,
+  });
+  const label = benchmarkLabel
+    ? `组合 TWR、${benchmarkLabel}与水下回撤时间序列` : "组合 TWR 与水下回撤时间序列";
+  return <HistoryChart key={`${start}:${end}:${benchmarkLabel}`} label={label} range={{ start, end }} plots={plots} compact />;
 }

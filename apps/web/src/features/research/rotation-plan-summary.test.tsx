@@ -23,6 +23,7 @@ it("显示历史 ETF 映射、缓冲复核以及来源撤回后的状态", () =>
     },
   };
   render(<SectorRotationDetail study={study} />);
+  expect(screen.getByRole("combobox", { name: "对照版本" }).textContent).toContain("SB-V06");
   expect(screen.getByText("保留在缓冲区")).toBeTruthy();
   expect(screen.getByText("TRACK")).toBeTruthy();
   expect(screen.getByText("折溢价异常")).toBeTruthy();

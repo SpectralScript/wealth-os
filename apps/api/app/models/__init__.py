@@ -64,6 +64,7 @@ from app.models.news import (
 )
 from app.models.order import Order, OrderPlan, Trade
 from app.models.policy import InvestmentPolicy, RiskBudget
+from app.models.policy_capital import PolicyCapitalSnapshot
 from app.models.portfolio import (
     Account,
     CashMovement,
@@ -111,6 +112,7 @@ from app.models.source_control import (
     SourceControlAuditEvent,
     SourceControlConnection,
     SourceControlHealthObservation,
+    StandardDataImportReceipt,
 )
 from app.models.strategy_application import StrategyExecutionApplication
 from app.models.strategy_certification import StrategyCertification
@@ -218,6 +220,7 @@ __all__ = [
     "PortfolioRiskAssessment",
     "PortfolioRiskException",
     "PortfolioLedgerSnapshot",
+    "PolicyCapitalSnapshot",
     "Position",
     "PositionLedgerSnapshot",
     "PositionLot",
@@ -233,6 +236,7 @@ __all__ = [
     "SourceControlAuditEvent",
     "SourceControlConnection",
     "SourceControlHealthObservation",
+    "StandardDataImportReceipt",
     "StrategyComparisonReview",
     "StrategyExecutionApplication",
     "StrategyModelDecision",

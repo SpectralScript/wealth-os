@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { AppShell } from "@/components/layout/app-shell";
 import { PageHeader } from "@/components/layout/page-header";
-import { PageStack } from "@/components/layout/page-layout";
+import { PageStack, WorkspaceSplit } from "@/components/layout/page-layout";
 import { PublicMarketPanel } from "@/features/market/public-market-panel";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -174,10 +174,10 @@ export function FoundationDashboard() {
     <AppShell>
       <PageStack>
         <PageHeader title="投资工作台" description="面向个人投资研究、组合管理与决策复盘。" />
-        <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <WorkspaceSplit className="gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
           <PublicMarketPanel />
           <ServiceOverview health={health} serviceStatus={serviceStatus} />
-        </div>
+        </WorkspaceSplit>
       </PageStack>
     </AppShell>
   );

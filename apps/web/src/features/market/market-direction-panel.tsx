@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { WorkspaceSplit } from "@/components/layout/page-layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -10,6 +11,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { TableCell, TableHead, TableRow } from "@/components/ui/table";
 import { DataTable } from "@/components/ui/data-table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { MetricHistoryButton, type HistoryMetric } from "@/features/metrics/metric-history";
 import { cn } from "@/lib/utils";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
@@ -50,7 +52,7 @@ export function MarketDirectionPanel({ data, pending, error, retry, onOpen, view
       {loading || error || data?.status === "unavailable" ? <p className="text-sm text-muted-foreground" role="status">
         {loading ? "正在更新趋势，暂显示上次结果。" : "趋势更新失败，显示已有数据。"}
       </p> : null}
-      <div className="grid min-w-0 items-start gap-3 2xl:grid-cols-[minmax(0,2.25fr)_minmax(0,1fr)]">
+      <WorkspaceSplit columns="chart">
         <Card className="min-w-0">
           <Tabs value={view} onValueChange={value => onViewChange(value as MarketDirectionView)} className="min-w-0">
             <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 px-4 py-3">
@@ -79,7 +81,7 @@ export function MarketDirectionPanel({ data, pending, error, retry, onOpen, view
           </Tabs>
         </Card>
         <MarketReturnComparison comparisons={data?.comparisons ?? []} />
-      </div>
+      </WorkspaceSplit>
     </>}
   </section>;
 }
@@ -93,8 +95,15 @@ function SectorDetails(props: TableProps) {
   </details> : null;
 }
 
+function directionHistory(row: IndexRow, metric: HistoryMetric, value: string) {
+  const subject = row.trade_date && row.kind === "index"
+    ? { scope: "price" as const, kind: row.kind, name: row.name, symbol: row.symbol, asOf: row.trade_date }
+    : undefined;
+  return <MetricHistoryButton subject={subject} metric={metric}>{value}</MetricHistoryButton>;
+}
+
 function DirectionTable({ rows, onOpen, averages = false, label = "主要指数" }: TableProps & { label?: string }) {
-  return <DataTable<IndexRow> key={String(averages)} aria-label={`${label}${averages ? "均线" : "斜率与加速度"}`}
+  return <DataTable<IndexRow> key={String(averages)} aria-label={`${label}${averages ? "均线" : "斜率与加速度"}`} scrollLabel={`${label}表格滚动区`}
     className={averages ? "min-w-[38rem]" : "min-w-[32rem]"} rows={rows} pageSize={15} columns={[
       { label: "指数", value: row => row.name, className: "sticky left-0 z-[1] border-r bg-muted pl-4" },
       ...(averages ? movingAverages.map(window => ({
@@ -122,16 +131,16 @@ function DirectionTable({ rows, onOpen, averages = false, label = "主要指数"
           </span> : null}
         </TableHead>
         {averages ? movingAverages.map((window) => <TableCell key={window} className="text-right">
-          {formatMarketNumber(trend?.moving_averages[window] ?? null)}
+          {directionHistory(row, { key: `ma${window}`, label: `${window} 日均线`, unit: "number" }, formatMarketNumber(trend?.moving_averages[window] ?? null))}
         </TableCell>) : <>
           {slopes.map((window) => {
             const value = trend?.slopes[window] ?? null;
             return <TableCell key={window} className={cn("text-right", marketTone(value))}>
-              {value == null ? "—" : formatTrendSlope(value)}
+              {directionHistory(row, { key: `slope${window}`, label: `${window} 日趋势斜率`, unit: "percent" }, value == null ? "—" : formatTrendSlope(value))}
             </TableCell>;
           })}
           <TableCell className={cn("text-right", marketTone(trend?.acceleration ?? null))}>
-            {trend?.acceleration == null ? "—" : formatTrendAcceleration(trend.acceleration)}
+            {directionHistory(row, { key: "acceleration", label: "趋势加速度", unit: "points" }, trend?.acceleration == null ? "—" : formatTrendAcceleration(trend.acceleration))}
           </TableCell>
         </>}
         <TableCell className="pr-4">
@@ -189,6 +198,6 @@ function MarketReturnComparison({ comparisons }: { comparisons: readonly Compari
           })}
       </DataTable>
       <p className="px-4 pb-3 pt-2 text-xs text-muted-foreground">收益差为等权减宽基，单位为百分点。</p>
-    </> : <CardContent className="p-4 pt-0"><EmptyState title="暂无可对齐的历史行情" /></CardContent>}
+    </> : <CardContent className="p-4 pt-0"><EmptyState title="没有日期一致的历史行情" /></CardContent>}
   </Card>;
 }

@@ -201,6 +201,11 @@ def test_固定风险运行超限豁免到期且不改技术结果(evaluation, d
     )
     assert evidence["technical"]["annualized_volatility"] == direct.annualized_volatility
     assert evidence["technical"]["variance_contributions"]["__cash__"] == 0
+    history = client.get("/api/v1/portfolio-risks", params=scope)
+    assert history.status_code == 200
+    historical = next(row for row in history.json()["items"] if row["id"] == evidence["id"])
+    assert historical["history_metrics"] == evidence["technical"]
+    assert historical["history_exposures"] == evidence["inputs"]["exposures"]
     command = {
         "reason": "针对固定仓位核对超限并批准一天例外。",
         "duration_days": 1,

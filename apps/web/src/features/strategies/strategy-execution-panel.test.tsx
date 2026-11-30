@@ -39,10 +39,10 @@ function mount() {
 
 beforeEach(() => vi.resetAllMocks());
 
-it("没有固定 Dataset 时提供输入准备入口", async () => {
+it("没有锁定的数据集 时提供输入准备入口", async () => {
   vi.mocked(api.fetchStrategyDatasets).mockResolvedValue({ items: [], next_cursor: null });
   mount();
-  expect(await screen.findByText("暂无已保存的 Dataset")).toBeTruthy();
+  expect(await screen.findByText("暂无已保存的数据集")).toBeTruthy();
   expect(screen.getByRole("link", { name: "前往准备输入" }).getAttribute("href"))
     .toBe("/data/assets?item=cn_a_daily_bars&feature=inputs");
   expect(screen.queryByRole("button", { name: "预检执行输入" })).toBeNull();
@@ -55,7 +55,7 @@ it("必须填齐具名槽位才能预检和提交", async () => {
   });
   mount();
   fireEvent.click(await screen.findByRole("button", { name: "预检执行输入" }));
-  expect(await screen.findByText("请选择 Dataset 槽位 market 的固定数据。")).toBeTruthy();
+  expect(await screen.findByText("请选择「market」对应的数据集。")).toBeTruthy();
   expect(api.preflightStrategy).not.toHaveBeenCalled();
   expect(screen.queryByRole("button", { name: "提交固定申请" })).toBeNull();
 });

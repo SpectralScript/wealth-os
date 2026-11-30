@@ -3,12 +3,15 @@
 import dynamic from "next/dynamic";
 import { useId, useMemo, useState } from "react";
 
+import { MetricHistoryButton, type HistoryDataset } from "@/features/metrics/metric-history";
+import { metricPoints, reportNumber } from "@/features/metrics/metric-history-data";
+import { Fact } from "@/components/ui/fact-grid";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Fact } from "@/features/program-runs/run-presenters";
+
 import { type FactorDiagnosticResult, type FactorICPoint, type SavedResult, factorResultContract } from "@/types/program-run";
 
 import { FactorGroupReturnsPanel } from "./factor-group-returns-panel";
@@ -39,6 +42,12 @@ function DiagnosticView({ result }: { result: FactorDiagnosticResult }) {
   const controlId = useId();
   const { horizon, direction } = result.input.parameters;
   const { summary, ic_series: series, excluded_sections: excluded } = result;
+  const history: HistoryDataset = {
+    name: "因子预测有效性", description: "本次运行保存的因子与后续收益配对截面",
+    points: metricPoints(series, (point) => point.cross_section, (point) => ({
+      ic: reportNumber(point.ic), rankIc: reportNumber(point.rank_ic),
+    })),
+  };
   const dates = useMemo(() => [
     ...series.map((point) => point.cross_section),
     ...Object.keys(excluded),
@@ -56,14 +65,17 @@ function DiagnosticView({ result }: { result: FactorDiagnosticResult }) {
       <header className="flex flex-col gap-1">
         <h3 className="font-semibold">预测有效性</h3>
         <p className="text-sm text-muted-foreground">{horizon} 个交易日复权收益 · {direction === 1 ? "正向" : "反向"}因子</p>
+        <p className="text-sm text-muted-foreground">
+          这里检验因子与后续收益的排序关系。用于决策前，先冻结方向和周期，再用未参与选参的区间复核，并核对覆盖范围、分组表现和成本。
+        </p>
       </header>
       <div className="flex flex-col gap-3">
         <h4 className="text-sm font-medium">本次运行摘要</h4>
         <dl className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-4">
-          <Fact label="IC">{summary.ic ?? "—"}</Fact>
-          <Fact label="Rank IC">{summary.rank_ic ?? "—"}</Fact>
-          <Fact label="ICIR">{summary.icir ?? "—"}</Fact>
-          <Fact label="Rank ICIR">{summary.rank_icir ?? "—"}</Fact>
+          <Fact label="IC"><MetricHistoryButton subject={history} metric={{ key: "ic", label: "逐截面 IC", unit: "number", chart: "points" }}>{summary.ic ?? "—"}</MetricHistoryButton></Fact>
+          <Fact label="Rank IC"><MetricHistoryButton subject={history} metric={{ key: "rankIc", label: "逐截面 Rank IC", unit: "number", chart: "points" }}>{summary.rank_ic ?? "—"}</MetricHistoryButton></Fact>
+          <Fact label="ICIR"><MetricHistoryButton subject={history} metric={{ key: "ic", label: "计算 ICIR 的逐截面 IC", unit: "number", chart: "points" }}>{summary.icir ?? "—"}</MetricHistoryButton></Fact>
+          <Fact label="Rank ICIR"><MetricHistoryButton subject={history} metric={{ key: "rankIc", label: "计算 Rank ICIR 的逐截面 Rank IC", unit: "number", chart: "points" }}>{summary.rank_icir ?? "—"}</MetricHistoryButton></Fact>
         </dl>
         <p className="text-sm text-muted-foreground">配对 {summary.paired_count} · 有效 IC 截面 {summary.ic_section_count} · 计入 IC 的配对 {summary.ic_observation_count}</p>
         {icirReason || rankICIRReason ? (
@@ -91,7 +103,7 @@ function DiagnosticView({ result }: { result: FactorDiagnosticResult }) {
       </FieldGroup>
       <figure aria-label="逐截面 IC 与 Rank IC" className="min-w-0">
         <figcaption className="text-xs text-muted-foreground">
-          横轴按制品中报告的日期顺序等距排列。每个点对应一个有效截面。日期筛选适用于点图与明细，摘要对应整次运行。
+          横轴按报告日期等距排列，每个点代表一个有效截面。筛选日期会更新散点图和明细，摘要仍汇总整次运行。
         </figcaption>
         {visiblePoints.length ? <ICPlot dates={visibleDates} points={visiblePoints} /> : (
           <EmptyState title="当前切片没有可绘制的 IC">
@@ -117,7 +129,7 @@ function DiagnosticView({ result }: { result: FactorDiagnosticResult }) {
           })}</TableBody>
         </Table>
       ) : null}
-      <p className="text-xs text-muted-foreground">明细保留 WealthQuant 在该制品中报告的有效截面和排除原因。其余日期的逐日状态未由当前制品提供。</p>
+      <p className="text-xs text-muted-foreground">明细列出报告中的有效截面和排除原因。其他日期暂无逐日结果。</p>
     </section>
   );
 }
@@ -129,5 +141,5 @@ function missingICIR(points: FactorICPoint[], metric: "ic" | "rank_ic", label: s
       ? `公共结果只有一个有效 ${label} 截面，标准差为零。`
       : `公共结果的 ${label} 截面值相同，标准差为零。`;
   }
-  return "库返回空值，当前制品未提供逐指标原因。";
+  return "该指标无结果，原报告未说明具体原因。";
 }

@@ -4,12 +4,14 @@ import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
 
+import { SelectField } from "@/components/ui/select-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { ResearchJsonFields } from "@/features/research/research-json-fields";
+import { strategyLabel } from "@/features/strategies/strategy-board-config";
 import { fetchHoldingStudies } from "@/lib/api/holding-research";
 import { fetchResearchProjects } from "@/lib/api/research-projects";
 import {
@@ -18,7 +20,7 @@ import {
 } from "@/lib/api/research-training";
 import { formatChinaDateTime } from "@/lib/time";
 
-import { TrainingSelect, TrainingText } from "./training-fields";
+import { TrainingText } from "./training-fields";
 import { outcomes, origins, type TrainingAccess } from "./training-labels";
 
 type Source = NonNullable<TrainingMilestone["study"]>;
@@ -144,13 +146,13 @@ function TrainingSourceFields({ access, design, strategyPrefix, initial = "", on
   const studyChoices = studies.data?.pages.flatMap((page) => page.items.filter((item) =>
     (item.design ?? "historical") === design && item.evaluated_at && item.origin === "project_evidence"
     && (!strategyPrefix || item.strategy.startsWith(strategyPrefix)),
-  ).map((item) => ({ value: item.id, label: `${item.strategy} · ${item.title}` }))) ?? [];
+  ).map((item) => ({ value: item.id, label: `${strategyLabel(item.strategy)} · ${item.title}` }))) ?? [];
   return <div className="flex flex-col gap-2">
     <FieldGroup className="grid gap-3 sm:grid-cols-2">
-      <TrainingSelect label="来源研究项目" value={project} choices={projectChoices} disabled={disabled}
+      <SelectField placeholder="请选择" label="来源研究项目" value={project} options={projectChoices} disabled={disabled}
         onChange={(value) => { setProject(value); setStudy(""); onChange(null); }} />
-      <TrainingSelect label={design === "historical" ? "已冻结历史回放" : "已冻结前向回放"} value={study}
-        choices={studyChoices} disabled={!project || disabled || studies.isPending}
+      <SelectField label={design === "historical" ? "已冻结历史回放" : "已冻结前向回放"} value={study}
+        options={studyChoices} disabled={!project || disabled || studies.isPending}
         placeholder={project && studies.isSuccess && !studyChoices.length ? "当前页暂无符合条件的回放" : "请选择回放"}
         onChange={(value) => { setStudy(value); onChange({ project_id: project, study_id: value }); }} />
     </FieldGroup>

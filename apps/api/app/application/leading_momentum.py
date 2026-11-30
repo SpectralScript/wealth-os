@@ -51,6 +51,7 @@ class LeadingMomentumResearch:
             else "cash",
             candidate_count=candidates,
             model_count=sum(row.residual is not None for row in study.result.stocks),
+            profile=study.plan.policy.profile,
         )
 
     def review(
@@ -88,6 +89,11 @@ class LeadingMomentumResearch:
                 "engine": study.result.engine_version,
                 "plan": study.plan.model_dump(mode="json"),
                 "packet": packet.model_dump(mode="json"),
+                **(
+                    {"participation_explicit": "participation" in packet.cost.model_fields_set}
+                    if study.plan.policy.profile == "c_core"
+                    else {}
+                ),
             }
         )
         return replay_leading(study, packet, fingerprint)

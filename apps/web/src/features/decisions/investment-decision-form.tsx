@@ -120,7 +120,7 @@ export function InvestmentDecisionForm({ token, owner, portfolio, account, initi
         {linked.isError && <ApiErrorAlert error={linked.error} onRetry={() => void linked.refetch()} />}
         {proposals.isSuccess && !proposalOptions.length && !selectedMissing && <EmptyState title="暂无可引用的调整建议"
           action={<Button asChild variant="outline"><Link href={`/decisions/proposals?${scope}`}>前往调整建议</Link></Button>}>
-          先登记本人账户的调整候选。
+          请先为当前账户生成调整方案。
         </EmptyState>}
         {proposalOptions.length > 0 && <form className="flex flex-col gap-4" onSubmit={(event) => {
           event.preventDefault();

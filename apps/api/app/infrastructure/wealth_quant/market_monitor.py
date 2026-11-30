@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
-from dataclasses import asdict, dataclass, field, replace
+from dataclasses import asdict, dataclass, replace
 from datetime import date, timedelta
 from functools import lru_cache
 from pathlib import Path
@@ -16,7 +16,6 @@ from zlib import error as CompressionError
 from pydantic import TypeAdapter, ValidationError
 from redis.exceptions import RedisError
 from redis.lock import Lock
-from sqlalchemy import select
 from wealth_quant.features.chart_bars import (
     ChartBar,
     ChartBarPeriod,
@@ -24,11 +23,15 @@ from wealth_quant.features.chart_bars import (
     chart_period_start,
 )
 
-from app.application.source_credentials import CredentialResolutionError, SourceCredentialRef
-from app.core.config import get_settings
 from app.core.time import now_china
-from app.db.session import SessionLocal
-from app.infrastructure.source_control_composition import build_source_credential_resolver
+from app.domain.financial_objects import FinancialMembershipRead
+from app.infrastructure.managed_data import standard_data_admission
+from app.infrastructure.managed_tushare import (
+    ManagedTushareSource as _Source,
+)
+from app.infrastructure.managed_tushare import (
+    enabled_tushare_source as _enabled_source,
+)
 from app.infrastructure.wealth_quant.market_cache import (
     _cache,
     _read_cache,
@@ -45,10 +48,10 @@ from app.infrastructure.wealth_quant.market_chart import (
     project_market_trends,
     project_price_analytics,
 )
+from app.infrastructure.wealth_quant.market_chart_adjustment import project_adjusted_market_series
 from app.infrastructure.wealth_quant.market_series_cache import read_daily_series
 from app.infrastructure.wealth_quant.source import digest
 from app.infrastructure.wealth_quant.stock_listing import stock_listing_board
-from app.models.source_control import SourceControlConnection
 from app.schemas.instrument_market_details import InstrumentMarketDetailRead, MarketDetailSection
 from app.schemas.market_monitor import (
     EqualWeightPointRead,
@@ -59,6 +62,10 @@ from app.schemas.market_monitor import (
     MarketMonitorBar,
     MarketMonitorRead,
     MarketMonitorSeries,
+    MarketObservationRead,
+    MarketPriceAdjustment,
+    MarketPriceObservationRead,
+    MarketResidualObservationRead,
 )
 from app.schemas.market_trend import MarketTrendParameters
 
@@ -98,50 +105,7 @@ BENCHMARKS = (
 EQUAL_WEIGHT_START = date(2026, 11, 1)
 _FRESH_SECONDS = 240
 _HISTORY_SECONDS = 86_400 * 400
-_SERIES_CACHE = "wealth-os:market-monitor:v1"
-
-
-@dataclass(frozen=True, slots=True)
-class _Source:
-    key: str
-    token: str = field(repr=False)
-    timeout: float
-
-    def resolve(self) -> str:
-        return self.token
-
-    def provider(self) -> TushareProvider:
-        from wealth_quant.providers.tushare import TushareConfig
-
-        return TushareConfig(
-            timeout_seconds=self.timeout,
-            maximum_attempts=1,
-        ).create_provider(token_provider=self, official_https=True)
-
-
-def _enabled_source() -> _Source | None:
-    settings = get_settings()
-    with SessionLocal() as session:
-        record = session.scalar(
-            select(SourceControlConnection).filter_by(
-                connector_code="tushare", environment=settings.environment, enabled=True
-            )
-        )
-        if record is None or record.quota_policy or record.compliance_policy:
-            return None
-        try:
-            token = (
-                build_source_credential_resolver(settings)
-                .resolve(SourceCredentialRef(record.credential_ref))
-                .require("access_token")
-            )
-        except (CredentialResolutionError, ValueError):
-            return None
-        return _Source(
-            f"{record.id}:{record.lock_version}",
-            token,
-            min(float(cast(float | str, record.config.get("timeout_seconds", 5))), 5),
-        )
+_SERIES_CACHE = "wealth-os:market-monitor:v2"
 
 
 def _market_series(
@@ -175,10 +139,90 @@ def _market_series(
 
 
 def market_series(
-    symbol: str, kind: MarketKind, days: int, *, trend: MarketTrendParameters | None = None
+    symbol: str,
+    kind: MarketKind,
+    days: int,
+    *,
+    trend: MarketTrendParameters | None = None,
+    adjustment: MarketPriceAdjustment = "raw",
 ) -> MarketMonitorSeries:
     today = now_china().date()
-    return _chart_series(symbol, kind, today - timedelta(days=days - 1), today, trend)
+    return _chart_series(
+        symbol, kind, today - timedelta(days=days - 1), today, trend, adjustment=adjustment
+    )
+
+
+def market_observation(
+    symbol: str,
+    kind: MarketKind,
+    *,
+    industry_at: Callable[[date], FinancialMembershipRead | None] | None = None,
+) -> MarketObservationRead:
+    from wealth_quant.features.daily_observation import (
+        daily_price_observation,
+        daily_residual_observation,
+    )
+
+    benchmark = "000300.SH"
+    today = now_china().date()
+    start = today - timedelta(days=240 if industry_at else 152)
+    source = _enabled_source()
+    series = _market_series(symbol, kind, start, today, source)
+    response = MarketObservationRead(
+        source=series.source, status=series.status, benchmark_symbol=benchmark
+    )
+    if not series.rows:
+        return response
+    reference = _market_series(benchmark, "index", start, today, source)
+
+    primary_bars = observation_bars(series.rows)
+    reference_bars = (
+        observation_bars(reference.rows) if reference.status == series.status == "ok" else []
+    )
+    native = daily_price_observation(primary_bars, reference_bars)
+    response.benchmark_status = reference.status
+    if native is not None:
+        response.observation = MarketPriceObservationRead.model_validate(native)
+    if industry_at is None or native is None:
+        return response
+    membership = industry_at(native.trade_date)
+    if membership is None or membership.object.code is None:
+        response.residual = MarketResidualObservationRead(status="missing_industry")
+        return response
+    code = membership.object.code
+    sector = _market_series(code, "index", start, native.trade_date, source)
+    residual = daily_residual_observation(
+        primary_bars,
+        reference_bars,
+        observation_bars(sector.rows) if sector.status == "ok" else (),
+        membership_start=membership.valid_from,
+    )
+    status: Literal["ok", "insufficient_history"] = (
+        "ok"
+        if residual.momentum20 is not None or residual.reversal10 is not None
+        else "insufficient_history"
+    )
+    response.residual = MarketResidualObservationRead(
+        status=status,
+        industry_symbol=code,
+        industry_name=membership.object.name,
+        **asdict(residual),
+    )
+    return response
+
+
+def observation_bars(rows: Sequence[MarketMonitorBar]) -> list[ChartBar]:
+    return [ChartBar(**row.model_dump(exclude={"trend"})) for row in rows]
+
+
+def market_listing_date(symbol: str, kind: MarketKind) -> date | None:
+    profile = market_instrument_detail(symbol, kind, "profile")
+    fields = {"list_date", "base_date"} if kind == "index" else {"list_date"}
+    for field in profile.fields:
+        if field.code in fields and isinstance(field.value, str):
+            with suppress(ValueError):
+                return date.fromisoformat(field.value)
+    return None
 
 
 def _chart_series(
@@ -190,6 +234,8 @@ def _chart_series(
     *,
     include_analytics: bool = True,
     period: ChartBarPeriod = "day",
+    adjustment: MarketPriceAdjustment = "raw",
+    adjustment_anchor: date | None = None,
 ) -> MarketMonitorSeries:
     start = (
         visible_start - timedelta(days=max(152, market_chart_warmup_days(trend)) if trend else 0)
@@ -198,9 +244,18 @@ def _chart_series(
     )
     source = _enabled_source()
     if symbol == "881001.WI" and kind == "index":
-        result = _wind_series(start, end, source)
+        result = _wind_series(start, end)
     else:
         result = _market_series(symbol, kind, start, end, source)
+    if adjustment != "raw":
+        result = project_adjusted_market_series(
+            result,
+            source,
+            adjustment,
+            adjustment_anchor,
+            listing_date=market_listing_date,
+            visible_start=visible_start,
+        )
     if not result.rows or (period == "day" and not trend):
         return result
     rows = result.rows
@@ -237,6 +292,8 @@ def market_history_page(
     *,
     trend: MarketTrendParameters | None = None,
     period: ChartBarPeriod = "day",
+    adjustment: MarketPriceAdjustment = "raw",
+    adjustment_anchor: date | None = None,
 ) -> MarketHistoryPageRead:
     """按互不重叠的日期段返回历史行情，每页指标复用标准预热和日线缓存。"""
     today = now_china().date()
@@ -244,7 +301,13 @@ def market_history_page(
         before = chart_period_start(before, period)
     if before is not None and before <= CHART_HISTORY_FIRST:
         return MarketHistoryPageRead(
-            symbol=symbol, kind=kind, source="TuShare", status="empty", rows=[]
+            symbol=symbol,
+            kind=kind,
+            source="TuShare",
+            status="empty",
+            rows=[],
+            adjustment=adjustment,
+            adjustment_anchor=adjustment_anchor,
         )
     end = min(today, before - timedelta(days=1)) if before is not None else today
     start = chart_history_start(end, period)
@@ -256,22 +319,23 @@ def market_history_page(
         trend,
         include_analytics=before is None and period == "day",
         period=period,
+        adjustment=adjustment,
+        adjustment_anchor=adjustment_anchor,
     )
     page = MarketHistoryPageRead.model_validate(series, from_attributes=True)
-    if start == CHART_HISTORY_FIRST or series.status not in {"ok", "delayed", "empty"}:
+    if (
+        start == CHART_HISTORY_FIRST
+        or series.status not in {"ok", "delayed", "empty"}
+        or series.adjustment_status == "partial"
+    ):
         return page
     if series.rows:
         page.next_before = start
     elif before is not None and series.status == "empty":
         # 停牌等原因可能造成整页无成交，已知上市区间仍可继续向前查找。
-        profile = market_instrument_detail(symbol, kind, "profile")
-        fields = {"list_date", "base_date"} if kind == "index" else {"list_date"}
-        for field in profile.fields:
-            if field.code in fields and isinstance(field.value, str):
-                with suppress(ValueError):
-                    if date.fromisoformat(field.value) < start:
-                        page.next_before = start
-                        break
+        listed = market_listing_date(symbol, kind)
+        if listed is not None and listed < start:
+            page.next_before = start
     return page
 
 
@@ -283,15 +347,22 @@ def market_instrument_detail(
     from wealth_quant.providers.tushare.market_monitor import equity_listing_names
     from wealth_quant.providers.wind_index import WIND_ALL_A, wind_all_a_profile
 
-    source = _enabled_source()
+    wind = kind == "index" and symbol == WIND_ALL_A
+    wind_profile = wind and section == "profile"
+    wind_access = standard_data_admission("wind_all_a_profile") if wind_profile else None
+    if wind_profile and wind_access is None:
+        return InstrumentMarketDetailRead(source="Wind", status="unconfigured")
+    source = None if wind_profile else _enabled_source()
     as_of = now_china().date()
     listing_board = stock_listing_board(symbol) if kind == "stock" else None
-    wind = kind == "index" and symbol == WIND_ALL_A
     if wind and (section == "metrics" or (section == "reports" and source is None)):
         return InstrumentMarketDetailRead(source="Wind", status="unsupported")
     if source is None and not wind:
         return InstrumentMarketDetailRead(status="unconfigured", listing_board=listing_board)
-    scope = source.key if source else "wind"
+    scope = source.key if source else wind_access.cache_key if wind_access else "unconfigured"
+    if kind == "index" and section == "reports":
+        sse_access = standard_data_admission("sse_b_share_reference")
+        scope += f":{sse_access.cache_key if sse_access else 'sse-unconfigured'}"
     cache_version = "detail"
     if kind == "index" and section == "reports":
         cache_version = "detail:v4"
@@ -338,7 +409,7 @@ def market_instrument_detail(
                 )
             except (TypeError, ValueError, KeyError):
                 result.status = "unavailable"
-        if wind and section == "profile" and (block is None or not block.fields):
+        if wind_access is not None:
             try:
                 block = wind_all_a_profile()
             except (OSError, TypeError, ValueError, KeyError):
@@ -380,7 +451,10 @@ def market_instrument_detail(
 def _read_sse_b_share_names() -> dict[str, str]:
     from wealth_quant.providers.sse_reference import sse_b_share_names
 
-    key = f"{_SERIES_CACHE}:sse:b-share-names:{now_china().date()}"
+    admission = standard_data_admission("sse_b_share_reference")
+    if admission is None:
+        return {}
+    key = f"{_SERIES_CACHE}:{admission.cache_key}:{now_china().date()}"
     schema = TypeAdapter(dict[str, str])
     names = _read_cache(key, schema)
     if names is not None:
@@ -390,15 +464,18 @@ def _read_sse_b_share_names() -> dict[str, str]:
     return names
 
 
-def _wind_series(start: date, end: date, source: _Source | None) -> MarketMonitorSeries:
+def _wind_series(start: date, end: date) -> MarketMonitorSeries:
     from wealth_quant.providers.wind_index import wind_all_a_daily_bars
 
-    result = _market_series("881001.WI", "index", start, end, source)
-    if result.rows:
-        return result
+    admission = standard_data_admission("wind_all_a_daily_bars")
+    if admission is None:
+        return MarketMonitorSeries(
+            symbol="881001.WI", kind="index", source="Wind", status="unconfigured", rows=[]
+        )
     today = now_china().date()
     start = max(start, end - timedelta(days=365))
-    key = f"{_SERIES_CACHE}:bars:wind:1y:{today}"
+    namespace = f"{_SERIES_CACHE}:{admission.cache_key}:1y"
+    key = f"{namespace}:{today}"
     schema = TypeAdapter(MarketMonitorSeries)
 
     def visible(series: MarketMonitorSeries) -> MarketMonitorSeries:
@@ -416,7 +493,7 @@ def _wind_series(start: date, end: date, source: _Source | None) -> MarketMonito
         result = MarketMonitorSeries(
             symbol="881001.WI", kind="index", source="Wind", status="unavailable", rows=[]
         )
-        fallback = _read_cache(f"{_SERIES_CACHE}:bars:wind:1y:last-good", schema)
+        fallback = _read_cache(f"{namespace}:last-good", schema)
         if not acquired:
             return (
                 visible(fallback.model_copy(update={"status": "delayed"})) if fallback else result
@@ -428,9 +505,7 @@ def _wind_series(start: date, end: date, source: _Source | None) -> MarketMonito
             ]
             result.status = "ok" if result.rows else "empty"
             if result.rows:
-                _write_cache(
-                    f"{_SERIES_CACHE}:bars:wind:1y:last-good", result.model_dump_json(), 86_400 * 7
-                )
+                _write_cache(f"{namespace}:last-good", result.model_dump_json(), 86_400 * 7)
         except (OSError, TypeError, ValueError, KeyError, AttributeError):
             if fallback:
                 result = fallback.model_copy(update={"status": "delayed"})
@@ -441,7 +516,10 @@ def _wind_series(start: date, end: date, source: _Source | None) -> MarketMonito
 def market_overview() -> MarketMonitorRead:
     today = now_china().date()
     source = _enabled_source()
-    key = f"{_SERIES_CACHE}:overview-board:{source.key if source else 'unconfigured'}:{today}"
+    wind_access = standard_data_admission("wind_all_a_daily_bars")
+    wind_scope = wind_access.cache_key if wind_access else "wind-unconfigured"
+    scope = source.key if source else "unconfigured"
+    key = f"{_SERIES_CACHE}:overview-board:{scope}:{wind_scope}:{today}"
     schema = TypeAdapter(MarketMonitorRead)
     cached = _read_cache(key, schema)
     if cached is not None:
@@ -469,7 +547,7 @@ def _load_market_overview(today: date, source: _Source | None) -> MarketMonitorR
 
     def load_benchmark(benchmark: Benchmark) -> MarketBenchmarkRead:
         series = (
-            _wind_series(start, today, source)
+            _wind_series(start, today)
             if benchmark.symbol == "881001.WI"
             else _market_series(benchmark.symbol, "index", start, today, source)
         )

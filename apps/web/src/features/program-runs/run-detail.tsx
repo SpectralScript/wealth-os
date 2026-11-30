@@ -5,6 +5,7 @@ import Link from "next/link";
 import { factorComparisonHref } from "@/lib/api/factor-comparisons";
 import { useState } from "react";
 
+import { Fact } from "@/components/ui/fact-grid";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
@@ -40,7 +41,7 @@ import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 import { FactorEvaluationFacts } from "@/features/factors/factor-evaluation-facts";
 
-import { duration, Fact, failureMessage, RunPhase } from "./run-presenters";
+import { duration, failureMessage, RunPhase } from "./run-presenters";
 import { BacktestDetails } from "./backtest-details";
 import { BacktestOverview } from "./backtest-overview";
 import { BacktestProvenance } from "./backtest-provenance";
@@ -246,7 +247,7 @@ export function RunDetailPanel({
                   disabled={command.isPending || result.isPending}
                   onClick={() => command.mutate("restore")}
                 >
-                  验真并修复投影
+                  校验并修复结果摘要
                 </Button>
                 {run.operation === "model.validate" ? (
                   <Button asChild variant="outline">
@@ -314,7 +315,7 @@ export function RunDetailPanel({
             {result.isSuccess
               ? "原始结果的内容与引用已验证一致。"
               : value
-                ? "以下是已接收的展示投影。"
+                ? "以下是本次运行保存的结果摘要。"
                 : run.status === "SUCCEEDED"
                   ? run.has_result
                     ? "原始结果已保存，可修复缺失的展示。"
@@ -331,18 +332,18 @@ export function RunDetailPanel({
               <Fact label="固定版本">{String(value.version_id)}</Fact>
               <Fact label="原始计划">{String(value.plan_id)}</Fact>
               <Fact label="物理记录">{String(value.physical_rows)} 行</Fact>
-              <Fact label="授权回读"><Link className="underline" href="/data/assets?item=cn_a_daily_bars&feature=storage">查看固定数据版本</Link></Fact>
+              <Fact label="查看已授权数据"><Link className="underline" href="/data/assets?item=cn_a_daily_bars&feature=storage">查看固定数据版本</Link></Fact>
             </dl> : run.operation === "dataset.create" ? <dl className="grid min-w-0 gap-3 text-sm sm:grid-cols-2">
-              <Fact label="固定 Dataset">{String(value.dataset_id)}</Fact>
+              <Fact label="锁定的数据集">{String(value.dataset_id)}</Fact>
               <Fact label="宿主输入配置">{String(value.configuration_id)}</Fact>
               <Fact label="历史保真度">{String(value.history_mode)}</Fact>
               <Fact label="冻结区间">{String(value.start)} 至 {String(value.end)}</Fact>
-              <Fact label="输入回读"><Link className="underline" href="/data/assets?item=cn_a_daily_bars&feature=inputs">回到输入配置核对固定 Dataset</Link></Fact>
+              <Fact label="查看输入数据"><Link className="underline" href="/data/assets?item=cn_a_daily_bars&feature=inputs">在输入配置中核对该数据集</Link></Fact>
             </dl> : run.operation === "dataset.check" ? <dl className="grid min-w-0 gap-3 text-sm sm:grid-cols-2">
               <div><dt>验证范围</dt><dd>所选股票池与特征；未运行模型或策略</dd></div>
-              <div><dt>公共门禁</dt><dd>{value.ready === true ? "已通过冻结策略" : "没有有效就绪回执"}</dd></div>
-              <div className="sm:col-span-2"><dt>固定 Dataset</dt><dd className="break-all font-mono text-xs">{String(value.dataset_id)}</dd></div>
-              <div className="sm:col-span-2"><dt>冻结策略</dt><dd className="break-all font-mono text-xs">{String(value.policy_hash)}</dd></div>
+              <div><dt>输入检查结果</dt><dd>{value.ready === true ? "已通过质量检查" : "暂无有效的检查结果"}</dd></div>
+              <div className="sm:col-span-2"><dt>锁定的数据集</dt><dd className="break-all font-mono text-xs">{String(value.dataset_id)}</dd></div>
+              <div className="sm:col-span-2"><dt>质量规则校验值</dt><dd className="break-all font-mono text-xs">{String(value.policy_hash)}</dd></div>
               <div className="sm:col-span-2"><dt>来源快照</dt><dd className="break-all font-mono text-xs">{String(value.snapshot_id)}</dd></div>
             </dl> : run.operation === "factor.evaluate" ? (
               <>
@@ -360,12 +361,12 @@ export function RunDetailPanel({
               <dl className="grid min-w-0 gap-3 text-sm sm:grid-cols-2">
                 <Fact label="训练样本">{String(value.training_count)}</Fact>
                 <Fact label="验证区间预测">{String(value.prediction_count)}</Fact>
-                <Fact label="训练 Dataset">{String(value.training_dataset_id)}</Fact>
-                <Fact label="预测 Dataset">{String(value.prediction_dataset_id)}</Fact>
+                <Fact label="训练数据集">{String(value.training_dataset_id)}</Fact>
+                <Fact label="预测数据集">{String(value.prediction_dataset_id)}</Fact>
                 <Fact label="模型摘要">{String(value.model_hash)}</Fact>
                 <Fact label="预测表摘要">{String(value.prediction_hash)}</Fact>
-                <Fact label="模型制品">{String((value.model_reference as Record<string, unknown> | undefined)?.artifact_hash ?? "")}</Fact>
-                <Fact label="预测制品">{String((value.prediction_reference as Record<string, unknown> | undefined)?.artifact_hash ?? "")}</Fact>
+                <Fact label="模型文件校验值">{String((value.model_reference as Record<string, unknown> | undefined)?.artifact_hash ?? "")}</Fact>
+                <Fact label="预测文件校验值">{String((value.prediction_reference as Record<string, unknown> | undefined)?.artifact_hash ?? "")}</Fact>
               </dl>
             ) : run.operation === "model.validate" ? <ModelValidationFacts value={value} />
             : run.operation === "strategy.run" ? (
@@ -379,7 +380,7 @@ export function RunDetailPanel({
             : <RiskValues value={value} />
           ) : (
             <EmptyState
-              title={run.status === "SUCCEEDED" ? "展示投影缺失" : "尚无结果"}
+              title={run.status === "SUCCEEDED" ? "结果摘要缺失" : "尚无结果"}
               action={
                 run.status === "SUCCEEDED" && run.has_result ? (
                   <Button
@@ -387,7 +388,7 @@ export function RunDetailPanel({
                     onClick={() => command.mutate("restore")}
                     disabled={command.isPending}
                   >
-                    修复展示投影
+                    修复结果摘要
                   </Button>
                 ) : undefined
               }
@@ -410,7 +411,7 @@ export function RunDetailPanel({
             </dl>
           )) : (
             <p className="text-xs text-muted-foreground">
-              {run.operation === "dataset.check" ? "本次只验证固定输入，不证明标签成熟、完整市场覆盖或历史 PIT 可用性。" : run.operation === "dataset.create" ? "Dataset 由 WealthQuant 保存；宿主登记不可变配置与固定输入编号，研究质量仍需单独核验。" : run.operation === "data.prepare" ? "标准数据由 WealthQuant 持久保存；中断后从已冻结的原始计划恢复发布。" : run.persist_result
+              {run.operation === "dataset.check" ? "本次仅检查已锁定的输入数据。标签是否已有完整的后续收益、市场覆盖是否齐全，以及数据在历史时点是否可用，仍需单独验证。" : run.operation === "dataset.create" ? "数据集由 WealthQuant 保存，Wealth OS 记录锁定的配置和输入编号。研究质量需另行验证。" : run.operation === "data.prepare" ? "标准数据由 WealthQuant 保存。任务中断后，可按原有计划继续发布。" : run.persist_result
                 ? "尚未登记长期结果引用。"
                 : "本次未申请长期保存；中断后只能按输入重跑。"}
             </p>
@@ -550,7 +551,7 @@ export function RunDetailPanel({
               <Fact label="Python 与平台">
                 {data.environment.python} · {data.environment.platform}
               </Fact>
-              <Fact label="运行指纹">{data.fingerprint}</Fact>
+              <Fact label="运行校验值">{data.fingerprint}</Fact>
               <Fact label="环境配置">{data.environment.profile_id}</Fact>
               {data.environment.dependency_mode === "source" ? (
                 <>
@@ -561,7 +562,7 @@ export function RunDetailPanel({
               ) : (
                 <Fact label="历史 wheel 摘要">{data.environment.wheel_sha256}</Fact>
               )}
-              <Fact label="恢复接管 / 投影版本">
+              <Fact label="恢复次数 / 结果摘要版本">
                 {data.recovery_attempts} / {data.projection_version}
               </Fact>
             </dl>

@@ -10,6 +10,8 @@ from app.domain.leading_momentum import Code, StockCode
 from app.domain.strategy_applications import FixedFields
 
 SentimentScope = Literal["F1", "F2"]
+SentimentModule = Literal["F1A", "F1B", "F2A", "F2B"]
+SentimentCycleState = Literal["S0", "S1", "S2", "S3", "S4", "S5", "UNKNOWN"]
 SentimentPhase = Literal["ice", "repair", "ferment", "climax", "retreat", "mixed"]
 EventImpact = Literal["unverified", "short_term", "material_earnings", "falsified", "exhausted"]
 EventState = Literal[
@@ -41,6 +43,9 @@ class SentimentPolicyInput(FixedFields):
     min_theme_active: Annotated[int, Field(ge=2, le=50)] | None = None
     event_window: Annotated[int, Field(ge=2, le=10)] | None = None
     concentration_high: Annotated[FiniteFloat, Field(gt=0, le=1)] | None = None
+    profile: Literal["legacy", "f_core"] = "legacy"
+    confirmation_time: Literal["09:45", "10:00", "10:30"] = "10:00"
+    submodule: SentimentModule | None = None
 
 
 class SentimentBarInput(FixedFields):
@@ -55,6 +60,7 @@ class SentimentBarInput(FixedFields):
     turnover_yuan: Annotated[FiniteFloat, Field(ge=0, le=1e12)] | None
     board: Literal["main", "star", "chinext", "beijing"]
     limit_reference: Price | None = None
+    risk_veto: bool | None = None
 
 
 class SentimentDayInput(FixedFields):
@@ -64,6 +70,8 @@ class SentimentDayInput(FixedFields):
     suspended: Annotated[int, Field(ge=0, le=8000)]
     systemic_veto: bool | None
     bars: Annotated[tuple[SentimentBarInput, ...], Field(max_length=3500)]
+    benchmark_return: FiniteFloat | None = None
+    portfolio_veto: bool | None = None
 
 
 class ThemeLinkInput(FixedFields):
@@ -72,6 +80,17 @@ class ThemeLinkInput(FixedFields):
     known_at: AwareDatetime
     effective_on: date
     effective_until: date | None = None
+    role: Literal["core", "direct", "indirect"] | None = None
+    evidence_id: UUID | None = None
+
+
+class EventScoreInput(FixedFields):
+    reliability: Annotated[int, Field(ge=0, le=25, strict=True)]
+    novelty: Annotated[int, Field(ge=0, le=20, strict=True)]
+    significance: Annotated[int, Field(ge=0, le=20, strict=True)]
+    transmission: Annotated[int, Field(ge=0, le=15, strict=True)]
+    market_response: Annotated[int, Field(ge=0, le=10, strict=True)]
+    remaining_space: Annotated[int, Field(ge=0, le=10, strict=True)]
 
 
 class ThemeEventInput(FixedFields):
@@ -83,6 +102,8 @@ class ThemeEventInput(FixedFields):
     impact: EventImpact
     evidence_id: UUID
     rationale: Reason
+    score: EventScoreInput | None = None
+    cluster_id: Code | None = None
 
 
 class SentimentSnapshotInput(FixedFields):
@@ -102,6 +123,38 @@ class SentimentPlan(FixedFields):
     policy: SentimentPolicyInput = Field(default_factory=SentimentPolicyInput)
 
 
+class ThemeCoreRead(FixedFields):
+    breadth: FiniteFloat | None
+    limit_up_ratio: FiniteFloat | None
+    excess: FiniteFloat | None
+    new_strong: FiniteFloat | None
+    direct_strong: int
+    core_feedback: FiniteFloat | None
+    core_excess: FiniteFloat | None
+    turnover_multiplier: FiniteFloat | None
+    turnover_share: FiniteFloat | None
+    absolute_return: FiniteFloat | None = None
+    benchmark_return: FiniteFloat | None = None
+
+
+class SentimentCycleRead(FixedFields):
+    state: SentimentCycleState
+    score: FiniteFloat | None
+    change1: FiniteFloat | None
+    change3: FiniteFloat | None
+    percentiles: dict[str, FiniteFloat | None]
+    strong_ratio: FiniteFloat | None
+    first_limit_ratio: FiniteFloat | None
+    max_streak: int | None
+    sealed_median: FiniteFloat | None
+    active_median: FiniteFloat | None
+    active_tail: FiniteFloat | None
+    reasons: tuple[str, ...]
+    sealed_gap_up_ratio: FiniteFloat | None = None
+    sealed_positive_ratio: FiniteFloat | None = None
+    sealed_severe_ratio: FiniteFloat | None = None
+
+
 class ThemeMeasureRead(FixedFields):
     theme: str
     known_members: int
@@ -110,6 +163,7 @@ class ThemeMeasureRead(FixedFields):
     active_previous: int | None
     share: FiniteFloat | None
     median_intraday: FiniteFloat | None
+    core: ThemeCoreRead | None = None
 
 
 class SentimentMeasureRead(FixedFields):
@@ -143,6 +197,8 @@ class SentimentMeasureRead(FixedFields):
     systemic_veto: bool | None
     phase: SentimentPhase | None
     phase_evidence: tuple[str, ...]
+    cycle: SentimentCycleRead | None = None
+    portfolio_veto: bool | None = None
 
 
 class ThemeEventFeedbackRead(FixedFields):
@@ -162,6 +218,9 @@ class ThemeEventFeedbackRead(FixedFields):
     latest_share: FiniteFloat | None
     excess_active: int | None
     ended_on: date | None
+    event_score: int | None = None
+    reaction_age: int | None = None
+    pre_event_percentile: FiniteFloat | None = None
 
 
 class SentimentCandidateRead(FixedFields):
@@ -175,6 +234,11 @@ class SentimentCandidateRead(FixedFields):
     variants: dict[str, bool | None]
     signal_at: AwareDatetime | None
     planned_open_at: AwareDatetime | None
+    score: FiniteFloat | None = None
+    score_components: dict[str, FiniteFloat | None] | None = None
+    variant_scores: dict[str, FiniteFloat | None] | None = None
+    variant_events: dict[str, str] | None = None
+    variant_themes: dict[str, str] | None = None
 
 
 class SentimentAssessmentRead(FixedFields):
@@ -203,7 +267,26 @@ class SentimentReview(FixedFields):
     state: Literal["cash", "observe", "research", "source_unavailable"]
     phase: SentimentPhase | None
     candidate_count: int
+    cycle_state: SentimentCycleState | None = None
+    cycle_score: FiniteFloat | None = None
+    module_counts: dict[SentimentModule, int] | None = None
+    engine_version: str | None = None
+    segment: SentimentSegmentInput | None = None
+    coverage: FiniteFloat | None = None
+    verified_events: int | None = None
 
 
 class SentimentStudyDetail(FrozenSentimentStudy):
     review: SentimentReview
+
+
+class SentimentBoardItem(FixedFields):
+    project_id: UUID
+    version_id: UUID
+    title: str
+    review: SentimentReview
+
+
+class SentimentBoardRead(FixedFields):
+    items: tuple[SentimentBoardItem, ...]
+    truncated: bool

@@ -8,12 +8,13 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { marketV5Label } from "@/features/market/market-mechanisms";
+import { strategyCodes, strategyLabel } from "@/features/strategies/strategy-board-config";
 import { fetchFactorResearchCards, freezeAdvantageStudy, type AdvantageCreate, type AdvantageStudy } from "@/lib/api/advantage-research";
 import { createRequestId } from "@/lib/api/core";
 
 import type { JudgmentAccess } from "./research-evidence";
 
-const strategies = ["A1", "A2", "B1", "B2", "C1", "C2", "C3", "D1", "D2", "E1", "E2", "F1", "F2"] as const;
 const regimes = ["M1", "M2", "M3", "M4", "M5", "M6"] as const;
 type Plan = AdvantageCreate["plan"];
 type FactorCondition = { id: string; code: string };
@@ -99,13 +100,13 @@ export function AdvantagePlanForm({ access, onCreated }: { access: JudgmentAcces
         <Field><FieldLabel htmlFor={`${uid}-strategy`}>子策略</FieldLabel>
           <Select value={strategy} onValueChange={(value) => setStrategy(value as typeof strategy)} disabled={command.isPending}>
             <SelectTrigger id={`${uid}-strategy`} className="w-full"><SelectValue /></SelectTrigger>
-            <SelectContent><SelectGroup>{strategies.map((key) => <SelectItem key={key} value={key}>{key}</SelectItem>)}</SelectGroup></SelectContent>
+            <SelectContent><SelectGroup>{strategyCodes.map((key) => <SelectItem key={key} value={key}>{strategyLabel(key)}</SelectItem>)}</SelectGroup></SelectContent>
           </Select>
         </Field>
         <Field><FieldLabel htmlFor={`${uid}-regime`}>匹配市场环境</FieldLabel>
           <Select value={regime} onValueChange={(value) => setRegime(value as typeof regime)} disabled={command.isPending}>
             <SelectTrigger id={`${uid}-regime`} className="w-full"><SelectValue /></SelectTrigger>
-            <SelectContent><SelectGroup>{regimes.map((key) => <SelectItem key={key} value={key}>{key}</SelectItem>)}</SelectGroup></SelectContent>
+            <SelectContent><SelectGroup>{regimes.map((key) => <SelectItem key={key} value={key}>{marketV5Label(key)}</SelectItem>)}</SelectGroup></SelectContent>
           </Select>
         </Field>
       </>}

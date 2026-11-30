@@ -174,24 +174,37 @@ class StrategyEvidenceReviews:
                     review = conclusion.fundamental_review
                     required = "paper_tracking" if subtype == "A1" else "research_review"
                     if review is None or review.mode != subtype or review.state != required:
-                        blocker = f"{subtype} 须关联同类研究假设并完成基本面证据核对。"
-                    elif subtype == "A1" and review.method_code in {"A1-V0", "A1-V1"}:
-                        blocker = "A1 资格复核须覆盖公告后的右侧确认实验。"
-                    elif subtype == "A2" and review.method_code != "complete":
-                        blocker = "A2 资格复核须关联完整策略组。"
+                        blocker = "须关联同类基本面研究假设，并核对其证据。"
+                    elif subtype == "A1" and review.method_code not in {
+                        "A1-V2",
+                        "A1-V3",
+                        "A1-V4",
+                        "A1-V5",
+                        "A1-EXP06",
+                        "A1-EXP07",
+                    }:
+                        blocker = "盈余超预期策略的资格复核须覆盖公告后的右侧确认实验。"
+                    elif subtype == "A2" and review.method_code not in {
+                        "complete",
+                        "A2-EXP04",
+                        "A2-EXP05",
+                    }:
+                        blocker = "产业景气重估策略的资格复核须关联完整策略组。"
                 if (
                     blocker is None
                     and subtype in {"B1", "B2"}
                     and stage in {"out_of_sample", "forward_validation"}
                 ):
                     rotation = conclusion.rotation_review
-                    allowed_versions = {"B-V2"} if subtype == "B1" else {"B-V5", "B-V6"}
+                    allowed_versions = (
+                        {"B-V2"} if subtype == "B1" else {"B-V5", "B-V6", "B-V7", "B-V8"}
+                    )
                     if (
                         rotation is None
                         or rotation.state == "source_unavailable"
                         or rotation.version not in allowed_versions
                     ):
-                        blocker = f"{subtype} 须关联来源可用且规则匹配的行业 ETF 研究方案。"
+                        blocker = "须关联来源可用且规则匹配的行业 ETF 研究方案。"
                 if (
                     blocker is None
                     and subtype in {"C1", "C2", "C3"}
@@ -204,7 +217,7 @@ class StrategyEvidenceReviews:
                         or leading.shape != subtype
                         or not leading.model_count
                     ):
-                        blocker = f"{subtype} 须关联同形态、来源可用且具备可估计残差的研究方案。"
+                        blocker = "须关联同一趋势形态、来源可用且能够估计残差的研究方案。"
                 if (
                     blocker is None
                     and subtype in {"D1", "D2"}
@@ -217,7 +230,7 @@ class StrategyEvidenceReviews:
                         or recovery.scope != subtype
                         or not recovery.confirmed_count
                     ):
-                        blocker = f"{subtype} 须关联同研究范围、来源可用并覆盖 PH2 的超跌修复方案。"
+                        blocker = "须关联研究范围一致、来源可用且覆盖右侧修复确认阶段的方案。"
                 if (
                     blocker is None
                     and assessment is not None
@@ -238,7 +251,7 @@ class StrategyEvidenceReviews:
                         or not reversal.model_count
                         or (subtype == "E2" and not reversal.verified_event_evidence)
                     ):
-                        blocker = f"{subtype} 须关联来源可用、规则匹配的残差反转及事件证据。"
+                        blocker = "须关联来源可用、规则匹配的残差反转研究及事件证据。"
                 if (
                     blocker is None
                     and assessment is not None
@@ -258,7 +271,7 @@ class StrategyEvidenceReviews:
                         or sentiment.scope != subtype
                         or (subtype == "F2" and not sentiment.event_evidence)
                     ):
-                        blocker = f"{subtype} 须关联同类短线研究和当时可核对的相关证据。"
+                        blocker = "须关联同类短线研究和当时可核对的相关证据。"
                 if blocker:
                     outcome, blockers = "unavailable", [blocker]
             stages.append(

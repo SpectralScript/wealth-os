@@ -12,12 +12,14 @@ import {
 } from "@/components/ui/dialog";
 import { LoadingState } from "@/components/ui/feedback-state";
 import { Separator } from "@/components/ui/separator";
+import { marketV5Label } from "@/features/market/market-mechanisms";
+import { strategyLabel } from "@/features/strategies/strategy-board-config";
 import { fetchStrategyEvidence, type StrategyEvidence } from "@/lib/api/strategy-versions";
 import { formatChinaDateTime } from "@/lib/time";
 
 import { StrategyEvidenceForm } from "./strategy-evidence-form";
 import {
-  edgeConditionLabels, edgeLayerLabels, familyLabels, outcomeLabels, revenueLabels, stageLabels,
+  certificationLabel, edgeConditionLabels, edgeLayerLabels, familyLabels, outcomeLabels, revenueLabels, stageLabels,
   type EdgeConditions, type EdgeHypothesis, type EvidenceRevision,
 } from "./strategy-evidence-labels";
 
@@ -31,7 +33,7 @@ const statusLabels = {
   candidate_blocked: "候选资格待复核",
 } satisfies Record<StrategyEvidence["status"], string>;
 
-const stageStatus = { ...outcomeLabels, missing: "待补证据", unavailable: "来源待复核" };
+const stageStatus = { ...outcomeLabels, missing: "待补充证据", unavailable: "来源待复核" };
 
 export function StrategyEvidencePanel({ token, owner, version }: {
   token: string; owner: string; version: { id: string; name: string; title: string; version: string };
@@ -44,7 +46,7 @@ export function StrategyEvidencePanel({ token, owner, version }: {
           实证复核
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent size="form">
         <DialogHeader>
           <DialogTitle>策略实证复核</DialogTitle>
           <DialogDescription>{title} · {label}</DialogDescription>
@@ -95,7 +97,7 @@ function EvidenceReview({ token, owner, id }: { token: string; owner: string; id
           </Button>
           <Button type="button" variant={showCertification ? "secondary" : "outline"}
             aria-pressed={showCertification} onClick={() => setShowCertification(!showCertification)}>
-            策略认证 · {data.certification.level}
+            策略认证 · {certificationLabel(data.certification.level)}
           </Button>
           {data.can_review ? <Button type="button" onClick={() => setEditing(true)} ref={(node) => {
             if (node && restoreEditFocus.current) {
@@ -173,7 +175,7 @@ function ReviewSummary({ revision, history }: { revision: EvidenceRevision; hist
   return <div className="flex min-w-0 flex-col gap-1 text-sm">
     <p className="break-words font-medium">{familyLabels[revision.assessment.family]} · {revision.project_title}</p>
     {revision.assessment.routing_scope ? <p className="text-muted-foreground">
-      {revision.assessment.routing_scope.sub_strategy} · 适用 {revision.assessment.routing_scope.markets.join("、")}
+      {strategyLabel(revision.assessment.routing_scope.sub_strategy)} · 适用 {revision.assessment.routing_scope.markets.map((code) => marketV5Label(code)).join("、")}
     </p> : null}
     <p className="text-muted-foreground">复核第 {revision.revision} 版 · {formatChinaDateTime(revision.recorded_at)}
       {history ? ` · ${revision.assessment.disposition === "candidate" ? "登记候选" : "研究观察"}` : ""}

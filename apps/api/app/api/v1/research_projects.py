@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.api.v1.auth import get_current_user
 from app.application.advantage_research import AdvantageResearch
+from app.application.earnings_research_ranking import earnings_research_ranking
 from app.application.holding_research import HoldingResearch
 from app.application.program_runs import ExecutionForbiddenError, ExecutionNotFoundError
 from app.application.protection_research import ProtectionResearch
@@ -26,6 +27,7 @@ from app.domain.advantage_research import (
     AdvantageStudyRead,
     AdvantageStudyRunInput,
 )
+from app.domain.fundamental_research import A1ResearchRanking
 from app.domain.holding_research import (
     HoldingCohortInput,
     HoldingCreate,
@@ -38,7 +40,7 @@ from app.domain.holding_research import (
 )
 from app.domain.leading_momentum import LeadingStudyDetail
 from app.domain.leading_momentum_replay import LeadingReplayInput, LeadingReplayRead
-from app.domain.market_recovery import RecoveryStudyDetail
+from app.domain.market_recovery import RecoveryRadar, RecoveryScope, RecoveryStudyDetail
 from app.domain.market_recovery_replay import RecoveryReplayInput, RecoveryReplayRead
 from app.domain.program_run import IdempotencyConflictError
 from app.domain.protection_research import (
@@ -93,12 +95,12 @@ from app.domain.research_synthesis import (
     ResearchReviewCommand,
 )
 from app.domain.research_validation import ResearchEvidenceFilter
-from app.domain.residual_reversal import ReversalStudyDetail
+from app.domain.residual_reversal import ReversalRadar, ReversalStudyDetail
 from app.domain.residual_reversal_replay import ReversalReplayInput, ReversalReplayRead
 from app.domain.sector_rotation import RotationStudyDetail
 from app.domain.sector_rotation_replay import RotationReplayInput, RotationReplayRead
 from app.domain.sentiment_replay import SentimentReplayInput, SentimentReplayRead
-from app.domain.sentiment_research import SentimentStudyDetail
+from app.domain.sentiment_research import SentimentBoardRead, SentimentScope, SentimentStudyDetail
 from app.domain.strategy_routing import SubStrategyCode
 from app.infrastructure.research.results import inspect_result
 from app.infrastructure.wealth_quant.holding_research import policy_presets
@@ -161,6 +163,30 @@ def create_research_project(
 ) -> ResearchProjectRead:
     with research_project_errors():
         return projects.create(payload, key)
+
+
+@router.get("/reversal-radar", summary="查看本人 E1 截面的残差异常")
+def list_reversal_radar(judgments: Judgments) -> ReversalRadar:
+    with research_project_errors():
+        return judgments.reversal.radar(judgments.clock())
+
+
+@router.get("/sentiment-board", summary="查看本人短线策略的有效冻结研究")
+def list_sentiment_board(scope: SentimentScope, judgments: Judgments) -> SentimentBoardRead:
+    with research_project_errors():
+        return judgments.sentiment.board(scope, judgments.clock())
+
+
+@router.get("/recovery-radar", summary="查看本人 D1 或 D2 的最新冻结截面")
+def list_recovery_radar(scope: RecoveryScope, judgments: Judgments) -> RecoveryRadar:
+    with research_project_errors():
+        return judgments.recovery.radar(scope, judgments.clock())
+
+
+@router.get("/earnings-ranking", summary="查看本人 A1 项目已冻结的同报告期盈利事件")
+def get_earnings_research_ranking(judgments: Judgments) -> A1ResearchRanking:
+    with research_project_errors():
+        return earnings_research_ranking(judgments.projects, now=judgments.clock())
 
 
 @router.get("/{project_id}", summary="查看本人研究项目")

@@ -1,4 +1,4 @@
-"""装配同一交易日的市场监测证据，独立缓存分类和研究路由。"""
+"""装配同一交易日的市场监测证据，独立缓存市场状态。"""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from redis.exceptions import RedisError
 from redis.lock import Lock
 
 from app.core.time import now_china
+from app.infrastructure.managed_tushare import enabled_tushare_source as _enabled_source
 from app.infrastructure.wealth_quant.market_activity import (
     _activity_dates,
     read_market_activity,
@@ -28,10 +29,12 @@ from app.infrastructure.wealth_quant.market_breadth import (
 from app.infrastructure.wealth_quant.market_cache import _cache, _read_cache, _write_cache
 from app.infrastructure.wealth_quant.market_monitor import (
     _SERIES_CACHE,
-    _enabled_source,
     _market_series,
 )
-from app.infrastructure.wealth_quant.market_regime_v5 import project_regime
+from app.infrastructure.wealth_quant.market_regime_v5 import (
+    project_regime,
+    project_risk_measurements,
+)
 from app.infrastructure.wealth_quant.market_risk import (
     read_market_risk_for_source,
     refresh_market_risk,
@@ -47,40 +50,26 @@ from app.infrastructure.wealth_quant.market_structure import (
 from app.schemas.market_activity import IndustryActivityRead
 from app.schemas.market_core_factors import MarketCoreFactorsRead
 from app.schemas.market_environment import (
-    MarketCode,
     MarketEnvironmentEvidenceRead,
     MarketEnvironmentIndustryRead,
     MarketEnvironmentRead,
     MarketEnvironmentStateRead,
-    MarketResearchRouteRead,
     MarketTransitionRead,
 )
 from app.schemas.market_environment_examples import MarketEnvironmentExampleRead
-from app.schemas.market_opportunity import MarketOpportunitiesRead, MarketOpportunityFactor
+from app.schemas.market_regime_v5 import RegimeRuleRead
 from app.schemas.market_risk import MarketRiskPointRead
 from app.schemas.market_structure import MarketStructureRead
 
 if TYPE_CHECKING:
     from wealth_quant.features.market_environment import IndustryState
     from wealth_quant.features.market_environment_transition import MarketTransitionMemory
-    from wealth_quant.features.market_opportunity import EventScenario, SimulationRisk
-    from wealth_quant.features.market_sentiment import Phase
 
-    from app.infrastructure.wealth_quant.market_monitor import _Source
+    from app.infrastructure.managed_tushare import ManagedTushareSource as _Source
 
 _SCHEMA = TypeAdapter(MarketEnvironmentRead)
 _BENCHMARK = "000985.CSI"
 _CHECKPOINT_TTL = 366 * 86_400
-
-
-def read_market_environment_simulation(
-    market: MarketCode, sentiment: Phase, risk: SimulationRisk, event: EventScenario
-) -> MarketOpportunitiesRead:
-    from wealth_quant.features.market_opportunity import simulate_market_opportunities
-
-    return MarketOpportunitiesRead.model_validate(
-        simulate_market_opportunities(market, sentiment, risk, event)
-    )
 
 
 def read_market_environment_examples() -> list[MarketEnvironmentExampleRead]:
@@ -96,11 +85,15 @@ def _namespace(source: _Source) -> str:
 
 
 def _cache_key(source: _Source, end: date) -> str:
-    return f"{_namespace(source)}:v5:{end}"
+    return f"{_namespace(source)}:state-v4:{end}"
 
 
 def _checkpoint_key(source: _Source, day: date, *, v5: bool = False) -> str:
-    return f"{_namespace(source)}:{'transition-v5' if v5 else 'transition'}:{day}"
+    if v5:
+        from wealth_quant.features.market_regime_v5 import REGIME_VERSION
+
+        return f"{_namespace(source)}:transition:{REGIME_VERSION}:{day}"
+    return f"{_namespace(source)}:transition:{day}"
 
 
 def _previous_transition(
@@ -137,45 +130,14 @@ def _risk_point(
     return point, refresh
 
 
-def _score_opportunities(
-    state: MarketEnvironmentStateRead, metrics: dict[MarketOpportunityFactor, float | None]
-) -> MarketEnvironmentStateRead:
-    from wealth_quant.features.market_environment_engine import score_market_research_route
-
-    scored_route, report = score_market_research_route(
-        metrics,
-        market=state.market,
-        risk=state.risk,
-        mode=state.route.mode,
-        candidates=state.route.candidates,
-        eligible=state.route.allowed,
-    )
-    route = MarketResearchRouteRead(
-        mode=scored_route.mode,
-        candidates=scored_route.candidates,
-        allowed=scored_route.allowed,
-        directives=scored_route.directives,
-    )
-    return state.model_copy(
-        update={
-            "route": route,
-            "opportunities": MarketOpportunitiesRead.model_validate(report),
-        }
-    )
-
-
 def _apply_live_risk(
     snapshot: MarketEnvironmentRead, source: _Source, end: date
 ) -> MarketEnvironmentRead:
     state = snapshot.state
     if state is None:
         return snapshot
-    original = state
     point, _ = _risk_point(source, end, snapshot.trade_date)
     if point and point.status == "veto":
-        route = state.route.model_copy(
-            update={"mode": "blocked", "allowed": (), "directives": ("OBSERVE_ONLY",)}
-        )
         transition = (
             state.transition.model_copy(update={"risk_override": True})
             if state.transition
@@ -184,31 +146,52 @@ def _apply_live_risk(
         state = state.model_copy(
             update={
                 "risk": "veto",
-                "route": route,
                 "risk_triggers": point.triggers,
                 "transition": transition,
             }
         )
     elif state.risk != "veto" and (point is None or point.status in ("insufficient", "review")):
         high = point is not None and point.status == "review"
-        if high or state.risk != "unknown" or state.route.mode == "research":
-            route = state.route.model_copy(
-                update={
-                    "mode": "review" if high else "pending",
-                    "allowed": (),
-                    "directives": ("OBSERVE_ONLY",),
-                }
-            )
+        if high or state.risk != "unknown":
             state = state.model_copy(
                 update={
                     "risk": "high" if high else "unknown",
-                    "route": route,
                     "risk_triggers": point.triggers if point else (),
                 }
             )
-    if state != original and state.opportunities:
-        state = _score_opportunities(state, state.opportunities.metrics)
     regime = snapshot.regime_v5
+    if regime and regime.dimensions:
+        from wealth_quant.features.market_regime_rules import risk_veto_rule
+
+        measurements = regime.measurements
+        readings = regime.indicator_readings
+        if point:
+            from wealth_quant.features.market_regime_indicators import stress_reading
+
+            measurements = measurements.model_copy(update=project_risk_measurements(point))
+            if readings:
+                readings = readings.model_copy(
+                    update={
+                        "stress": stress_reading(
+                            measurements.volatility_percentile, measurements.drawdown_percentile
+                        ),
+                    }
+                )
+        regime = regime.model_copy(
+            update={
+                "dimensions": regime.dimensions.model_copy(update={"risk": state.risk}),
+                "measurements": measurements,
+                "indicator_readings": readings,
+                "rules": {
+                    **regime.rules,
+                    "M6": {
+                        "risk_veto": RegimeRuleRead.model_validate(
+                            asdict(risk_veto_rule(state.risk))
+                        )
+                    },
+                },
+            }
+        )
     if regime and state.risk == "veto" and regime.market != "M6":
         regime = regime.model_copy(
             update={
@@ -216,7 +199,7 @@ def _apply_live_risk(
                 "proposed": "M6",
                 "transition": "risk_override",
                 "candidate_days": 0,
-                "labels": ("M6", *regime.labels),
+                "labels": ("M6", *(label for label in regime.labels if label != "M6")),
             }
         )
     return snapshot.model_copy(update={"state": state, "regime_v5": regime})
@@ -238,15 +221,7 @@ def read_market_environment() -> tuple[MarketEnvironmentRead, bool]:
     if snapshot and fresh:
         return _apply_live_risk(snapshot, source, end), False
     if snapshot and snapshot.state:
-        state = snapshot.state
-        if state.route.mode == "research":
-            route = state.route.model_copy(
-                update={"mode": "pending", "allowed": (), "directives": ("OBSERVE_ONLY",)}
-            )
-            state = state.model_copy(update={"route": route})
-            if state.opportunities:
-                state = _score_opportunities(state, state.opportunities.metrics)
-        stale = snapshot.model_copy(update={"status": "loading", "state": state})
+        stale = snapshot.model_copy(update={"status": "loading"})
         return _apply_live_risk(stale, source, end), not running
     return MarketEnvironmentRead(status="loading"), not running
 
@@ -322,6 +297,7 @@ def _industry_evidence(
         else {}
     )
     ranks_current = tuple(structure.rank_dates) == days[-10:]
+    comparisons_current = len(days) >= 6 and tuple(structure.comparison_dates[-6:]) == days[-6:]
     result = []
     group = structure.themes if themes else structure.industries
     for row in group.rows:
@@ -329,6 +305,12 @@ def _industry_evidence(
             continue
         strength = row.strengths.get(20)
         short = row.strengths.get(5)
+        rank_returns = row.comparison.absolute.get(5, ()) if row.comparison else ()
+        rank_pair = (
+            (rank_returns[-6], rank_returns[-1])
+            if comparisons_current and len(rank_returns) == len(structure.comparison_dates)
+            else (None, None)
+        )
         result.append(
             IndustryState(
                 row.symbol,
@@ -344,6 +326,7 @@ def _industry_evidence(
                 advancing=row.internals.advance_ratio if row.internals else None,
                 eligible=row.internals.advance_eligible if row.internals else 0,
                 ranks=row.persistence.ranks if ranks_current else (),
+                rank_returns5=rank_pair,
             )
         )
     return tuple(result)
@@ -360,7 +343,7 @@ def _load_environment(
         benchmark_environment,
         equal_weight_environment,
     )
-    from wealth_quant.features.market_environment_engine import evaluate_market_environment
+    from wealth_quant.features.market_environment_engine import evaluate_market_state
     from wealth_quant.features.market_environment_transition import (
         TRANSITION_VERSION,
         MarketTransitionMemory,
@@ -435,7 +418,7 @@ def _load_environment(
         drawdown60=danger.index.drawdowns.get(60) if danger else None,
         correlation20=danger.stocks.correlation20 if danger else None,
     )
-    evaluated = evaluate_market_environment(
+    evaluated = evaluate_market_state(
         evidence,
         trade_date=target,
         previous_trade_date=dates[-2] if len(dates) > 1 else None,
@@ -454,6 +437,7 @@ def _load_environment(
         trade_date=target,
         previous_trade_date=prior_day,
         previous=prior_v5,
+        top_k=structure.industries.top_k,
     )
     snapshot = MarketEnvironmentRead(
         status="incomplete" if result.missing or not evaluated.factors.quality_passed else "ok",
@@ -468,6 +452,8 @@ def _load_environment(
             {bar.trade_date: bar for bar in benchmark.rows},
             dates,
             themes=_industry_evidence(structure, None, dates, themes=True),
+            risk_rules=risk.rules,
+            theme_top_k=structure.themes.top_k,
         ),
         state=MarketEnvironmentStateRead(
             market=result.market,
@@ -478,15 +464,8 @@ def _load_environment(
             reason=result.reason,
             missing=result.missing,
             matches=result.matches,
-            route=MarketResearchRouteRead(
-                mode=evaluated.route.mode,
-                candidates=evaluated.route.candidates,
-                allowed=evaluated.route.allowed,
-                directives=evaluated.route.directives,
-            ),
             risk_triggers=danger.triggers if danger else (),
             core_factors=MarketCoreFactorsRead.model_validate(evaluated.factors),
-            opportunities=MarketOpportunitiesRead.model_validate(evaluated.opportunities),
             transition=MarketTransitionRead(
                 version=TRANSITION_VERSION,
                 daily=transition.daily,

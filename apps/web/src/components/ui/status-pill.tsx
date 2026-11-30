@@ -11,7 +11,7 @@ type StatusPillProps = {
 
 const toneClassName: Record<StatusTone, string> = {
   ok: "border-success/25 bg-success/10 text-success",
-  degraded: "border-warning/30 bg-warning/10 text-amber-700",
+  degraded: "border-warning/30 bg-warning/10 text-warning",
   failed: "border-danger/30 bg-danger/10 text-danger",
   neutral: "border-border bg-muted text-muted-foreground",
 };

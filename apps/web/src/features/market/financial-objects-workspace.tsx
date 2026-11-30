@@ -7,6 +7,7 @@ import { useId, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageStack } from "@/components/layout/page-layout";
 import { ApiErrorAlert } from "@/components/ui/api-error";
+import { PagePagination } from "@/components/ui/table-pagination";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
@@ -46,7 +47,7 @@ export function FinancialObjectsWorkspace({ initialSearch }: { initialSearch: st
   });
   const labels = new Map(kinds.data?.map((item) => [item.kind, item.name]));
   return <PageStack>
-    <PageHeader title="证券对象" description="查找股票、ETF 和指数，核对证券身份、交易属性及历史行业归属。"
+    <PageHeader title="证券资料" description="按代码或名称查找股票、基金和指数，查看交易属性和历史行业归属。"
       actionItems={[
         { label: "行情分析", href: "/market/instruments", variant: "outline" },
         { label: "研究项目", href: "/research/projects", variant: "outline" },
@@ -80,7 +81,7 @@ export function FinancialObjectsWorkspace({ initialSearch }: { initialSearch: st
           : instruments.isError ? <ApiErrorAlert error={instruments.error} onRetry={() => void instruments.refetch()} />
           : !instruments.data.items.length ? <EmptyState title="没有符合条件的证券">可调整名称、代码或证券类型。</EmptyState>
           : <>
-            <Table aria-label="证券目录">
+            <Table aria-label="证券目录" scrollLabel="证券目录表格滚动区">
               <TableHeader><TableRow>
                 <TableHead scope="col">证券</TableHead><TableHead scope="col">类型</TableHead>
                 <TableHead scope="col">交易属性</TableHead><TableHead scope="col">交易所</TableHead>
@@ -98,28 +99,19 @@ export function FinancialObjectsWorkspace({ initialSearch }: { initialSearch: st
                 </TableRow>;
               })}</TableBody>
             </Table>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span role="status" className="text-sm text-muted-foreground">
-                第 {page + 1} 页 · 共 {instruments.data.total} 项
-              </span>
-              <div className="flex gap-2">
-                <Button variant="outline" size="sm" disabled={page === 0 || instruments.isPlaceholderData}
-                  onClick={() => setPage(page - 1)}>上一页</Button>
-                <Button variant="outline" size="sm" disabled={!instruments.data.has_next || instruments.isPlaceholderData}
-                  onClick={() => setPage(page + 1)}>下一页</Button>
-              </div>
-            </div>
+            <PagePagination label="证券对象" page={page} hasNext={Boolean(instruments.data.has_next)} disabled={instruments.isPlaceholderData}
+              description={`第 ${page + 1} 页，共 ${instruments.data.total} 项`} onPageChange={setPage} />
           </>}
       </CardContent>
     </Card>
     <Card>
-      <CardHeader><CardTitle>金融对象能力</CardTitle></CardHeader>
+      <CardHeader><CardTitle>各类证券与研究对象的属性</CardTitle></CardHeader>
       <CardContent>
         {kinds.isPending ? <LoadingState>正在读取对象定义</LoadingState>
           : kinds.isError ? <ApiErrorAlert error={kinds.error} onRetry={() => void kinds.refetch()} />
-          : <Table aria-label="金融对象能力">
+          : <Table aria-label="各类证券与研究对象的属性">
             <TableHeader><TableRow>
-              <TableHead scope="col">对象</TableHead><TableHead scope="col">交易属性</TableHead><TableHead scope="col">可具备的能力</TableHead>
+              <TableHead scope="col">对象</TableHead><TableHead scope="col">交易属性</TableHead><TableHead scope="col">支持的查询</TableHead>
             </TableRow></TableHeader>
             <TableBody>{kinds.data.map((item) => <TableRow key={item.kind}>
               <TableCell className="font-medium">{item.name}</TableCell>

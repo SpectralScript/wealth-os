@@ -14,11 +14,11 @@ import { cn } from "@/lib/utils";
 
 type StandardDataDialogSize = "compact" | "default" | "wide";
 
-const widthBySize: Record<StandardDataDialogSize, string> = {
-  compact: "w-[min(720px,calc(100vw-2rem))]",
-  default: "w-[min(880px,calc(100vw-2rem))]",
-  wide: "w-[min(1120px,calc(100vw-2rem))]",
-};
+const widthBySize = {
+  compact: "wide",
+  default: "detail",
+  wide: "analysis",
+} as const;
 
 export function StandardDataDialogFrame({
   children,
@@ -40,10 +40,9 @@ export function StandardDataDialogFrame({
 
   return (
     <DialogContent
-      className={cn(
-        "flex max-h-[calc(100dvh-2rem)] max-w-none flex-col gap-0 overflow-clip p-0",
-        widthBySize[size],
-      )}
+      layout="custom"
+      size={widthBySize[size]}
+      className="flex flex-col gap-0 p-0"
       onOpenAutoFocus={(event) => {
         event.preventDefault();
         if (scrollRef.current) {
@@ -96,7 +95,7 @@ export function StandardDataFact({
   mono?: boolean;
 }) {
   return (
-    <div className={cn("h-full rounded-lg border bg-background p-4", className)}>
+    <Card variant="flat" density="compact" className={cn("h-full", className)}><CardContent>
       <dl className="grid min-h-16 grid-rows-[auto_1fr] gap-2">
         <dt className="text-xs font-medium leading-4 text-muted-foreground">{label}</dt>
         <dd
@@ -108,7 +107,7 @@ export function StandardDataFact({
           {children}
         </dd>
       </dl>
-    </div>
+    </CardContent></Card>
   );
 }
 

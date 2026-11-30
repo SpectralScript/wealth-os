@@ -32,14 +32,14 @@ import { MarketInstrumentSearch, MarketInstrumentSearchButton } from "./market-i
 import type { MarketInstrumentTarget } from "./instrument-market-panels";
 import { MarketWorkspaceTabs, useMarketWorkspaceView } from "./market-workspace-layout";
 import { defaultMarketTrend, marketTrendQuery, type MarketTrendSettings } from "./market-trend-settings";
+import { FixedMarketMetricChart, MarketPriceChart } from "./market-price-chart";
 import { useMarketChartHistory } from "./use-market-chart-history";
-import { createMarketViewports, MarketChartPeriodControl, type MarketBarPeriod } from "./market-chart-period";
-import type { MarketChartViewportRef } from "./wealth-market-chart-data";
+import { MarketChartPeriodControl, type MarketBarPeriod } from "./market-chart-period";
 import type { MarketChartHistoryControls } from "./wealth-market-chart";
 
 const MarketStructurePanel = dynamic(
   () => import("./market-structure-panel").then((module) => module.MarketStructurePanel),
-  { loading: () => <LoadingState>正在打开集合分析…</LoadingState> },
+  { loading: () => <LoadingState>正在打开行业与题材观察…</LoadingState> },
 );
 const GlobalMacroWorkspace = dynamic(
   () => import("./global-macro-workspace").then((module) => module.GlobalMacroWorkspace),
@@ -57,11 +57,6 @@ const MarketSavedFactors = dynamic(
   () => import("./market-saved-factors").then((module) => module.MarketSavedFactors),
   { loading: () => <LoadingState>正在打开因子数据…</LoadingState> },
 );
-const WealthMarketChart = dynamic(
-  () => import("./wealth-market-chart").then((module) => module.WealthMarketChart),
-  { ssr: false, loading: () => <LoadingState>正在打开图表…</LoadingState> },
-);
-
 const assetTypes = {
   stock: { key: "stock", label: "A 股", item: "cn_a_daily_bars", example: "600000.SH", unit: "元" },
   index: { key: "index", label: "中国指数", item: "cn_index_daily_bars", example: "000300.SH", unit: "点" },
@@ -74,7 +69,7 @@ const marketAssetChoices = { indices: [assetTypes.index], instruments: [assetTyp
 const marketViews = {
   indices: [
     { value: "quotes", label: "指数行情" },
-    { value: "structure", label: "集合分析" },
+    { value: "structure", label: "行业与题材" },
     { value: "global", label: "全球市场" },
   ],
   instruments: [
@@ -204,13 +199,13 @@ export function MarketAnalysisWorkspace({ mode, initialSymbol, initialKind }: {
           <TabsContent value="quotes" forceMount={mode === "indices" ? true : undefined} className="mt-4 data-[state=inactive]:hidden">
             {mode === "indices" ? <MarketIndexQuotes symbol={validLinkedSymbol ? linkedSymbol : ""} active={view.value === "quotes"} /> :
               <div className="grid min-w-0 gap-4">
-                <Card className="min-w-0 shadow-none">
+                <Card variant="flat" className="min-w-0">
                   <MarketLiveLookup key={asset.key} asset={asset} symbol={selected?.symbol ?? ""} onOpen={selectSymbol}
                     assetPicker={assetPicker} />
                 </Card>
                 {selected ? <div className={`grid min-w-0 items-start gap-3 ${assetRecent.length > 1 ? "xl:grid-cols-[10rem_minmax(0,1fr)]" : ""}`}>
                   {assetRecent.length > 1 ? <RecentInstruments items={assetRecent} selected={selected.symbol} onSelect={selectSymbol} /> : null}
-                  <Card className="min-w-0 shadow-none"><InlineInstrumentMarket key={`${asset.key}:${selected.symbol}`} target={selected} /></Card>
+                  <Card variant="flat" className="min-w-0"><InlineInstrumentMarket key={`${asset.key}:${selected.symbol}`} target={selected} /></Card>
                 </div> : <EmptyState title={`查看${asset.label}日线`}
                   action={<Button variant="outline" size="sm"
                     onClick={() => selectSymbol({ kind: asset.key, name: asset.example, symbol: asset.example })}>查看 {asset.example}</Button>}>
@@ -251,7 +246,7 @@ function updateInstrumentLocation(kind: MarketInstrumentTarget["kind"], symbol?:
 function RecentInstruments({ items, selected, onSelect }: {
   items: MarketInstrumentTarget[]; selected: string; onSelect: (target: MarketInstrumentTarget) => void;
 }) {
-  return <Card className="min-w-0 shadow-none xl:sticky xl:top-28">
+  return <Card variant="flat" className="min-w-0 xl:sticky xl:top-28">
     <CardHeader className="border-b px-3 py-2.5">
       <CardTitle asChild className="text-sm"><h2 id="market-recent-title">最近查看</h2></CardTitle>
     </CardHeader>
@@ -333,7 +328,7 @@ function MarketSelection({ asset, symbol, client, cacheScope, active }: {
 
   return (
     <>
-      {!detail.data ? <Card className="shadow-none"><CardContent className="p-4 sm:p-4">{versionPicker}</CardContent></Card> : null}
+      {!detail.data ? <Card variant="flat"><CardContent className="p-4 sm:p-4">{versionPicker}</CardContent></Card> : null}
       {versions.isPending ? <LoadingState>正在读取固定行情版本…</LoadingState> : null}
       {versions.isError ? <DataPlatformErrorState error={versions.error} onRetry={() => void versions.refetch()} /> : null}
       {versions.isSuccess && !items.length ? (
@@ -366,7 +361,6 @@ function MarketVersionWorkspace({ asset, symbol: initialSymbol, detail, client, 
   const [applied, setApplied] = useState(initialSymbol);
   const [trend, setTrend] = useState(defaultMarketTrend);
   const [period, setPeriod] = useState<MarketBarPeriod>("day");
-  const [viewports] = useState(() => createMarketViewports());
   const trendQuery = marketTrendQuery(trend);
   const symbol = draft.trim().toUpperCase();
   const validSymbol = /^[A-Z0-9][A-Z0-9._-]{0,31}$/.test(symbol);
@@ -399,7 +393,7 @@ function MarketVersionWorkspace({ asset, symbol: initialSymbol, detail, client, 
 
   return (
     <>
-      <Card className="shadow-none">
+      <Card variant="flat">
         <CardContent className="grid gap-4 p-4 sm:p-4">
           {versionPicker}
           {detail.business_time_start || detail.business_time_end ? <p className="text-sm tabular-nums text-muted-foreground">
@@ -424,14 +418,14 @@ function MarketVersionWorkspace({ asset, symbol: initialSymbol, detail, client, 
       {series.head ? (
         <MarketObservations
           key={applied} data={series.head} rows={series.rows} asset={asset} client={client} cacheScope={cacheScope}
-          trend={trend} setTrend={setTrend} history={series.controls} period={period} viewport={viewports[period]}
+          trend={trend} setTrend={setTrend} history={series.controls} period={period}
         />
       ) : null}
     </>
   );
 }
 
-function MarketObservations({ data, rows, asset, client, cacheScope, trend, setTrend, history, period, viewport }: {
+function MarketObservations({ data, rows, asset, client, cacheScope, trend, setTrend, history, period }: {
   data: OpenApiSchemas["MarketChartRead"];
   asset: AssetType;
   rows: MarketRow[];
@@ -441,10 +435,10 @@ function MarketObservations({ data, rows, asset, client, cacheScope, trend, setT
   setTrend: (trend: MarketTrendSettings) => void;
   history: MarketChartHistoryControls;
   period: MarketBarPeriod;
-  viewport: MarketChartViewportRef;
 }) {
   const last = rows.at(-1);
-
+  const source = { mode: "version", id: `${data.reference.id}:${data.symbol}:${period}`, name: `${data.symbol} · ${data.reference.label}`,
+    priceUnit: asset.key === "index" ? "index" : "price" } as const;
   return (
     <Card>
       <CardHeader>
@@ -464,8 +458,9 @@ function MarketObservations({ data, rows, asset, client, cacheScope, trend, setT
           <TabsContent value="price">
             {rows.length ? (
               <>
-                <WealthMarketChart key={period} rows={rows} mode="price" period={period} priceDecimals={asset.key === "fund" ? 3 : 2}
-                  trendSettings={trend} onTrendChange={setTrend} history={history} viewport={viewport} />
+                <MarketPriceChart rows={rows} mode="price" period={period} priceDecimals={asset.key === "fund" ? 3 : 2}
+                  trendSettings={trend} onTrendChange={setTrend} history={history}
+                  source={source} />
                 <ObservationsTable rows={rows} mode="price" />
               </>
             ) : <EmptyState title="已读取区间暂无行情">
@@ -479,18 +474,14 @@ function MarketObservations({ data, rows, asset, client, cacheScope, trend, setT
               <h3 className="font-medium">RSI20</h3>
               <p className="text-sm text-muted-foreground">MA 与 RSI 使用所选周期的有效收盘价，样本不足时留空。</p>
             </div>
-            {rows.some((row) => row.rsi_20 !== null) ? (
-              <WealthMarketChart key={period} rows={rows} mode="rsi" period={period} history={history} viewport={viewport} />
-            ) : <EmptyState title="样本不足以显示 RSI20">完整窗口至少需要 21 个收盘价。</EmptyState>}
+            <FixedMarketMetricChart source={source} rows={rows} metricKey="rsi" history={history} />
             {rows.length ? <ObservationsTable rows={rows} mode="indicators" /> : null}
           </TabsContent>
           <TabsContent value="factors" className="gap-5 data-[state=active]:grid">
             <div>
               <h3 className="font-medium">五期价格动量</h3>
               <p className="mb-3 text-sm text-muted-foreground">衡量同一行情版本内跨五期的收盘价变化。</p>
-              {rows.some((row) => row.price_momentum_5 !== null) ? (
-                <WealthMarketChart key={period} rows={rows} mode="momentum" period={period} history={history} viewport={viewport} />
-              ) : <EmptyState title="样本不足以显示五期动量">完整窗口至少需要 6 个收盘价。</EmptyState>}
+              <FixedMarketMetricChart source={source} rows={rows} metricKey="momentum5" history={history} />
               {rows.length ? <ObservationsTable rows={rows} mode="momentum" /> : null}
             </div>
             {asset.key === "stock" ? <MarketSavedFactors client={client} cacheScope={cacheScope} symbol={data.symbol} /> : null}

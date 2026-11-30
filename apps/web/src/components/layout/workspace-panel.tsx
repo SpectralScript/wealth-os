@@ -25,7 +25,7 @@ type WorkspaceSectionProps = {
 
 type WorkspaceMetricProps = {
   label: string;
-  value: string | number;
+  value: ReactNode;
   detail?: string;
   status?: string;
   tone?: StatusTone;
@@ -58,8 +58,8 @@ export function WorkspacePanel({
 }: WorkspacePanelProps) {
   return (
     <Card className="overflow-hidden" data-testid={testId}>
-      <CardHeader className="border-b bg-muted/20 p-4 sm:p-5">
-        <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
+      <CardHeader className="border-b bg-muted/35 p-4 sm:p-5">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
           <div className="grid min-w-0 gap-1">
             <CardTitle asChild>
               <h2>{title}</h2>
@@ -78,9 +78,10 @@ export function WorkspacePanel({
         {controls ? (
           <Card
             aria-label={controlsLabel}
-            className="bg-muted/20 p-3 shadow-none"
+            className="p-3"
             data-testid={controlsTestId}
             role="group"
+            variant="inset"
           >
             {controls}
           </Card>
@@ -115,16 +116,16 @@ export function WorkspaceSection({
 
 export function WorkspaceMetric({ label, value, detail, status, tone }: WorkspaceMetricProps) {
   return (
-    <dl className="min-w-0">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 rounded-lg border border-border/60 bg-muted/20 p-3.5">
+    <Card asChild density="compact" variant="inset">
+      <dl><CardContent className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3">
         <dt className="text-xs text-muted-foreground">{label}</dt>
         {status && tone ? <dd><StatusPill tone={tone}>{status}</StatusPill></dd> : null}
         <dd className="col-span-full mt-2 break-words text-2xl font-semibold tabular-nums tracking-tight text-foreground">
           {value}
         </dd>
         {detail ? <dd className="col-span-full mt-1 text-xs leading-5 text-muted-foreground">{detail}</dd> : null}
-      </div>
-    </dl>
+      </CardContent></dl>
+    </Card>
   );
 }
 
@@ -135,14 +136,14 @@ export function WorkspaceInfoTile({
   value,
 }: WorkspaceInfoTileProps) {
   return (
-    <dl className="min-w-0">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 rounded-lg border border-border/60 bg-muted/20 p-4">
+    <Card asChild density="compact" variant="inset">
+      <dl><CardContent className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3">
         <dt className="text-xs text-muted-foreground">{label}</dt>
         {aside ? <dd className="row-span-2 shrink-0">{aside}</dd> : null}
         <dd className="mt-2 break-words text-sm font-semibold text-foreground">{value}</dd>
         {detail ? <dd className="col-span-full mt-3 text-sm leading-6 text-muted-foreground">{detail}</dd> : null}
-      </div>
-    </dl>
+      </CardContent></dl>
+    </Card>
   );
 }
 
@@ -153,12 +154,12 @@ export function WorkspaceStatusTile({
   detail,
 }: WorkspaceStatusTileProps) {
   return (
-    <dl className="min-w-0">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-lg border border-border/60 bg-muted/20 p-4">
+    <Card asChild density="compact" variant="inset">
+      <dl><CardContent className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3">
         <dt className="text-sm font-semibold text-foreground">{label}</dt>
         <dd><StatusPill tone={tone}>{status}</StatusPill></dd>
         {detail ? <dd className="col-span-full mt-3 text-sm leading-6 text-muted-foreground">{detail}</dd> : null}
-      </div>
-    </dl>
+      </CardContent></dl>
+    </Card>
   );
 }

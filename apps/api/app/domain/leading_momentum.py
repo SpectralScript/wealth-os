@@ -17,14 +17,21 @@ Positive = Annotated[FiniteFloat, Field(gt=0, le=1e9)]
 
 
 class LeadingPolicyInput(FixedFields):
-    estimation: Annotated[int, Field(ge=30, le=250)] | None = None
-    formation: Annotated[int, Field(ge=6, le=60)] | None = None
+    estimation: Annotated[int, Field(ge=30, le=252)] | None = None
+    formation: Annotated[int, Field(ge=5, le=60)] | None = None
     breadth_floor: Annotated[FiniteFloat, Field(gt=0, le=1)] | None = None
     extension_limit: Annotated[FiniteFloat, Field(gt=0, le=20)] | None = None
     confirmation_sessions: Literal[0, 2, 3] | None = None
-    pullback_sessions: Annotated[int, Field(ge=3, le=15)] | None = None
+    pullback_sessions: Annotated[int, Field(ge=3, le=20)] | None = None
     leave_one_out: bool | None = None
     style_count: Literal[0, 1, 2] | None = None
+    profile: Literal["legacy", "c_core"] | None = None
+    breakout_sessions: Annotated[int, Field(ge=10, le=60)] | None = None
+    industry_top: Annotated[FiniteFloat, Field(gt=0, le=1)] | None = None
+    stock_top: Annotated[FiniteFloat, Field(gt=0, le=1)] | None = None
+    persistence_floor: Annotated[int, Field(ge=1, le=5)] | None = None
+    feedback_sessions: Literal[2, 3, 5] | None = None
+    trailing_atr: Annotated[FiniteFloat, Field(ge=1, le=10)] | None = None
 
 
 class LeadingMarketInput(FixedFields):
@@ -52,6 +59,8 @@ class LeadingStockDayInput(FixedFields):
     eligible: bool | None = None
     negative_event: bool | None = None
     leave_one_out_close: Positive | None = None
+    raw_close: Positive | None = None
+    crowded: bool | None = None
 
 
 class LeadingSectorInput(FixedFields):
@@ -72,6 +81,7 @@ class LeadingStockInput(FixedFields):
     effective_on: date
     bars: Annotated[tuple[LeadingStockDayInput, ...], Field(max_length=380)]
     effective_until: date | None = None
+    listed_on: date | None = None
 
 
 class LeadingSnapshotInput(FixedFields):
@@ -100,6 +110,8 @@ class ResidualModelRead(FixedFields):
     observations: int
     residual_lag1: FiniteFloat | None
     beta_split_change: FiniteFloat | None
+    industry_intercept: FiniteFloat | None = None
+    industry_market_beta: FiniteFloat | None = None
 
 
 class ResidualMomentumRead(FixedFields):
@@ -108,7 +120,11 @@ class ResidualMomentumRead(FixedFields):
     cumulative_residual: FiniteFloat
     rm: FiniteFloat
     rm5: FiniteFloat
-    previous_rm5: FiniteFloat
+    previous_rm5: FiniteFloat | None
+    rm3: FiniteFloat | None = None
+    rm10: FiniteFloat | None = None
+    positive_ratio: FiniteFloat | None = None
+    daily_acceleration: FiniteFloat | None = None
 
 
 class LeadingSectorRead(FixedFields):
@@ -123,6 +139,14 @@ class LeadingSectorRead(FixedFields):
     rank: int | None
     leader: bool | None
     acceleration: FiniteFloat | None
+    persistence5: int | None = None
+    breadth_change5: FiniteFloat | None = None
+    rs5: FiniteFloat | None = None
+    rs10: FiniteFloat | None = None
+    rs60: FiniteFloat | None = None
+    cohort_size: int | None = None
+    rank_fraction: FiniteFloat | None = None
+    phase: Literal["early", "confirmed", "expanding", "climax", "fading"] | None = None
 
 
 class LeadingShapeRead(FixedFields):
@@ -132,6 +156,18 @@ class LeadingShapeRead(FixedFields):
     origin: date | None
     signal_at: AwareDatetime | None
     next_open_at: AwareDatetime | None
+    trigger_level: FiniteFloat | None = None
+    entry_low: FiniteFloat | None = None
+    entry_high: FiniteFloat | None = None
+
+
+class LeadingAttributionPointRead(FixedFields):
+    day: date
+    total: FiniteFloat
+    market: FiniteFloat
+    industry: FiniteFloat
+    other: FiniteFloat
+    residual: FiniteFloat
 
 
 class LeadingStockRead(FixedFields):
@@ -151,6 +187,15 @@ class LeadingStockRead(FixedFields):
     raw_rank: int | None
     comparisons: tuple[str, ...]
     shapes: tuple[LeadingShapeRead, ...]
+    listing_sessions: int | None = None
+    peer_count: int | None = None
+    rm_fraction: FiniteFloat | None = None
+    rm60: FiniteFloat | None = None
+    fit_start: date | None = None
+    fit_end: date | None = None
+    trend_quality: FiniteFloat | None = None
+    trend_efficiency: FiniteFloat | None = None
+    attribution: tuple[LeadingAttributionPointRead, ...] = ()
 
 
 class LeadingAssessmentRead(FixedFields):
@@ -178,6 +223,7 @@ class LeadingReview(FixedFields):
     state: Literal["research", "observe", "cash", "source_unavailable"]
     candidate_count: int
     model_count: int
+    profile: Literal["legacy", "c_core"] | None = None
 
 
 class LeadingStudyDetail(FrozenLeadingStudy):

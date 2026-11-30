@@ -33,8 +33,8 @@ export function StandardDataItemManagement({ activeFeature, item, onFeatureChang
   return (
     <Dialog open={Boolean(activeFeature)} onOpenChange={(open) => { if (!open) onFeatureChange(null); }}>
       <StandardDataDialogFrame
-        title={`${activeFeature === "inputs" ? "输入配置与冻结" : activeFeature === "prepare" ? "数据准备" : activeFeature === "access" ? "查询预览" : "固定数据版本"} · ${item.name}`}
-        description={activeFeature === "inputs" ? "选择公共股票池、特征、标签和精确来源，冻结配置并核对使用边界。" : activeFeature === "prepare" ? "选择来源和有限范围，通过平台 Worker 发布固定标准版本。" : "选择已授权的精确版本，查看字段、修订和来源，再按业务时间与证券进行有界读取。"}
+        title={`${activeFeature === "inputs" ? "输入配置与版本锁定" : activeFeature === "prepare" ? "数据准备" : activeFeature === "access" ? "查询预览" : "固定数据版本"} · ${item.name}`}
+        description={activeFeature === "inputs" ? "选择股票池、特征、标签和数据来源，保存可复用的输入配置。" : activeFeature === "prepare" ? "选择来源、标的和日期范围，由后台生成并保存标准数据版本。" : "选择有权使用的数据版本，查看字段、修订和来源，再按日期及证券查询。"}
         returnFocusRef={returnFocusRef}
         size="wide"
       >

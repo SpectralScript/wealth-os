@@ -22,6 +22,7 @@ import {
   fetchLeadingStudy, fetchRecoveryStudy, fetchResearchHypothesis, fetchReversalStudy, fetchRotationStudy, fetchSentimentStudy, supersedeResearchHypothesis, type ResearchHypothesis,
 } from "@/lib/api/research-judgments";
 import type { StrategyWatchCode } from "@/lib/api/strategy-watch";
+import { familyShortLabels } from "@/features/strategies/strategy-evidence-labels";
 import { formatChinaDateTime } from "@/lib/time";
 
 import { evidenceKey, type JudgmentAccess } from "./research-evidence";
@@ -39,8 +40,11 @@ import { emptyPlan, submittedValidationPlan, ValidationPlanFields, ValidationPla
 import { initialRotationDraft, RotationPlanFields, submittedRotationPlan } from "./rotation-plan-fields";
 import { SectorRotationSummary } from "./rotation-plan-summary";
 
-const researchFamilies = { general: "通用假设", fundamental: "A · 基本面重估", rotation: "B · 行业 ETF 轮动",
-  leading: "C · 主线龙头", recovery: "D · 超跌修复", reversal: "E · 个股残差反转", sentiment: "F · 情绪与短线事件" } as const;
+const researchFamilies = {
+  general: "通用假设", fundamental: familyShortLabels.fundamental_revaluation, rotation: familyShortLabels.sector_etf_rotation,
+  leading: familyShortLabels.leadership_momentum, recovery: familyShortLabels.market_rebound,
+  reversal: familyShortLabels.stock_reversal, sentiment: familyShortLabels.sentiment_events,
+} as const;
 const familyByPrefix: Record<string, keyof typeof researchFamilies> = {
   A: "fundamental", B: "rotation", C: "leading", D: "recovery", E: "reversal", F: "sentiment",
 };
@@ -159,12 +163,21 @@ function HypothesisDialog({ access, action, onSaved }: {
       <DialogTrigger asChild>
         <Button size={action.kind === "create" ? "default" : "sm"} variant={action.kind === "create" ? "default" : "outline"}>{label}</Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
+      <DialogContent>
         <DialogHeader><DialogTitle>{label}</DialogTitle><DialogDescription>{descriptions[action.kind]}</DialogDescription></DialogHeader>
         <HypothesisForm access={access} action={action} onSaved={(item) => {
           setOpen(false);
           onSaved(item);
           void client.invalidateQueries({ queryKey: hypothesisKey(access) });
+          if (item.reversal_review || (action.kind !== "create" && action.version.reversal_review)) {
+            void client.invalidateQueries({ queryKey: ["residual-reversal-radar", access.owner] });
+          }
+          if (item.recovery_review || (action.kind !== "create" && action.version.recovery_review)) {
+            void client.invalidateQueries({ queryKey: ["market-recovery-radar", access.owner] });
+          }
+          if (item.sentiment_review || (action.kind !== "create" && action.version.sentiment_review)) {
+            void client.invalidateQueries({ queryKey: ["sentiment-board", access.owner] });
+          }
         }} />
       </DialogContent>
     </Dialog>
@@ -187,9 +200,11 @@ function HypothesisForm({ access, action, onSaved }: {
     return strategy === "A1" || strategy === "A2" ? { ...draft, mode: strategy } : draft;
   });
   const [leading, setLeading] = useState(() => initialLeadingDraft(previous?.leading_review?.shape
-    ?? (strategy === "C1" || strategy === "C2" || strategy === "C3" ? strategy : undefined)));
+    ?? (strategy === "C1" || strategy === "C2" || strategy === "C3" ? strategy : undefined), undefined,
+    previous?.leading_review?.profile ?? (strategy?.startsWith("C") ? "c_core" : "legacy")));
   const [rotation, setRotation] = useState(() => initialRotationDraft(previous?.rotation_review?.version
-    ?? (strategy === "B1" ? "B-V2" : strategy === "B2" ? "B-V5" : undefined)));
+    ?? (strategy === "B1" ? "B-V2" : strategy === "B2" ? "B-V7" : undefined), undefined,
+    previous?.rotation_review?.profile ?? (strategy === "B1" || strategy === "B2" ? "b_core" : "legacy")));
   const [recovery, setRecovery] = useState(() => initialRecoveryDraft(undefined, previous?.recovery_review?.scope
     ?? (strategy === "D1" || strategy === "D2" ? strategy : undefined)));
   const [reversal, setReversal] = useState(() => initialReversalDraft(undefined, previous?.reversal_review?.scope
@@ -352,7 +367,7 @@ function HypothesisForm({ access, action, onSaved }: {
               {available.map((item) => <SelectItem value={item.id} key={item.id}>{item.direction === "support" ? "支持" : "反对"} · {item.title}</SelectItem>)}
             </SelectGroup></SelectContent>
           </Select>
-          {source.isPending ? <p className="text-sm text-muted-foreground" role="status">正在读取证据</p> : null}
+          {source.isPending ? <LoadingState inline>正在读取证据</LoadingState> : null}
           {source.isError ? <ApiErrorAlert error={source.error} onRetry={() => void source.refetch()} /> : null}
           {source.data && !available.length ? <p className="text-sm text-muted-foreground">本页没有来源可用的证据。可以翻页或先登记证据。</p> : null}
           {source.data && (cursor || source.data.next_cursor) ? <Pager cursor={cursor} next={source.data.next_cursor} onChange={(value) => {

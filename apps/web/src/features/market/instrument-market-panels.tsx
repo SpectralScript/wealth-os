@@ -3,6 +3,8 @@
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { useId, useMemo, type ReactNode } from "react";
 
+import { FactGrid } from "@/components/ui/fact-grid";
+import { WorkspaceSplit } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
@@ -11,6 +13,10 @@ import { Input } from "@/components/ui/input";
 import { TableCell, TableHead, TableRow } from "@/components/ui/table";
 import { DataTable } from "@/components/ui/data-table";
 import { useSession } from "@/features/auth/session-context";
+import { MetricChartButton, MetricHistoryButton, type HistoryDataset, type HistoryMetric, type HistorySubject } from "@/features/metrics/metric-history";
+import { readMetricHistoryPage, shiftHistoryDate } from "@/features/metrics/metric-history-query";
+import { technicalPriceMetrics } from "@/features/metrics/metric-series-catalog";
+import { trendMetricPoints } from "@/features/metrics/metric-history-data";
 import { useDataPlatformClient } from "@/features/data-platform/use-data-platform-client";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
@@ -73,28 +79,24 @@ export function useInstrumentMarketDetail(
   });
 }
 
-type Fact = { label: string; value: ReactNode };
-
-export function MarketFactGrid({ facts }: { facts: readonly Fact[] }) {
-  return <dl className="grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-3">
-    {facts.map(({ label, value }) => <div key={label} className="min-w-0">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-1 break-words text-sm font-semibold tabular-nums">{value}</dd>
-    </div>)}
-  </dl>;
-}
-
-function DetailFields({ fields = [], listingBoard }: { fields?: Field[]; listingBoard?: StockListingBoard | null }) {
+function DetailFields({ fields = [], listingBoard, history }: {
+  fields?: Field[]; listingBoard?: StockListingBoard | null; history?: HistorySubject;
+}) {
   const board = stockBoardLabel(listingBoard);
-  const facts = fields.map(field => ({
-    label: fieldLabels[field.code] ?? field.code, value: (field.code === "market" ? board : undefined) ?? fieldValue(field),
-  }));
+  const facts = fields.map((field) => {
+    const label = fieldLabels[field.code] ?? field.code;
+    const value = (field.code === "market" ? board : undefined) ?? fieldValue(field);
+    const units: Record<string, HistoryMetric["unit"]> = { ratio: "percent", cny: "amount", cny_per_unit: "price" };
+    return { label, value: typeof field.value === "number" && history
+      ? <MetricHistoryButton subject={history} metric={{ key: field.code, label, unit: units[field.unit] ?? "number" }}>{value}</MetricHistoryButton>
+      : value };
+  });
   if (board && !fields.some(field => field.code === "market")) facts.push({ label: fieldLabels.market, value: board });
-  return <MarketFactGrid facts={facts} />;
+  return <FactGrid facts={facts} />;
 }
 
 function DataCard({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
-  return <Card className="shadow-none">
+  return <Card variant="flat">
     <CardHeader className="gap-1 px-4 py-4">
       <CardTitle asChild className="text-base"><h3>{title}</h3></CardTitle>
       {subtitle ? <p className="text-xs text-muted-foreground">{subtitle}</p> : null}
@@ -242,10 +244,10 @@ function Constituents({ data, view, onChange, onOpen }: {
   </div>;
 }
 
-function NavHistory({ data }: { data: Detail }) {
+function NavHistory({ data, target }: { data: Detail; target: MarketInstrumentTarget }) {
   const history = data.nav_history ?? [];
   return <div className="grid gap-4">
-    <DetailFields fields={data.fields} />
+    <DetailFields fields={data.fields} history={indicatorSubject(target, "reports", data.published_date)} />
     {history.length ? (
       <DataTable aria-label="最近单位净值" rows={history} pageSize={15} initialSort={{ column: 0, direction: "descending" }}
         columns={[
@@ -272,7 +274,7 @@ export function InstrumentProfilePanel({ target, profile, quote, startDate }: {
   if (target.kind === "equal-weight") {
     const equal = quote && "constituents" in quote ? quote : undefined;
     return <DataCard title="编制口径" subtitle="WealthQuant · TuShare">
-      <MarketFactGrid facts={[
+      <FactGrid facts={[
         { label: "起算日期", value: startDate ?? "—" },
         { label: "基点", value: "1,000" },
         { label: "有效样本", value: equal ? `${equal.constituents.toLocaleString("zh-CN")} 只` : "—" },
@@ -286,48 +288,122 @@ export function InstrumentProfilePanel({ target, profile, quote, startDate }: {
   }
   if (target.kind === "index") return <DetailCard title="基本资料" query={profile} />;
   const title = target.kind === "stock" ? "最新财务指标" : "净值记录";
-  return <section className="grid items-start gap-4 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)]" aria-label="标的资料">
+  return <WorkspaceSplit asChild columns="balanced"><section aria-label="标的资料">
     <DetailCard title="基本资料" query={profile} />
     <DetailCard title={title} query={reports} dateLabel={target.kind === "stock" ? "报告期" : "净值日"}>
-      {(data) => target.kind === "fund" ? <NavHistory data={data} /> : <DetailFields fields={data.fields} />}
+      {(data) => target.kind === "fund" ? <NavHistory data={data} target={target} /> : <DetailFields fields={data.fields} history={indicatorSubject(target, "reports", data.published_date)} />}
     </DetailCard>
-  </section>;
+  </section></WorkspaceSplit>;
 }
 
-export function InstrumentMetricsPanel({ target, quote, analytics, loading }: {
-  target: MarketInstrumentTarget; quote?: MarketQuote; analytics?: Analytics | null; loading: boolean;
+function indicatorSubject(target: MarketInstrumentTarget, scope: "reports" | "quotes" | "price", asOf?: string | null): HistorySubject | undefined {
+  if (target.kind === "equal-weight") return undefined;
+  return { scope, symbol: target.symbol, name: target.name, kind: target.kind, asOf: asOf ?? undefined };
+}
+
+export function instrumentTrendHistory(name: string, rows: readonly TrendQuote[]): HistoryDataset {
+  return {
+    name, description: "当前技术设置下已载入的行情观测", frequency: "日线",
+    points: trendMetricPoints(rows),
+  };
+}
+
+export function InstrumentMetricsPanel({ target, quote, quotes, trendQuery, analytics, loading, pricing }: {
+  target: MarketInstrumentTarget; quote?: MarketQuote; quotes: readonly MarketQuote[]; trendQuery: Record<string, string>; analytics?: Analytics | null; loading: boolean;
+  pricing?: Pick<HistorySubject, "adjustment" | "adjustmentAnchor">;
 }) {
   const metrics = useInstrumentMarketDetail(target, target.kind === "fund" ? "reports" : "metrics");
-  return <section className="grid items-start gap-4 lg:grid-cols-2" aria-label="标的指标">
-    <MarketTechnicalCard quote={quote} analytics={analytics} loading={loading} fund={target.kind === "fund"} />
-    {target.kind !== "equal-weight" ? <DetailCard
+  const subject = indicatorSubject(target, "price", quote?.trade_date);
+  const priceHistory = subject ? { ...subject, ...pricing } : undefined;
+  const history = priceHistory ? { ...priceHistory, trend: trendQuery } : instrumentTrendHistory(target.name, quotes);
+  return <WorkspaceSplit asChild columns="balanced"><section aria-label="标的指标">
+    <div className="grid min-w-0 gap-4">
+      <MarketTechnicalCard quote={quote} analytics={analytics} loading={loading} fund={target.kind === "fund"} history={history} priceHistory={priceHistory} />
+      <TrendQualityCard quote={quote} loading={loading} history={history} />
+    </div>
+    {priceHistory ? <InstrumentPriceMetrics subject={priceHistory} dailyVolume={quote && "volume" in quote ? quote.volume : undefined} /> : null}
+    {target.kind !== "equal-weight" ? <div className="lg:col-span-2"><DetailCard
       title={target.kind === "fund" ? "净值指标" : "估值与交易指标"} query={metrics}
-      dateLabel={target.kind === "fund" ? "净值日" : "交易日"} /> : null}
-    <div className="lg:col-span-2"><TrendQualityCard quote={quote} loading={loading} /></div>
-  </section>;
+      dateLabel={target.kind === "fund" ? "净值日" : "交易日"}>
+      {(data) => <DetailFields fields={data.fields} history={indicatorSubject(target,
+        target.kind === "fund" ? "reports" : "quotes", data.published_date ?? data.observation_date)} />}
+    </DetailCard></div> : null}
+  </section></WorkspaceSplit>;
 }
 
-export function MarketTechnicalCard({ quote, analytics, loading = false, fund = false }: {
+const compactVolume = new Intl.NumberFormat("zh-CN", { notation: "compact", maximumFractionDigits: 2 });
+
+function InstrumentPriceMetrics({ subject, dailyVolume }: { subject: HistorySubject; dailyVolume?: number | null }) {
+  const { accessToken, user } = useSession();
+  const day = subject.asOf;
+  const priceUnit = subject.kind === "index" ? "index" : "price";
+  const { macd, atr, priorHigh, breakout, relative, volume } = technicalPriceMetrics(priceUnit);
+  const query = useQuery({
+    queryKey: ["instrument-technical-snapshot", user?.id, subject.kind, subject.symbol, day, subject.adjustment, subject.adjustmentAnchor],
+    queryFn: ({ signal }) => readMetricHistoryPage(accessToken!, subject, shiftHistoryDate(day!, 1), signal),
+    enabled: Boolean(accessToken && day), staleTime: 180_000, retry: false,
+  });
+  const values = query.data?.points?.find((point) => point.date === day)?.values;
+  const priceSuffix = priceUnit === "index" ? "点" : "元";
+  const render = (metric: HistoryMetric) => {
+    const value = values?.[metric.key] ?? (metric.key === volume.key ? dailyVolume : undefined);
+    const text = value == null ? "—" : metric.unit === "points" ? `${formatMarketNumber(value * 100, true)} 个百分点`
+      : metric.unit === "percent" ? formatMarketPercent(value) : metric.unit === "volume"
+        ? `${compactVolume.format(value)}${subject.kind === "fund" ? "份" : subject.kind === "stock" ? "股" : ""}`
+        : `${perUnit.format(value)} ${priceSuffix}`;
+    return { label: metric.label, value: <MetricHistoryButton subject={day ? subject : undefined} metric={metric}>{text}</MetricHistoryButton> };
+  };
+  const failed = query.isError || query.data?.status === "unavailable";
+  return <DataCard title="动量、波动与相对强弱" subtitle={day ? `${day} 收盘 · 日线` : "日线"}>
+    {!day ? <EmptyState title="暂无可计算的日线数据" /> : query.isPending
+      ? <LoadingState>正在读取动量、波动与相对收益…</LoadingState> : <div className="grid min-w-0 gap-4">
+      {failed ? <EmptyState title="暂时无法读取技术指标"
+        action={<Button type="button" size="sm" variant="outline" onClick={() => void query.refetch()}>重试指标</Button>} />
+        : !values ? <p className="text-xs text-muted-foreground" role="status">该交易日暂无可核对的指标数据。</p> : null}
+      <section className="grid min-w-0 gap-2" aria-label="MACD 指标">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 className="text-sm font-semibold">MACD（12、26、9）</h4>
+          <MetricChartButton title="MACD 历史走势" initial={macd.map((metric) => ({ subject, metric }))}>查看 MACD 图表</MetricChartButton>
+        </div>
+        <FactGrid facts={macd.map(render)} />
+        <p className="text-xs text-muted-foreground">按行情收盘价计算，柱值为 DIF − DEA。</p>
+      </section>
+      <section className="grid min-w-0 gap-2 border-t pt-3" aria-label="波动、突破与成交">
+        <h4 className="text-sm font-semibold">波动、突破与成交</h4>
+        <FactGrid facts={[atr, priorHigh, breakout, volume].map(render)} />
+        <p className="text-xs text-muted-foreground">此前 20 日最高价排除当日，距离为正表示收盘突破。</p>
+      </section>
+      <section className="grid min-w-0 gap-2 border-t pt-3" aria-label="相对强弱">
+        <h4 className="text-sm font-semibold">相对强弱 · 对比沪深 300</h4>
+        <FactGrid facts={relative.map(render)} />
+        <p className="text-xs text-muted-foreground">按共同交易日计算相对累计对数收益，以百分点展示。</p>
+      </section>
+    </div>}
+  </DataCard>;
+}
+
+export function MarketTechnicalCard({ quote, analytics, loading = false, fund = false, history, priceHistory }: {
   quote?: TrendQuote; analytics?: Analytics | null; loading?: boolean; fund?: boolean;
+  history?: HistoryDataset | HistorySubject; priceHistory?: HistorySubject;
 }) {
   const trend = quote?.trend;
   return <DataCard title="技术指标" subtitle={quote ? `${quote.trade_date} 收盘 · 当前行情口径` : undefined}>
     {loading ? <LoadingState>正在读取技术指标…</LoadingState> : quote ? (
-      <MarketFactGrid facts={[
-        { label: "RSI20", value: formatMarketNumber(analytics?.rsi_20 ?? null) },
+      <FactGrid facts={[
+        { label: "20 日相对强弱 RSI", value: <MetricHistoryButton subject={priceHistory} metric={{ key: "rsi", label: "20 日相对强弱 RSI", unit: "number" }}>{formatMarketNumber(analytics?.rsi_20 ?? null)}</MetricHistoryButton> },
         ...Object.entries(trend?.moving_averages ?? {}).map(([period, value]) => ({
-          label: `MA${period}`, value: fund && value != null ? perUnit.format(value) : formatMarketNumber(value),
+          label: `${period} 日均线 MA`, value: <MetricHistoryButton subject={history} metric={{ key: `ma${period}`, label: `${period} 日均线`, unit: "number" }}>{fund && value != null ? perUnit.format(value) : formatMarketNumber(value)}</MetricHistoryButton>,
         })),
         ...Object.entries(trend?.slopes ?? {}).map(([period, value]) => ({
-          label: `Slope${period}／日`, value: formatMarketPercent(value),
+          label: `${period} 日趋势斜率`, value: <MetricHistoryButton subject={history} metric={{ key: `slope${period}`, label: `${period} 日趋势斜率`, unit: "percent" }}>{formatMarketPercent(value)}</MetricHistoryButton>,
         })),
-        { label: "ACC（百分点）", value: trend?.acceleration == null ? "—" : formatMarketNumber(trend.acceleration * 100, true) },
+        { label: "趋势加速度 ACC", value: <MetricHistoryButton subject={history} metric={{ key: "acceleration", label: "趋势加速度", unit: "points" }}>{trend?.acceleration == null ? "—" : formatMarketNumber(trend.acceleration * 100, true)}</MetricHistoryButton> },
       ]} />
     ) : <EmptyState title="暂无可计算的日线数据" />}
   </DataCard>;
 }
 
-export function TrendQualityCard({ quote, loading = false }: { quote?: TrendQuote; loading?: boolean }) {
+export function TrendQualityCard({ quote, loading = false, history }: { quote?: TrendQuote; loading?: boolean; history?: HistoryDataset | HistorySubject }) {
   const trend = quote?.trend;
   const periods = Object.keys(trend?.slopes ?? {}).map(Number);
   return <DataCard title="趋势质量" subtitle={quote ? `${quote.trade_date} 收盘 · 当前行情口径` : undefined}>
@@ -346,12 +422,12 @@ export function TrendQualityCard({ quote, loading = false }: { quote?: TrendQuot
               const slope = trend.slopes[period];
               return <TableRow key={period}>
                 <TableHead scope="row">{period} 日</TableHead>
-                <TableCell className="text-right tabular-nums">{slope == null ? "—" : formatTrendSlope(slope)}</TableCell>
+                <TableCell className="text-right tabular-nums"><MetricHistoryButton subject={history} metric={{ key: `slope${period}`, label: `${period} 日趋势斜率`, unit: "percent" }}>{slope == null ? "—" : formatTrendSlope(slope)}</MetricHistoryButton></TableCell>
                 <TableCell className="text-right tabular-nums">
-                  {r2 == null ? "—" : formatTrendQuality(r2)}
+                  <MetricHistoryButton subject={history} metric={{ key: `fit${period}`, label: `${period} 日拟合优度 R²`, unit: "number" }}>{r2 == null ? "—" : formatTrendQuality(r2)}</MetricHistoryButton>
                   {r2 == null ? null : <span className="ml-2 text-xs text-muted-foreground">{describeRegressionFit(r2)}</span>}
                 </TableCell>
-                <TableCell className="text-right tabular-nums">{er == null ? "—" : formatTrendQuality(er)}</TableCell>
+                <TableCell className="text-right tabular-nums"><MetricHistoryButton subject={history} metric={{ key: `efficiency${period}`, label: `${period} 日效率比 ER`, unit: "number" }}>{er == null ? "—" : formatTrendQuality(er)}</MetricHistoryButton></TableCell>
               </TableRow>;
             })}
         </DataTable>
@@ -370,30 +446,30 @@ export function InstrumentFactorPanel({ target, quote, analytics, loading }: {
 }) {
   const { client, cacheScope = "anonymous" } = useDataPlatformClient();
   return <section className="grid gap-4" aria-label="标的因子">
-    <MarketPriceFactorCards quote={quote} analytics={analytics} loading={loading} />
+    <MarketPriceFactorCards quote={quote} analytics={analytics} loading={loading} history={indicatorSubject(target, "price", quote?.trade_date)} />
     {target.kind === "stock" && client ? <MarketSavedFactors
       key={target.symbol} client={client} cacheScope={cacheScope} symbol={target.symbol} /> : null}
   </section>;
 }
 
-export function MarketPriceFactorCards({ quote, analytics, loading = false }: {
-  quote?: TrendQuote; analytics?: Analytics | null; loading?: boolean;
+export function MarketPriceFactorCards({ quote, analytics, loading = false, history }: {
+  quote?: TrendQuote; analytics?: Analytics | null; loading?: boolean; history?: HistorySubject;
 }) {
   return <div className="grid items-start gap-4 lg:grid-cols-2">
     <DataCard title="价格动量" subtitle={quote ? `${quote.trade_date} 收盘 · 当前行情口径` : undefined}>
       {loading ? <LoadingState>正在读取价格因子…</LoadingState> : analytics ? (
-        <MarketFactGrid facts={[
-          { label: "5 日", value: formatMarketPercent(analytics.momentum_5) },
-          { label: "20 日", value: formatMarketPercent(analytics.momentum_20) },
-          { label: "60 日", value: formatMarketPercent(analytics.momentum_60) },
+        <FactGrid facts={[
+          { label: "5 日", value: <MetricHistoryButton subject={history} metric={{ key: "momentum5", label: "5 日价格动量", unit: "percent" }}>{formatMarketPercent(analytics.momentum_5)}</MetricHistoryButton> },
+          { label: "20 日", value: <MetricHistoryButton subject={history} metric={{ key: "momentum20", label: "20 日价格动量", unit: "percent" }}>{formatMarketPercent(analytics.momentum_20)}</MetricHistoryButton> },
+          { label: "60 日", value: <MetricHistoryButton subject={history} metric={{ key: "momentum60", label: "60 日价格动量", unit: "percent" }}>{formatMarketPercent(analytics.momentum_60)}</MetricHistoryButton> },
         ]} />
       ) : <EmptyState title="暂无可计算的日线数据" />}
     </DataCard>
     <DataCard title="风险因子" subtitle="波动率按 252 个交易日年化；最大回撤为窗口内的损失幅度。">
       {loading ? <LoadingState>正在读取风险因子…</LoadingState> : analytics ? (
-        <MarketFactGrid facts={[
-          { label: "20 日年化波动率", value: analytics.volatility_20 == null ? "—" : rate.format(analytics.volatility_20) },
-          { label: "60 日最大回撤", value: analytics.maximum_drawdown_60 == null ? "—" : rate.format(analytics.maximum_drawdown_60) },
+        <FactGrid facts={[
+          { label: "20 日年化波动率", value: <MetricHistoryButton subject={history} metric={{ key: "volatility", label: "20 日年化波动率", unit: "percent" }}>{analytics.volatility_20 == null ? "—" : rate.format(analytics.volatility_20)}</MetricHistoryButton> },
+          { label: "60 日最大回撤", value: <MetricHistoryButton subject={history} metric={{ key: "maximumDrawdown", label: "60 日最大回撤", unit: "percent", chart: "area" }}>{analytics.maximum_drawdown_60 == null ? "—" : rate.format(analytics.maximum_drawdown_60)}</MetricHistoryButton> },
         ]} />
       ) : <EmptyState title="暂无可计算的日线数据" />}
     </DataCard>

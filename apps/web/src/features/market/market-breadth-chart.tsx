@@ -13,7 +13,7 @@ registerChartModules([BarChart, LineChart, GridComponent, LegendScrollComponent,
 
 export type BreadthChartLine = {
   name: string;
-  color: string;
+  color: "--primary" | "--chart-2" | "--chart-3" | "--chart-4" | "--chart-5" | "--market-rise" | "--market-fall" | "--muted-foreground";
   values: (number | null)[];
   type?: "bar";
   unit: "%" | "百分点";
@@ -58,7 +58,7 @@ export function MarketBreadthChart({ dates, benchmark, lines, fixedRatio, separa
       const gridLine = { lineStyle: { color: color("--border") } };
       const ratioAxis = {
         type: "value" as const, gridIndex: panel, name: compact ? "" : axisName,
-        ...(fixedRatio ? { min: 0, max: 100 } : valueRange ? { min: valueRange[0], max: valueRange[1] } : {}),
+        ...(fixedRatio ? { min: 0, max: 100, interval: 25 } : valueRange ? { min: valueRange[0], max: valueRange[1] } : {}),
         splitNumber: 4, splitLine: gridLine, axisLabel: { formatter: "{value}%" },
       };
       const yAxes = [
@@ -75,10 +75,10 @@ export function MarketBreadthChart({ dates, benchmark, lines, fixedRatio, separa
       const breadthSeries: (LineSeriesOption | BarSeriesOption)[] = lines.map((line) => {
         const shared = {
           name: line.name, xAxisIndex: panel, yAxisIndex: separateChange && line.unit === "百分点" ? panel + 1 : panel,
-          itemStyle: { color: compact ? color("--primary") : line.color }, data: line.values,
+          itemStyle: { color: color(line.color) }, data: line.values,
           tooltip: { valueFormatter: (value: unknown) => typeof value === "number" ? `${value.toFixed(2)}${line.unit}` : "—" },
         };
-        return line.type === "bar" ? { ...shared, type: "bar", barMaxWidth: 10, itemStyle: { color: line.color, opacity: 0.55 } } :
+        return line.type === "bar" ? { ...shared, type: "bar", barMaxWidth: 10, itemStyle: { color: color(line.color), opacity: 0.55 } } :
           { ...shared, type: "line", showSymbol: false, connectNulls: false, lineStyle: { width: 2 } };
       });
       chart.setOption({

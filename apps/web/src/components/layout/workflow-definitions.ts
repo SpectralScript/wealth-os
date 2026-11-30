@@ -1,3 +1,5 @@
+import { dataLayerLabels } from "@/features/data-platform/data-layer-labels";
+
 export type WorkflowWorkspaceDefinition = {
   value: string;
   label: string;
@@ -122,7 +124,7 @@ export const workflowDefinitions = {
   data: {
     title: "数据",
     description:
-      "管理固定外部来源与四层数据资产。L1/L2 按固定自然分区物化为不可变 Parquet，并通过快照、质量和血缘提供可复现输入。",
+      `管理固定外部来源与四层数据资产。${dataLayerLabels.source_replica}和${dataLayerLabels.standard}按固定自然分区保存为不可变 Parquet，并通过快照、质量和血缘提供可复现输入。`,
     defaultWorkspace: "assets",
     workspaces: [
       {
@@ -134,7 +136,7 @@ export const workflowDefinitions = {
       {
         value: "assets",
         label: "标准数据",
-        description: "查找 L2 标准数据，并查看来源绑定、主键、分区存储、按需物化和查询接入。",
+        description: `查找${dataLayerLabels.standard}，并查看来源绑定、主键、分区存储、按需生成和查询接入。`,
         href: "/data/assets",
       },
     ],

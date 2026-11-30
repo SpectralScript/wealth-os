@@ -45,5 +45,5 @@ it("展示现金观察与共同暴露否决，并保留其他约束的可核对�
   expect(screen.getByRole("table", { name: "产业专题" }).textContent).toContain("80%");
   expect(screen.getByText("400 份")).toBeTruthy();
   expect(screen.getByText("合成ETF 15%", { exact: false })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "导出研究底稿与结果" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "导出组合数据与结果" })).toBeTruthy();
 });

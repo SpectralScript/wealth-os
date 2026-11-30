@@ -22,6 +22,18 @@ export function fetchResearchProjects(
 export const fetchResearchProject = (token: string, id: string, signal: AbortSignal) =>
   getJson<ResearchProject>(`/api/v1/research-projects/${encodeURIComponent(id)}`, token, signal);
 
+export const fetchReversalRadar = (token: string, signal: AbortSignal) =>
+  getJson<OpenApiSchemas["ReversalRadar"]>("/api/v1/research-projects/reversal-radar", token, signal);
+
+export const fetchSentimentBoard = (token: string, scope: "F1" | "F2", signal: AbortSignal) =>
+  getJson<OpenApiSchemas["SentimentBoardRead"]>(`/api/v1/research-projects/sentiment-board?scope=${scope}`, token, signal);
+
+export const fetchRecoveryRadar = (token: string, scope: "D1" | "D2", signal: AbortSignal) =>
+  getJson<OpenApiSchemas["RecoveryRadar"]>(`/api/v1/research-projects/recovery-radar?scope=${scope}`, token, signal);
+
+export const fetchEarningsRanking = (token: string, signal: AbortSignal) =>
+  getJson<OpenApiSchemas["A1ResearchRanking"]>("/api/v1/research-projects/earnings-ranking", token, signal);
+
 export const createResearchProject = (token: string, input: ResearchProjectInput, key: string) =>
   postJson<ResearchProject, ResearchProjectInput>("/api/v1/research-projects", input, token, { "Idempotency-Key": key });
 

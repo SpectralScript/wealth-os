@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
+import { AccountSelect } from "@/features/portfolio/account-select";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageStack } from "@/components/layout/page-layout";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -13,8 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Pager } from "@/components/ui/cursor-pager";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { FieldGroup } from "@/components/ui/field";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { LoginRequiredState } from "@/features/auth/login-required-state";
 import { useSession } from "@/features/auth/session-context";
@@ -41,7 +41,7 @@ function batchHref(mode: Mode, account: ActualAccount, batch: string) {
 export function ExternalFactsWorkspace(props: Props) {
   const session = useSession();
   if (session.status === "loading") return <LoadingState>正在恢复登录状态</LoadingState>;
-  if (!session.accessToken || !session.user) return <LoginRequiredState>登录后查看本人真实账户的外部事实。</LoginRequiredState>;
+  if (!session.accessToken || !session.user) return <LoginRequiredState>登录后查看本人账户的券商流水。</LoginRequiredState>;
   const roles = [...session.user.roles].sort();
   const access = {
     token: session.accessToken, owner: `${session.user.id}:${roles.join(",")}`,
@@ -65,23 +65,30 @@ function Workspace({ mode, portfolio, account, batch, prefill, access }: Props &
   });
   const rows = accounts.isError ? [] : accounts.data ?? [];
   const active = selection.account ? rows.find((item) => item.id === selection.account) : rows[0];
+  const accountQuery = active ? `?${new URLSearchParams({ portfolio: active.portfolio_id, account: active.id })}` : "";
   return <PageStack>
     <PageHeader
-      title={mode === "external-facts" ? "券商流水" : "账单对账"}
+      title={mode === "external-facts" ? "券商流水" : "账单核对"}
+      actionItems={mode === "external-facts" ? [
+        { href: `/decisions/reconciliation${accountQuery}`, label: "核对账单", variant: "outline" },
+      ] : [
+        { href: `/decisions/external-facts${accountQuery}`, label: "返回券商流水", variant: "outline" },
+        { href: `/portfolio/positions${accountQuery}`, label: "查看真实持仓", variant: "outline" },
+      ]}
       description={mode === "external-facts"
         ? "记录券商 App 已发生的买卖、费用、现金分红和出入金。人工确认后更新账户账本。"
-        : "核对券商流水与现有账本的差异，人工确认后更新账本。"}
+        : "核对券商流水和账户账本的差异，确认后入账。"}
     />
     {portfolios.isPending ? <LoadingState>正在读取真实组合</LoadingState> : null}
     {portfolios.isError ? <ApiErrorAlert error={portfolios.error} onRetry={() => void portfolios.refetch()} /> : null}
     {portfolios.isSuccess && !items.length ? <EmptyState title="暂无真实组合" action={
       <Button asChild variant="outline"><Link href="/portfolio/accounts">查看组合账户</Link></Button>
-    }>先登记真实账户与期初事实。</EmptyState> : null}
+    }>先登记真实账户与期初记录。</EmptyState> : null}
     {items.length ? <Card><CardContent>
       <FieldGroup className="grid gap-4 sm:grid-cols-2">
-        <OwnerSelect id="external-portfolio" label="真实组合" options={items} value={chosen?.id}
+        <AccountSelect id="external-portfolio" label="真实组合" options={items} value={chosen?.id}
           onChange={(value) => setSelection({ portfolio: value })} />
-        <OwnerSelect id="external-account" label="真实账户" options={rows} value={active?.id}
+        <AccountSelect id="external-account" label="真实账户" options={rows} value={active?.id}
           onChange={(value) => setSelection({ portfolio: chosen?.id, account: value })} />
       </FieldGroup>
     </CardContent></Card> : null}
@@ -92,18 +99,6 @@ function Workspace({ mode, portfolio, account, batch, prefill, access }: Props &
     {active ? <BatchWorkspace key={active.id} mode={mode} account={active} access={access}
       initialBatch={selection.batch} prefill={prefill} /> : null}
   </PageStack>;
-}
-
-function OwnerSelect({ id, label, options, value, onChange }: {
-  id: string; label: string; options: { id: string; name: string }[]; value?: string; onChange: (value: string) => void;
-}) {
-  return <Field>
-    <FieldLabel htmlFor={id}>{label}</FieldLabel>
-    <Select value={value ?? ""} onValueChange={onChange} disabled={!options.length}>
-      <SelectTrigger id={id} className="w-full"><SelectValue placeholder={`选择${label}`} /></SelectTrigger>
-      <SelectContent><SelectGroup>{options.map((row) => <SelectItem key={row.id} value={row.id}>{row.name}</SelectItem>)}</SelectGroup></SelectContent>
-    </Select>
-  </Field>;
 }
 
 function BatchWorkspace({ mode, access, account, initialBatch, prefill }: {
@@ -152,7 +147,7 @@ function BatchWorkspace({ mode, access, account, initialBatch, prefill }: {
       <CardContent className="flex min-w-0 flex-col gap-4">
         {list.isPending ? <LoadingState>正在读取账户流水</LoadingState> : null}
         {list.isError ? <ApiErrorAlert error={list.error} onRetry={() => void list.refetch()} /> : null}
-        {page && !page.items.length ? <EmptyState title="暂无账户流水">可手工登记券商流水，也可导入与当前账本相接的本币 CSV。</EmptyState> : null}
+        {page && !page.items.length ? <EmptyState title="暂无账户流水">可手工录入，也可导入与当前账户余额衔接、币种一致的 CSV 账单。</EmptyState> : null}
         {page?.items.length ? <ul className="divide-y">{page.items.map((item) => <li key={item.id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 py-3">
           <div className="min-w-0">
             <p className="break-words font-medium">{item.source_file_name}</p>
@@ -222,7 +217,7 @@ function BatchFacts({ account, batch }: { account: ActualAccount; batch: BatchDe
     </Alert> : null}
     {batch.rows.length ? <Table className="block sm:table">
       <TableHeader className="sr-only sm:not-sr-only sm:table-header-group">
-        <TableRow><TableHead>行号</TableHead><TableHead>日期</TableHead><TableHead>类型</TableHead><TableHead>归一化事实</TableHead></TableRow>
+        <TableRow><TableHead>行号</TableHead><TableHead>日期</TableHead><TableHead>类型</TableHead><TableHead>账单明细</TableHead></TableRow>
       </TableHeader>
       <TableBody className="block sm:table-row-group">{batch.rows.map((row) => <TableRow key={row.source_row_hash}
         className="grid grid-cols-[auto_auto_1fr] items-baseline gap-x-3 gap-y-1 py-3 sm:table-row sm:py-0">

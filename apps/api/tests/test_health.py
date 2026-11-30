@@ -256,3 +256,36 @@ def test_openapi_uses_chinese_developer_metadata() -> None:
     assert payload["info"]["title"] == "WealthOS API"
     assert "WealthAtlas 的核心数字运行平台" in payload["info"]["description"]
     assert payload["paths"]["/api/v1/auth/register"]["post"]["summary"] == "注册用户"
+
+
+def test_数据库可连接但迁移过期时健康检查返回失败(monkeypatch, tmp_path) -> None:
+    from sqlalchemy import create_engine, text
+
+    from app.services import health as health_service
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'readiness.sqlite'}")
+    monkeypatch.setattr(health_service, "engine", engine)
+    monkeypatch.setattr(
+        health_api, "probe_runtime_components", lambda _: [health_service.probe_database()]
+    )
+    try:
+        assert client.get("/health").status_code == 503
+        with engine.begin() as connection:
+            connection.execute(text("CREATE TABLE alembic_version (version_num varchar(32))"))
+            connection.execute(text("INSERT INTO alembic_version VALUES ('20261128_0173')"))
+        stale = client.get("/health")
+        assert stale.status_code == 503
+        assert "迁移版本与当前应用不一致" in stale.json()["components"][1]["message"]
+
+        expected = health_service._migration_heads(health_service._VERSIONS.stat().st_mtime_ns)
+        with engine.begin() as connection:
+            connection.execute(text("DELETE FROM alembic_version"))
+            connection.execute(
+                text("INSERT INTO alembic_version VALUES (:revision)"),
+                [{"revision": revision} for revision in expected],
+            )
+        ready = client.get("/health")
+        assert ready.status_code == 200
+        assert ready.json()["components"][1]["status"] == "OK"
+    finally:
+        engine.dispose()

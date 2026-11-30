@@ -3,9 +3,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Pencil, Plus, Trash2 } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useId, useMemo, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { WorkspaceSplit } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -23,7 +24,10 @@ import { cn } from "@/lib/utils";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 import { InlineInstrumentMarket } from "./instrument-market-dialog";
-import { MarketPriceFactorCards, MarketTechnicalCard, TrendQualityCard } from "./instrument-market-panels";
+import { initialIndicatorRange } from "@/features/metrics/indicator-timeline";
+import { MetricHistoryButton, type HistoryDataset, type HistoryMetric } from "@/features/metrics/metric-history";
+import { metricPoints } from "@/features/metrics/metric-history-data";
+import { instrumentTrendHistory, MarketPriceFactorCards, MarketTechnicalCard, TrendQualityCard } from "./instrument-market-panels";
 import type { MarketBarPeriod } from "./market-chart-period";
 import {
   canReadEquityQuote, ConstituentMetricCell, ConstituentSnapshotStatus, useConstituentColumns, useConstituentSnapshot,
@@ -41,8 +45,7 @@ const WealthMarketChart = dynamic(() => import("./wealth-market-chart").then((mo
 
 type GroupMarket = OpenApiSchemas["StockGroupMarketRead"];
 type GroupDialog = { mode: "create" } | { mode: "edit" | "delete"; group: StockWatchlist };
-const periods = [20, 60, 120];
-const historyPeriod = Math.max(...periods);
+const historyPeriod = 120;
 
 export function MarketStockGroups({ active }: { active: boolean }) {
   const { accessToken, user } = useSession();
@@ -51,7 +54,6 @@ export function MarketStockGroups({ active }: { active: boolean }) {
   const location = useMarketQuery();
   const selectedId = location.get("group");
   const member = location.get("member");
-  const [period, setPeriod] = useState(60);
   const [trend, setTrend] = useState(defaultMarketTrend);
   const [memberPeriod, setMemberPeriod] = useState<MarketBarPeriod>("day");
   const [dialog, setDialog] = useState<GroupDialog>();
@@ -119,7 +121,7 @@ export function MarketStockGroups({ active }: { active: boolean }) {
 
   return <div className="grid min-w-0 gap-4">
     {selected ? <>
-      <Card className="min-w-0 shadow-none">
+      <Card variant="flat" className="min-w-0">
         <CardContent className="flex flex-wrap items-end justify-between gap-3 px-4 py-3 sm:px-6">
           <FieldGroup className="w-full sm:w-auto">
             <Field>
@@ -142,7 +144,7 @@ export function MarketStockGroups({ active }: { active: boolean }) {
           </div>
         </CardContent>
       </Card>
-      <div className={cn("grid min-w-0 items-start gap-4", selected.items.length && "xl:grid-cols-[minmax(17rem,1fr)_minmax(0,2.6fr)]")}>
+      <WorkspaceSplit columns={selected.items.length ? "left" : "single"}>
         {selected.items.length ? <StockGroupMembers key={selected.id} group={selected} data={market.data} active={active} selected={selectedMember}
           buttons={memberButtons.current} onSelect={inspectMember} /> : null}
         <section ref={analysisRef} tabIndex={-1} aria-label="股组行情分析" className="grid min-w-0 scroll-mt-28 gap-2 focus:outline-none">
@@ -150,18 +152,18 @@ export function MarketStockGroups({ active }: { active: boolean }) {
             <Button type="button" variant="ghost" size="sm" className="w-fit" onClick={returnToGroup}>
               <ArrowLeft aria-hidden="true" />返回股组走势
             </Button>
-            {active ? <Card className="min-w-0 shadow-none"><InlineInstrumentMarket key={selectedMember}
+            {active ? <Card variant="flat" className="min-w-0"><InlineInstrumentMarket key={selectedMember}
               chartPeriod={memberPeriod} onChartPeriodChange={setMemberPeriod}
               target={{ kind: "stock", symbol: selectedMember, name: names.get(selectedMember) ?? selectedMember,
                 listing_board: market.data?.members?.find(item => item.symbol === selectedMember)?.listing_board }} />
             </Card> : null}
           </> : stockSymbols.length ? <StockGroupTrend key={selected.id} data={market.data} pending={market.isPending} error={market.error}
-            onRetry={() => void market.refetch()} period={period} setPeriod={setPeriod} stockCount={stockSymbols.length}
+            onRetry={() => void market.refetch()} stockCount={stockSymbols.length}
             trend={trend} setTrend={setTrend} /> :
             <EmptyState title={selected.items.length ? "股组暂无 A 股成分" : "股组还没有成分"}
               action={<Button variant="outline" size="sm" onClick={() => openDialog({ mode: "edit", group: selected })}>添加成分</Button>} />}
         </section>
-      </div>
+      </WorkspaceSplit>
     </> : <EmptyState title="还没有自选股组" action={createButton}>添加关注的 A 股，集中查看成分行情和等权走势。</EmptyState>}
     {accessToken && dialog && dialog.mode !== "delete" ?
       <MarketStockGroupEditor group={dialog.mode === "edit" ? dialog.group : undefined} token={accessToken}
@@ -183,25 +185,31 @@ export function MarketStockGroups({ active }: { active: boolean }) {
   </div>;
 }
 
-function StockGroupTrend({ data, pending, error, onRetry, period, setPeriod, stockCount, trend, setTrend }: {
+function StockGroupTrend({ data, pending, error, onRetry, stockCount, trend, setTrend }: {
   data?: GroupMarket;
   pending: boolean;
   error: unknown;
   onRetry: () => void;
-  period: number;
-  setPeriod: (value: number) => void;
   stockCount: number;
   trend: MarketTrendSettings;
   setTrend: (settings: MarketTrendSettings) => void;
 }) {
-  const rows = useMemo(() => data?.rows?.slice(-(period + 1)) ?? [], [data?.rows, period]);
-  const first = rows[0];
+  const rows = data?.rows ?? [];
   const latest = rows.at(-1);
   const end = data?.trade_date;
-  const interval = latest && first?.close && rows.length > 1 ? latest.close / first.close - 1 : null;
+  const indexHistory: HistoryDataset = {
+    name: "股组等权指数", description: "使用当前股组成分回看的已载入数据", frequency: "日线",
+    points: metricPoints(data?.rows ?? [], (row) => row.trade_date, (row) => ({ close: row.close, daily: row.return_ratio })),
+  };
+  const trendHistory = instrumentTrendHistory(indexHistory.name, data?.rows ?? []);
+  const history = (metric: HistoryMetric, value: string) =>
+    <MetricHistoryButton subject={indexHistory} metric={metric}>{value}</MetricHistoryButton>;
+  const recentStart = latest ? initialIndicatorRange(latest.trade_date).start : undefined;
+  const first = rows.find((row) => !recentStart || row.trade_date >= recentStart);
+  const interval = latest && first?.close && latest !== first ? latest.close / first.close - 1 : null;
   const daily = latest?.trade_date === end ? latest?.return_ratio ?? null : null;
   const refreshButton = <Button variant="outline" size="sm" onClick={onRetry}>重新加载</Button>;
-  return <Card className="min-w-0 shadow-none">
+  return <Card variant="flat" className="min-w-0">
     <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
       <div className="grid gap-1.5">
         <CardTitle asChild><h2>等权指数</h2></CardTitle>
@@ -218,9 +226,9 @@ function StockGroupTrend({ data, pending, error, onRetry, period, setPeriod, sto
         data?.status === "unavailable" ? <EmptyState title="暂时无法读取指数" action={refreshButton} /> :
         !latest || !data ? <EmptyState title="该区间暂无可计算的日收益" action={refreshButton} /> : <>
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <GroupMetric label="指数点位" value={formatMarketNumber(latest.close)} />
-            <GroupMetric label="当日涨跌" value={formatMarketPercent(daily)} className={marketTone(daily)} />
-            <GroupMetric label="图示区间涨跌" value={formatMarketPercent(interval)} className={marketTone(interval)} />
+            <GroupMetric label="指数点位" value={history({ key: "close", label: "股组等权指数点位", unit: "number" }, formatMarketNumber(latest.close))} />
+            <GroupMetric label="当日涨跌" value={history({ key: "daily", label: "股组等权指数日涨跌", unit: "percent", chart: "bar" }, formatMarketPercent(daily))} className={marketTone(daily)} />
+            <GroupMetric label="近 3 个月涨跌" value={history({ key: "close", label: "股组等权指数点位", unit: "number" }, formatMarketPercent(interval))} className={marketTone(interval)} />
             <GroupMetric label="当日有效成分" value={`${data.valid_members} / ${stockCount}`} />
           </dl>
           {data.status === "incomplete" ? <Alert><AlertDescription>
@@ -232,15 +240,11 @@ function StockGroupTrend({ data, pending, error, onRetry, period, setPeriod, sto
               <TabsTrigger value="indicators">指标与因子</TabsTrigger>
             </TabsList>
             <TabsContent value="trend" className="grid gap-3 data-[state=inactive]:hidden">
-              <div role="group" aria-label="指数区间" className="flex flex-wrap gap-1">
-                {periods.map((days) => <Button key={days} type="button" size="sm" variant={period === days ? "secondary" : "ghost"}
-                  aria-pressed={period === days} onClick={() => setPeriod(days)}>{days} 日</Button>)}
-              </div>
-              <WealthMarketChart key={period} rows={rows} mode="close" trendSettings={trend} onTrendChange={setTrend} />
+              <WealthMarketChart rows={rows} mode="close" trendSettings={trend} onTrendChange={setTrend} />
             </TabsContent>
             <TabsContent value="indicators" className="grid gap-3 data-[state=inactive]:hidden">
-              <MarketTechnicalCard quote={latest} analytics={data.analytics} />
-              <TrendQualityCard quote={latest} />
+              <MarketTechnicalCard quote={latest} analytics={data.analytics} history={trendHistory} />
+              <TrendQualityCard quote={latest} history={trendHistory} />
               <MarketPriceFactorCards quote={latest} analytics={data.analytics} />
             </TabsContent>
           </Tabs>
@@ -249,7 +253,7 @@ function StockGroupTrend({ data, pending, error, onRetry, period, setPeriod, sto
   </Card>;
 }
 
-function GroupMetric({ label, value, className }: { label: string; value: string; className?: string }) {
+function GroupMetric({ label, value, className }: { label: string; value: React.ReactNode; className?: string }) {
   return <div className="grid gap-1">
     <dt className="text-xs text-muted-foreground">{label}</dt>
     <dd className={cn("text-lg font-semibold tabular-nums", className)}>{value}</dd>
@@ -291,13 +295,13 @@ function StockGroupMembers({ group, data, active, selected, buttons, onSelect }:
   });
   const up = changes.filter((change) => change > 0).length;
   const down = changes.filter((change) => change < 0).length;
-  return <Card className="min-w-0 shadow-none">
+  return <Card variant="flat" className="min-w-0">
     <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
       <CardTitle asChild><h2>成分股 · {group.items.length}</h2></CardTitle>
       {columns.menu}
       {data?.trade_date ? <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-muted-foreground">
         <time dateTime={data.trade_date}>{data.trade_date}</time>
-        {changes.length ? <><span className="text-danger">涨 {up}</span><span className="text-success">跌 {down}</span>
+        {changes.length ? <><span className="text-market-rise">涨 {up}</span><span className="text-market-fall">跌 {down}</span>
           <span>平 {changes.length - up - down}</span></> : null}
       </p> : null}
       {filterable ? <Field className="w-full">

@@ -3,13 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { login } from "@/lib/api/auth";
 
+import { CredentialsForm } from "./credentials-form";
 import { useSession } from "./session-context";
 import { getPostLoginPath } from "./session-navigation";
 
@@ -21,8 +19,7 @@ export function LoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function handleSubmit() {
     setError(null);
     setIsSubmitting(true);
 
@@ -39,45 +36,31 @@ export function LoginForm() {
   }
 
   return (
-    <Card className="bg-card/95 shadow-panel">
-      <CardContent className="p-6">
-        <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-          <FieldGroup>
-            <Field>
-              <FieldLabel htmlFor="login-email">邮箱</FieldLabel>
-              <Input
-                autoComplete="email"
-                id="login-email"
-                name="email"
-                onChange={(event) => setEmail(event.target.value)}
-                required
-                type="email"
-                value={email}
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="login-password">密码</FieldLabel>
-              <Input
-                autoComplete="current-password"
-                id="login-password"
-                name="password"
-                onChange={(event) => setPassword(event.target.value)}
-                required
-                type="password"
-                value={password}
-              />
-            </Field>
-          </FieldGroup>
-          {error ? (
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          ) : null}
-          <Button disabled={isSubmitting} type="submit">
-            {isSubmitting ? "正在登录..." : "登录"}
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
+    <CredentialsForm submitLabel="登录" pendingLabel="正在登录…" pending={isSubmitting} error={error} onSubmit={handleSubmit}>
+      <Field>
+        <FieldLabel htmlFor="login-email">邮箱</FieldLabel>
+        <Input
+          autoComplete="email"
+          id="login-email"
+          name="email"
+          onChange={(event) => setEmail(event.target.value)}
+          required
+          type="email"
+          value={email}
+        />
+      </Field>
+      <Field>
+        <FieldLabel htmlFor="login-password">密码</FieldLabel>
+        <Input
+          autoComplete="current-password"
+          id="login-password"
+          name="password"
+          onChange={(event) => setPassword(event.target.value)}
+          required
+          type="password"
+          value={password}
+        />
+      </Field>
+    </CredentialsForm>
   );
 }

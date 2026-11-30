@@ -74,7 +74,7 @@ export function MarketBenchmarkBoard({ items, pending, error, retry, allowLookup
     details?.open({ kind: "index", symbol, name });
   }
 
-  return <Card className="min-w-0 overflow-hidden shadow-none">
+  return <Card variant="flat" className="min-w-0 overflow-hidden">
     <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 border-b px-4 py-3">
       <div className="flex flex-wrap items-center gap-2">
         <h2 id="market-benchmark-title" className="scroll-mt-24 text-base font-semibold">主要指数</h2>

@@ -1,4 +1,4 @@
-import { Fact } from "@/features/program-runs/run-presenters";
+import { Fact } from "@/components/ui/fact-grid";
 
 export function FactorEvaluationFacts({ result }: { result: Record<string, unknown> }) {
   const input = result.input as Record<string, unknown>;
@@ -14,7 +14,7 @@ export function FactorEvaluationFacts({ result }: { result: Record<string, unkno
       <Fact label="有效配对数">{String(summary.paired_count)}</Fact>
       <Fact label="有效 IC 截面数">{String(summary.ic_section_count)}</Fact>
       <Fact label="实际收益标签">{String(input.label)}</Fact>
-      <Fact label="实际 Dataset">{String(input.dataset_id)}</Fact>
+      <Fact label="本次使用的数据集">{String(input.dataset_id)}</Fact>
       <Fact label="评估输入摘要">{String(result.library_input_hash)}</Fact>
     </dl>
   );

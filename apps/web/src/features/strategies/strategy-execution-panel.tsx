@@ -2,8 +2,9 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
+import { Fact } from "@/components/ui/fact-grid";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
@@ -78,7 +79,7 @@ export function StrategyExecutionPanel({ token, owner, version, onClose }: Sessi
     try {
       const bindingEntries = manifest.dataset_names.map((slot) => {
         const choice = bindings[slot];
-        if (!choice) throw new Error(`请选择 Dataset 槽位 ${slot} 的固定数据。`);
+        if (!choice) throw new Error(`请选择「${slot}」对应的数据集。`);
         return [slot, { configuration_id: choice.id, dataset_id: choice.dataset_id }] as const;
       });
       if (!date || !time) throw new Error("请选择并填写 UTC 逻辑时间。");
@@ -112,10 +113,10 @@ export function StrategyExecutionPanel({ token, owner, version, onClose }: Sessi
         <Button type="button" variant="outline" disabled={busy} onClick={onClose}>关闭执行配置</Button>
       </CardHeader>
       <CardContent className="flex min-w-0 flex-col gap-4">
-        {datasets.isPending ? <LoadingState>正在读取固定 Dataset</LoadingState> : null}
+        {datasets.isPending ? <LoadingState>正在读取锁定的数据集</LoadingState> : null}
         {datasets.isError ? <ApiErrorAlert error={datasets.error} onRetry={() => void datasets.refetch()} /> : null}
         {datasets.data && !datasets.data.items.length && !cursor ? (
-          <EmptyState title="暂无已保存的 Dataset" action={
+          <EmptyState title="暂无已保存的数据集" action={
             <Button asChild variant="outline"><Link href="/data/assets?item=cn_a_daily_bars&feature=inputs">前往准备输入</Link></Button>
           }>先在数据管理中冻结并保存输入。</EmptyState>
         ) : null}
@@ -129,13 +130,13 @@ export function StrategyExecutionPanel({ token, owner, version, onClose }: Sessi
                   ? [selected, ...candidates] : candidates;
                 return (
                   <Field key={slot}>
-                    <FieldLabel htmlFor={`${id}-dataset-${slot}`}>Dataset 槽位 {slot}</FieldLabel>
+                    <FieldLabel htmlFor={`${id}-dataset-${slot}`}>数据集 · {slot}</FieldLabel>
                     <Select value={selected?.id ?? ""} disabled={busy} onValueChange={(value) => {
                       const choice = choices.find((item) => item.id === value);
                       if (choice) change(() => setBindings((current) => ({ ...current, [slot]: choice })));
                     }}>
                       <SelectTrigger id={`${id}-dataset-${slot}`} className="w-full">
-                        <SelectValue placeholder="选择固定 Dataset" />
+                        <SelectValue placeholder="选择锁定的数据集" />
                       </SelectTrigger>
                       <SelectContent><SelectGroup>
                         {choices.map((item) => (
@@ -203,7 +204,7 @@ export function StrategyExecutionPanel({ token, owner, version, onClose }: Sessi
               </Button>
             ) : <>
               <Alert>
-                <AlertTitle>{submission.data.reused ? "已回读相同申请" : "已保存策略执行申请"}</AlertTitle>
+                <AlertTitle>{submission.data.reused ? "已找到相同的执行申请" : "已保存策略执行申请"}</AlertTitle>
                 <AlertDescription>申请编号 {submission.data.id}</AlertDescription>
               </Alert>
               <StrategyApplicationRuns key={submission.data.id} token={token} owner={owner}
@@ -246,7 +247,7 @@ export function StrategySnapshot({ result }: { result: StrategyPreflight }) {
         <Fact label="逻辑时间">{snapshot.logical_time}</Fact>
         <Fact label="生效参数">{JSON.stringify(snapshot.parameters)}</Fact>
         <Fact label="Runner 策略">{snapshot.policy.profile} · 种子 {snapshot.policy.random_seed}</Fact>
-        <Fact label="制品编号">{snapshot.artifact_id}</Fact>
+        <Fact label="策略包编号">{snapshot.artifact_id}</Fact>
         <Fact label="入口及代码摘要">{snapshot.receipt.package.entry} · {snapshot.receipt.package.source_hash}</Fact>
         <Fact label="源码环境">{snapshot.receipt.source_identity}</Fact>
         <Fact label="技术引用">{snapshot.receipt.reference.reference_hash}</Fact>
@@ -287,11 +288,4 @@ export function StrategySnapshot({ result }: { result: StrategyPreflight }) {
       </dl> : <p className="text-sm text-muted-foreground">本次使用无组合上下文。</p>}
     </div>
   </section>;
-}
-
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return <div className="min-w-0">
-    <dt className="text-muted-foreground">{label}</dt>
-    <dd className="break-all">{children}</dd>
-  </div>;
 }

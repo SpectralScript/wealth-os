@@ -32,7 +32,7 @@ type Access = { token: string; owner: string; canWrite: boolean };
 export function DecisionOutcomesWorkspace({ initial }: { initial: Selection }) {
   const session = useSession();
   if (session.status === "loading") return <LoadingState>正在恢复登录状态</LoadingState>;
-  if (!session.user || !session.accessToken) return <LoginRequiredState>登录后核对本人账户的决定与外部事实。</LoginRequiredState>;
+  if (!session.user || !session.accessToken) return <LoginRequiredState>登录后可核对本人账户的投资决策和券商流水。</LoginRequiredState>;
   const roles = [...session.user.roles].sort();
   return <Workspace key={JSON.stringify([session.user.id, roles, initial])} initial={initial} access={{
     token: session.accessToken, owner: `${session.user.id}:${roles.join(",")}`,
@@ -56,7 +56,7 @@ function Workspace({ initial, access }: { initial: Selection; access: Access }) 
   const accountOptions = accounts.data ?? [];
   const account = selection.account ? accountOptions.find((item) => item.id === selection.account) : accountOptions[0];
   return <PageStack>
-    <PageHeader title="决定复盘" description="将当时的决定与已确认成交对照，记录执行差异和后续行动。" />
+    <PageHeader title="决策复盘" description="对照当时的决策和已确认的成交，记录差异和后续行动。" />
     {portfolios.isPending && <LoadingState>正在读取真实组合</LoadingState>}
     {portfolios.isError && <ApiErrorAlert error={portfolios.error} onRetry={() => void portfolios.refetch()} />}
     {portfolios.isSuccess && !portfolioOptions.length && <EmptyState title="暂无真实组合"
@@ -106,7 +106,7 @@ function AccountReview({ access, portfolio, account, initial }: {
       {history.isPending && <LoadingState>正在读取正式决定</LoadingState>}
       {history.isError && <ApiErrorAlert error={history.error} onRetry={() => void history.refetch()} />}
       {history.isSuccess && !options.length && !selected && <EmptyState title="暂无可复盘决定"
-        action={<Button asChild variant="outline"><Link href={`/decisions/records?${params}`}>前往决定记录</Link></Button>}>
+        action={<Button asChild variant="outline"><Link href={`/decisions/records?${params}`}>前往决策记录</Link></Button>}>
         保存正式决定后，即可关联已确认成交。
       </EmptyState>}
       {options.length > 0 && <AccountSelect id="outcome-decision" label="正式决定" options={options}
@@ -217,7 +217,7 @@ function RecordedOutcome({ record, params, onPick }: {
       <CardContent className="flex min-w-0 flex-col gap-4">
         {!!record.reversed_posting_ids.length && <Alert variant="destructive">
           <AlertTitle>关联成交的确认回执已冲销</AlertTitle>
-          <AlertDescription>保留核验当时的成交和结论。可基于当前有效事实追加复核。</AlertDescription>
+          <AlertDescription>保留核验当时的成交和结论。可基于最新已确认的记录补做复核。</AlertDescription>
         </Alert>}
         <dl className="grid gap-3 text-sm sm:grid-cols-2">
           <div><dt className="text-muted-foreground">核验时间</dt><dd>{formatChinaDateTime(record.recorded_at)}</dd></div>

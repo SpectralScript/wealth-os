@@ -435,7 +435,7 @@ def test_研究路由只使用本人同口径证据且市场风险优先(assessm
         "routing_scope": {"sub_strategy": "C2", "markets": ["M2", "M4", "M5"]},
     }
     rejected = client.put(url, json=scoped)
-    assert rejected.status_code == 409 and "具备可估计残差" in rejected.json()["detail"]
+    assert rejected.status_code == 409 and "能够估计残差" in rejected.json()["detail"]
     with Session(database) as db, db.begin():
         for check in command["checks"]:
             if check["stage"] in {"out_of_sample", "forward_validation"}:
@@ -559,7 +559,7 @@ def test_研究路由只使用本人同口径证据且市场风险优先(assessm
     assert set(row["permissions"].values()) == {"pause"}
     assert stopped["versions"][0]["reason"] == "market_risk"
     high_volatility = state.model_copy(
-        update={"route": state.route.model_copy(update={"mode": "review"})}
+        update={"range_state": "M3c"}
     )
     snapshot = snapshot.model_copy(update={"state": high_volatility})
     assert client.get(route).json()["market_blocker"] == "market_risk"

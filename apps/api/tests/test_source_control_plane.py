@@ -113,8 +113,17 @@ def test_source_control_is_platform_owned_and_probe_is_wealth_quant_delegated(
     operator = CatalogPrincipal(subject="user:operator", roles=frozenset({"operator"}))
 
     connectors = service.list_source_connectors(admin)
-    assert {item["code"] for item in connectors} == {"akshare", "tushare"}
-    assert all(item["access_mode"] == "wealth_quant_adapter" for item in connectors)
+    assert {item["code"] for item in connectors} >= {
+        "akshare",
+        "tushare",
+        "ecb",
+        "wind_indices",
+        "news_file_import",
+    }
+    modes = {item["code"]: item["access_mode"] for item in connectors}
+    assert modes["akshare"] == modes["tushare"] == "wealth_quant_adapter"
+    assert modes["ecb"] == modes["wind_indices"] == "managed_public_observation"
+    assert modes["news_file_import"] == "registered_file"
 
     configured = service.configure_source(
         "tushare",
@@ -186,7 +195,13 @@ def test_source_control_http_api_uses_new_platform_control_plane(tmp_path: Path)
 
     connectors = client.get("/api/v1/data/source-connectors")
     assert connectors.status_code == 200
-    assert {item["code"] for item in connectors.json()} == {"akshare", "tushare"}
+    assert {item["code"] for item in connectors.json()} >= {
+        "akshare",
+        "tushare",
+        "ecb",
+        "wind_indices",
+        "news_file_import",
+    }
 
     configuration_url = "/api/v1/data/source-connectors/tushare/configuration"
     payload = {

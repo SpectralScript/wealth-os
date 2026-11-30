@@ -13,6 +13,7 @@ import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { strategyLabel } from "@/features/strategies/strategy-board-config";
 import { useSession } from "@/features/auth/session-context";
 import { fetchFactorResearchCards, type FactorResearchCard } from "@/lib/api/advantage-research";
 
@@ -36,7 +37,7 @@ export function FactorResearchCards({ initial }: { initial: string }) {
     {!accessToken || query.isPending ? <LoadingState>正在读取研究变量</LoadingState> : null}
     {query.isError ? <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} /> : null}
     {query.data ? <>
-      <FieldGroup className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem]">
+      <FieldGroup layout="search">
         <Field><FieldLabel htmlFor={`${id}-search`}>搜索变量</FieldLabel>
           <Input type="search" id={`${id}-search`} value={term} onChange={(event) => setTerm(event.target.value)}
             placeholder="名称、编码或类别" />
@@ -67,7 +68,7 @@ function FactorCard({ card }: { card: FactorResearchCard }) {
       <CardTitle asChild><h2>{card.name}</h2></CardTitle>
       <Badge variant="outline">{factorRoles[card.role]}</Badge>
       <Badge variant="secondary">{binding[card.binding]}</Badge>
-    </div><p className="text-sm text-muted-foreground">{card.code} · {card.group} · {card.strategies.join("、")}</p></CardHeader>
+    </div><p className="text-sm text-muted-foreground">{card.code} · {card.group} · {card.strategies.map((code) => strategyLabel(code)).join("、")}</p></CardHeader>
     <CardContent className="flex min-w-0 flex-col gap-2 text-sm">
       <p>{card.hypothesis}</p>
       {card.role === "alpha" ? <p className="text-muted-foreground">待独立验证</p> : null}

@@ -61,6 +61,7 @@ type PickerBaseProps = {
 
 type DatePickerProps = PickerBaseProps & {
   maxDate?: string;
+  minDate?: string;
   onChange: (value: string) => void;
   value: string;
 };
@@ -71,6 +72,7 @@ function DatePicker({
   disabled,
   id,
   maxDate,
+  minDate,
   onChange,
   placeholder = "选择日期",
   value,
@@ -78,6 +80,7 @@ function DatePicker({
   const [open, setOpen] = useState(false);
   const selected = parseLocalDate(value);
   const maximum = maxDate ? parseLocalDate(maxDate) : undefined;
+  const minimum = minDate ? parseLocalDate(minDate) : undefined;
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -98,7 +101,8 @@ function DatePicker({
         <Calendar
           captionLayout="dropdown"
           defaultMonth={selected}
-          disabled={maximum ? { after: maximum } : undefined}
+          disabled={[...(minimum ? [{ before: minimum }] : []), ...(maximum ? [{ after: maximum }] : [])]}
+          startMonth={minimum}
           labels={navigationLabels}
           locale={zhCN}
           mode="single"

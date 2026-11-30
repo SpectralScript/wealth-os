@@ -17,6 +17,7 @@ import {
   fetchHoldingInputs, fetchHoldingStudies, fetchHoldingStudy, recordHoldingObservation, registerHoldingCohort, replayHoldingStudy,
   type HoldingCohort, type HoldingDetail, type HoldingReplay,
 } from "@/lib/api/holding-research";
+import { strategyLabel } from "@/features/strategies/strategy-board-config";
 import { formatChinaDateTime } from "@/lib/time";
 
 import { HoldingPlanForm } from "./holding-plan";
@@ -56,7 +57,7 @@ export function HoldingWorkspace({ access }: { access: JudgmentAccess }) {
     {list.isError ? <ApiErrorAlert error={list.error} onRetry={() => void list.refetch()} /> : null}
     {list.data?.items.length ? <ul className="divide-y">{list.data.items.map((row) => <li key={row.id}
       className="flex flex-wrap items-center justify-between gap-2 py-2">
-      <div className="flex flex-wrap items-center gap-2"><span>{row.title}</span><Badge variant="outline">{row.strategy}</Badge>
+      <div className="flex flex-wrap items-center gap-2"><span>{row.title}</span><Badge variant="outline">{strategyLabel(row.strategy)}</Badge>
         <span className="text-sm text-muted-foreground">{row.evaluated_at ? "结果已冻结" : row.candidate_count ? "等待回放" : "等待候选"}</span>
       </div>
       <Button type="button" size="sm" variant="outline" aria-pressed={selected === row.id}
@@ -86,7 +87,7 @@ function StudyDetail({ access, studyId }: { access: JudgmentAccess; studyId: str
   return <section aria-label={study.title} className="flex min-w-0 flex-col gap-3 border-t pt-3">
     <h3 className="font-semibold">{study.title}</h3>
     <p className="text-sm text-muted-foreground">
-      {study.strategy} · {study.design === "prospective" ? "前向登记" : "历史对照"} · 反馈 {policy.feedback_windows.join("、")} 日 · 持有上限 {policy.holding_windows.join("、")} 日
+      {strategyLabel(study.strategy)} · {study.design === "prospective" ? "前向登记" : "历史对照"} · 反馈 {policy.feedback_windows.join("、")} 日 · 持有上限 {policy.holding_windows.join("、")} 日
     </p>
     <div className="flex flex-wrap gap-2">
       <Button asChild size="sm" variant="outline"><Link href={`/research/projects/${access.id}?hypothesis=${study.hypothesis_id}#hypotheses`}>{study.hypothesis_title}</Link></Button>

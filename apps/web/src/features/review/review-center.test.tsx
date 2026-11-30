@@ -770,18 +770,18 @@ describe("复盘", () => {
     );
     expect(
       within(emptyTradeReviewState as HTMLElement)
-        .getByRole("link", { name: "查看外部事实" })
+        .getByRole("link", { name: "查看券商流水" })
         .getAttribute("href"),
     ).toBe("/decisions/external-facts");
 
-    expect(screen.getByRole("heading", { name: "暂无错误沉淀" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "暂无错误记录" })).toBeTruthy();
     const emptyMistakeState = screen
-      .getByRole("heading", { name: "暂无错误沉淀" })
+      .getByRole("heading", { name: "暂无错误记录" })
       .closest('[data-slot="empty"]');
     expect(emptyMistakeState).toBeTruthy();
     expect(
       within(emptyMistakeState as HTMLElement).getByText(
-        "暂无错误沉淀。若交易复盘发现流程错误，先标记结果归类并记录错误类型，后续用于周期总结复查。",
+        "暂无错误记录。若交易复盘发现流程错误，先标记结果归类并记录错误类型，后续用于周期总结复查。",
       ),
     ).toBeTruthy();
     expect(
@@ -811,10 +811,10 @@ describe("复盘", () => {
       .getByRole("heading", { name: "暂无可复盘成交" })
       .closest('[data-slot="empty"]');
     expect(emptyAvailableTradeState).toBeTruthy();
-    expect(screen.getByText("当前组合还没有可用于交易复盘的成交事实。先通过只读导入记录已发生事实，再补充复盘。")).toBeTruthy();
+    expect(screen.getByText("当前组合还没有可用于交易复盘的成交事实。先登记并确认券商成交，再补写交易复盘。")).toBeTruthy();
     expect(
       within(emptyAvailableTradeState as HTMLElement)
-        .getByRole("link", { name: "查看外部事实" })
+        .getByRole("link", { name: "查看券商流水" })
         .getAttribute("href"),
     ).toBe(
       "/decisions/external-facts",
@@ -824,7 +824,7 @@ describe("复盘", () => {
     );
   });
 
-  it("交易复盘标记流程错误时同步生成错误沉淀", async () => {
+  it("交易复盘标记流程错误时同步生成错误记录", async () => {
     renderWithNotifications(<ReviewCenter accessToken="access-token" workspace="trades" />);
 
     await screen.findByRole("combobox", { name: "选择成交" });
@@ -892,7 +892,7 @@ describe("复盘", () => {
       ).toBe(false);
     });
 
-    expect(screen.getByRole("heading", { name: "已选成交事实" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "已选成交记录" })).toBeTruthy();
     expect(screen.getByText("CN 600000.SS / 买入")).toBeTruthy();
     expect(screen.getByText("100 股 @ 10.00 CNY")).toBeTruthy();
     expect(screen.getByText("成交金额")).toBeTruthy();
@@ -910,7 +910,7 @@ describe("复盘", () => {
     expect(screen.getByRole("link", { name: "查看关联决策" }).getAttribute("href")).toBe(
       "/decisions/proposals",
     );
-    expect(screen.getByRole("link", { name: "查看执行事实" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "查看券商成交" }).getAttribute("href")).toBe(
       "/decisions/external-facts",
     );
 
@@ -1129,7 +1129,7 @@ describe("复盘", () => {
     expect(screen.getByText("最大回撤")).toBeTruthy();
     expect(screen.getByText("CN:000300.SH 收益")).toBeTruthy();
     expect(
-      screen.getByRole("img", {
+      await screen.findByRole("region", {
         name: "组合 TWR、CN:000300.SH与水下回撤时间序列",
       }),
     ).toBeTruthy();

@@ -4,7 +4,6 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, FiniteFloat
 
 from app.schemas.market_core_factors import MarketCoreFactorsRead
-from app.schemas.market_opportunity import MarketOpportunitiesRead, StrategyCode
 from app.schemas.market_regime_v5 import MarketRegimeV5Read
 
 MarketEnvironmentStatus = Literal["loading", "ok", "incomplete", "unconfigured", "unavailable"]
@@ -58,13 +57,6 @@ class MarketEnvironmentEvidenceRead(BaseModel):
     repair_sectors: tuple[str, ...] = ()
 
 
-class MarketResearchRouteRead(BaseModel):
-    mode: Literal["research", "review", "observe", "blocked", "pending"]
-    candidates: tuple[StrategyCode, ...]
-    allowed: tuple[StrategyCode, ...]
-    directives: tuple[StrategyCode | Literal["OBSERVE_ONLY"], ...] = ("OBSERVE_ONLY",)
-
-
 class MarketTransitionRead(BaseModel):
     version: str
     daily: MarketCode
@@ -91,11 +83,9 @@ class MarketEnvironmentStateRead(BaseModel):
         Literal["trend", "quality", "breadth", "activity", "structure", "sentiment", "risk"], ...
     ]
     matches: tuple[MarketCode, ...]
-    route: MarketResearchRouteRead
     evidence: MarketEnvironmentEvidenceRead
     risk_triggers: tuple[str, ...]
     transition: MarketTransitionRead | None = None
-    opportunities: MarketOpportunitiesRead | None = None
     core_factors: MarketCoreFactorsRead | None = None
     range_state: Literal["M3a", "M3b", "M3c"] | None = None
     rebound_stage: Literal["decline", "exhaustion", "repair", "expansion", "fade"] | None = None

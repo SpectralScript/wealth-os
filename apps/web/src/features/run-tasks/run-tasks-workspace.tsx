@@ -4,7 +4,7 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
-import { PageHeader, type PageHeaderActionItem } from "@/components/layout/page-header";
+import { PageHeader } from "@/components/layout/page-header";
 import { PageStack } from "@/components/layout/page-layout";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { LoginRequiredState } from "@/features/auth/login-required-state";
 import { useSession } from "@/features/auth/session-context";
-import { failureMessage, RunPhase, statusLabels } from "@/features/program-runs/run-presenters";
+import { coreRunLabels, failureMessage, RunPhase, statusLabels } from "@/features/program-runs/run-presenters";
 import { automationNoticeTitles } from "@/features/strategies/automation-notices";
 import { fetchAutomationNotices, fetchAutomationPlans } from "@/lib/api/automation-plans";
 import { fetchTaskRuns } from "@/lib/api/program-runs";
@@ -30,26 +30,16 @@ type Filters = { term: string; operation: string; status: string };
 
 const titles: Record<Workspace, string> = {
   attention: "运行待办",
-  notifications: "周期通知",
-  search: "运行与结果检索",
+  notifications: "定期任务通知",
+  search: "查找运行",
 };
 
-const taskLinks: PageHeaderActionItem[] = [
-  { href: "/tasks/attention", label: "运行待办", variant: "outline" },
-  { href: "/tasks/search", label: "检索运行", variant: "outline" },
-  { href: "/tasks/notifications", label: "周期通知", variant: "outline" },
-  { href: "/tasks/runs", label: "运行控制台", variant: "outline" },
-];
-
-const operationLabels: Record<string, string> = {
-  "risk.calculate": "风险计算",
-  "data.prepare": "数据准备",
-  "dataset.create": "Dataset 构建",
-  "dataset.check": "输入就绪验证",
-  "factor.evaluate": "固定因子评估",
-  "strategy.run": "策略执行",
-  "backtest.fixed": "固定回测",
+const taskDescriptions: Record<Workspace, string> = {
+  attention: "查看失败任务和定期任务的异常。",
+  notifications: "查看已启用计划的异常和原始触发记录。",
+  search: "查找自己的运行记录，以及当前有权查看的结果。",
 };
+
 const initialFilters: Filters = { term: "", operation: "all", status: "all" };
 const planLimit = 4;
 const plansHref = "/quant/strategies?automation=1#automation-plans";
@@ -63,10 +53,11 @@ export function RunTasksWorkspace({ workspace }: { workspace: Workspace }) {
   } : undefined;
 
   return <PageStack>
-    <PageHeader title={titles[workspace]} actionItems={taskLinks.filter(({ href }) => href !== `/tasks/${workspace}`)} />
+    <PageHeader title={titles[workspace]} description={taskDescriptions[workspace]}
+      actionItems={[{ href: "/tasks/runs", label: "打开运行控制台", variant: "outline" }]} />
     {status === "loading" ? <LoadingState>正在恢复登录状态</LoadingState> : access ? (
       <TaskView key={`${access.userId}:${access.roleKey}:${workspace}`} access={access} workspace={workspace} />
-    ) : <LoginRequiredState>登录后查看本人运行与周期通知。</LoginRequiredState>}
+    ) : <LoginRequiredState>登录后查看本人运行与定期任务通知。</LoginRequiredState>}
   </PageStack>;
 }
 
@@ -85,11 +76,11 @@ function SearchRuns({ access }: { access: Access }) {
   return <>
     <Card>
       <CardContent className="pt-6">
-        <form role="search" aria-label="检索本人运行" className="flex flex-col items-start gap-3"
+        <form role="search" aria-label="查找运行记录" className="flex flex-col items-start gap-3"
           onSubmit={(event) => { event.preventDefault(); setApplied({ ...draft, term: draft.term.trim() }); }}>
-          <FieldGroup className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+          <FieldGroup layout="filters" className="lg:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))]">
             <Field>
-              <FieldLabel htmlFor="task-run-term">运行检索词</FieldLabel>
+              <FieldLabel htmlFor="task-run-term">搜索关键词</FieldLabel>
               <Input aria-describedby="task-run-term-hint" id="task-run-term" type="search" maxLength={96} value={draft.term}
                 onChange={(event) => setDraft({ ...draft, term: event.target.value })} />
               <FieldDescription id="task-run-term-hint">可输入运行编号、操作代码、因子代码或策略名称。</FieldDescription>
@@ -100,7 +91,7 @@ function SearchRuns({ access }: { access: Access }) {
                 <SelectTrigger id="task-run-operation" className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent><SelectGroup>
                   <SelectItem value="all">全部核心操作</SelectItem>
-                  {Object.entries(operationLabels).map(([key, label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}
+                  {Object.entries(coreRunLabels).map(([key, label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}
                 </SelectGroup></SelectContent>
               </Select>
             </Field>
@@ -110,7 +101,7 @@ function SearchRuns({ access }: { access: Access }) {
                 <SelectTrigger id="task-run-status" className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent><SelectGroup>
                   {Object.entries(statusLabels).map(([key, label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}
-                  <SelectItem value="saved">已保存的授权结果</SelectItem>
+                  <SelectItem value="saved">有权查看的已保存结果</SelectItem>
                 </SelectGroup></SelectContent>
               </Select>
             </Field>
@@ -163,7 +154,7 @@ function RunIndex({ access, scope, filters }: { access: Access; scope: "attentio
 }
 
 function RunItem({ run }: { run: RunSummary }) {
-  const operation = operationLabels[run.operation] ?? "程序运行";
+  const operation = coreRunLabels[run.operation] ?? "程序运行";
   const title = run.factor_evaluation
     ? `${run.factor_evaluation.factor} · ${run.factor_evaluation.horizon} 日`
     : run.fixed_strategy ? `${run.fixed_strategy.name} · ${run.fixed_strategy.version}` : operation;
@@ -231,7 +222,7 @@ function NoticeIndex({ access }: { access: Access }) {
             <p className="break-words text-sm text-muted-foreground">{notice.scheduled_date} · {notice.message}</p>
           </div>
           <Button variant="outline" size="lg" asChild>
-            <Link href={`/quant/strategies?plan=${encodeURIComponent(plan.id)}#automation-plans`}>查看计划通知</Link>
+            <Link href={`/quant/strategies?plan=${encodeURIComponent(plan.id)}#automation-plans`}>查看此计划的通知</Link>
           </Button>
         </li>)}
       </ul> : null}

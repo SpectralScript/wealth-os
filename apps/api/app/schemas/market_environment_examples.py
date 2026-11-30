@@ -3,7 +3,6 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, FiniteFloat
 
 from app.schemas.market_environment import MarketCode
-from app.schemas.market_opportunity import MarketOpportunitiesRead, StrategyCode
 
 
 class MarketExampleMetricRead(BaseModel):
@@ -34,5 +33,3 @@ class MarketEnvironmentExampleRead(BaseModel):
     rule_market: MarketCode
     checks: dict[str, bool | None]
     industries: tuple[MarketExampleIndustryRead, ...]
-    focus: tuple[StrategyCode, ...]
-    opportunities: MarketOpportunitiesRead

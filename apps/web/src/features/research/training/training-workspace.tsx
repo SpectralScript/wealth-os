@@ -5,6 +5,8 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
 
+import { SelectField } from "@/components/ui/select-field";
+import { WorkspaceSplit } from "@/components/layout/page-layout";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageStack } from "@/components/layout/page-layout";
 import { ApiErrorAlert } from "@/components/ui/api-error";
@@ -18,6 +20,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LoginRequiredState } from "@/features/auth/login-required-state";
 import { useSession } from "@/features/auth/session-context";
+import { strategyLabel } from "@/features/strategies/strategy-board-config";
+import { strategyDisplayCode } from "@/features/strategies/strategy-display";
 import { createRequestId } from "@/lib/api/core";
 import {
   readTrainingAttempts, readTrainingOverview, startTrainingAttempt, type AttemptSummary, type TrainingAttempt,
@@ -25,8 +29,7 @@ import {
 } from "@/lib/api/research-training";
 import { formatChinaDateTime } from "@/lib/time";
 
-import { TrainingSelect } from "./training-fields";
-import { caseTypes, options, origins, outcomes, states, trainingErrors, type TrainingAccess } from "./training-labels";
+import { caseTypes, options, origins, outcomes, states, trainingAttributionLabel, trainingErrors, trainingStageLabel, type TrainingAccess } from "./training-labels";
 
 const Attempt = dynamic(() => import("./training-attempt").then((module) => module.TrainingAttemptPanel),
   { loading: () => <LoadingState>正在打开训练案例</LoadingState> });
@@ -63,7 +66,7 @@ function Workspace({ access, initialAttempt, project }: { access: TrainingAccess
     void client.invalidateQueries({ queryKey: ["training-overview", access.owner] });
   }
   return <PageStack>
-    <PageHeader title="个人研究训练" actionItems={[
+    <PageHeader title="研究训练" actionItems={[
       { href: "/research/daily", label: "日常研究", variant: "outline" },
       { href: "/research/projects", label: "持有研究来源", variant: "outline" },
     ]} />
@@ -90,21 +93,21 @@ function Workspace({ access, initialAttempt, project }: { access: TrainingAccess
       </TabsContent>
     </Tabs>}
     <Dialog open={Boolean(selected)} onOpenChange={(open) => { if (!open) setSelected(""); }}>
-      <DialogContent className="sm:max-w-3xl">
+      <DialogContent size="wide">
         <DialogHeader><DialogTitle>历史盲测</DialogTitle>
           <DialogDescription>锁定当时判断后，可单独查看后续行情和回放结果。</DialogDescription></DialogHeader>
         {selected && info && <Attempt key={selected} id={selected} info={info} access={access} onChanged={update} />}
       </DialogContent>
     </Dialog>
     <Dialog open={importing && Boolean(info?.can_manage)} onOpenChange={setImporting}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent size="form">
         <DialogHeader><DialogTitle>导入历史案例</DialogTitle>
           <DialogDescription>从冻结持有研究中导入完整候选母集。</DialogDescription></DialogHeader>
         {importing && info?.can_manage && <ImportCases access={access} project={project} onSaved={() => update()} />}
       </DialogContent>
     </Dialog>
     <Dialog open={Boolean(milestone)} onOpenChange={(open) => { if (!open) setMilestone(null); }}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent size="form">
         <DialogHeader><DialogTitle>记录训练成果</DialogTitle>
           {milestone && <DialogDescription>{milestone.track.title} · {milestone.stage.title}</DialogDescription>}</DialogHeader>
         {milestone && info && <MilestoneForm access={access} info={info} {...milestone} onSaved={() => {
@@ -126,7 +129,7 @@ function Curriculum({ info, onRecord }: {
   const recorded = new Map(completed.map((item) => [item.stage, item]));
   const next = track.stages.find((code) => !recorded.has(code));
   const sides = new Map(info.tracks.map((item) => [item.code, item]));
-  return <div className="grid gap-4 lg:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)]">
+  return <WorkspaceSplit sidebar="left">
     <Card>
       <CardHeader><CardTitle asChild><h2>研究方向</h2></CardTitle><CardDescription>按能力依赖安排练习。基本面研究可与核心量化方向并行。</CardDescription></CardHeader>
       <CardContent>
@@ -134,7 +137,7 @@ function Curriculum({ info, onRecord }: {
           {info.tracks.map((item) => <Button key={item.code} type="button" variant={item.code === track.code ? "secondary" : "ghost"}
             aria-pressed={item.code === track.code} className="h-auto justify-between gap-3 whitespace-normal text-left"
             onClick={() => setSelected(item.code)}>
-            <span>{/^[A-F]$/.test(item.code) ? `${item.code} · ` : ""}{item.title}</span>
+            <span>{/^[A-F]$/.test(item.code) ? `${strategyDisplayCode(item.code)} · ` : ""}{item.title}</span>
             <span className="tabular-nums text-muted-foreground">{info.milestones.filter((record) => record.track === item.code).length}/{item.stages.length}</span>
           </Button>)}
         </div>
@@ -153,7 +156,7 @@ function Curriculum({ info, onRecord }: {
             if (!stage) return null;
             return <li key={code} className="flex flex-col gap-2 py-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-medium">{code.startsWith("T") ? `${code} · ` : ""}{stage.title}</h3>
+                <h3 className="text-sm font-medium">{trainingStageLabel(code, stage.title)}</h3>
                 {entry ? <Badge variant="secondary">已记录</Badge> : info.can_manage && code === next &&
                   <Button size="sm" type="button" variant="outline" onClick={() => onRecord({ track, stage })}>记录成果</Button>}
               </div>
@@ -172,7 +175,7 @@ function Curriculum({ info, onRecord }: {
         </ol>
       </CardContent>
     </Card>
-  </div>;
+  </WorkspaceSplit>;
 }
 
 function StartPractice({ info, access, onStart, openLibrary }: {
@@ -194,11 +197,11 @@ function StartPractice({ info, access, onStart, openLibrary }: {
     <CardContent className="flex flex-col gap-3">
       <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => { event.preventDefault(); if (available && !start.isPending) start.mutate(); }}>
         <div className="min-w-0 flex-1 basis-52">
-          <TrainingSelect label="训练子策略" value={strategy} choices={[{ value: "mixed", label: "跨策略盲测" }, ...info.definitions.map((row) => ({ value: row.code, label: `${row.code} · ${row.title}` }))]}
+          <SelectField placeholder="请选择" label="训练子策略" value={strategy} options={[{ value: "mixed", label: "跨策略盲测" }, ...info.definitions.map((row) => ({ value: row.code, label: strategyLabel(row.code, row.title) }))]}
             onChange={(value) => { setStrategy(value as typeof strategy); setKey(createRequestId()); start.reset(); }} disabled={start.isPending} />
         </div>
         <div className="min-w-0 flex-1 basis-36">
-          <TrainingSelect label="样本类型" value={origin} choices={options(origins)}
+          <SelectField placeholder="请选择" label="样本类型" value={origin} options={options(origins)}
             onChange={(value) => { setOrigin(value as TrainingStart["origin"]); setKey(createRequestId()); start.reset(); }} disabled={start.isPending} />
         </div>
         {info.can_manage && <Button type="submit" disabled={start.isPending || !available}>{start.isPending ? "正在抽取" : "抽取案例"}</Button>}
@@ -235,15 +238,15 @@ function PracticeHistory({ info, access, archive = false, onOpen }: {
     <CardHeader><CardTitle asChild><h2>{archive ? "已复盘案例" : "练习记录"}</h2></CardTitle></CardHeader>
     <CardContent className="flex flex-col gap-3">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <TrainingSelect label="按策略筛选" value={strategy} onChange={select(setStrategy)}
-          choices={[{ value: "all", label: "全部策略" }, ...info.definitions.map((row) => ({ value: row.code, label: `${row.code} · ${row.title}` }))]} />
+        <SelectField placeholder="请选择" label="按策略筛选" value={strategy} onChange={select(setStrategy)}
+          options={[{ value: "all", label: "全部策略" }, ...info.definitions.map((row) => ({ value: row.code, label: strategyLabel(row.code, row.title) }))]} />
         {archive
-          ? <TrainingSelect label="按案例类型筛选" value={caseType} onChange={select(setCaseType)}
-            choices={[{ value: "all", label: "全部案例类型" }, ...options(caseTypes)]} />
-          : <TrainingSelect label="按进度筛选" value={state} onChange={select(setState)}
-            choices={[{ value: "all", label: "全部进度" }, ...options(states)]} />}
-        {archive && <TrainingSelect label="按归因代码筛选" value={errorCode} onChange={select(setErrorCode)}
-          choices={[{ value: "all", label: "全部归因代码" }, ...Object.entries(trainingErrors).map(([value, label]) => ({ value, label: `${value} · ${label}` }))]} />}
+          ? <SelectField placeholder="请选择" label="按案例类型筛选" value={caseType} onChange={select(setCaseType)}
+            options={[{ value: "all", label: "全部案例类型" }, ...options(caseTypes)]} />
+          : <SelectField placeholder="请选择" label="按进度筛选" value={state} onChange={select(setState)}
+            options={[{ value: "all", label: "全部进度" }, ...options(states)]} />}
+        {archive && <SelectField placeholder="请选择" label="按归因代码筛选" value={errorCode} onChange={select(setErrorCode)}
+          options={[{ value: "all", label: "全部归因代码" }, ...(Object.keys(trainingErrors) as (keyof typeof trainingErrors)[]).map((value) => ({ value, label: trainingAttributionLabel(value) }))]} />}
       </div>
       {records.isPending && <LoadingState>正在读取练习记录</LoadingState>}
       {records.isError && <ApiErrorAlert error={records.error} onRetry={() => void records.refetch()} />}
@@ -254,7 +257,7 @@ function PracticeHistory({ info, access, archive = false, onOpen }: {
         </TableRow></TableHeader>
         <TableBody>{records.data.items.map((item: AttemptSummary) => <TableRow key={item.id}>
           <TableCell><Button type="button" variant="link" className="h-auto p-0" onClick={() => onOpen(item.id)}>
-            {item.strategy ?? "跨策略"} · {formatChinaDateTime(item.started_at)}
+            {item.strategy ? strategyLabel(item.strategy) : "跨策略"} · {formatChinaDateTime(item.started_at)}
           </Button></TableCell>
           <TableCell>{origins[item.origin]}</TableCell>
           <TableCell>{states[item.state]}</TableCell>
@@ -280,7 +283,7 @@ function Coverage({ info, onImport }: { info: TrainingOverview; onImport: () => 
     <CardContent><Table aria-label="按子策略查看案例覆盖">
       <TableHeader><TableRow><TableHead>子策略</TableHead><TableHead>已入库</TableHead><TableHead>已复盘</TableHead></TableRow></TableHeader>
       <TableBody>{info.coverage.map((item) => <TableRow key={item.strategy}>
-        <TableCell>{item.strategy} · {info.definitions.find((row) => row.code === item.strategy)?.title}</TableCell>
+        <TableCell>{strategyLabel(item.strategy, info.definitions.find((row) => row.code === item.strategy)?.title)}</TableCell>
         <TableCell className="tabular-nums">{item.historical} / {info.case_target}</TableCell>
         <TableCell className="tabular-nums">{item.practiced}</TableCell>
       </TableRow>)}</TableBody>
@@ -294,9 +297,9 @@ function ErrorReview({ info }: { info: TrainingOverview }) {
       <CardDescription>正常概率性亏损 {info.normal_losses} 次，单独记录。一次案例可涉及多项操作或研究问题。</CardDescription></CardHeader>
     <CardContent>
       <dl className="grid gap-2 text-sm sm:grid-cols-2">
-        {Object.entries(trainingErrors).filter(([code]) => code !== "ERR14").map(([code, label]) =>
+        {(Object.keys(trainingErrors) as (keyof typeof trainingErrors)[]).filter((code) => code !== "ERR14").map((code) =>
           <div key={code} className="flex items-center justify-between gap-3 border-b py-1">
-            <dt>{code} · {label}</dt><dd className="tabular-nums">{info.errors[code as keyof typeof info.errors] ?? 0}</dd>
+            <dt>{trainingAttributionLabel(code)}</dt><dd className="tabular-nums">{info.errors[code as keyof typeof info.errors] ?? 0}</dd>
           </div>)}
       </dl>
     </CardContent>

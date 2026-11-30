@@ -1,29 +1,25 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { foundationModuleDefinitions } from "@/components/layout/foundation-modules";
 
 import { FoundationHomeWorkspace } from "./foundation-home-workspace";
 import { ModuleFoundationWorkspace } from "./module-foundation-workspace";
 
-vi.mock("@/features/run-workbench/run-workbench", () => ({
-  RunWorkbench: () => <section aria-label="运行摘要" />,
-}));
-
 describe("WealthOS 产品框架与开发阶段隔离", () => {
   it("产品模块注册表不携带 OS-P01—OS-P07 工程阶段", () => {
     expect(JSON.stringify(foundationModuleDefinitions)).not.toMatch(/OS0[1-7]/);
   });
 
-  it("工作台保留核心运行入口，隐藏工程阶段和占位状态", () => {
+  it("首页呈现投资工作并保留运行概览入口", () => {
     render(<FoundationHomeWorkspace />);
 
-    expect(screen.getByRole("heading", { name: "运行工作台" })).toBeTruthy();
-    expect(screen.getByRole("region", { name: "运行摘要" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "运行控制台" }).getAttribute("href")).toBe("/tasks/runs");
-    expect(screen.queryByText("框架就绪")).toBeNull();
+    expect(screen.getByRole("heading", { name: "工作台" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "策略看板" }).getAttribute("href")).toBe("/quant/strategy-boards");
+    expect(screen.getByRole("link", { name: "纯量化回测" }).getAttribute("href")).toBe("/quant/experiments?view=backtest");
+    expect(screen.getByRole("link", { name: "券商流水" }).getAttribute("href")).toBe("/decisions/external-facts");
+    expect(screen.getByRole("link", { name: "运行概览" }).getAttribute("href")).toBe("/tasks/overview");
     expect(screen.queryByText(/OS0[1-7]/)).toBeNull();
-    expect(screen.queryByText("开放式工作流")).toBeNull();
   });
 
   it("业务工作区不展示工程阶段徽标或开发轮次", () => {

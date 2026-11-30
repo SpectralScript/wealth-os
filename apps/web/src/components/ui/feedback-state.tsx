@@ -28,6 +28,7 @@ type EmptyStateProps = {
 
 type LoadingStateProps = {
   children: ReactNode;
+  inline?: boolean;
 };
 
 type EmptyActionGroupProps = {
@@ -62,9 +63,9 @@ export function EmptyState({
   const actionContent = action ?? renderEmptyActionItems(actionItems, actionsLabel);
 
   return (
-    <Empty className="gap-4 border border-border bg-muted/20 px-4 py-5 md:px-6 md:py-6">
+    <Empty className="w-full gap-3 rounded-lg border border-solid bg-card/65 px-4 py-6 md:px-6 md:py-7">
       <EmptyHeader>
-        <EmptyTitle className="text-sm">{title}</EmptyTitle>
+        <EmptyTitle className="text-[0.9375rem] font-semibold leading-snug">{title}</EmptyTitle>
         {children ? <EmptyDescription>{children}</EmptyDescription> : null}
       </EmptyHeader>
       {actionContent ? <EmptyContent>{actionContent}</EmptyContent> : null}
@@ -93,11 +94,11 @@ function renderEmptyActionItems(actionItems: EmptyStateActionItem[] | undefined,
   );
 }
 
-export function LoadingState({ children }: LoadingStateProps) {
+export function LoadingState({ children, inline = false }: LoadingStateProps) {
   return (
-    <div className="flex items-center gap-3 rounded-md border border-border bg-muted/20 px-4 py-3">
+    <div role="status" className={cn("flex min-w-0 items-center gap-2 text-sm text-muted-foreground", !inline && "w-full rounded-md border border-border bg-muted/25 px-4 py-3")}>
       <Skeleton className="size-2 shrink-0 rounded-full" aria-hidden="true" />
-      <span className="min-w-0 text-sm text-muted-foreground">{children}</span>
+      <span className="min-w-0 [overflow-wrap:anywhere]">{children}</span>
     </div>
   );
 }

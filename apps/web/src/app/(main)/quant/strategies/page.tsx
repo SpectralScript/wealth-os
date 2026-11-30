@@ -1,6 +1,6 @@
 import { StrategyDirectoryWorkspace } from "@/features/strategies/strategy-directory-workspace";
 
-export const metadata = { title: "策略目录与版本" };
+export const metadata = { title: "策略版本" };
 
 export default async function StrategyDirectoryPage({ searchParams }: {
   searchParams: Promise<{ plan?: string | string[]; automation?: string | string[] }>;

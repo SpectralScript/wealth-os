@@ -9,13 +9,14 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import { familyShortLabels } from "@/features/strategies/strategy-evidence-labels";
+import { strategyCodes, strategyLabel } from "@/features/strategies/strategy-board-config";
 import { createRequestId } from "@/lib/api/core";
 import { createFusionStudy, type FusionPlan, type FusionStudy } from "@/lib/api/research-fusion";
 import { fetchResearchHypotheses } from "@/lib/api/research-judgments";
 
 import type { JudgmentAccess } from "./research-evidence";
 
-const strategies = ["A1", "A2", "B1", "B2", "C1", "C2", "C3", "D1", "D2", "E1", "E2", "F1", "F2"] as const;
 export const fusionModes = { blind: "历史盲测", forward: "前向纸面验证" };
 const relianceRows = [
   ["财务分析", "高", "中", "低", "低", "高", "低"],
@@ -79,7 +80,7 @@ export function FusionPlanForm({ access, onCreated }: { access: JudgmentAccess; 
       <Field><FieldLabel htmlFor={`${id}-strategy`}>子策略</FieldLabel>
         <Select value={strategy} onValueChange={(value) => setStrategy(value as typeof strategy)} disabled={creation.isPending}>
           <SelectTrigger id={`${id}-strategy`} className="w-full"><SelectValue /></SelectTrigger>
-          <SelectContent><SelectGroup>{strategies.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectGroup></SelectContent>
+          <SelectContent><SelectGroup>{strategyCodes.map((item) => <SelectItem key={item} value={item}>{strategyLabel(item)}</SelectItem>)}</SelectGroup></SelectContent>
         </Select>
         {strategy === "A2" || strategy === "E2" ? <FieldDescription>重点复核产业传导或事件造成的真实价值变化。</FieldDescription>
           : strategy.startsWith("F") ? <FieldDescription>重点核对分钟盘口、限价队列与隔夜成交风险。</FieldDescription>
@@ -102,7 +103,7 @@ export function FusionPlanForm({ access, onCreated }: { access: JudgmentAccess; 
     <details className="text-sm">
       <summary className="cursor-pointer font-medium">策略研究依赖</summary>
       <Table aria-label="六大策略研究依赖"><TableHeader><TableRow>
-        {["任务", "A", "B", "C", "D", "E", "F"].map((cell) => <TableHead key={cell} scope="col">{cell}</TableHead>)}
+        {["任务", ...Object.values(familyShortLabels)].map((cell) => <TableHead key={cell} scope="col">{cell}</TableHead>)}
       </TableRow></TableHeader><TableBody>{relianceRows.map(([label, ...values]) => <TableRow key={label}>
         <TableCell>{label}</TableCell>{values.map((value, i) => <TableCell key={i}>{value}</TableCell>)}
       </TableRow>)}</TableBody></Table>

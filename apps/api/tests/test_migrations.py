@@ -6,8 +6,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+from alembic.script import ScriptDirectory
+
 API_ROOT = Path(__file__).resolve().parents[1]
-FINAL_REVISION = "20261129_0175"
+FINAL_REVISION = ScriptDirectory(str(API_ROOT / "alembic")).get_current_head()
 PRE_CLEANUP_REVISION = "20260724_0092"
 
 LEGACY_TABLES = frozenset(
@@ -162,7 +164,15 @@ def _assert_pure_target_schema(database_path: Path) -> None:
             "portfolio_opening_facts",
             "external_fact_imports",
             "external_ledger_postings",
+            "policy_capital_snapshots",
+            "standard_data_import_receipts",
         } <= tables
+        assert {"strategy_code"} <= {
+            row[1] for row in connection.execute("PRAGMA table_info(watchlists)")
+        }
+        assert {"strategy_code", "strategy_instrument_id"} <= {
+            row[1] for row in connection.execute("PRAGMA table_info(research_projects)")
+        }
         revision = connection.execute("SELECT version_num FROM alembic_version").fetchone()
         assert revision == (FINAL_REVISION,)
         assert not tables & LEGACY_TABLES

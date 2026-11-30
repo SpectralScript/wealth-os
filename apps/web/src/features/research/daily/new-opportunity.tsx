@@ -12,6 +12,7 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { revenueLabels } from "@/features/strategies/strategy-evidence-labels";
+import { strategyLabel } from "@/features/strategies/strategy-board-config";
 import { createRequestId } from "@/lib/api/core";
 import { fetchResearchHypotheses } from "@/lib/api/research-judgments";
 import { createOpportunity, type OpportunityCreate, type ResearchDesk } from "@/lib/api/research-opportunities";
@@ -89,7 +90,7 @@ export function NewOpportunity({ access, desk, project: initial, onSaved }: {
       </Field>
       <Field><FieldLabel htmlFor={`${field}-primary`}>主策略</FieldLabel>
         <Choice id={`${field}-primary`} value={strategy} placeholder="选择唯一主策略"
-          options={desk.definitions.map((item) => ({ id: item.code, label: `${item.code} · ${item.title}` }))}
+          options={desk.definitions.map((item) => ({ id: item.code, label: strategyLabel(item.code, item.title) }))}
           disabled={save.isPending} onChange={(value) => {
             setStrategy(value); setMechanism(""); setAuxiliary(auxiliary.filter((item) => item !== value)); setKey(createRequestId());
           }} />
@@ -120,7 +121,7 @@ export function NewOpportunity({ access, desk, project: initial, onSaved }: {
               setAuxiliary(checked ? [...auxiliary, item.code] : auxiliary.filter((code) => code !== item.code));
               setKey(createRequestId());
             }} />
-          <FieldLabel htmlFor={`${field}-aux-${item.code}`}>{item.code} · {item.title}</FieldLabel>
+          <FieldLabel htmlFor={`${field}-aux-${item.code}`}>{strategyLabel(item.code, item.title)}</FieldLabel>
         </Field>)}
       </FieldGroup>
     </details>}

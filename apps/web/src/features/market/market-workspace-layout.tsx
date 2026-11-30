@@ -13,13 +13,14 @@ export function MarketWorkspaceTabs({ label, views, pageNavigation = false }: {
   return (
     <TabsList aria-label={label} className={cn(
       "h-auto w-full flex-wrap justify-start gap-x-1 rounded-none border-b bg-transparent p-0 pb-px",
-      pageNavigation && "xl:sticky xl:top-14 xl:z-[8] xl:bg-background",
+      pageNavigation && "xl:sticky xl:top-[var(--workspace-bar-height)] xl:z-[8] xl:bg-background",
+      pageNavigation && (views.length === 4 ? "max-sm:grid max-sm:grid-cols-2" : views.length === 6 && "max-sm:grid max-sm:grid-cols-3"),
     )}>
       {views.map(({ value, label }) => (
         <TabsTrigger key={value} value={value}
           className={cn(
-            "min-h-10 rounded-none border-b-2 border-transparent px-3 py-2.5 data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none sm:px-4",
-            pageNavigation && "max-sm:flex-1 max-sm:basis-24 max-sm:px-2",
+            "min-h-10 rounded-none border-b-2 border-transparent px-3 py-2.5 data-[state=active]:border-primary data-[state=active]:bg-primary/[0.045] data-[state=active]:text-primary data-[state=active]:shadow-none sm:px-4",
+            pageNavigation && "max-sm:min-w-0 max-sm:flex-1 max-sm:basis-24 max-sm:px-2",
           )}>
           {label}
         </TabsTrigger>

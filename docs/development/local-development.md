@@ -141,7 +141,9 @@ Python 策略、Notebook、训练与回测脚本应在独立项目中直接导�
 ./scripts/wealth-os development migrate
 ```
 
-该命令用于需要单独重跑或排查迁移的场景；正常执行 `development up` 时会自动完成。预期：Alembic 升级到当前 head。迁移失败时先查看 API 日志和 `DATABASE_URL`，不要通过手工改表绕过迁移。
+正常执行 `development up` 时会自动迁移。已有容器通过热更新加载包含新表或新列的代码时，先在当前开发库执行上述命令，再验证业务页面。API 热更新不会执行数据库迁移。
+
+`/health` 会同时核对数据库连接和 Alembic 版本。数据库迁移与当前源码版本不一致时，健康检查返回 503。迁移完成后核对 `alembic current` 与 `alembic heads`，再复验出错页面。若仍有内部错误，可用页面的请求编号在 API JSON 日志中定位对应的方法、路由模板和异常类型。
 
 ## Qlib 原生工作流
 

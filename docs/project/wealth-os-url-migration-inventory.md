@@ -2,15 +2,15 @@
 
 类型：路由契约与入口审计台账
 状态：维护中
-最后核验：2026-10-24（S09 风险运行深链）
+最后核验：2026-11-29（导航重组与工作区全量核对）
 计划引用更新：2026-09-12
 
-本文只登记当前可解析的 canonical URL。历史 redirect、alias、compat page 与已经删除的页面不再保留；实施顺序与每轮范围统一见[WealthOS 开发计划](wealth-os-development-plan.md)，工程编号不属于产品信息架构或投资管理工作流。
+本文登记当前可解析的 URL。市场根入口 `/market` 指向 `/market/overview`。已退役的历史路径不在清单内；实施顺序与每轮范围统一见[WealthOS 开发计划](wealth-os-development-plan.md)，工程编号不属于产品信息架构或投资管理工作流。
 
 ## 路由不变量
 
-1. `/home` 是一级页面；`/data`、`/research`、`/quant`、`/portfolio`、`/risk`、`/decisions`、`/reviews`、`/tasks`、`/settings` 只作为一级导航容器和路径前缀，不对应页面。
-2. `foundation-modules.ts` 是模块、工作区、阶段与 canonical href 的唯一前端定义；不再建立第二套 workspace 轨道。
+1. `/home` 是投资工作台，`/tasks/overview` 是运行概览；`/data`、`/research`、`/quant`、`/portfolio`、`/risk`、`/decisions`、`/reviews`、`/tasks`、`/settings` 只作为领域路径前缀，不对应页面。
+2. `foundation-modules.ts` 登记事实模块的工作区。用户可见分组由 `workbench-navigation.ts` 复用既有路径定义。
 3. 未知 workspace 直接返回 404；已知页面提供所属模块和开发路线恢复入口，不静默 fallback。
 4. 页面框架存在不代表业务能力完成。页面只表达产品业务状态，不把工程阶段渲染成投资流程、进度或状态，也不显示虚构投资数据。
 5. 新功能直接落到本文登记的 canonical URL；不得新增旧路径 redirect、alias 或兼容组件。
@@ -21,7 +21,7 @@
 | --- | --- |
 | `KEEP` | 当前 canonical URL；保持直接刷新、鉴权、参数与恢复测试 |
 | `REBUILD_IN_PLACE` | URL 保持，页面内容在对应阶段纵向替换 |
-| `SERVER_REDIRECT` | 仅供校验器识别；当前清单不得使用 |
+| `SERVER_REDIRECT` | 旧入口由服务端跳转到所属工作区 |
 | `COMPAT_DISPATCH` | 仅供校验器识别；当前清单不得使用 |
 | `RETIRE_WITH_RECOVERY` | 仅用于必须保留的历史只读恢复页；当前清单不得使用 |
 | `OBS-0` | canonical route，无兼容观察期 |
@@ -31,14 +31,14 @@
 
 ## 当前页面
 
-当前 `page.tsx` 各出现一次。全部页面均为当前 canonical 页面。
+当前 `page.tsx` 各出现一次。市场根入口保留既有服务端跳转。
 
 | ID | 当前 URL | 当前 page 文件 | 当前行为 | 目标 URL | 目标可用性 | 页面类型 | 事实模块 | 策略 | 观察 | 测试 | 删除/实现任务 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | URL-PAGE-001 | `/` | `apps/web/src/app/page.tsx` | 公开平台概览 | `/` | EXISTING | PUBLIC | PLATFORM | KEEP | OBS-0 | TEST-KEEP | 保持公开边界 |
 | URL-PAGE-002 | `/login` | `apps/web/src/app/(auth)/login/page.tsx` | 登录 | `/login` | EXISTING | AUTH | PLATFORM | KEEP | OBS-0 | TEST-AUTH | 安全加固 |
 | URL-PAGE-003 | `/register` | `apps/web/src/app/(auth)/register/page.tsx` | 注册 | `/register` | EXISTING | AUTH | PLATFORM | KEEP | OBS-0 | TEST-AUTH | 安全加固 |
-| URL-PAGE-004 | `/home` | `apps/web/src/app/(main)/home/page.tsx` | 运行健康、授权结果、近期失败和周期异常 | `/home` | EXISTING | OVERVIEW | HOME | KEEP | OBS-0 | TEST-KEEP | 摘要回链原运行、计划和诊断 |
+| URL-PAGE-004 | `/home` | `apps/web/src/app/(main)/home/page.tsx` | 日常投资入口、账户跟踪与复盘 | `/home` | EXISTING | OVERVIEW | HOME | KEEP | OBS-0 | TEST-KEEP | 入口回链工作区 |
 | URL-PAGE-007 | `/data/assets` | `apps/web/src/app/(main)/data/assets/page.tsx` | 标准数据列表 | `/data/assets` | EXISTING | LIST | DATA | KEEP | OBS-0 | TEST-KEEP | 见[开发计划](wealth-os-development-plan.md) |
 | URL-PAGE-018 | `/data/sources` | `apps/web/src/app/(main)/data/sources/page.tsx` | 数据来源列表 | `/data/sources` | EXISTING | LIST | DATA | KEEP | OBS-0 | TEST-KEEP | 见[开发计划](wealth-os-development-plan.md) |
 | URL-PAGE-021 | `/research/[workspace]` | `apps/web/src/app/(main)/research/[workspace]/page.tsx` | 研究项目、材料引用及其余研究工作区框架 | `/research/[workspace]` | EXISTING | WORKSPACE | RESEARCH | KEEP | OBS-0 | TEST-SPLIT | 见[开发计划](wealth-os-development-plan.md) |
@@ -58,17 +58,32 @@
 | URL-PAGE-036 | `/tasks/[workspace]` | `apps/web/src/app/(main)/tasks/[workspace]/page.tsx` | 运行控制台、待办、周期通知与检索 | `/tasks/[workspace]` | EXISTING | WORKSPACE | TASK | KEEP | OBS-0 | TEST-SPLIT | P01-S09 接入 `/tasks/runs`，P08-S02 接入 `/tasks/attention`、`/tasks/notifications` 和 `/tasks/search` |
 | URL-PAGE-038 | `/settings/[workspace]` | `apps/web/src/app/(main)/settings/[workspace]/page.tsx` | 设置工作区框架 | `/settings/[workspace]` | EXISTING | WORKSPACE | SETTINGS | KEEP | OBS-0 | TEST-SPLIT | 见[开发计划](wealth-os-development-plan.md) |
 
+| URL-PAGE-044 | `/market` | `apps/web/src/app/(main)/market/page.tsx` | 市场根入口转到市场环境 | `/market/overview` | EXISTING | WORKSPACE | MARKET | SERVER_REDIRECT | OBS-0 | TEST-REDIRECT | 核对现有入口和深链 |
+| URL-PAGE-045 | `/market/overview` | `apps/web/src/app/(main)/market/overview/page.tsx` | 收盘市场状态、主线、广度和风险 | `/market/overview` | EXISTING | OVERVIEW | MARKET | KEEP | OBS-0 | TEST-KEEP | 核对现有入口和深链 |
+| URL-PAGE-046 | `/market/indices` | `apps/web/src/app/(main)/market/indices/page.tsx` | 指数、行业、主题、风格及全球市场 | `/market/indices` | EXISTING | WORKSPACE | MARKET | KEEP | OBS-0 | TEST-KEEP | 核对现有入口和深链 |
+| URL-PAGE-047 | `/market/instruments` | `apps/web/src/app/(main)/market/instruments/page.tsx` | 股票、ETF、榜单与自选股组 | `/market/instruments` | EXISTING | WORKSPACE | MARKET | KEEP | OBS-0 | TEST-KEEP | 核对现有入口和深链 |
+| URL-PAGE-048 | `/market/policy-capital` | `apps/web/src/app/(main)/market/policy-capital/page.tsx` | 旧政策资金入口转到市场环境的监测页签 | `/market/overview#policy-capital` | EXISTING | WORKSPACE | MARKET | SERVER_REDIRECT | OBS-0 | TEST-REDIRECT | 核对旧链接和新页签 |
+| URL-PAGE-049 | `/market/validation` | `apps/web/src/app/(main)/market/validation/page.tsx` | 市场状态样本外验证和实例 | `/market/validation` | EXISTING | WORKSPACE | MARKET | KEEP | OBS-0 | TEST-KEEP | 核对现有入口和深链 |
+| URL-PAGE-050 | `/research/daily` | `apps/web/src/app/(main)/research/daily/page.tsx` | 每日市场证据、策略路由、机会与处置 | `/research/daily` | EXISTING | WORKSPACE | RESEARCH | KEEP | OBS-0 | TEST-KEEP | 核对现有入口和深链 |
+| URL-PAGE-051 | `/research/instruments` | `apps/web/src/app/(main)/research/instruments/page.tsx` | 证券类型、代码筛选与资料入口 | `/research/instruments` | EXISTING | LIST | RESEARCH | KEEP | OBS-0 | TEST-KEEP | 核对现有入口和深链 |
+| URL-PAGE-052 | `/research/training` | `apps/web/src/app/(main)/research/training/page.tsx` | 训练、历史盲测和案例 | `/research/training` | EXISTING | WORKSPACE | RESEARCH | KEEP | OBS-0 | TEST-KEEP | 核对现有入口和深链 |
+| URL-PAGE-053 | `/quant/factors/research` | `apps/web/src/app/(main)/quant/factors/research/page.tsx` | 因子研究、证据和健康度 | `/quant/factors/research` | EXISTING | WORKSPACE | QUANT | KEEP | OBS-0 | TEST-KEEP | 核对现有入口和深链 |
+| URL-PAGE-054 | `/quant/strategy-boards` | `apps/web/src/app/(main)/quant/strategy-boards/page.tsx` | A–F 策略看板目录 | `/quant/strategy-boards` | EXISTING | LIST | QUANT | KEEP | OBS-0 | TEST-KEEP | 核对现有入口和深链 |
+| URL-PAGE-055 | `/quant/strategy-boards/[strategy]` | `apps/web/src/app/(main)/quant/strategy-boards/[strategy]/page.tsx` | 子策略条件、自定义跟踪、指标与研究立项 | `/quant/strategy-boards/[strategy]` | EXISTING | DETAIL | QUANT | KEEP | OBS-0 | TEST-KEEP | 核对现有入口和深链 |
+| URL-PAGE-056 | `/tasks/runs` | `apps/web/src/app/(main)/tasks/runs/page.tsx` | 程序运行、固定结果和版本链 | `/tasks/runs` | EXISTING | WORKSPACE | TASK | KEEP | OBS-0 | TEST-KEEP | 核对现有入口和深链 |
+| URL-PAGE-057 | `/tasks/overview` | `apps/web/src/app/(main)/tasks/overview/page.tsx` | 运行健康、保存结果、近期失败与周期异常 | `/tasks/overview` | EXISTING | OVERVIEW | TASK | KEEP | OBS-0 | TEST-KEEP | 核对现有入口和深链 |
+
 ## canonical workspace
 
 | ID | 当前具体 URL/alias | 目标 URL | 所属模块 | 目标可用性 | 处置 |
 | --- | --- | --- | --- | --- | --- |
-| URL-WS-RESEARCH-01 | `/research/projects`、`/research/materials`、`/research/evidence`、`/research/hypotheses`、`/research/events`、`/research/watchlists`、`/research/instruments` | 同当前 URL | RESEARCH | EXISTING | KEEP |
+| URL-WS-RESEARCH-01 | `/research/projects`、`/research/materials`、`/research/evidence`、`/research/hypotheses`、`/research/events`、`/research/watchlists`、`/research/instruments`、`/research/daily`、`/research/training` | 同当前 URL | RESEARCH | EXISTING | KEEP |
 | URL-WS-RESEARCH-02 | `/research/[unknown]` | 404 与所属模块恢复 | RESEARCH | EXISTING | 不静默 fallback |
-| URL-WS-QUANT-01 | `/quant/projects`、`/quant/factors`、`/quant/strategies`、`/quant/experiments`、`/quant/models`、`/quant/artifacts` | 同当前 URL | QUANT | EXISTING | KEEP |
+| URL-WS-QUANT-01 | `/quant/projects`、`/quant/factors`、`/quant/strategies`、`/quant/experiments`、`/quant/models`、`/quant/artifacts`、`/quant/routing`、`/quant/strategy-boards` | 同当前 URL | QUANT | EXISTING | KEEP |
 | URL-WS-QUANT-02 | `/quant/[unknown]` | 404 与所属模块恢复 | QUANT | EXISTING | 不静默 fallback |
 | URL-WS-PORTFOLIO-01 | `/portfolio/accounts`、`/portfolio/positions`、`/portfolio/targets`、`/portfolio/performance` | 同当前 URL | PORTFOLIO | EXISTING | KEEP |
 | URL-WS-PORTFOLIO-02 | `/portfolio/[unknown]` | 404 与所属模块恢复 | PORTFOLIO | EXISTING | 不静默 fallback |
-| URL-WS-RISK-01 | `/risk/issues`、`/risk/alerts`、`/risk/exposures`、`/risk/exceptions` | 同当前 URL | RISK | EXISTING | KEEP |
+| URL-WS-RISK-01 | `/risk/issues`、`/risk/alerts`、`/risk/exposures`、`/risk/exceptions`、`/risk/simulations` | 同当前 URL | RISK | EXISTING | KEEP |
 | URL-WS-RISK-02 | `/risk/[unknown]` | 404 与所属模块恢复 | RISK | EXISTING | 不静默 fallback |
 | URL-WS-DECISIONS-01 | `/decisions/proposals`、`/decisions/records`、`/decisions/external-facts`、`/decisions/reconciliation` | 同当前 URL | DECISION | EXISTING | KEEP |
 | URL-WS-DECISIONS-02 | `/decisions/[unknown]` | 404 与所属模块恢复 | DECISION | EXISTING | 不静默 fallback |
@@ -79,19 +94,20 @@
 | URL-WS-SETTINGS-01 | `/settings/onboarding`、`/settings/security`、`/settings/connections`、`/settings/preferences`、`/settings/backups`、`/settings/activity`、`/settings/system` | 同当前 URL | SETTINGS | EXISTING | KEEP |
 | URL-WS-SETTINGS-02 | `/settings/[unknown]` | 404 与所属模块恢复 | SETTINGS | EXISTING | 不静默 fallback |
 
-## 一级导航和快捷入口
+## 领域路由与恢复入口
 
 下表精确覆盖 `main-navigation.ts` 中的内部路径字面量。
 
 | ID | 当前导航 key | 当前 href/path/tab 字面量 | 最终一级入口与子路由 | 处置 |
 | --- | --- | --- | --- | --- |
-| URL-NAV-001 | public-auth-home | `/`、`/home` | 公开入口与认证工作台 | KEEP |
-| URL-NAV-002 | primary-containers | `/data`、`/research`、`/quant`、`/portfolio`、`/risk`、`/decisions`、`/reviews`、`/tasks`、`/settings` | 一级容器的路径匹配前缀，无页面 href | KEEP |
+| URL-NAV-001 | authenticated-home | `/home` | 认证工作台 | KEEP |
+| URL-NAV-002 | domain-containers | `/market`、`/data`、`/research`、`/quant`、`/portfolio`、`/risk`、`/decisions`、`/reviews`、`/tasks`、`/settings` | 一级容器的路径匹配前缀，无页面 href | KEEP |
 | URL-NAV-003 | data-actions | `/data/assets`、`/data/sources` | 标准数据与外部数据源 | KEEP |
 | URL-NAV-004 | creation-actions | `/research/projects/new`、`/quant/projects/new` | 研究与量化创建入口 | KEEP |
 | URL-NAV-005 | decision-review-actions | `/decisions/reconciliation`、`/reviews/decisions` | 对账与决定复盘 | KEEP |
 | URL-NAV-006 | settings-actions | `/settings/onboarding` | 首次设置 | KEEP |
 | URL-NAV-007 | container-defaults | `/research/projects`、`/quant/projects`、`/portfolio/accounts`、`/risk/issues`、`/decisions/proposals`、`/tasks/attention` | 容器对应的 canonical 子页面 | KEEP |
+| URL-NAV-008 | market-workspaces | `/market/overview`、`/market/indices`、`/market/instruments` | 市场与证券工作区 | KEEP |
 
 ## 代码深链根路径
 
@@ -110,6 +126,7 @@
 | URL-LINK-011 | `/reviews` | 复盘 |
 | URL-LINK-012 | `/tasks` | 任务管理 |
 | URL-LINK-013 | `/settings` | 设置 |
+| URL-LINK-014 | `/market` | 市场行情与验证 |
 
 ## 路由消费者与字面量生产者覆盖规则
 
@@ -136,6 +153,11 @@
 | URL-SRC-020 | `apps/web/src/features/risk/**` | 组合风险 | 固定风险记录、估值与运行引用、本人例外回读 |
 | URL-SRC-021 | `apps/web/src/features/run-workbench/**` | 运行工作台 | 使用原运行控制台、系统诊断、因子与策略目录、本人计划深链 |
 | URL-SRC-022 | `apps/web/src/features/run-tasks/**` | 运行待办与检索 | 使用任务工作区原路由、本人运行 `runId` 与计划 `plan` 深链 |
+| URL-SRC-023 | `apps/web/src/app/(main)/market/page.tsx` | 市场入口 | 市场根入口直达市场环境 |
+| URL-SRC-024 | `apps/web/src/app/(main)/quant/projects/new/page.tsx` | 量化项目旧深链 | 提供当前可用实验入口 |
+| URL-SRC-025 | `apps/web/src/app/not-found.tsx` | 全局未找到 | 恢复至公开入口或工作台 |
+| URL-SRC-026 | `apps/web/src/app/(main)/tasks/overview/page.tsx` | 运行概览 | 回链原运行控制台、因子目录与策略版本 |
+| URL-SRC-027 | `apps/web/src/app/(main)/market/policy-capital/page.tsx` | 市场环境 | 政策资金旧入口跳转到市场环境页签 |
 
 `/tasks/runs` 使用 `runId` 选中本人运行，`status` 筛选五态，`before` 为服务端分页游标；直接刷新保持选择。
 已有 `runStatus` 深链参数继续读取并在重新筛选时规范成 `status`。其他 `object` 领域尚未接入时显示明确说明，

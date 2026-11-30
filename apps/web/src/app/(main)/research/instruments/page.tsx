@@ -1,6 +1,6 @@
 import { FinancialObjectsWorkspace } from "@/features/market/financial-objects-workspace";
 
-export const metadata = { title: "证券对象" };
+export const metadata = { title: "证券资料" };
 
 export default async function FinancialObjectsPage({ searchParams }: {
   searchParams: Promise<{ q?: string | string[] }>;

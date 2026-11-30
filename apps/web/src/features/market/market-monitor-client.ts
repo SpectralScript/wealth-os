@@ -3,6 +3,7 @@ import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 export type MarketBenchmark = OpenApiSchemas["MarketBenchmarkRead"];
 export type MarketKind = OpenApiSchemas["MarketMonitorSeries"]["kind"];
+export type MarketPriceAdjustment = NonNullable<OpenApiSchemas["MarketMonitorSeries"]["adjustment"]>;
 export type MarketDetailSection = "profile" | "metrics" | "reports";
 export type MarketSearchScope = "all" | MarketKind;
 export type MarketInstrumentMatch = OpenApiSchemas["MarketInstrumentMatchRead"];
@@ -20,13 +21,29 @@ export function readMarketEnvironment(token: string, signal?: AbortSignal) {
   return getJson<OpenApiSchemas["MarketEnvironmentRead"]>("/api/v1/market-monitor/environment", token, signal);
 }
 
-export function readLocalMarketRegime(token: string, symbol: string, signal?: AbortSignal) {
-  return getJson<OpenApiSchemas["LocalRegimeRead"]>(`/api/v1/market-monitor/environment/local/${encodeURIComponent(symbol)}`, token, signal);
+export function readRecoveryMarketContext(token: string, industry: string, signal?: AbortSignal) {
+  const query = industry ? `?${new URLSearchParams({ industry })}` : "";
+  return getJson<OpenApiSchemas["RecoveryMarketContextRead"]>(`/api/v1/market-monitor/environment/recovery${query}`, token, signal);
 }
 
-export const marketStrategyNames: Record<OpenApiSchemas["StrategyOpportunityRead"]["strategy"], string> = {
-  A: "强势股短周期波段", B: "主升浪加速", C: "超跌反弹", D: "情绪周期与超短", E: "事件驱动",
-};
+export function readRecoveryMonitor(token: string, symbol: string, signal?: AbortSignal, asOf?: string) {
+  const query = asOf ? `?${new URLSearchParams({ as_of: asOf })}` : "";
+  return getJson<OpenApiSchemas["RecoveryMonitorRead"]>(
+    `/api/v1/market-monitor/recovery-monitor/${encodeURIComponent(symbol)}${query}`, token, signal,
+  );
+}
+
+export function readMarketRecoveryEvents(token: string, signal?: AbortSignal) {
+  return getJson<OpenApiSchemas["MarketRecoveryEventsRead"]>(
+    "/api/v1/market-monitor/recovery-market-events", token, signal,
+  );
+}
+
+export function readLocalMarketRegime(token: string, symbol: string, signal?: AbortSignal, kind: "stock" | "fund" = "stock") {
+  return getJson<OpenApiSchemas["LocalRegimeRead"]>(
+    `/api/v1/market-monitor/environment/local/${encodeURIComponent(symbol)}${kind === "fund" ? "?kind=fund" : ""}`, token, signal,
+  );
+}
 
 export const marketLongTermNames: Record<OpenApiSchemas["MarketEnvironmentStateRead"]["long_term"], string> = {
   up: "长期上涨", range: "长期震荡", down: "长期下跌", unknown: "方向未确认",
@@ -44,20 +61,6 @@ export const marketRiskTriggerNames: Record<string, string> = {
   high_vol_down: "宽基处于高波动下跌",
   missing: "关键指标或样本覆盖不足",
 };
-
-export type MarketSimulation = {
-  market: OpenApiSchemas["MarketEnvironmentStateRead"]["market"];
-  sentiment: "ice" | "repair" | "ferment" | "climax" | "retreat";
-  risk: "normal" | "high" | "extreme";
-  event: "preset" | "missing" | "weak" | "neutral" | "strong";
-};
-
-export function readMarketOpportunitySimulation(token: string, scenario: MarketSimulation, signal?: AbortSignal) {
-  const query = new URLSearchParams(scenario);
-  return getJson<OpenApiSchemas["MarketOpportunitiesRead"]>(
-    `/api/v1/market-monitor/environment/simulation?${query}`, token, signal,
-  );
-}
 
 export function readMarketEnvironmentExamples(token: string, signal?: AbortSignal) {
   return getJson<Array<OpenApiSchemas["MarketEnvironmentExampleRead"]>>(
@@ -116,12 +119,32 @@ export function readMarketEqualWeight(token: string, signal?: AbortSignal, trend
 }
 
 export function readMarketHistoryPage(token: string, kind: MarketKind, symbol: string, before: string | null,
-  signal?: AbortSignal, trend?: Record<string, string>, period = "day") {
+  signal?: AbortSignal, trend?: Record<string, string>, period = "day",
+  pricing?: { adjustment?: MarketPriceAdjustment; anchor?: string | null }) {
   const query = new URLSearchParams(trend);
   if (period !== "day") query.set("period", period);
   if (before) query.set("before", before);
+  if (pricing?.adjustment && pricing.adjustment !== "raw") {
+    query.set("adjustment", pricing.adjustment);
+    if (pricing.anchor) query.set("adjustment_anchor", pricing.anchor);
+  }
   return getJson<OpenApiSchemas["MarketHistoryPageRead"]>(
     `/api/v1/market-monitor/series/${kind}/${encodeURIComponent(symbol)}/history?${query}`, token, signal,
+  );
+}
+
+export function readMarketObservation(token: string, kind: "stock" | "fund", symbol: string, signal?: AbortSignal, instrumentId?: string) {
+  const query = instrumentId ? `?${new URLSearchParams({ instrument_id: instrumentId })}` : "";
+  return getJson<OpenApiSchemas["MarketObservationRead"]>(
+    `/api/v1/market-monitor/series/${kind}/${encodeURIComponent(symbol)}/observation${query}`, token, signal,
+  );
+}
+
+export function readStrategyBoardData(token: string, symbol: string, scope: "earnings" | "peers" | "events",
+  signal?: AbortSignal, tradeDate?: string) {
+  const query = tradeDate ? `?${new URLSearchParams({ trade_date: tradeDate })}` : "";
+  return getJson<OpenApiSchemas["StrategyBoardDataRead"]>(
+    `/api/v1/market-monitor/strategy-observations/${encodeURIComponent(symbol)}/${scope}${query}`, token, signal,
   );
 }
 
@@ -153,8 +176,11 @@ const signedPercent = new Intl.NumberFormat("zh-CN", {
 });
 export const formatMarketNumber = (value: number | null, signed = false) =>
   value === null ? "—" : (signed ? signedNumber : marketNumber).format(value);
+const fundPrice = new Intl.NumberFormat("zh-CN", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+export const formatInstrumentPrice = (value: number | null, fund: boolean) =>
+  value !== null && fund ? fundPrice.format(value) : formatMarketNumber(value);
 export const formatMarketPercent = (value: number | null) => value === null ? "—" : signedPercent.format(value);
 export const marketTone = (value: number | null) => value === null || value === 0
-  ? "text-muted-foreground" : value > 0 ? "text-danger" : "text-success";
+  ? "text-muted-foreground" : value > 0 ? "text-market-rise" : "text-market-fall";
 export const marketChange = (close: number | null, previous: number | null) =>
   close !== null && previous !== null && previous > 0 ? close / previous - 1 : null;

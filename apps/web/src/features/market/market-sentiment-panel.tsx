@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TableCell, TableHead, TableRow } from "@/components/ui/table";
 import { DataTable } from "@/components/ui/data-table";
+import { MetricHistoryButton } from "@/features/metrics/metric-history";
 import { cn } from "@/lib/utils";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
@@ -51,9 +52,12 @@ const fraction = new Intl.NumberFormat("zh-CN", { style: "percent", maximumFract
 const ratio = (value?: number | null) => value == null ? "—" : fraction.format(value);
 const premium = (value?: number | null) => formatMarketPercent(value ?? null);
 const size = (value?: number | null) => value == null ? "—" : count.format(value);
+type MoodMetric = { key: string; label: string; unit: "count" | "percent" };
+type RenderMetric = (metric: MoodMetric, value: string, comparison?: MoodMetric) => ReactNode;
 
-export function MarketSentimentPanel({ data, pending, error, retry }: {
+export function MarketSentimentPanel({ data, pending, error, retry, renderMetric }: {
   data?: Snapshot; pending: boolean; error: boolean; retry: () => void;
+  renderMetric?: (sample: string, ...args: Parameters<RenderMetric>) => ReactNode;
 }) {
   const id = useId();
   const [group, setGroup] = useState("all");
@@ -62,6 +66,9 @@ export function MarketSentimentPanel({ data, pending, error, retry }: {
   const selected = group === "st" && latest?.groups.st == null ? "all" : group;
   const counts = latest?.groups[selected];
   const loading = pending || data?.status === "loading";
+  const render: RenderMetric = (metric, value, comparison) => renderMetric ? renderMetric(selected, metric, value, comparison)
+    : <MetricHistoryButton subject={{ scope: "sentiment", symbol: selected, name: "A 股市场情绪" }}
+      metric={metric} comparison={comparison}>{value}</MetricHistoryButton>;
   return <section aria-labelledby="market-sentiment-title" className="grid min-w-0 grid-cols-1 gap-3">
     <header className="flex flex-wrap items-baseline justify-between gap-2">
       <h2 id="market-sentiment-title" className="scroll-mt-24 text-base font-semibold">市场情绪与赚钱效应</h2>
@@ -95,8 +102,8 @@ export function MarketSentimentPanel({ data, pending, error, retry }: {
           </FieldGroup>
         </CardContent>
       </Card>
-      {counts ? <><LimitSummary item={counts} /><CohortTable item={counts} /></> :
-        <Card><CardContent className="p-4"><EmptyState title="该限幅组暂无可计算样本" /></CardContent></Card>}
+      {counts ? <><LimitSummary item={counts} render={render} /><CohortTable item={counts} render={render} /></> :
+        <Card><CardContent className="p-4"><EmptyState title="该涨跌幅限制下暂无可用样本" /></CardContent></Card>}
       <Card>
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 px-4 py-3">
           <CardTitle asChild className="text-sm"><h3>近 30 个交易日</h3></CardTitle>
@@ -139,29 +146,30 @@ function PhaseSummary({ phase }: { phase: Phase | null }) {
   </div>;
 }
 
-function LimitSummary({ item }: { item: Counts }) {
-  const data = [
-    { label: "收盘涨停／跌停", value: `${size(item.sealed)}／${size(item.limit_down)}`, note: `${size(item.eligible)} 只有效` },
-    { label: "涨停触板率", value: ratio(item.touch_ratio), note: `${size(item.touched)} 只触板` },
-    { label: "炸板率", value: ratio(item.failure_ratio), note: `${size(item.failed)} 只触板未封` },
-    { label: "连板晋级率", value: ratio(item.promotion_ratio),
+function LimitSummary({ item, render }: { item: Counts; render: RenderMetric }) {
+  const data: (MoodMetric & { value: string; note?: string; comparison?: MoodMetric })[] = [
+    { key: "sealed", unit: "count", label: "收盘涨停／跌停", value: `${size(item.sealed)}／${size(item.limit_down)}`,
+      comparison: { key: "limit_down", label: "收盘跌停", unit: "count" }, note: `${size(item.eligible)} 只有效` },
+    { key: "touch_ratio", unit: "percent", label: "涨停触板率", value: ratio(item.touch_ratio), note: `${size(item.touched)} 只触板` },
+    { key: "failure_ratio", unit: "percent", label: "炸板率", value: ratio(item.failure_ratio), note: `${size(item.failed)} 只触板未封` },
+    { key: "promotion_ratio", unit: "percent", label: "连板晋级率", value: ratio(item.promotion_ratio),
       note: `${size(item.promotion_count)}／${size(item.promotion_eligible)} 晋级 · ${size(item.promotion_unavailable)} 只未核验` },
-    { label: "最高连板", value: `${item.streak_lower_bound ? "至少 " : ""}${size(item.max_streak)} 板` },
+    { key: "max_streak", unit: "count", label: "最高连板", value: `${item.streak_lower_bound ? "至少 " : ""}${size(item.max_streak)} 板` },
   ];
   return <Card><CardContent className="grid grid-cols-2 gap-4 px-4 py-4 sm:grid-cols-3 xl:grid-cols-5">
-    {data.map(({ label, value, note }) => <dl key={label} className="min-w-0">
+    {data.map(({ label, key, unit, value, note, comparison }) => <dl key={key} className="min-w-0">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-1 text-xl font-semibold leading-tight tabular-nums">{value}</dd>
+      <dd className="mt-1 text-xl font-semibold leading-tight tabular-nums">{render({ key, label: key === "sealed" ? "收盘涨停" : label, unit }, value, comparison)}</dd>
       {note ? <dd className="mt-1 text-xs text-muted-foreground">{note}</dd> : null}
     </dl>)}
   </CardContent></Card>;
 }
 
-function CohortTable({ item }: { item: Counts }) {
+function CohortTable({ item, render }: { item: Counts; render: RenderMetric }) {
   const cohorts = [
-    { name: "昨日涨停", values: item.sealed_return },
-    { name: "昨日断板", values: item.broken_return },
-    { name: "昨日强势", values: item.strong_return },
+    { key: "sealed_return", name: "昨日涨停", values: item.sealed_return },
+    { key: "broken_return", name: "昨日断板", values: item.broken_return },
+    { key: "strong_return", name: "昨日强势", values: item.strong_return },
   ];
   return <Card className="min-w-0">
     <CardHeader className="px-4 py-3"><CardTitle asChild className="text-sm"><h3>昨日股票池今日表现</h3></CardTitle></CardHeader>
@@ -177,17 +185,21 @@ function CohortTable({ item }: { item: Counts }) {
         { label: "其中一字", value: r => r.values?.locked },
         { label: "剔除一字均值", value: r => r.values?.mean_excluding_locked },
       ]}>
-      {(shown) => shown.map(({ name, values }) => <TableRow key={name} className="tabular-nums">
+      {(shown) => shown.map(({ name, key, values }) => {
+        const metric = (field: string, label: string, value: string, unit: MoodMetric["unit"] = "percent") =>
+          render({ key: `${key}.${field}`, label: `${name} · ${label}`, unit }, value);
+        return <TableRow key={name} className="tabular-nums">
           <TableHead scope="row" className="pl-4">{name}</TableHead>
-          <TableCell className={cn("text-right font-medium", marketTone(values?.mean ?? null))}>{premium(values?.mean)}</TableCell>
-          <TableCell className="text-right">{premium(values?.median)}</TableCell>
-          <TableCell className="text-right">{ratio(values?.positive_ratio)}</TableCell>
-          <TableCell className="text-right">{premium(values?.opening_mean)}</TableCell>
-          <TableCell className="text-right">{ratio(values?.severe_loss_ratio)}</TableCell>
-          <TableCell className="text-right">{values ? `${size(values.eligible)}／${size(values.formed)}` : "—"}</TableCell>
-          <TableCell className="text-right">{size(values?.locked)}</TableCell>
-          <TableCell className="pr-4 text-right">{premium(values?.mean_excluding_locked)}</TableCell>
-        </TableRow>)}
+          <TableCell className={cn("text-right font-medium", marketTone(values?.mean ?? null))}>{metric("mean", "收盘均值", premium(values?.mean))}</TableCell>
+          <TableCell className="text-right">{metric("median", "中位数", premium(values?.median))}</TableCell>
+          <TableCell className="text-right">{metric("positive_ratio", "正收益占比", ratio(values?.positive_ratio))}</TableCell>
+          <TableCell className="text-right">{metric("opening_mean", "开盘溢价", premium(values?.opening_mean))}</TableCell>
+          <TableCell className="text-right">{metric("severe_loss_ratio", "严重亏损占比", ratio(values?.severe_loss_ratio))}</TableCell>
+          <TableCell className="text-right">{render({ key: `${key}.eligible`, label: `${name} · 有效样本数`, unit: "count" },
+            values ? `${size(values.eligible)}／${size(values.formed)}` : "—", { key: `${key}.formed`, label: `${name} · 形成样本数`, unit: "count" })}</TableCell>
+          <TableCell className="text-right">{metric("locked", "一字板样本数", size(values?.locked), "count")}</TableCell>
+          <TableCell className="pr-4 text-right">{metric("mean_excluding_locked", "剔除一字均值", premium(values?.mean_excluding_locked))}</TableCell>
+        </TableRow>; })}
     </DataTable>
   </Card>;
 }

@@ -52,7 +52,7 @@ export function MarketStockGroupEditor({ group, token, names, onClose, onCloseAu
   }
 
   return <Dialog open onOpenChange={(open) => { if (!open && !save.isPending) onClose(); }}>
-    <DialogContent className="flex flex-col gap-0 overflow-hidden p-0 sm:max-w-xl" onCloseAutoFocus={onCloseAutoFocus}>
+    <DialogContent layout="custom" size="form" className="flex flex-col gap-0 overflow-hidden p-0" onCloseAutoFocus={onCloseAutoFocus}>
       <DialogHeader className="shrink-0 border-b px-5 py-4 pr-12">
         <DialogTitle>{group?.is_default ? "编辑自选股" : group ? "编辑股组" : "新建股组"}</DialogTitle>
         <DialogDescription className="sr-only">管理股组中跟踪的股票。</DialogDescription>

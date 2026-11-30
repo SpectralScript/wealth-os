@@ -43,7 +43,7 @@ export function ManualFactsDialog(props: Props) {
   const [open, setOpen] = useState(false);
   return <Dialog open={open} onOpenChange={setOpen}>
     <DialogTrigger asChild><Button>手工录入账户流水</Button></DialogTrigger>
-    <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
+    <DialogContent size="form">
       <DialogHeader>
         <DialogTitle>手工录入账户流水</DialogTitle>
         <DialogDescription>{props.accountName} · {props.currency}。按券商 App 实际记录填写，同一天的流水放在同一批次核对。</DialogDescription>

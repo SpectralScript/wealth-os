@@ -19,7 +19,7 @@ vi.mock("./factor-group-plot", () => ({
 
 function saved(): FactorDiagnosticResult {
   return {
-    input: { parameters: { horizon: 5, direction: -1, groups: 2 } },
+    input: { factor: "total_return_1d", parameters: { horizon: 5, direction: -1, groups: 2 } },
     summary: {
       ic: 0, rank_ic: 0, icir: 0, rank_icir: 0, paired_count: 4,
       ic_section_count: 2, ic_observation_count: 4, long_short_return: 0.01,

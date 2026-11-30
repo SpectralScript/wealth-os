@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it } from "vitest";
 
-import { MarketIndicatorLegend } from "./market-trend-readout";
+import { AddedMarketIndicatorLegend, MarketIndicatorLegend } from "./market-trend-readout";
 import { defaultMarketTrend } from "./market-trend-settings";
 import type { WealthMarketChartRow } from "./wealth-market-chart-data";
 import { marketTrendPlots } from "./wealth-market-trend-series";
@@ -35,4 +35,21 @@ it("趋势质量图例按选中日展示数值，保留零值和缺失值的区�
   expect(within(help).getByText("—")).toBeTruthy();
   expect(within(help).getByText("线性拟合较弱")).toBeTruthy();
   expect(within(help).getByText(/有效日线/)).toBeTruthy();
+});
+
+it("新副图共享图例，说明包含标的、单位和日期口径", async () => {
+  const pane = { id: "atr", title: "平均真实波幅 ATR20", unit: "元" };
+  const plot = { id: "atr-20", name: pane.title, label: pane.title, subjectName: "浦发银行", unit: "price" as const,
+    chart: "line" as const, pane, points: [], description: "衡量最近 20 日包含跳空的价格波动。" };
+  render(<AddedMarketIndicatorLegend pane={pane} date="2026-11-27" daily={false} compact
+    series={[{ plot, value: 0.26, color: "currentColor" }]} />);
+  const group = screen.getByRole("group", { name: "平均真实波幅 ATR20 · 浦发银行" });
+  expect(within(group).getByText("0.26")).toBeTruthy();
+  fireEvent.click(within(group).getByRole("button", { name: "查看平均真实波幅 ATR20说明" }));
+  const help = await screen.findByRole("dialog", { name: "平均真实波幅 ATR20说明" });
+  expect(within(help).getByText("浦发银行")).toBeTruthy();
+  expect(within(help).getByText("元")).toBeTruthy();
+  expect(within(help).getByText("2026-11-27")).toBeTruthy();
+  expect(within(help).getByText(/最后一笔观测/)).toBeTruthy();
+  expect(within(help).getByText(/包含跳空/)).toBeTruthy();
 });

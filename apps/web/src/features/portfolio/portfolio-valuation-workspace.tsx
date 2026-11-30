@@ -60,8 +60,10 @@ function Workspace({ initial, access }: { initial: Selection; access: Access }) 
   const account = selection.account ? accountOptions.find((row) => row.id === selection.account) : accountOptions[0];
   const unavailable = (portfolios.isSuccess && selection.portfolio && !portfolio)
     || (accounts.isSuccess && selection.account && !account);
+  const scope = account && portfolio ? `?${new URLSearchParams({ portfolio: portfolio.id, account: account.id })}` : "";
   return <PageStack>
-    <PageHeader title="组合估值" description="以已确认的账本与固定日收盘价保存日终估值，供风险核对与复盘使用。" />
+    <PageHeader title="估值与绩效" description="按已确认的账本和指定版本的收盘价保存日终估值，供风控和复盘使用。"
+      actionItems={[{ href: `/reviews/decisions${scope}`, label: "打开决策复盘", variant: "outline" }]} />
     {portfolios.isPending && <LoadingState>正在读取真实组合</LoadingState>}
     {portfolios.isError && <ApiErrorAlert error={portfolios.error} onRetry={() => void portfolios.refetch()} />}
     {portfolios.isSuccess && !portfolioOptions.length && <EmptyState title="暂无真实组合"
@@ -173,7 +175,7 @@ function AccountValuations({ access, portfolio, account, currencySupported, init
         </>}
       </CardContent>
     </Card>}
-    {selected && detail.isPending && <LoadingState>正在回读估值回执</LoadingState>}
+    {selected && detail.isPending && <LoadingState>正在读取已保存的估值</LoadingState>}
     {selected && detail.isError && <ApiErrorAlert error={detail.error} onRetry={() => void detail.refetch()} />}
     {selected && !detail.isError && detail.data && <ValuationReceipt receipt={detail.data} currentCheckpoint={checkpoint?.id} />}
     {history.isSuccess && <Card>

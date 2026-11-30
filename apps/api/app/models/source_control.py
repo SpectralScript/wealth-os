@@ -125,8 +125,30 @@ class SourceControlAuditEvent(Base):
     )
 
 
+class StandardDataImportReceipt(Base):
+    """标准数据导入的来源与内容身份，不保存私有文件正文。"""
+
+    __tablename__ = "standard_data_import_receipts"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
+    item_code: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
+    converter_ref: Mapped[str] = mapped_column(String(160), nullable=False)
+    source_id: Mapped[str] = mapped_column(
+        ForeignKey("source_control_connections.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    source_revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    content_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    received_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=now_china,
+    )
+
+
 __all__ = (
     "SourceControlAuditEvent",
     "SourceControlConnection",
     "SourceControlHealthObservation",
+    "StandardDataImportReceipt",
 )

@@ -27,6 +27,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import { strategyLabel } from "@/features/strategies/strategy-board-config";
+import { strategyDisplayCode } from "@/features/strategies/strategy-display";
 import { resolveCorporateActionBrokerSettlement } from "@/lib/api/corporate-actions";
 import type { CorporateActionBrokerSettlementRead } from "@/types/corporate-action";
 import type { TradingOverviewRead } from "@/types/trading";
@@ -118,7 +120,7 @@ export function TradingPositionsPanel({
       >
         <div className="grid gap-3 lg:grid-cols-3">
           {overview.accounts.map((account) => (
-            <Card className="bg-muted/20 shadow-none" key={account.id}>
+            <Card variant="inset" key={account.id}>
               <CardContent className="p-4">
                 <p className="text-sm font-semibold text-foreground">{account.name}</p>
                 <p className="mt-1 text-xs text-muted-foreground">
@@ -536,7 +538,8 @@ function positionLotSourceLabel(
   lot: NonNullable<TradingOverviewRead["position_lots"]>[number],
 ) {
   if (lot.strategy_code) {
-    return `${lot.strategy_code}${lot.strategy_version ? ` · ${lot.strategy_version}` : ""}`;
+    const code = /^[A-F]$/.test(lot.strategy_code) ? `归因编号 ${strategyDisplayCode(lot.strategy_code)}` : strategyLabel(lot.strategy_code);
+    return `${code}${lot.strategy_version ? ` · ${strategyDisplayCode(lot.strategy_version)}` : ""}`;
   }
   const labels: Record<string, string> = {
     manual: "手工交易",
@@ -557,7 +560,7 @@ function ExposureList({ title, values }: {
     left.localeCompare(right, "zh-Hans-CN"),
   );
   return (
-    <Card className="bg-muted/20 shadow-none">
+    <Card variant="inset">
       <CardContent className="p-4">
         <h4 className="text-sm font-semibold text-foreground">{title}</h4>
         <div className="mt-3 flex flex-col gap-2">

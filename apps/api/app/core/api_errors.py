@@ -44,16 +44,16 @@ class ApiErrorDetail:
 _DEFAULT_DEFINITIONS: Final[dict[str, ErrorDefinition]] = {
     "request_failed": ErrorDefinition(
         "请求未完成",
-        "系统未能完成本次请求。",
+        "暂时无法完成这项操作。",
         "request",
-        "请检查输入和网络状态后重试；如果仍然失败，请保留请求 ID 联系维护人员。",
+        "请检查填写内容和网络后重试。若仍失败，请提供请求编号并联系维护人员。",
         True,
     ),
     "validation_error": ErrorDefinition(
         "请求参数有误",
         "请求参数未通过校验。",
         "validation",
-        "请根据字段校验详情修改输入后重试。",
+        "请按提示修改有误的字段，再重新提交。",
         False,
     ),
     "invalid_request": ErrorDefinition(
@@ -67,28 +67,28 @@ _DEFAULT_DEFINITIONS: Final[dict[str, ErrorDefinition]] = {
         "权限不足",
         "当前账号没有执行此操作的权限。",
         "authorization",
-        "请确认登录账号和所需角色；如需提升权限，请联系管理员。",
+        "请确认是否登录了正确的账号。如需访问权限，请联系管理员。",
         False,
     ),
     "resource_not_found": ErrorDefinition(
         "资源不存在",
         "目标资源不存在、已经删除或当前账号不可见。",
         "not_found",
-        "请刷新列表并确认资源地址或标识是否正确。",
+        "请刷新列表，或检查链接和编号是否正确。",
         False,
     ),
     "conflict": ErrorDefinition(
         "操作发生冲突",
-        "资源状态已变化，本次操作未执行。",
+        "这条记录的状态已变化，本次操作未执行。",
         "conflict",
-        "请刷新最新状态后重新确认。",
+        "请刷新页面，查看最新状态后再确认。",
         False,
     ),
     "internal_error": ErrorDefinition(
         "系统暂时无法完成操作",
         "服务器处理请求时发生内部错误。",
         "internal",
-        "请稍后重试；如果问题持续，请保留请求 ID 联系维护人员。",
+        "请稍后重试。若仍失败，请提供请求编号并联系维护人员。",
         True,
     ),
     "service_unavailable": ErrorDefinition(
@@ -123,7 +123,7 @@ _DEFAULT_DEFINITIONS: Final[dict[str, ErrorDefinition]] = {
         "固定数据无法读取",
         "固定版本或其上游、分区缺失或损坏。",
         "data_quality",
-        "请联系管理员恢复受管数据，再刷新版本或重新查询；不要替换为其他版本冒充原引用。",
+        "请联系管理员恢复该数据版本，再刷新或重新查询。原引用需要对应同一版本。",
         False,
     ),
     "access_conflict": ErrorDefinition(
@@ -144,7 +144,7 @@ _DEFAULT_DEFINITIONS: Final[dict[str, ErrorDefinition]] = {
         "数据用途校验未通过",
         "当前数据不满足所选用途的使用条件。",
         "data_quality",
-        "请查看阻断原因并修复数据或调整用途。",
+        "请查看未通过的检查项，补齐数据或调整用途。",
         False,
     ),
     "invalid_cursor": ErrorDefinition(

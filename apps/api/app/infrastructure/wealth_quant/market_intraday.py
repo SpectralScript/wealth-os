@@ -172,18 +172,14 @@ def _capture(
     source: _Source, day: date, slot: time, prior_days: tuple[date, ...]
 ) -> MarketIntradayPointRead | None:
     from wealth_quant.features.market_intraday import intraday_minute, market_intraday_point
-    from wealth_quant.providers.tushare import TushareConfig, TushareProviderError
+    from wealth_quant.providers.tushare import TushareProviderError
     from wealth_quant.providers.tushare.market_intraday import (
         read_intraday_suspensions,
         read_market_intraday_rows,
         verified_intraday_equity,
     )
 
-    provider = TushareConfig(
-        timeout_seconds=source.timeout,
-        maximum_attempts=1,
-        candidate_endpoints=("rt_k",),
-    ).create_provider(token_provider=source, official_https=True)
+    provider = source.provider(candidate_endpoints=("rt_k",))
     quotes = read_market_intraday_rows(provider)
     observed_at = now_china()
     if observed_at.date() != day or intraday_minute(observed_at) != slot:

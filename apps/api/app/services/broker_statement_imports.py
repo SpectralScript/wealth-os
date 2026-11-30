@@ -30,6 +30,11 @@ from app.connectors.ibkr_flex import (
     convert_ibkr_flex_corporate_actions,
 )
 from app.core.time import now_china
+from app.infrastructure.managed_data import (
+    DataSourceNotAdmittedError,
+    record_standard_data_import,
+    require_standard_data_admission,
+)
 from app.models import (
     Account,
     AccountLedgerSnapshot,
@@ -234,10 +239,15 @@ def create_broker_statement_import(
     if account is None:
         raise BrokerStatementImportError("未找到该组合下的账本账户。")
 
+    try:
+        admission = require_standard_data_admission("broker_statement_facts", db=db)
+    except DataSourceNotAdmittedError as error:
+        raise BrokerStatementImportError(str(error)) from error
+
     normalized_content = payload.csv_content.replace("\r\n", "\n").replace("\r", "\n")
-    source_sha256 = source_sha256_override or hashlib.sha256(
-        normalized_content.encode("utf-8")
-    ).hexdigest()
+    source_sha256 = (
+        source_sha256_override or hashlib.sha256(normalized_content.encode("utf-8")).hexdigest()
+    )
     existing_by_key = db.scalar(
         select(BrokerStatementImport)
         .options(selectinload(BrokerStatementImport.entries))
@@ -328,6 +338,7 @@ def create_broker_statement_import(
             "corporate_action_count": statement_import.corporate_action_count,
         },
     )
+    record_standard_data_import(db, admission, source_sha256)
     db.flush()
     db.refresh(statement_import)
     return statement_import
@@ -548,20 +559,20 @@ def apply_broker_statement_import(
     if account.account_type == EXTERNAL_FACT_ACCOUNT_TYPE:
         raise BrokerStatementImportError("真实账本账户须从外部事实对账入口确认。")
     snapshot_dates = sorted(
-        {
-            entry.record_date
-            for entry in statement_import.entries
-            if entry.record_type == "balance"
-        }
+        {entry.record_date for entry in statement_import.entries if entry.record_type == "balance"}
     )
-    existing_dates = set(
-        db.scalars(
-            select(PortfolioLedgerSnapshot.snapshot_date).where(
-                PortfolioLedgerSnapshot.portfolio_id == portfolio.id,
-                PortfolioLedgerSnapshot.snapshot_date.in_(snapshot_dates),
+    existing_dates = (
+        set(
+            db.scalars(
+                select(PortfolioLedgerSnapshot.snapshot_date).where(
+                    PortfolioLedgerSnapshot.portfolio_id == portfolio.id,
+                    PortfolioLedgerSnapshot.snapshot_date.in_(snapshot_dates),
+                )
             )
         )
-    ) if snapshot_dates else set()
+        if snapshot_dates
+        else set()
+    )
     if existing_dates:
         formatted = "、".join(item.isoformat() for item in sorted(existing_dates))
         raise BrokerStatementImportError(
@@ -746,8 +757,7 @@ def _parse_statement(
                 severity="blocking",
                 row_number=row_number,
                 message=(
-                    "record_type 仅支持 balance、position、trade、cash_flow、"
-                    "corporate_action。"
+                    "record_type 仅支持 balance、position、trade、cash_flow、corporate_action。"
                 ),
             )
         record_date = _parse_date(
@@ -1148,9 +1158,7 @@ def _parse_statement(
                     "actual_tax": str(tax.quantize(MONEY_QUANT)),
                     "actual_cash_in_lieu": str(cash_in_lieu.quantize(MONEY_QUANT)),
                     "actual_net_cash": str(actual_net_cash),
-                    "actual_share_quantity": str(
-                        share_quantity_delta.quantize(QUANTITY_QUANT)
-                    ),
+                    "actual_share_quantity": str(share_quantity_delta.quantize(QUANTITY_QUANT)),
                 }
             )
             explicit_entitlement_id = raw_data.get("entitlement_id", "")
@@ -1221,15 +1229,9 @@ def _parse_statement(
 
     dates = sorted({item["record_date"] for item in entries})
     snapshot_dates = sorted(
-        {
-            item["record_date"]
-            for item in entries
-            if item["record_type"] == "balance"
-        }
+        {item["record_date"] for item in entries if item["record_type"] == "balance"}
     )
-    corporate_action_only = all(
-        item["record_type"] == "corporate_action" for item in entries
-    )
+    corporate_action_only = all(item["record_type"] == "corporate_action" for item in entries)
     if not corporate_action_only and not manual_activity:
         _validate_daily_snapshots(entries, findings=findings)
     fx_by_date: dict[str, object] = {}
@@ -1367,10 +1369,7 @@ def _validate_daily_snapshots(
                 ZERO,
             )
             expected_balance = (
-                previous_balance
-                + trade_cash
-                + external_cash
-                + corporate_action_cash
+                previous_balance + trade_cash + external_cash + corporate_action_cash
             ).quantize(MONEY_QUANT)
             if balance.quantize(MONEY_QUANT) != expected_balance:
                 _finding(
@@ -1386,9 +1385,7 @@ def _validate_daily_snapshots(
             trade_quantity: dict[str, Decimal] = defaultdict(lambda: ZERO)
             for item in day_entries:
                 if item["record_type"] == "corporate_action":
-                    instrument_id = str(
-                        item["normalized_data"].get("instrument_id") or ""
-                    )
+                    instrument_id = str(item["normalized_data"].get("instrument_id") or "")
                     if instrument_id:
                         trade_quantity[instrument_id] += Decimal(
                             str(item["normalized_data"]["actual_share_quantity"])
@@ -1442,8 +1439,7 @@ def _match_corporate_action_entitlement(
         select(CorporateActionEntitlement)
         .outerjoin(
             CorporateActionBrokerSettlement,
-            CorporateActionBrokerSettlement.entitlement_id
-            == CorporateActionEntitlement.id,
+            CorporateActionBrokerSettlement.entitlement_id == CorporateActionEntitlement.id,
         )
         .where(
             CorporateActionEntitlement.account_id == account_id,
@@ -1456,9 +1452,7 @@ def _match_corporate_action_entitlement(
     )
     if explicit_entitlement_id:
         entitlement = db.scalar(
-            base_statement.where(
-                CorporateActionEntitlement.id == explicit_entitlement_id
-            )
+            base_statement.where(CorporateActionEntitlement.id == explicit_entitlement_id)
         )
         if entitlement is None:
             return (

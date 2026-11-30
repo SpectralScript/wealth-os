@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { Fact } from "@/components/ui/fact-grid";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -29,7 +30,7 @@ export function AdjustmentProposalResult({ report, portfolio, account, anchor = 
     <CardContent className="flex min-w-0 flex-col gap-5">
       {report.eligibility === "risk_unavailable" && <p role="status">账本或来源风险已失效，保留历史结果供核对。</p>}
       {report.eligibility === "exception_inactive" && <p role="status">冻结时引用的风险例外已失效，需要重新核对风险并生成建议。</p>}
-      {(runStatus === "QUEUED" || runStatus === "RUNNING") && <p role="status">正在等待平台 Worker 返回候选方案。</p>}
+      {(runStatus === "QUEUED" || runStatus === "RUNNING") && <p role="status">正在等待后台生成调整方案。</p>}
       {(runStatus === "FAILED" || runStatus === "CANCELLED") && <p role="status">当前没有计算结果，可前往运行控制台查看详情。</p>}
       <dl className="grid gap-3 sm:grid-cols-3">
         <Fact label="当前组合年化波动率" value={percent(evidence.baseline_volatility)} />
@@ -113,9 +114,4 @@ export function AdjustmentProposalResult({ report, portfolio, account, anchor = 
       </details>
     </CardContent>
   </Card>;
-}
-
-function Fact({ label, value }: { label: string; value: string }) {
-  return <div><dt className="text-sm text-muted-foreground">{label}</dt>
-    <dd className="break-all text-sm tabular-nums">{value}</dd></div>;
 }

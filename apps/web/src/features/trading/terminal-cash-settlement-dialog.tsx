@@ -250,7 +250,7 @@ export function TerminalCashSettlementDialog({
           登记终止结算
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent size="form">
         <form onSubmit={handleSubmit}>
           <DialogHeader>
             <DialogTitle>登记证券终止现金结算</DialogTitle>

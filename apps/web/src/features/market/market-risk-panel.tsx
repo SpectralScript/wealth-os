@@ -8,7 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { TableCell, TableHead, TableRow } from "@/components/ui/table";
+import { ValueTrack } from "@/components/visualization/value-track";
 import { DataTable } from "@/components/ui/data-table";
+import { MetricHistoryButton, type HistoryMetric } from "@/features/metrics/metric-history";
 import { cn } from "@/lib/utils";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
@@ -50,6 +52,7 @@ export function MarketRiskPanel({ data, pending, error, retry }: {
   const current = !error && data?.status !== "unavailable" && latest != null && latest.trade_date === data?.target_date;
   const risk = riskStates[current && latest ? latest.status : "insufficient"];
   const rules = data?.rules;
+  const drawdownScale = latest ? Math.max(...[20, 60, 120].map((days) => Math.abs(drawdown(latest, days) ?? 0))) : 0;
   return (
     <section aria-labelledby="market-risk-title" className="grid min-w-0 grid-cols-1 gap-3">
       <header className="flex flex-wrap items-baseline justify-between gap-2">
@@ -88,16 +91,18 @@ export function MarketRiskPanel({ data, pending, error, retry }: {
             </CardHeader>
             <CardContent className="px-4 pb-4 pt-0">
               <dl className="grid gap-3">
-                <Metric label="历史波动率（20 日）" value={ratio(latest.index.volatility20)}
+                <Metric metricKey="volatility20" label="历史波动率（20 日）" value={ratio(latest.index.volatility20)}
                   detail={`过去 60 日波动率中位数 ${ratio(latest.index.volatility_baseline)}`} />
-                <Metric label="20 日累计收益" value={signed(latest.index.return20)} />
-                <Metric label="ATR14 / 收盘价" value={ratio(latest.index.atr14_ratio)} />
-                <Metric label="20 日下行波动率" value={ratio(latest.index.downside_volatility20)} />
-                <Metric label="近 60 日最大回撤" value={signed(latest.index.maximum_drawdown60)} />
+                <Metric metricKey="indexReturn20" label="20 日累计收益" value={signed(latest.index.return20)} />
+                <Metric metricKey="atr14Ratio" label="ATR14 / 收盘价" value={ratio(latest.index.atr14_ratio)} />
+                <Metric metricKey="downsideVolatility20" label="20 日下行波动率" value={ratio(latest.index.downside_volatility20)} />
+                <Metric metricKey="maximumDrawdown60" label="近 60 日最大回撤" value={signed(latest.index.maximum_drawdown60)} />
                 <div className="grid grid-cols-3 gap-2 border-t pt-3">
                   {[20, 60, 120].map((days) => <div key={days} className="min-w-0">
                     <dt className="text-xs text-muted-foreground">距 {days} 日高点</dt>
-                    <dd className="text-sm font-semibold tabular-nums">{signed(drawdown(latest, days))}</dd>
+                    <dd className="text-sm font-semibold tabular-nums"><MetricHistoryButton subject={{ scope: "market", symbol: "all", name: "A 股市场" }} metric={{ key: days === 60 ? "drawdown" : `drawdown${days}`, label: `距 ${days} 日高点`, unit: "percent", chart: "area" }}>{signed(drawdown(latest, days))}</MetricHistoryButton>
+                      <ValueTrack signed value={drawdown(latest, days)} scale={drawdownScale} className="mt-1" />
+                    </dd>
                   </div>)}
                 </div>
               </dl>
@@ -109,12 +114,12 @@ export function MarketRiskPanel({ data, pending, error, retry }: {
             </CardHeader>
             <CardContent className="px-4 pb-4 pt-0">
               <dl className="grid gap-3">
-                <Metric label="收盘跌停比例" value={ratio(latest.stocks.limit_down_ratio)}
+                <Metric metricKey="limitDown" label="收盘跌停比例" value={ratio(latest.stocks.limit_down_ratio)}
                   detail={latest.stocks.limit_eligible ? `${count.format(latest.stocks.limit_down)} / ${count.format(latest.stocks.limit_eligible)} 只` : undefined} />
-                <Metric label={rules ? `极端下跌比例（≤ ${signed(rules.extreme_return_cutoff)}）` : "极端下跌比例"}
+                <Metric metricKey="extremeDown" label={rules ? `极端下跌比例（≤ ${signed(rules.extreme_return_cutoff)}）` : "极端下跌比例"}
                   value={ratio(latest.stocks.extreme_down_ratio)}
                   detail={latest.stocks.eligible ? `${count.format(latest.stocks.extreme_down)} / ${count.format(latest.stocks.eligible)} 只` : undefined} />
-                <Metric label="20 日个股平均相关性" value={formatMarketNumber(latest.stocks.correlation20)}
+                <Metric metricKey="correlation20" unit="number" label="20 日个股平均相关性" value={formatMarketNumber(latest.stocks.correlation20)}
                   detail={latest.stocks.correlation_eligible ? `${count.format(latest.stocks.correlation_eligible)} 只完整样本` : undefined} />
               </dl>
             </CardContent>
@@ -128,10 +133,10 @@ export function MarketRiskPanel({ data, pending, error, retry }: {
             </CardHeader>
             <CardContent className="px-4 pb-4 pt-0">
               <dl className="grid gap-3">
-                <Metric label={rules ? `向下跳空比例（≤ ${signed(rules.gap_down_cutoff)}）` : "向下跳空比例"} value={ratio(latest.stocks.gap_down_ratio)} />
-                <Metric label="第 5 百分位" value={signed(latest.stocks.gap_p05)} />
-                <Metric label="中位数" value={signed(latest.stocks.gap_median)} />
-                <Metric label="第 95 百分位" value={signed(latest.stocks.gap_p95)} />
+                <Metric metricKey="gapDown" label={rules ? `向下跳空比例（≤ ${signed(rules.gap_down_cutoff)}）` : "向下跳空比例"} value={ratio(latest.stocks.gap_down_ratio)} />
+                <Metric metricKey="gapP05" label="第 5 百分位" value={signed(latest.stocks.gap_p05)} />
+                <Metric metricKey="gapMedian" label="中位数" value={signed(latest.stocks.gap_median)} />
+                <Metric metricKey="gapP95" label="第 95 百分位" value={signed(latest.stocks.gap_p95)} />
               </dl>
             </CardContent>
           </Card>
@@ -147,10 +152,10 @@ export function MarketRiskPanel({ data, pending, error, retry }: {
   );
 }
 
-function Metric({ label, value, detail }: { label: string; value: string; detail?: string }) {
+function Metric({ label, value, detail, metricKey, unit = "percent" }: { label: string; value: string; detail?: string; metricKey: string; unit?: HistoryMetric["unit"] }) {
   return <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-0.5">
     <dt className="text-sm text-muted-foreground">{label}</dt>
-    <dd className="text-right text-base font-semibold tabular-nums">{value}</dd>
+    <dd className="text-right text-base font-semibold tabular-nums"><MetricHistoryButton subject={{ scope: "market", symbol: "all", name: "A 股市场" }} metric={{ key: metricKey, label, unit, chart: metricKey === "maximumDrawdown60" ? "area" : undefined }}>{value}</MetricHistoryButton></dd>
     {detail ? <dd className="col-span-2 text-xs text-muted-foreground">{detail}</dd> : null}
   </div>;
 }

@@ -49,7 +49,7 @@ export function ReviewOverviewPanel({ overview, isReady }: ReviewOverviewPanelPr
           <ReviewMetric label="净盈亏" value={formatMoney(overview.net_pnl)} />
           <ReviewMetric label="已实现盈亏" value={formatMoney(overview.total_realized_pnl)} />
           <ReviewMetric label="费用" value={formatMoney(overview.total_fee)} />
-          <ReviewMetric label="错误沉淀" value={`${overview.mistake_count} 条`} />
+          <ReviewMetric label="错误记录" value={`${overview.mistake_count} 条`} />
           <ReviewMetric label="待完成事项" value={`${overview.open_action_item_count} 项`} />
         </div>
       </ReviewSection>

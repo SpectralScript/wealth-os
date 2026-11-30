@@ -91,7 +91,7 @@ export function SessionManagement() {
           {isLoading ? <LoadingState>正在加载会话...</LoadingState> : null}
           {!isLoading && sessions.length === 0 ? (
             <EmptyState
-              title="暂无登录会话"
+              title="暂无登录记录"
               action={
                 <EmptyActionGroup label="登录会话恢复路径">
                   <Button disabled={isLoading} onClick={loadSessions} size="sm" type="button" variant="outline">
@@ -103,7 +103,7 @@ export function SessionManagement() {
                 </EmptyActionGroup>
               }
             >
-              当前账号暂无登录会话。
+              当前账号暂无登录记录。
             </EmptyState>
           ) : null}
           <div className="flex flex-col gap-3">
@@ -111,7 +111,7 @@ export function SessionManagement() {
               const active = isActiveSession(session);
               const current = session.refresh_token_hint === currentRefreshTokenHint;
               return (
-                <Card className="bg-muted/20 shadow-none" key={session.id}>
+                <Card variant="inset" key={session.id}>
                   <CardContent className="p-4">
                     <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                       <div className="flex flex-col gap-3">

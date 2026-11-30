@@ -95,7 +95,7 @@ export function ResearchEventPanel({ articles, onSearch, searching = false }: Re
         ) : null}
         <div className="flex flex-col gap-3">
           {articles.map((article) => (
-            <Card className="shadow-none" key={article.id}>
+            <Card variant="flat" key={article.id}>
               <CardContent className="p-4">
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                   <div>

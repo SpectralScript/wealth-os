@@ -1,8 +1,10 @@
 import type { CandlestickData, HistogramData, LineData, WhitespaceData } from "lightweight-charts";
+import { shiftIsoDateMonths } from "@/lib/time";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 export type WealthMarketChartMode = "price" | "close" | "rsi" | "momentum";
 export type WealthMarketPriceView = Extract<WealthMarketChartMode, "price" | "close">;
+export type MarketChartDates = { start: string; end: string };
 export type MarketLogicalRange = { from: number; to: number };
 export type MarketChartViewport = { anchorDate: string; offsets: MarketLogicalRange };
 export type MarketChartViewportRef = { current: MarketChartViewport | null };
@@ -40,8 +42,17 @@ export function restoreMarketChartRange(points: readonly WealthMarketChartRow[],
   return anchor < 0 ? null : { from: viewport.offsets.from + anchor, to: viewport.offsets.to + anchor };
 }
 
-export function recentMarketChartRange(count: number): MarketLogicalRange {
-  return { from: Math.max(0, count - 64) - 0.5, to: count + 1.5 };
+export function recentMarketChartRange(points: readonly WealthMarketChartRow[]): MarketLogicalRange {
+  const latest = points.at(-1)?.trade_date;
+  const start = latest ? shiftIsoDateMonths(latest, -3) : "";
+  const first = Math.max(0, points.findIndex((point) => point.trade_date >= start));
+  return { from: first - 0.5, to: points.length + 1.5 };
+}
+
+export function visibleMarketChartDates(points: readonly WealthMarketChartRow[], range: MarketLogicalRange): MarketChartDates | null {
+  const start = points[Math.max(0, Math.ceil(range.from))]?.trade_date;
+  const end = points[Math.min(points.length - 1, Math.floor(range.to))]?.trade_date;
+  return start && end && start <= end ? { start, end } : null;
 }
 
 export function nearMarketHistoryStart(range: MarketLogicalRange): boolean {

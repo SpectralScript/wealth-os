@@ -281,7 +281,7 @@ describe("基本运行控制台", () => {
       await screen.findByRole("button", { name: "读取原始结果" }),
     );
     expect(await screen.findByText("结果未通过完整性校验")).toBeTruthy();
-    expect(screen.getByText("以下是已接收的展示投影。")).toBeTruthy();
+    expect(screen.getByText("以下是本次运行保存的结果摘要。")).toBeTruthy();
     expect(screen.queryByText("原始结果的内容与引用已验证一致。")).toBeNull();
   });
   it("越权深链不会展示上一运行的输入或结果", async () => {
@@ -306,14 +306,14 @@ describe("基本运行控制台", () => {
     expect(screen.queryByText("冻结输入")).toBeNull();
     expect(api.fetchRunEvents).not.toHaveBeenCalled();
   });
-  it("成功修复展示投影后保留原运行深链", async () => {
+  it("成功修复结果摘要后保留原运行深链", async () => {
     routing.search = "?runId=" + id;
     vi.mocked(api.restoreRunResult).mockResolvedValue({
       run: { run_id: id },
     } as Awaited<ReturnType<typeof api.restoreRunResult>>);
     mount();
     fireEvent.click(
-      await screen.findByRole("button", { name: "验真并修复投影" }),
+      await screen.findByRole("button", { name: "校验并修复结果摘要" }),
     );
     await waitFor(() =>
       expect(api.restoreRunResult).toHaveBeenCalledWith("token", id, 4),

@@ -166,7 +166,7 @@ export function SymbolChangeDialog({
           登记代码变更
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent size="form">
         <form onSubmit={handleSubmit}>
           <DialogHeader>
             <DialogTitle>登记权威证券代码变更</DialogTitle>

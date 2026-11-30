@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDownWideNarrow, ArrowUpNarrowWide } from "lucide-react";
 import Link from "next/link";
@@ -18,6 +19,8 @@ import { DataTable, sortTableRows, TableSortHead, useTablePager } from "@/compon
 import { TablePagination } from "@/components/ui/table-pagination";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { useSession } from "@/features/auth/session-context";
+import { MetricHistoryButton, type HistoryMetric, type HistorySubject } from "@/features/metrics/metric-history";
+import { metricPoints } from "@/features/metrics/metric-history-data";
 import { cn } from "@/lib/utils";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
@@ -25,13 +28,18 @@ import { useInstrumentMarketDialog } from "./instrument-market-dialog";
 import { MarketMovementTiles, MarketScanViewSwitch, type MarketScanView } from "./market-scan-view";
 import { MarketWorkspaceTabs } from "./market-workspace-layout";
 import { formatMarketNumber, formatMarketPercent, marketTone, readMarketStructure } from "./market-monitor-client";
+import { SectorRotationComparison } from "./sector-rotation-comparison";
+
+const SectorStrengthMap = dynamic(() => import("./sector-strength-map").then((module) => module.SectorStrengthMap), {
+  ssr: false, loading: () => <div className="h-56 p-4"><LoadingState>正在打开收益分布…</LoadingState></div>,
+});
 
 type Group = OpenApiSchemas["SectorGroupRead"];
 type Sector = OpenApiSchemas["SectorStructureRead"];
 type Style = OpenApiSchemas["MarketStyleRead"];
 const sectorViews = [
   { value: "industries", label: "行业主线" },
-  { value: "themes", label: "主题观察" },
+  { value: "themes", label: "题材观察" },
   { value: "styles", label: "风格对照" },
 ] as const;
 const sortOptions = {
@@ -74,9 +82,9 @@ export function MarketStructurePanel({ active = true }: { active?: boolean }) {
   });
   const openMembers = (row: Sector) => details?.open({ kind: "index", name: row.name, symbol: row.symbol }, "constituents");
   return <section id="market-structure" aria-labelledby={`${id}-title`} className="grid min-w-0 scroll-mt-24 gap-3">
-    <Card className="min-w-0 shadow-none">
+    <Card variant="flat" className="min-w-0">
       {!available || !data ? <>
-        <CardHeader className="px-4 py-3"><CardTitle asChild className="text-base"><h2 id={`${id}-title`}>集合强弱</h2></CardTitle></CardHeader>
+        <CardHeader className="px-4 py-3"><CardTitle asChild className="text-base"><h2 id={`${id}-title`}>行业与题材观察</h2></CardTitle></CardHeader>
         <CardContent className="px-4 pb-4">
           {pending ? <LoadingState>正在核验板块行情与历史成分…</LoadingState> :
             data?.status === "unconfigured" ? <EmptyState title="TuShare 数据源尚未启用"
@@ -88,7 +96,7 @@ export function MarketStructurePanel({ active = true }: { active?: boolean }) {
         <CardHeader className="gap-3 px-4 py-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <CardTitle asChild className="text-base"><h2 id={`${id}-title`}>集合强弱</h2></CardTitle>
+              <CardTitle asChild className="text-base"><h2 id={`${id}-title`}>行业与题材观察</h2></CardTitle>
               <p className="text-xs text-muted-foreground">{data.trade_date} 收盘</p>
             </div>
             <FieldGroup className="w-auto">
@@ -112,15 +120,21 @@ export function MarketStructurePanel({ active = true }: { active?: boolean }) {
         </CardHeader>
         <div className="px-4"><MarketWorkspaceTabs label="集合分类" views={sectorViews} /></div>
         <TabsContent value="industries" forceMount className="mt-0 data-[state=inactive]:hidden">
+          {data.industries.rows.length ? <SectorRotationComparison group={data.industries} period={period}
+            tradeDate={data.trade_date ?? ""} rankDates={data.rank_dates} comparisonDates={data.comparison_dates ?? []}
+            reference={data.reference_returns[period]} /> : null}
           <SectorTable group={data.industries} period={period} dates={data.rank_dates} tradeDate={data.trade_date ?? ""}
             reference={data.reference_returns[period]} onOpen={open} onOpenMembers={openMembers} />
         </TabsContent>
         <TabsContent value="themes" forceMount className="mt-0 data-[state=inactive]:hidden">
+          {data.themes.rows.length ? <SectorRotationComparison group={data.themes} period={period} themes
+            tradeDate={data.trade_date ?? ""} rankDates={data.rank_dates} comparisonDates={data.comparison_dates ?? []}
+            reference={data.reference_returns[period]} /> : null}
           <SectorTable group={data.themes} period={period} dates={data.rank_dates} tradeDate={data.trade_date ?? ""}
             reference={data.reference_returns[period]} themes onOpen={open} onOpenMembers={openMembers} />
         </TabsContent>
         <TabsContent value="styles" className="mt-0">
-          <StyleTable rows={data.styles} period={period} onOpen={open} />
+          <StyleTable rows={data.styles} tradeDate={data.trade_date} period={period} onOpen={open} />
         </TabsContent>
       </Tabs>}
     </Card>
@@ -136,7 +150,7 @@ function SectorTable({ group, period, dates, tradeDate, reference, themes = fals
   const [ascending, setAscending] = useState(false);
   const [positive, setPositive] = useState(false);
   const [keyword, setKeyword] = useState("");
-  const [display, setDisplay] = useState<MarketScanView>("table");
+  const [display, setDisplay] = useState<MarketScanView | "scatter">("table");
   const search = keyword.trim().toUpperCase();
   const label = themes ? "主题强度与内部广度" : "行业强度与内部广度";
   const displayMetric = sort === "name" ? "absolute" : sort;
@@ -192,10 +206,22 @@ function SectorTable({ group, period, dates, tradeDate, reference, themes = fals
           <Checkbox id={`${id}-positive`} checked={positive} onCheckedChange={(state) => setPositive(state === true)} />
           <FieldLabel htmlFor={`${id}-positive`}>仅看绝对与相对均为正</FieldLabel>
         </Field>
-        <MarketScanViewSwitch value={display} onChange={setDisplay} />
+        <MarketScanViewSwitch value={display === "scatter" ? undefined : display} onChange={setDisplay} />
+        <Button type="button" size="sm" variant={display === "scatter" ? "secondary" : "outline"}
+          aria-pressed={display === "scatter"} onClick={() => setDisplay("scatter")}>收益分布</Button>
       </FieldGroup>
     </div>
-    {rows.length && display === "tiles" ? <MarketMovementTiles
+    {display === "scatter" ? <SectorStrengthMap
+      period={period} tradeDate={tradeDate} total={rows.length}
+      points={rows.flatMap((row) => {
+        const strength = row.strengths[period];
+        return row.trade_date === tradeDate && strength?.absolute_return != null && strength.relative_return != null
+          ? [{ id: row.symbol, name: row.name, absolute: strength.absolute_return, excess: strength.relative_return }] : [];
+      })}
+      onOpen={(id) => {
+        const row = rows.find((item) => item.symbol === id);
+        if (row) onOpen(row);
+      }} /> : rows.length && display === "tiles" ? <MarketMovementTiles
       metric={displayMetric === "absolute" || displayMetric === "relative"
         ? `近 ${period} 日${sortOptions[displayMetric]}${displayMetric === "relative" ? "（百分点）" : ""}` : sortOptions[displayMetric]}
       directional={sortDisplay[displayMetric].directional}
@@ -229,6 +255,9 @@ function SectorTable({ group, period, dates, tradeDate, reference, themes = fals
         <TableBody>{rows.slice(pager.start, pager.start + size).map((row) => {
           const result = row.strengths[period];
           const details = row.internals;
+          const subject: HistorySubject = { scope: themes ? "theme" : "sector", symbol: row.symbol, name: row.name, asOf: tradeDate ?? undefined };
+          const history = (key: string, label: string, unit: HistoryMetric["unit"], value: string) =>
+            <MetricHistoryButton subject={subject} metric={{ key, label, unit }}>{value}</MetricHistoryButton>;
           return <TableRow key={row.symbol} className="tabular-nums">
             <TableHead scope="row" className="sticky left-0 z-[1] min-w-28 border-r bg-card pl-4">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -243,21 +272,21 @@ function SectorTable({ group, period, dates, tradeDate, reference, themes = fals
               {themes && row.membership_date ? <span className="block text-xs text-muted-foreground">成分 {row.membership_date}</span> : null}
             </TableHead>
             <TableCell className={cn("text-right font-medium", marketTone(result?.absolute_return ?? null))}>
-              {formatMarketPercent(result?.absolute_return ?? null)}
+              {history(`absolute${period}`, `${period} 日绝对收益`, "percent", formatMarketPercent(result?.absolute_return ?? null))}
             </TableCell>
-            <TableCell className={cn("text-right", marketTone(result?.relative_return ?? null))}>{pointsText(result?.relative_return)}</TableCell>
-            <TableCell className="text-right">{progressText(details?.advance_ratio)}
+            <TableCell className={cn("text-right", marketTone(result?.relative_return ?? null))}>{history(`relative${period}`, `${period} 日相对中证全指收益`, "points", pointsText(result?.relative_return))}</TableCell>
+            <TableCell className="text-right">{history("advance", "上涨家数占比", "percent", progressText(details?.advance_ratio))}
               {details?.advance_eligible ? <span className="block text-xs text-muted-foreground">{counts.format(details.advance_eligible)} 只有效</span> : null}
             </TableCell>
-            <TableCell className="text-right">{progressText(details?.above_ma20)}
+            <TableCell className="text-right">{history("aboveMa20", "站上 20 日均线的比例", "percent", progressText(details?.above_ma20))}
               {details?.ma20_eligible ? <span className="block text-xs text-muted-foreground">{counts.format(details.ma20_eligible)} 只有效</span> : null}
             </TableCell>
             <TableCell className={cn("text-right", marketTone(details?.above_ma20_change_5 ?? null))}>
-              {pointsText(details?.above_ma20_change_5)}
+              {history("breadthChange5", "20 日均线广度五日变化", "points", pointsText(details?.above_ma20_change_5))}
               {row.breadth_weakening ? <Badge variant="secondary" className="ml-2">指数涨、广度降</Badge> : null}
             </TableCell>
-            <TableCell className="text-right">{amountText(details?.amount_cny)}</TableCell>
-            <TableCell className="pr-4"><RankStrip ranks={row.persistence.ranks} days={dates} top={group.top_k} ratio={row.persistence.ratio} /></TableCell>
+            <TableCell className="text-right">{history("amount", "成分股成交额", "amount", amountText(details?.amount_cny))}</TableCell>
+            <TableCell className="pr-4"><RankStrip subject={subject} ranks={row.persistence.ranks} days={dates} top={group.top_k} ratio={row.persistence.ratio} /></TableCell>
           </TableRow>;
         })}</TableBody>
       </Table>
@@ -272,13 +301,14 @@ function SectorTable({ group, period, dates, tradeDate, reference, themes = fals
     <p className="px-4 py-3 text-xs leading-relaxed text-muted-foreground">
       {display === "table" ? <>
       近 10 个交易日逐日按 5 日收益排名，深色代表进入组内前 {group.top_k}。广度变化以百分点计。
-      </> : <>持续率为近 10 日进入组内前 {group.top_k} 的比例。 </>}
+      </> : display === "tiles" ? <>持续率为近 10 日进入组内前 {group.top_k} 的比例。 </> : null}
       {themes ? " 主题采用各观察日最近可用的成分权重快照，主题间可有重叠。" : " 行业广度按当日生效的申万成分及有效日线计算。"}
     </p>
   </>;
 }
 
-function RankStrip({ ranks, days, top, ratio }: {
+function RankStrip({ subject, ranks, days, top, ratio }: {
+  subject: HistorySubject;
   ranks: readonly (number | null)[]; days: readonly string[]; top: number; ratio: number | null;
 }) {
   const names = ranks.map((rank, index) => `${days[index]} ${rank == null ? "缺失" : `第 ${rank} 名`}`);
@@ -288,12 +318,20 @@ function RankStrip({ ranks, days, top, ratio }: {
         className={cn("h-3 w-2 rounded-sm", rank == null ? "border border-dashed border-border" :
           rank <= top ? "bg-primary/85" : "bg-muted-foreground/20")} />)}
     </div>
-    <span className="text-xs tabular-nums">{progressText(ratio)}</span>
+    <MetricHistoryButton className="text-xs tabular-nums" subject={subject.scope === "sector" ? { ...subject, scope: "rotation" } : {
+      name: subject.name, description: "最近十个交易日的组内名次", frequency: "日线",
+      points: metricPoints(days, (day) => day, (day) => ({ rank: ranks[days.indexOf(day)] })),
+    }} metric={subject.scope === "sector" ? {
+      key: "persistence", label: `进入前 ${top} 名的持续率`, unit: "percent",
+    } : { key: "rank", label: "主题组内名次", unit: "rank" }}
+      comparison={subject.scope === "sector" ? { key: "rank", label: "组内名次", unit: "rank" } : undefined}>
+      {progressText(ratio)}
+    </MetricHistoryButton>
   </div>;
 }
 
-function StyleTable({ rows, period, onOpen }: {
-  rows: readonly Style[]; period: string; onOpen: (row: { name: string; symbol: string }) => void;
+function StyleTable({ rows, period, tradeDate, onOpen }: {
+  rows: readonly Style[]; period: string; tradeDate?: string | null; onOpen: (row: { name: string; symbol: string }) => void;
 }) {
   return <>
     <DataTable aria-label="市场风格同期收益对照" className="min-w-[36rem] [&_td]:px-3 [&_td]:py-2 [&_th]:h-9" rows={rows}
@@ -305,19 +343,22 @@ function StyleTable({ rows, period, onOpen }: {
       ]}>
       {(shown) => shown.map((row) => {
           const outcome = row.windows[period];
+          const subject: HistorySubject = { scope: "style", symbol: row.key, name: row.name, asOf: tradeDate ?? undefined };
+          const history = (key: string, label: string, unit: HistoryMetric["unit"], value: string) =>
+            <MetricHistoryButton subject={subject} metric={{ key: `${key}${period}`, label: `${period} 日${label}`, unit }}>{value}</MetricHistoryButton>;
           return <TableRow key={row.key} className="tabular-nums">
             <TableHead scope="row" className="sticky left-0 z-[1] w-28 border-r bg-card pl-4 sm:w-36">{row.name}</TableHead>
             <TableCell>
               <Button size="sm" variant="link" className="h-auto p-0 text-foreground"
                 onClick={() => onOpen({ name: row.first_name, symbol: row.first_symbol })}>{row.first_name}</Button>
-              <span className={cn("block", marketTone(outcome?.first_return ?? null))}>{formatMarketPercent(outcome?.first_return ?? null)}</span>
+              <span className={cn("block", marketTone(outcome?.first_return ?? null))}>{history("first", `${row.first_name}收益`, "percent", formatMarketPercent(outcome?.first_return ?? null))}</span>
             </TableCell>
             <TableCell>
               <Button size="sm" variant="link" className="h-auto p-0 text-foreground"
                 onClick={() => onOpen({ name: row.second_name, symbol: row.second_symbol })}>{row.second_name}</Button>
-              <span className={cn("block", marketTone(outcome?.second_return ?? null))}>{formatMarketPercent(outcome?.second_return ?? null)}</span>
+              <span className={cn("block", marketTone(outcome?.second_return ?? null))}>{history("second", `${row.second_name}收益`, "percent", formatMarketPercent(outcome?.second_return ?? null))}</span>
             </TableCell>
-            <TableCell className={cn("pr-4 text-right font-medium", marketTone(outcome?.spread ?? null))}>{pointsText(outcome?.spread)}</TableCell>
+            <TableCell className={cn("pr-4 text-right font-medium", marketTone(outcome?.spread ?? null))}>{history("spread", "风格收益差", "points", pointsText(outcome?.spread))}</TableCell>
           </TableRow>;
         })}
     </DataTable>

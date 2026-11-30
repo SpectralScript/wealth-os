@@ -3,11 +3,12 @@
 import dynamic from "next/dynamic";
 import { useId, useMemo, useState } from "react";
 
+import { Fact } from "@/components/ui/fact-grid";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Fact } from "@/features/program-runs/run-presenters";
+
 import type { FactorDiagnosticResult } from "@/types/program-run";
 
 import { formatGroupReturn, groupLabel } from "./factor-group-format";
@@ -85,7 +86,7 @@ export function FactorGroupReturnsPanel({ result }: { result: FactorDiagnosticRe
         </figcaption>
         {hasBars ? <GroupPlot rows={rows} groupIds={groupIds} /> : (
           <EmptyState title="当前切片没有完整分组收益">
-            {rows.length ? "可在明细中查看库报告的排除原因或缺失状态。" : "该制品没有报告可展示的日期。"}
+            {rows.length ? "可在明细中查看库报告的排除原因或缺失状态。" : "该报告没有可展示的日期。"}
           </EmptyState>
         )}
       </figure>
@@ -111,7 +112,7 @@ export function FactorGroupReturnsPanel({ result }: { result: FactorDiagnosticRe
         </Table>
       ) : null}
       <p className="text-xs text-muted-foreground">
-        明细覆盖制品中已报告的分组、IC 和排除日期。收益百分比最多显示六位有效数字。
+        明细包括报告中的分组、IC 和被排除的日期。收益百分比最多显示六位有效数字。
       </p>
     </section>
   );

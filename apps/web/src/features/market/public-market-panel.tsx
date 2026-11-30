@@ -15,6 +15,8 @@ import { formatChinaDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { PublicMarketItem, PublicMarketOverview } from "@/types/public-market";
 
+import { marketTone } from "./market-monitor-client";
+
 const indexCodes: Record<string, string> = {
   sh000300: "000300.SH",
   sh000905: "000905.SH",
@@ -68,14 +70,6 @@ function formatSignedPercent(value: number | null) {
   return `${prefix}${formatNumber(value, 2)}%`;
 }
 
-function changeTone(value: number | null) {
-  if (value === null || value === 0) {
-    return "text-muted-foreground";
-  }
-
-  return value > 0 ? "text-success" : "text-danger";
-}
-
 function buildSparklinePath(points: number[], width: number, height: number) {
   if (points.length < 2) {
     return "";
@@ -98,7 +92,7 @@ function MarketSparkline({ item }: { item: PublicMarketItem }) {
   const width = 148;
   const height = 44;
   const path = buildSparklinePath(item.points, width, height);
-  const strokeClass = item.change_percent !== null && item.change_percent < 0 ? "stroke-danger" : "stroke-success";
+  const strokeClass = !item.change_percent ? "stroke-muted-foreground" : item.change_percent > 0 ? "stroke-market-rise" : "stroke-market-fall";
   if (!path) return <span className="text-muted-foreground" aria-label="暂无走势">—</span>;
 
   return (
@@ -188,7 +182,7 @@ export function PublicMarketPanel({ linkToIndex = false, overseasOnly = false }:
                     <TableCell className="px-2 py-1 font-semibold tabular-nums text-foreground sm:p-4 sm:text-lg">
                       {formatPrice(item)}
                     </TableCell>
-                    <TableCell className={cn("px-2 py-1 font-semibold tabular-nums sm:p-4", changeTone(item.change_percent))}>
+                    <TableCell className={cn("px-2 py-1 font-semibold tabular-nums sm:p-4", marketTone(item.change_percent))}>
                       <p>{formatSignedPercent(item.change_percent)}</p>
                       <p className="mt-1 text-xs">{formatSignedNumber(item.change, item.price !== null && item.price < 20 ? 4 : 2)}</p>
                     </TableCell>

@@ -5,6 +5,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { strategyDisplayCode } from "@/features/strategies/strategy-display";
 import type { RecoveryPlan, ResearchEvidence } from "@/lib/api/research-judgments";
 
 export const recoveryNames = { D1: "宽基超跌修复", D2: "行业超跌修复" } as const;
@@ -21,7 +22,10 @@ export function initialRecoveryDraft(plan?: RecoveryPlan, scope: RecoveryDraft["
 function readPacket(data: string): Pick<RecoveryPlan, "snapshot" | "policy"> | undefined {
   try {
     const value = JSON.parse(data);
-    if (value?.snapshot && ["calendar", "bars", "products"].every((key) => Array.isArray(value.snapshot[key]))) return value;
+    const plan = value?.plan ?? value;
+    if (plan?.snapshot && ["calendar", "bars", "products"].every((key) => Array.isArray(plan.snapshot[key]))) {
+      return { snapshot: plan.snapshot, policy: plan.policy };
+    }
   } catch {
     return undefined;
   }
@@ -30,7 +34,7 @@ function readPacket(data: string): Pick<RecoveryPlan, "snapshot" | "policy"> | u
 export function submittedRecoveryPlan(draft: RecoveryDraft): RecoveryPlan | undefined {
   const packet = readPacket(draft.packet);
   if (draft.evidence && packet) return {
-    evidence_id: draft.evidence, snapshot: { ...packet.snapshot, scope: draft.scope }, policy: packet.policy,
+    evidence_id: draft.evidence, snapshot: { ...packet.snapshot, scope: draft.scope }, policy: { profile: "d_state", ...packet.policy },
   };
 }
 
@@ -38,13 +42,15 @@ const sizeLimit = 10_000_000;
 const template = {
   snapshot: {
     index: "", name: "", observed_on: "", as_of: "", calendar: [],
-    bars: [{ day: "", known_at: "", high: null, low: null, close: null, systemic_veto: null,
+    bars: [{ day: "", known_at: "", open: null, high: null, low: null, close: null, systemic_veto: null,
       local_veto: null, review_passed: null, limit_down_ratio: null,
+      market: { close: null, breadth20: null, coverage: null },
+      etfs: [{ symbol: "", close: null, tradable: null, quality_passed: null, amount20: null }],
       counts: { members: 0, breadth_eligible: 0, above_ma20: 0, low_eligible: 0, new_low20: 0, advance_eligible: 0, advancing: 0 } }],
     constituents: [],
     products: [{ symbol: "", name: "", index: "", kind: "broad_equity", known_at: "", listed_on: "", tracking_from: "", priority: 0 }],
   },
-  policy: { percentile_sessions: 120, drawdown_percentile: 0.8, minimum_coverage: 0.75, breadth_improvement: 0.1 },
+  policy: { profile: "d_state", minimum_etf_amount20: null },
 };
 
 export function RecoveryPlanFields({ draft, evidence, disabled, onChange, onLoad, loading }: {
@@ -59,7 +65,7 @@ export function RecoveryPlanFields({ draft, evidence, disabled, onChange, onLoad
       <Select value={draft.scope} onValueChange={(scope) => patch({ scope: scope as RecoveryDraft["scope"] })} disabled={disabled}>
         <SelectTrigger id={`${id}-scope`} className="w-full"><SelectValue /></SelectTrigger>
         <SelectContent><SelectGroup>{Object.entries(recoveryNames).map(([scope, name]) =>
-          <SelectItem key={scope} value={scope}>{scope} · {name}</SelectItem>)}</SelectGroup></SelectContent>
+          <SelectItem key={scope} value={scope}>{strategyDisplayCode(scope)} · {name}</SelectItem>)}</SelectGroup></SelectContent>
       </Select>
     </Field>
     <Field><FieldLabel htmlFor={`${id}-evidence`}>冻结时点资料的来源</FieldLabel>
@@ -81,7 +87,9 @@ export function RecoveryPlanFields({ draft, evidence, disabled, onChange, onLoad
       <FieldLabel htmlFor={`${id}-packet`}>时点资料（JSON）</FieldLabel>
       <Textarea id={`${id}-packet`} className="font-mono" rows={7} maxLength={sizeLimit} required value={draft.packet} disabled={disabled}
         aria-describedby={`${id}-help`} onChange={(event) => patch({ packet: event.target.value })} />
-      <FieldDescription id={`${id}-help`}>使用{draft.scope === "D1" ? "宽基指数和历史全市场股票池" : "行业指数和历史行业成分"}。预汇总家数须附各指标的有效分母，也可提供历史成分和复权收盘价逐日计算。同一天只提供一种口径。后续收盘资料在回放中导入。</FieldDescription>
+      <FieldDescription id={`${id}-help`}>使用{draft.scope === "D1" ? "宽基指数、历史成分和独立的全市场广度" : "行业指数、历史行业成分和固定口径的市场基准"}。提供当时可知的全市场基准收盘价，供成本后回放分组。新版分位默认使用此前 756 个交易日，预汇总须附有效分母。ETF 按当日原价、交易状态、成交额和跟踪质量复核。
+        {draft.scope === "D2" ? "若已核实行业基本面发生永久恶化，记录对应事实并标记行业风险否决（local_veto）。" : ""}
+      </FieldDescription>
       {invalid ? <FieldError>{draft.packet.endsWith("。") ? draft.packet : "请提供包含交易日历、指数观察与 ETF 映射的 JSON。"}</FieldError> : null}
       <div className="flex flex-wrap gap-2">
         <Button type="button" size="sm" variant="outline" disabled={disabled || Boolean(draft.packet)} onClick={() => patch({

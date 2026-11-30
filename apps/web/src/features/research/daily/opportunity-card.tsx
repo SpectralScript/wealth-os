@@ -5,19 +5,22 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
 
+import { Fact } from "@/components/ui/fact-grid";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { LoadingState } from "@/components/ui/feedback-state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { revenueLabels } from "@/features/strategies/strategy-evidence-labels";
+import { marketV5Label } from "@/features/market/market-mechanisms";
+import { strategyLabel } from "@/features/strategies/strategy-board-config";
 import { readOpportunity, type Opportunity } from "@/lib/api/research-opportunities";
 import { formatChinaDateTime } from "@/lib/time";
 
-import { checkLabels, marketNames, opportunityStates, percent, type DailyAccess } from "./opportunity-labels";
+import { checkLabels, opportunityStates, percent, type DailyAccess } from "./opportunity-labels";
 
 const OpportunityDispositionForm = dynamic(() => import("./opportunity-disposition")
-  .then((module) => module.OpportunityDispositionForm), { loading: () => <LoadingState>正在打开处置表</LoadingState> });
+  .then((module) => module.OpportunityDispositionForm), { loading: () => <LoadingState>正在打开机会更新表</LoadingState> });
 
 const checkStates = { passed: "通过", pending: "待核实", blocked: "阻断" } as const;
 const healthNames = { insufficient: "样本不足", normal: "正常", watch: "加密监测", pause: "暂停", review: "复核" } as const;
@@ -38,13 +41,13 @@ export function OpportunityCard({ identifier, access, onChanged, onOpen }: {
     queryFn: ({ signal }) => readOpportunity(access.token, identifier, before, signal),
     staleTime: 0, retry: false,
   });
-  if (query.isPending) return <LoadingState>正在核对证据与处置历史</LoadingState>;
+  if (query.isPending) return <LoadingState>正在读取证据和处理记录</LoadingState>;
   if (query.isError) return <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} />;
   const card = query.data;
   const source = card.original;
   const project = `/research/projects/${source.project_id}`;
   return <div className="flex min-w-0 flex-col gap-5">
-    <section className="space-y-3" aria-labelledby="daily-card-title">
+    <section className="flex flex-col gap-3" aria-labelledby="daily-card-title">
       <div className="flex flex-wrap items-center gap-2">
         <h3 id="daily-card-title" className="break-words text-base font-semibold">{source.headline}</h3>
         <Badge variant="secondary">{opportunityStates[card.state]}</Badge>
@@ -52,29 +55,29 @@ export function OpportunityCard({ identifier, access, onChanged, onOpen }: {
       </div>
       <p className="text-sm text-muted-foreground">{source.instrument_name} · {source.symbol} · {formatChinaDateTime(source.observed_at)} 登记</p>
       <dl className="grid min-w-0 gap-3 sm:grid-cols-2">
-        <Detail label="主策略与盈利机制">{source.primary} · {revenueLabels[source.revenue_source]}</Detail>
-        <Detail label="辅助研究标签">{source.auxiliary?.join("、") || "未登记"}</Detail>
-        <Detail label="发现时市场环境">{source.observed_market.environment
-          ? `${source.observed_market.environment} · ${marketNames[source.observed_market.environment]}` : "待确认"}</Detail>
-        <Detail label="原始假设">
+        <Fact label="主策略与盈利机制">{strategyLabel(source.primary)} · {revenueLabels[source.revenue_source]}</Fact>
+        <Fact label="辅助研究标签">{source.auxiliary?.map((code) => strategyLabel(code)).join("、") || "未登记"}</Fact>
+        <Fact label="发现时市场环境">{source.observed_market.environment
+          ? marketV5Label(source.observed_market.environment) : "待确认"}</Fact>
+        <Fact label="原始假设">
           <Link className="underline underline-offset-4" href={`${project}?hypothesis=${source.hypothesis_id}#hypotheses`}>
             {source.hypothesis_title} · 第 {source.hypothesis_version} 版
           </Link>
-        </Detail>
-        <Detail label="盈利假设">{source.thesis}</Detail>
-        <Detail label="反方观点">{source.counterargument}</Detail>
-        <Detail label="右侧确认规则">{source.confirmation_rule}</Detail>
-        <Detail label="失败条件与风险参考价">{source.falsification} · {source.risk_price} 元</Detail>
-        <Detail label="初期反馈与持有窗口">{source.feedback_sessions} / {source.holding_sessions} 个交易日</Detail>
-        <Detail label="退出规则">{source.exit_rule}</Detail>
-        {source.planned_protection_arm && <Detail label="预注册保护分支">{source.planned_protection_arm}</Detail>}
+        </Fact>
+        <Fact label="盈利假设">{source.thesis}</Fact>
+        <Fact label="反方观点">{source.counterargument}</Fact>
+        <Fact label="右侧确认规则">{source.confirmation_rule}</Fact>
+        <Fact label="失败条件与风险参考价">{source.falsification} · {source.risk_price} 元</Fact>
+        <Fact label="初期反馈与持有窗口">{source.feedback_sessions} / {source.holding_sessions} 个交易日</Fact>
+        <Fact label="退出规则">{source.exit_rule}</Fact>
+        {source.planned_protection_arm && <Fact label="预注册保护分支">{source.planned_protection_arm}</Fact>}
       </dl>
       {source.predecessor_id && <Button type="button" variant="outline" size="sm"
         onClick={() => onOpen(source.predecessor_id!)}>查看本项目上一张已结束的证据卡</Button>}
     </section>
-    <section className="space-y-2" aria-labelledby="daily-check-heading">
+    <section className="flex flex-col gap-2" aria-labelledby="daily-check-heading">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="daily-check-heading" className="text-sm font-semibold">机会准入审核</h3>
+        <h3 id="daily-check-heading" className="text-sm font-semibold">研究机会审核</h3>
         <p className="text-sm tabular-nums text-muted-foreground">{card.checks.filter((item) => item.status === "passed").length}/{card.checks.length} 通过</p>
       </div>
       <CheckTable items={card.checks} />
@@ -83,31 +86,31 @@ export function OpportunityCard({ identifier, access, onChanged, onOpen }: {
       {card.edge && <div className="rounded-md border p-3">
         <h4 className="text-sm font-medium">{card.edge.title}</h4>
         <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <Detail label="匹配／有效样本">{card.edge.sample_count} / {card.edge.effective_samples.toLocaleString("zh-CN", { maximumFractionDigits: 1 })}</Detail>
-          <Detail label="净收益期望">{percent(card.edge.net_expectancy)}</Detail>
-          <Detail label="尾部损失">{percent(card.edge.tail_loss)}</Detail>
-          <Detail label="优势健康度">{card.edge.health ? healthNames[card.edge.health] : "待估计"}</Detail>
+          <Fact label="匹配／有效样本">{card.edge.sample_count} / {card.edge.effective_samples.toLocaleString("zh-CN", { maximumFractionDigits: 1 })}</Fact>
+          <Fact label="净收益期望">{percent(card.edge.net_expectancy)}</Fact>
+          <Fact label="尾部损失">{percent(card.edge.tail_loss)}</Fact>
+          <Fact label="优势健康度">{card.edge.health ? healthNames[card.edge.health] : "待估计"}</Fact>
         </dl>
       </div>}
       {card.paper_result && <div className="rounded-md border p-3">
         <h4 className="text-sm font-medium">{outcomeNames[card.paper_result.status]}</h4>
         {card.paper_result.filled_at && <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <Detail label="模拟入场">{formatChinaDateTime(card.paper_result.filled_at)}</Detail>
-          <Detail label="成交数量／剩余">{card.paper_result.quantity} / {card.paper_result.remaining ?? "—"}</Detail>
-          <Detail label="模拟退出">{formatChinaDateTime(card.paper_result.exited_at)}</Detail>
-          <Detail label="成本后收益">{percent(card.paper_result.net_return)}</Detail>
+          <Fact label="模拟入场">{formatChinaDateTime(card.paper_result.filled_at)}</Fact>
+          <Fact label="成交数量／剩余">{card.paper_result.quantity} / {card.paper_result.remaining ?? "—"}</Fact>
+          <Fact label="模拟退出">{formatChinaDateTime(card.paper_result.exited_at)}</Fact>
+          <Fact label="成本后收益">{percent(card.paper_result.net_return)}</Fact>
         </dl>}
         {card.paper_result.feedback && <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <Detail label="初期反馈窗口">{card.paper_result.feedback.sessions} 个交易日</Detail>
-          <Detail label="已覆盖会话">{card.paper_result.feedback.ranges_observed}</Detail>
-          <Detail label="最大有利变动">{riskUnits(card.paper_result.feedback.mfe_r)}</Detail>
-          <Detail label="最大不利变动">{riskUnits(card.paper_result.feedback.mae_r)}</Detail>
+          <Fact label="初期反馈窗口">{card.paper_result.feedback.sessions} 个交易日</Fact>
+          <Fact label="已覆盖会话">{card.paper_result.feedback.ranges_observed}</Fact>
+          <Fact label="最大有利变动">{riskUnits(card.paper_result.feedback.mfe_r)}</Fact>
+          <Fact label="最大不利变动">{riskUnits(card.paper_result.feedback.mae_r)}</Fact>
         </dl>}
       </div>}
     </section>
-    {card.can_manage && card.state !== "reviewed" && <section className="space-y-3" aria-label="机会处置">
+    {card.can_manage && card.state !== "reviewed" && <section className="flex flex-col gap-3" aria-label="更新研究机会">
       <Button type="button" variant="outline" onClick={() => setEditing(!editing)} aria-expanded={editing}>
-        {editing ? "关闭处置表" : "登记处置"}
+        {editing ? "关闭更新表" : "更新研究进展"}
       </Button>
       {editing && <OpportunityDispositionForm key={card.revision} card={card} access={access} onSaved={(updated) => {
         client.setQueryData([...key, null], updated);
@@ -117,8 +120,8 @@ export function OpportunityCard({ identifier, access, onChanged, onOpen }: {
         onChanged();
       }} />}
     </section>}
-    <section className="space-y-2" aria-labelledby="daily-history-heading">
-      <h3 id="daily-history-heading" className="text-sm font-semibold">处置历史</h3>
+    <section className="flex flex-col gap-2" aria-labelledby="daily-history-heading">
+      <h3 id="daily-history-heading" className="text-sm font-semibold">处理记录</h3>
       <ul className="divide-y rounded-md border">
         {card.history.map((event) => <li key={event.revision} className="p-3">
           <details>
@@ -132,16 +135,11 @@ export function OpportunityCard({ identifier, access, onChanged, onOpen }: {
         </li>)}
       </ul>
       {(before || card.next_before) && <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" size="sm" disabled={!before} onClick={() => setBefore(null)}>最新处置</Button>
-        <Button type="button" variant="outline" size="sm" disabled={!card.next_before} onClick={() => setBefore(card.next_before)}>较早处置</Button>
+        <Button type="button" variant="outline" size="sm" disabled={!before} onClick={() => setBefore(null)}>较新的记录</Button>
+        <Button type="button" variant="outline" size="sm" disabled={!card.next_before} onClick={() => setBefore(card.next_before)}>较早的记录</Button>
       </div>}
     </section>
   </div>;
-}
-
-function Detail({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div className="min-w-0 text-sm"><dt className="text-muted-foreground">{label}</dt>
-    <dd className="whitespace-pre-wrap break-words tabular-nums">{children}</dd></div>;
 }
 
 function Proofs({ project, records = [], links }: {
@@ -153,7 +151,7 @@ function Proofs({ project, records = [], links }: {
   ].filter(([id]) => id);
   return <>
     {!!records.length && <ul aria-label="已关联项目证据" className="divide-y rounded-md border">
-      {records.map((proof) => <li key={proof.id} className="space-y-1 p-3 text-sm">
+      {records.map((proof) => <li key={proof.id} className="flex flex-col gap-1 p-3 text-sm">
         <Link className="font-medium underline underline-offset-4" href={`${project}?evidence=${proof.id}#evidence`}>{proof.title}</Link>
         <p className="whitespace-pre-wrap break-words">{proof.statement}</p>
         <p className="text-xs text-muted-foreground">

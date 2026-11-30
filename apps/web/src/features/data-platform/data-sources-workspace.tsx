@@ -1,12 +1,14 @@
 "use client";
 
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ExternalLink, Power, RefreshCw, Settings2 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, ExternalLink, Power, RefreshCw, Settings2 } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
+import { ListDetailButton } from "@/components/layout/list-detail-button";
+import { WorkspaceSplit } from "@/components/layout/page-layout";
+import { useListDetail } from "@/components/layout/use-list-detail";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -17,14 +19,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Fact } from "@/components/ui/fact-grid";
 import { LoadingState } from "@/components/ui/feedback-state";
 import { useNotifications } from "@/components/ui/notification";
 import { Separator } from "@/components/ui/separator";
+import { StatusPill } from "@/components/ui/status-pill";
 import { LoginRequiredState } from "@/features/auth/login-required-state";
 import { ConnectionTestDetails } from "@/features/data-platform/data-source-connection-test-details";
 import {
   DataSourceConfigurationDialog,
-  sourceConnectorName,
 } from "@/features/data-platform/data-source-configuration-dialog";
 import {
   DataPlatformEmptyState,
@@ -37,6 +40,7 @@ import { DataPlatformWorkspaceFrame } from "@/features/data-platform/data-platfo
 import { SourceApiCatalogDialog } from "@/features/data-platform/source-api-catalog-dialog";
 import { useDataPlatformClient } from "@/features/data-platform/use-data-platform-client";
 import { dataPlatformQueryKeys } from "@/lib/data-platform-query-keys";
+import { cn } from "@/lib/utils";
 import type {
   DataSourceCatalogRead,
   SourceConnectorRead,
@@ -48,10 +52,11 @@ type HealthResultDialogState = {
   source: DataSourceCatalogRead;
 } | null;
 
-export function DataSourcesWorkspace() {
+export function DataSourcesWorkspace({ initialConnectorCode }: { initialConnectorCode?: string } = {}) {
   const { client, isAuthenticated } = useDataPlatformClient();
   const { notify } = useNotifications();
-  const [selectedConnectorCode, setSelectedConnectorCode] = useState<string | null>(null);
+  const [selectedConnectorCode, setSelectedConnectorCode] = useState<string | null>(initialConnectorCode ?? null);
+  const { pane, openPane, listRef, detailRef } = useListDetail(initialConnectorCode ? "detail" : "list");
   const [configurationConnector, setConfigurationConnector] =
     useState<SourceConnectorRead | null>(null);
   const configurationTrigger = useRef<HTMLButtonElement>(null);
@@ -76,12 +81,6 @@ export function DataSourcesWorkspace() {
     () => new Map(sources.map((item) => [item.source.connector_code, item])),
     [sources],
   );
-
-  useEffect(() => {
-    if (connectors.length === 0) return;
-    if (connectors.some((item) => item.code === selectedConnectorCode)) return;
-    setSelectedConnectorCode(connectors[0].code);
-  }, [connectors, selectedConnectorCode]);
 
   const selectedConnector =
     connectors.find((item) => item.code === selectedConnectorCode) ?? connectors[0] ?? null;
@@ -185,59 +184,62 @@ export function DataSourcesWorkspace() {
           </CardContent>
         ) : null}
         {!pending && !error && connectors.length > 0 ? (
-          <CardContent className="grid p-0 lg:min-h-[32rem] lg:grid-cols-[minmax(12rem,1fr)_minmax(0,3fr)]">
-            <nav
-              aria-label="数据源列表"
-              className="max-h-64 overflow-y-auto border-b p-3 lg:max-h-none lg:border-b-0 lg:border-r"
-            >
-              <div className="flex flex-col gap-1">
-                {connectors.map((connector) => {
-                  const source = sourceByConnector.get(connector.code) ?? null;
-                  return (
-                    <Button
-                      aria-pressed={selectedConnector?.code === connector.code}
-                      className="h-auto min-w-0 justify-start whitespace-normal px-3 py-3 text-left"
-                      key={`${connector.code}:${connector.revision}`}
-                      onClick={() => setSelectedConnectorCode(connector.code)}
-                      type="button"
-                      variant={selectedConnector?.code === connector.code ? "secondary" : "ghost"}
-                    >
-                      <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
-                        <span className="truncate font-medium">
-                          {sourceConnectorName(connector.code)}
+          <CardContent className="p-0">
+            <WorkspaceSplit sidebar="left" className="items-stretch gap-0 xl:h-[min(48rem,max(28rem,calc(100dvh-12rem)))] xl:grid-rows-[minmax(0,1fr)]">
+              <nav ref={listRef} tabIndex={-1}
+                aria-label="数据源列表"
+                className={cn("min-h-0 scroll-mt-20 p-3 xl:overflow-y-auto xl:border-r", pane === "detail" && "hidden xl:block")}
+              >
+                <div className="flex flex-col gap-1">
+                  {connectors.map((connector) => {
+                    const source = sourceByConnector.get(connector.code) ?? null;
+                    return (
+                      <ListDetailButton
+                        key={`${connector.code}:${connector.revision}`}
+                        selected={selectedConnector?.code === connector.code}
+                        onClick={() => { setSelectedConnectorCode(connector.code); openPane("detail"); }}
+                      >
+                        <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
+                          <span className="truncate font-medium">
+                            {connector.package_name}
+                          </span>
+                          <StatusPill tone={source?.source.enabled ? "ok" : "neutral"}>
+                            {source
+                              ? source.source.enabled
+                                ? "已启用"
+                                : "已禁用"
+                              : "待配置"}
+                          </StatusPill>
                         </span>
-                        <Badge variant={source ? "secondary" : "outline"}>
-                          {source
-                            ? source.source.enabled
-                              ? "已启用"
-                              : "已禁用"
-                            : "待配置"}
-                        </Badge>
-                      </span>
-                    </Button>
-                  );
-                })}
-              </div>
-            </nav>
+                      </ListDetailButton>
+                    );
+                  })}
+                </div>
+              </nav>
 
-            <section aria-label="数据源详情" className="min-w-0 p-4 sm:p-5 lg:p-6">
-              {selectedConnector ? (
-                <ConnectorDetails
-                  connector={selectedConnector}
-                  healthPending={healthMutation.isPending}
-                  onConfigure={() => setConfigurationConnector(selectedConnector)}
-                  onHealthCheck={() => {
-                    if (selectedSource) healthMutation.mutate(selectedSource);
-                  }}
-                  onToggleEnabled={() => {
-                    if (selectedSource) enabledMutation.mutate(selectedSource);
-                  }}
-                  configurationTrigger={configurationTrigger}
-                  source={selectedSource}
-                  togglePending={enabledMutation.isPending}
-                />
-              ) : null}
-            </section>
+              <section aria-label="数据源详情" ref={detailRef} tabIndex={-1}
+                className={cn("min-h-0 scroll-mt-20 p-4 sm:p-5 lg:p-6 xl:overflow-y-auto", pane === "list" && "hidden xl:block")}>
+                <Button className="-ml-2 mb-3 xl:hidden" variant="ghost" size="sm" type="button" onClick={() => openPane("list")}>
+                  <ArrowLeft aria-hidden="true" data-icon="inline-start" />返回数据源列表
+                </Button>
+                {selectedConnector ? (
+                  <ConnectorDetails
+                    connector={selectedConnector}
+                    healthPending={healthMutation.isPending}
+                    onConfigure={() => setConfigurationConnector(selectedConnector)}
+                    onHealthCheck={() => {
+                      if (selectedSource) healthMutation.mutate(selectedSource);
+                    }}
+                    onToggleEnabled={() => {
+                      if (selectedSource) enabledMutation.mutate(selectedSource);
+                    }}
+                    configurationTrigger={configurationTrigger}
+                    source={selectedSource}
+                    togglePending={enabledMutation.isPending}
+                  />
+                ) : null}
+              </section>
+            </WorkspaceSplit>
           </CardContent>
         ) : null}
       </Card>
@@ -261,7 +263,7 @@ export function DataSourcesWorkspace() {
         }}
         open={healthResultDialog !== null}
       >
-        <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-x-hidden overflow-y-auto overscroll-contain sm:max-w-3xl">
+        <DialogContent size="wide">
           <DialogHeader>
             <DialogTitle>连接测试详情</DialogTitle>
             <DialogDescription>{healthResultDialog?.source.source.name}</DialogDescription>
@@ -311,14 +313,15 @@ function ConnectorDetails({
   const apiCatalogTrigger = useRef<HTMLButtonElement>(null);
   const canConfigure = connector.allowed_actions.includes("configure");
   const availability = connector.availability;
+  const availabilityWarning = availability?.code === "dependency_missing" || availability?.code === "source_failed" ? availability : null;
   const isEnabled = source?.source.enabled;
   const canToggle = source?.allowed_actions.includes(isEnabled ? "disable" : "enable");
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-xl font-semibold tracking-tight">
-            {sourceConnectorName(connector.code)}
+            {connector.package_name}
           </h2>
           {availability?.dependency_installed !== false ? (
             <p className="mt-1 text-sm text-muted-foreground">{connector.connector_version}</p>
@@ -372,37 +375,35 @@ function ConnectorDetails({
         </Alert>
       ) : null}
 
-      {availability && (availability.code === "dependency_missing" || availability.code === "source_failed") ? (
+      {availabilityWarning ? (
         <Alert>
-          <AlertTitle>{availability.code === "dependency_missing" ? "缺少来源依赖" : "来源最近检查异常"}</AlertTitle>
-          <AlertDescription>{availability.message}</AlertDescription>
+          <AlertTitle>{availabilityWarning.code === "dependency_missing" ? "缺少来源依赖" : "来源最近检查异常"}</AlertTitle>
+          <AlertDescription>{availabilityWarning.message}</AlertDescription>
         </Alert>
       ) : null}
 
       {source ? (
         <DetailsBlock title="配置">
           <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            <Definition label="配置名称" value={source.source.name} />
-            <Definition
+            <Fact label="配置名称" value={source.source.name} />
+            <Fact
               label="使用环境"
               value={dataPlatformEnvironmentLabel(source.source.environment)}
             />
-            {availability?.execution_admitted || source.source.last_checked_at ? (
+            {connector.capability_schema.probe_supported === true || source.source.last_checked_at ? (
               <>
-                <Definition label="健康状态" value={<DataPlatformStatus status={source.source.health_status} />} />
-                <Definition
+                <Fact label="健康状态" value={<DataPlatformStatus status={source.source.health_status} />} />
+                <Fact
                   label="最近检查时间"
                   value={formatDataPlatformDateTime(source.source.last_checked_at)}
                 />
               </>
             ) : null}
-            <Definition
+            {connector.capability_schema.probe_supported === true ? <Fact
               label="检查间隔"
-              value={healthCheckIntervalLabel(
-                source.source.health_check_interval_seconds,
-              )}
-            />
-            <Definition
+              value={healthCheckIntervalLabel(source.source.health_check_interval_seconds)}
+            /> : null}
+            <Fact
               label="凭证"
               value={
                 connector.credential_field_names.length === 0
@@ -412,18 +413,18 @@ function ConnectorDetails({
                     : "尚未配置"
               }
             />
-            <Definition
+            {typeof source.source.config.timeout_seconds === "number" ? <Fact
               label="连接超时"
-              value={`${numberConfig(source.source.config.timeout_seconds, 30)} 秒`}
-            />
+              value={`${source.source.config.timeout_seconds} 秒`}
+            /> : null}
           </dl>
         </DetailsBlock>
       ) : null}
 
       <DetailsBlock title="接口">
-        {availability && !availability.execution_admitted ? (
+        {availability && !availability.execution_admitted && !availabilityWarning ? (
           <p className="mb-2 text-sm leading-6 text-muted-foreground">
-            {availability.code === "not_integrated" ? availability.message : "在线执行尚未接通。"}
+            {availability.message}
           </p>
         ) : null}
         <div className="flex flex-wrap gap-2">
@@ -444,7 +445,7 @@ function ConnectorDetails({
                 rel="noreferrer"
                 target="_blank"
               >
-                查看全部官方 API
+                查看来源说明
                 <ExternalLink aria-hidden="true" className="size-4" />
               </a>
             </Button>
@@ -472,32 +473,13 @@ function DetailsBlock({ children, title }: { children: ReactNode; title: string 
   );
 }
 
-function Definition({
-  label,
-  value,
-}: {
-  label: string;
-  value: ReactNode;
-}) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="break-words text-sm">
-        {value}
-      </dd>
-    </div>
-  );
-}
-
 function healthCheckIntervalLabel(seconds: number) {
   if (seconds % 86400 === 0) return `每 ${seconds / 86400} 天`;
   if (seconds % 3600 === 0) return `每 ${seconds / 3600} 小时`;
   return `每 ${Math.round(seconds / 60)} 分钟`;
 }
 
-function numberConfig(value: unknown, fallback: number) {
-  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
-}
+
 
 function sortSourceConnectors(connectors: SourceConnectorRead[]) {
   const order = new Map([

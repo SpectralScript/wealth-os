@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { Fact } from "@/components/ui/fact-grid";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,6 +10,7 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { downloadResearchJson } from "@/features/research/research-download";
+import { marketV5Label } from "@/features/market/market-mechanisms";
 import type { CertificationFinding, CertificationRegistration } from "@/lib/api/strategy-versions";
 
 const checkLabels = {
@@ -71,9 +73,9 @@ export function StrategyCertificationResult({ finding, registration }: {
           </TableRow>)}
         </TableBody></Table>
         <dl className="grid gap-3 sm:grid-cols-3">
-          <Stat label="分块净收益下界（日）" value={percent(summary.net_lower)} />
-          <Stat label="分块净收益上界（日）" value={percent(summary.net_upper)} />
-          <Stat label="时点数据问题" value={number(summary.point_in_time_issues.length)} />
+          <Fact label="分块净收益下界（日）" value={percent(summary.net_lower)} />
+          <Fact label="分块净收益上界（日）" value={percent(summary.net_upper)} />
+          <Fact label="时点数据问题" value={number(summary.point_in_time_issues.length)} />
         </dl>
         {summary.point_in_time_issues.length > 0 && <details>
           <summary className="cursor-pointer text-sm font-medium">查看时点数据缺口</summary>
@@ -120,20 +122,20 @@ export function StrategyCertificationResult({ finding, registration }: {
           })}
         </TableBody></Table>
         {window && <dl className="grid gap-3 sm:grid-cols-3" aria-label="所选比较组绩效">
-          <Stat label="样本交易日" value={number(window.sessions)} />
-          <Stat label="年化收益" value={percent(window.annualized)} />
-          <Stat label="年化波动" value={percent(window.volatility)} />
-          <Stat label="95% 日度历史预期损失" value={percent(window.expected_shortfall)} />
-          <Stat label="夏普比率" value={number(window.sharpe)} />
-          <Stat label="索提诺比率" value={number(window.sortino)} />
-          <Stat label="卡玛比率" value={number(window.calmar)} />
-          <Stat label="市场 β" value={number(window.market_beta)} />
-          <Stat label="风险匹配增量（日）" value={percent(window.risk_matched_excess)} />
-          <Stat label="风险匹配波动差" value={percent(window.risk_vol_gap)} />
-          <Stat label="日均换手" value={percent(window.mean_turnover)} />
-          <Stat label="平均闲置现金比例" value={percent(window.mean_cash_weight)} />
-          <Stat label="成交数量比例" value={percent(window.fill_ratio)} />
-          <Stat label="成本率合计" value={percent(window.cost_rate_sum)} />
+          <Fact label="样本交易日" value={number(window.sessions)} />
+          <Fact label="年化收益" value={percent(window.annualized)} />
+          <Fact label="年化波动" value={percent(window.volatility)} />
+          <Fact label="95% 日度历史预期损失" value={percent(window.expected_shortfall)} />
+          <Fact label="夏普比率" value={number(window.sharpe)} />
+          <Fact label="索提诺比率" value={number(window.sortino)} />
+          <Fact label="卡玛比率" value={number(window.calmar)} />
+          <Fact label="市场 β" value={number(window.market_beta)} />
+          <Fact label="风险匹配增量（日）" value={percent(window.risk_matched_excess)} />
+          <Fact label="风险匹配波动差" value={percent(window.risk_vol_gap)} />
+          <Fact label="日均换手" value={percent(window.mean_turnover)} />
+          <Fact label="平均闲置现金比例" value={percent(window.mean_cash_weight)} />
+          <Fact label="成交数量比例" value={percent(window.fill_ratio)} />
+          <Fact label="成本率合计" value={percent(window.cost_rate_sum)} />
         </dl>}
       </CardContent>
     </Card>
@@ -142,16 +144,16 @@ export function StrategyCertificationResult({ finding, registration }: {
       <CardContent className="flex flex-col gap-4">
         <FieldDescription>主策略已平仓交易，行业和市场状态根据提交账本记录。</FieldDescription>
         <dl className="grid gap-3 sm:grid-cols-3">
-          <Stat label="平仓交易数" value={number(trades.count)} />
-          <Stat label="胜率" value={percent(trades.win_rate)} />
-          <Stat label="平均盈亏比" value={number(trades.payoff)} />
-          <Stat label="总获利与总亏损比" value={number(trades.profit_factor)} />
-          <Stat label="单笔净期望" value={percent(trades.mean_net)} />
-          <Stat label="按日期分块的单笔期望下界" value={percent(trades.lower_mean_net)} />
-          <Stat label="头部交易盈利金额占比" value={percent(trades.top_gain_fraction)} />
-          <Stat label="平均最大有利变动" value={percent(trades.mean_mfe)} />
-          <Stat label="平均最大不利变动" value={percent(trades.mean_mae)} />
-          <Stat label="平均持有交易日" value={number(trades.mean_held_sessions)} />
+          <Fact label="平仓交易数" value={number(trades.count)} />
+          <Fact label="胜率" value={percent(trades.win_rate)} />
+          <Fact label="平均盈亏比" value={number(trades.payoff)} />
+          <Fact label="总获利与总亏损比" value={number(trades.profit_factor)} />
+          <Fact label="单笔净期望" value={percent(trades.mean_net)} />
+          <Fact label="按日期分块的单笔期望下界" value={percent(trades.lower_mean_net)} />
+          <Fact label="头部交易盈利金额占比" value={percent(trades.top_gain_fraction)} />
+          <Fact label="平均最大有利变动" value={percent(trades.mean_mfe)} />
+          <Fact label="平均最大不利变动" value={percent(trades.mean_mae)} />
+          <Fact label="平均持有交易日" value={number(trades.mean_held_sessions)} />
         </dl>
         {Object.entries({ year: "年度", industry: "行业", regime: "市场环境" }).map(([axis, title]) =>
           Object.keys(trades.breakdown[axis] ?? {}).length > 0 && <details key={axis}>
@@ -160,7 +162,8 @@ export function StrategyCertificationResult({ finding, registration }: {
               <TableHead>{title}</TableHead><TableHead>交易数</TableHead><TableHead>单笔净期望</TableHead>
             </TableRow></TableHeader><TableBody>
               {Object.entries(trades.breakdown[axis]).map(([label, bucket]) => <TableRow key={label}>
-                <TableCell>{label}</TableCell><TableCell>{number(bucket.count)}</TableCell><TableCell>{percent(bucket.mean_net)}</TableCell>
+                <TableCell>{axis === "regime" && /^M[0-6]$/.test(label) ? marketV5Label(label) : label}</TableCell>
+                <TableCell>{number(bucket.count)}</TableCell><TableCell>{percent(bucket.mean_net)}</TableCell>
               </TableRow>)}
             </TableBody></Table>
           </details>)}
@@ -169,8 +172,4 @@ export function StrategyCertificationResult({ finding, registration }: {
       </CardContent>
     </Card>
   </div>;
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return <div><dt className="text-sm text-muted-foreground">{label}</dt><dd className="tabular-nums">{value}</dd></div>;
 }

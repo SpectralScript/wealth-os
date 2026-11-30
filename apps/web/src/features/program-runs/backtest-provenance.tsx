@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { Fact } from "@/components/ui/fact-grid";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Card, CardContent } from "@/components/ui/card";
 import { LoadingState } from "@/components/ui/feedback-state";
@@ -11,7 +12,6 @@ import { formatChinaDateTime } from "@/lib/time";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 import { JsonDownloadButton } from "./json-download-button";
-import { Fact } from "./run-presenters";
 
 type Provenance = OpenApiSchemas["BacktestProvenanceRead"];
 const componentLabels = { features: "因子", labels: "标签", universes: "研究证券池" };

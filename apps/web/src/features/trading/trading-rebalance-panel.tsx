@@ -1133,7 +1133,7 @@ export function TradingRebalancePanel({
         title="投资政策"
       >
         {activePolicy ? (
-          <Card className="mb-4 bg-muted/20 shadow-none">
+          <Card variant="inset" className="mb-4">
             <CardContent className="p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-semibold text-foreground">
@@ -1311,7 +1311,7 @@ export function TradingRebalancePanel({
               {editableMarkets.map((market) => {
                 const profile = costProfileForMarket(market);
                 return (
-                  <Card className="bg-muted/20 shadow-none" key={market}>
+                  <Card variant="inset" key={market}>
                     <CardContent className="p-4">
                       <div className="mb-3 flex items-center justify-between">
                         <p className="font-semibold text-foreground">{market}</p>
@@ -1490,7 +1490,7 @@ export function TradingRebalancePanel({
         title="风险预算"
       >
         {activeRiskBudget ? (
-          <Card className="mb-4 bg-muted/20 shadow-none">
+          <Card variant="inset" className="mb-4">
             <CardContent className="p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-semibold text-foreground">
@@ -1626,7 +1626,7 @@ export function TradingRebalancePanel({
             </Field>
           </FieldGroup>
           <div className="mt-4 grid gap-3 lg:grid-cols-2 xl:grid-cols-4">
-            <Card className="bg-muted/10 shadow-none">
+            <Card variant="inset">
               <CardContent className="flex flex-col gap-3 p-4">
                 <div className="flex items-start gap-3 text-sm">
                   <Checkbox
@@ -1686,7 +1686,7 @@ export function TradingRebalancePanel({
                 </FieldGroup>
               </CardContent>
             </Card>
-            <Card className="bg-muted/10 shadow-none">
+            <Card variant="inset">
               <CardContent className="flex flex-col gap-3 p-4">
                 <div className="flex items-start gap-3 text-sm">
                   <Checkbox
@@ -1742,7 +1742,7 @@ export function TradingRebalancePanel({
                 </FieldGroup>
               </CardContent>
             </Card>
-            <Card className="bg-muted/10 shadow-none">
+            <Card variant="inset">
               <CardContent className="flex flex-col gap-3 p-4">
                 <div className="flex items-start gap-3 text-sm">
                   <Checkbox
@@ -1817,7 +1817,7 @@ export function TradingRebalancePanel({
                 </FieldGroup>
               </CardContent>
             </Card>
-            <Card className="bg-muted/10 shadow-none">
+            <Card variant="inset">
               <CardContent className="flex flex-col gap-3 p-4">
                 <div className="flex items-start gap-3 text-sm">
                   <Checkbox
@@ -1886,7 +1886,7 @@ export function TradingRebalancePanel({
                       factorDefinition(draft.factorCode, factorCatalog)
                         ?.unitLabel ?? "值";
                     return (
-                      <Card className="shadow-none" key={draft.id}>
+                      <Card variant="flat" key={draft.id}>
                         <CardContent className="flex flex-col gap-3 p-3">
                           <div className="flex items-end gap-2">
                             <Field className="min-w-0 flex-1">

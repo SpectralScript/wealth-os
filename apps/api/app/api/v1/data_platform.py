@@ -376,7 +376,7 @@ def create_factor_evaluation(
     "/standard-items",
     response_model=StandardDataItemPageRead,
     responses=_ERROR_RESPONSES,
-    summary="查询中低频量化标准数据目录",
+    summary="查询标准数据、观察数据及外部文件契约",
 )
 def list_standard_data_items(
     _principal: Annotated[CatalogPrincipal, Depends(get_data_platform_principal)],

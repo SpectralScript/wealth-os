@@ -1,12 +1,12 @@
 import { useState } from "react";
 
+import { Fact } from "@/components/ui/fact-grid";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Pager } from "@/components/ui/cursor-pager";
 import { EmptyState } from "@/components/ui/feedback-state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
-import { Fact } from "./run-presenters";
 import { strategyResultContract, strategyTargetUnits } from "./run-report-export";
 
 const decisionNames: Record<string, string> = {

@@ -8,8 +8,9 @@ const relatedWorkspaces: Partial<Record<FoundationModuleKey, EmptyStateActionIte
   quant: { href: "/quant/experiments", label: "查看实验与回测" },
   portfolio: { href: "/decisions/proposals", label: "查看调整建议" },
   risk: { href: "/risk/exposures", label: "查看组合风险与暴露" },
-  decisions: { href: "/decisions/records", label: "查看决定记录" },
-  reviews: { href: "/reviews/decisions", label: "查看决定复盘" },
+  decisions: { href: "/decisions/records", label: "查看决策记录" },
+  reviews: { href: "/reviews/decisions", label: "查看决策复盘" },
+  settings: { href: "/tasks/overview#runtime-health", label: "查看运行健康" },
   tasks: { href: "/tasks/runs", label: "查看程序运行" },
 };
 
@@ -23,6 +24,12 @@ export function ModuleFoundationWorkspace({
   const definition = getFoundationModuleDefinition(moduleKey);
   const active = definition.workspaces.find((workspace) => workspace.value === activeWorkspace);
   let related = relatedWorkspaces[moduleKey];
+  if (moduleKey === "research" && activeWorkspace === "watchlists") {
+    related = { href: "/quant/strategy-boards", label: "到策略看板跟踪标的" };
+  }
+  if (moduleKey === "reviews" && activeWorkspace === "attribution") {
+    related = { href: "/portfolio/performance", label: "查看估值与绩效" };
+  }
   if (moduleKey === "settings" && (activeWorkspace === "connections" || activeWorkspace === "onboarding")) {
     related = { href: "/data/sources", label: "管理数据源" };
   }
@@ -35,7 +42,7 @@ export function ModuleFoundationWorkspace({
           ...(related ? [related] : []),
           { href: "/home", label: "返回工作台", variant: "outline" },
         ]}
-        title="此功能暂未开放"
+        title="该功能暂未开放"
       />
     </PageStack>
   );

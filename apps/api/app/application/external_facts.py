@@ -52,6 +52,11 @@ from app.domain.external_facts import (
     StatementUpload,
 )
 from app.domain.risk_execution import content_hash
+from app.infrastructure.managed_data import (
+    DataSourceNotAdmittedError,
+    record_standard_data_import,
+    require_standard_data_admission,
+)
 from app.models import Account, CashMovement, CorporateActionEntitlement, Trade
 from app.models.external_fact import ExternalFactImport, ExternalLedgerPosting
 from app.services.auth import write_audit
@@ -243,6 +248,14 @@ class ExternalFacts:
             if existing.source_kind != kind:
                 raise OpeningConflict("同一原文已登记为其他来源。")
             return self._detail(account, existing)
+        try:
+            admission = (
+                require_standard_data_admission("broker_statement_facts", db=self.db)
+                if kind == "statement"
+                else None
+            )
+        except DataSourceNotAdmittedError as error:
+            raise OpeningConflict(str(error)) from error
         identity = str(uuid4())
         review = self._review(account, identity, source, manual=kind == "manual")
         insert = sqlite_insert if self.db.get_bind().dialect.name == "sqlite" else postgres_insert
@@ -268,6 +281,8 @@ class ExternalFacts:
         if row is None or row.source_sha256 != digest or row.source_kind != kind:
             raise OpeningConflict("该请求编号已用于另一份账户记录。")
         if created:
+            if admission is not None:
+                record_standard_data_import(self.db, admission, digest)
             self._audit(row, "imported", "已登记账户记录及其复核结果。")
         result = self._detail(account, row)
         self.db.commit()

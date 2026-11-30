@@ -5,7 +5,7 @@ import { useId, useState, type FormEvent } from "react";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { fetchAdvantageStudies } from "@/lib/api/advantage-research";
 import { createRequestId } from "@/lib/api/core";
@@ -78,36 +78,36 @@ export function OpportunityDispositionForm({ card, access, onSaved }: {
 
   const linkedFacts = links.facts ?? [];
   return <form className="flex flex-col gap-4 rounded-md border p-3" onSubmit={submit} onChange={() => setKey(createRequestId())}>
-    <Picker label="处置结果" value={target} options={[card.state, ...card.transitions].map((state) => ({
+    <Picker label="更新后的状态" value={target} options={[card.state, ...card.transitions].map((state) => ({
       id: state, label: state === card.state ? `保持现状 · ${opportunityStates[state]}` : opportunityStates[state],
     }))} change={(value) => { setTarget(value as OpportunityDraft["target"]); setKey(createRequestId()); }} disabled={save.isPending} />
-    {review && <fieldset disabled={save.isPending} className="space-y-3">
-      <legend className="text-sm font-semibold">关联审核依据</legend>
+    {review && <FieldSet disabled={save.isPending} className="gap-3">
+      <FieldLegend variant="label" className="text-sm font-semibold">关联审核依据</FieldLegend>
       <FieldGroup className="grid gap-3 sm:grid-cols-2">
         <Picker label="策略版本" value={links.strategy_version_id} options={versionOptions} clear
         disabled={card.holds_paper_slot || Boolean(card.links.holding)} change={(value) => update("strategy_version_id", value || null)} />
         <Picker label="条件优势研究" value={links.edge_study_id} options={advantageOptions} clear
           change={(value) => update("edge_study_id", value || null)} />
-        <Picker label="右侧确认事实" value={links.confirmation_id} options={factOptions} clear
+        <Picker label="右侧确认依据" value={links.confirmation_id} options={factOptions} clear
           disabled={card.holds_paper_slot || Boolean(card.links.holding)}
           change={(value) => update("confirmation_id", value || null)} />
-        <Picker label="模拟成交可行性事实" value={links.execution_id} options={factOptions} clear
+        <Picker label="模拟成交可行性依据" value={links.execution_id} options={factOptions} clear
           change={(value) => update("execution_id", value || null)} />
         <Picker label="历史收益与尾部风险结论" value={links.return_conclusion_id} options={conclusionOptions} clear
           change={(value) => update("return_conclusion_id", value || null)} />
         <Picker label="人工风险审核结论" value={links.human_risk_conclusion_id} options={conclusionOptions} clear
           change={(value) => update("human_risk_conclusion_id", value || null)} />
       </FieldGroup>
-      <fieldset className="grid gap-2">
-        <legend className="mb-1 text-sm font-medium">经营、产业及事件事实 · {linkedFacts.length}/8</legend>
-        {linkedFacts.map((fact) => <label className="flex items-center gap-2 text-sm" key={fact}>
-          <Checkbox checked onCheckedChange={() => update("facts", linkedFacts.filter((item) => item !== fact))} />
-          {factOptions.find((item) => item.id === fact)?.label ?? "已关联事实"}
-        </label>)}
-        {linkedFacts.length < 8 && <Picker label="添加可核验事实" value="" options={factOptions.filter((item) => !linkedFacts.includes(item.id))}
+      <FieldSet className="grid gap-2">
+        <FieldLegend variant="label" className="mb-1 text-sm font-medium">经营、产业和事件依据 · {linkedFacts.length}/8</FieldLegend>
+        {linkedFacts.map((fact) => <Field orientation="horizontal" className="gap-2" key={fact}>
+          <Checkbox id={`${id}-fact-${fact}`} checked onCheckedChange={() => update("facts", linkedFacts.filter((item) => item !== fact))} />
+          <FieldLabel htmlFor={`${id}-fact-${fact}`}>{factOptions.find((item) => item.id === fact)?.label ?? "已关联的依据"}</FieldLabel>
+        </Field>)}
+        {linkedFacts.length < 8 && <Picker label="添加可核实的事实证据" value="" options={factOptions.filter((item) => !linkedFacts.includes(item.id))}
           change={(value) => update("facts", [...linkedFacts, value])} />}
-      </fieldset>
-      <More label="读取更多事实" query={facts} />
+      </FieldSet>
+      <More label="查看更多事实证据" query={facts} />
       <More label="读取更多结论" query={conclusions} />
       <More label="读取更多条件优势研究" query={advantage} />
       <More label="读取更多策略版本" query={versions} />
@@ -116,24 +116,24 @@ export function OpportunityDispositionForm({ card, access, onSaved }: {
         <Link className="underline underline-offset-4" href={`${project}#conclusions`}>项目证据与人工复核</Link>
         <Link className="underline underline-offset-4" href="/risk/exposures">固定风险评估</Link>
       </p>
-    </fieldset>}
+    </FieldSet>}
     {holding && <HoldingPicker access={access} card={card} value={links.holding} change={(value) => update("holding", value)} disabled={save.isPending} />}
-    {attribution && <fieldset disabled={save.isPending} className="space-y-3">
-      <legend className="text-sm font-semibold">独立复盘依据</legend>
+    {attribution && <FieldSet disabled={save.isPending} className="gap-3">
+      <FieldLegend variant="label" className="text-sm font-semibold">独立复盘依据</FieldLegend>
       <Picker label="归因复核结论" value={links.attribution_conclusion_id} options={conclusionOptions} clear
         change={(value) => update("attribution_conclusion_id", value || null)} />
-      <Picker label="复盘事实" value={links.attribution_evidence_id} options={factOptions} clear
+      <Picker label="复盘依据" value={links.attribution_evidence_id} options={factOptions} clear
         change={(value) => update("attribution_evidence_id", value || null)} />
-      <More label="读取更多事实" query={facts} />
+      <More label="查看更多事实证据" query={facts} />
       <More label="读取更多结论" query={conclusions} />
-    </fieldset>}
-    <Field><FieldLabel htmlFor={`${id}-reason`}>处置理由</FieldLabel>
+    </FieldSet>}
+    <Field><FieldLabel htmlFor={`${id}-reason`}>更新理由</FieldLabel>
       <Textarea id={`${id}-reason`} name="reason" required maxLength={1000} disabled={save.isPending} />
       <FieldDescription>随当前证据状态记入历史。</FieldDescription>
     </Field>
     {save.isError && <ApiErrorAlert error={save.error} />}
     <Button className="self-start" type="submit" disabled={save.isPending || (target === "monitoring" && !links.holding)}>
-      {save.isPending ? "正在保存" : "保存处置"}
+      {save.isPending ? "正在保存" : "保存更新"}
     </Button>
   </form>;
 }
@@ -179,8 +179,8 @@ function HoldingPicker({ access, card, value, change, disabled }: {
   });
   const protection = usePages(["daily-protection", access.owner, id, study], (cursor, signal) =>
     fetchProtectionStudies(access.token, id, study, cursor, signal), Boolean(study && arm));
-  return <fieldset disabled={disabled} className="space-y-3">
-    <legend className="text-sm font-semibold">持有研究回放</legend>
+  return <FieldSet disabled={disabled} className="gap-3">
+    <FieldLegend variant="label" className="text-sm font-semibold">持有研究回放</FieldLegend>
     <FieldGroup className="grid gap-3 sm:grid-cols-2">
       <Picker label="前向持有研究" value={study} options={studies.data?.pages.flatMap((page) => page.items.filter((row) =>
         row.design === "prospective" && row.strategy === card.primary && row.hypothesis_id === card.original.hypothesis_id)
@@ -199,7 +199,7 @@ function HoldingPicker({ access, card, value, change, disabled }: {
     <More label="读取更多持有研究" query={studies} />
     <More label="读取更多退出研究" query={protection} />
     <Link className="text-sm underline underline-offset-4" href={`/research/projects/${id}#holding-studies`}>查看项目中的持有与退出研究</Link>
-  </fieldset>;
+  </FieldSet>;
 }
 
 function Picker({ label, value, options, change, clear, disabled }: {

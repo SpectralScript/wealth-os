@@ -209,7 +209,7 @@ function TradePicker({ token, owner, portfolio, account, decision, selected, onS
     {query.isError && <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} />}
     {query.isSuccess && !options.length && <EmptyState title="当前页无已确认账单"
       action={<Button asChild variant="outline"><Link href={`/decisions/external-facts?${params}`}>查看离线账单</Link></Button>}>
-      先确认本人的外部事实批次。
+      先确认本人账户的券商账单。
     </EmptyState>}
     <AccountSelect id="outcome-batch" label="已确认账单批次" value={batchId} options={options} onChange={setBatchId} disabled={disabled} />
     {(cursor || query.data?.next_cursor) && <Pager cursor={cursor} next={query.data?.next_cursor ?? null}

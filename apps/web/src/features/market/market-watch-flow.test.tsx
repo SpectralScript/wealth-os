@@ -125,7 +125,7 @@ it("股组在报价缺失时仍可就地查看成分，并能回到原列表焦�
   expect(new URLSearchParams(window.location.search).has("member")).toBe(false);
 });
 
-it("优先打开默认自选股并锁定组名，保留按成分筛选和指数区间切换", async () => {
+it("优先打开默认自选股并锁定组名，保留按成分筛选和近期指数收益", async () => {
   const defaultGroup = { ...group, id: "default", name: "自选股", is_default: true, items: [member("600000.SH"), member("920001.BJ")] };
   vi.mocked(readWatchlistMarket).mockResolvedValueOnce({
     status: "ok", trade_date: "2026-11-26", valid_members: 2,
@@ -146,11 +146,8 @@ it("优先打开默认自选股并锁定组名，保留按成分筛选和指数�
   fireEvent.change(screen.getByRole("searchbox", { name: "搜索股组成分" }), { target: { value: "920001" } });
   expect(screen.queryByRole("button", { name: /^600000.SH/ })).toBeNull();
   expect(screen.getByRole("button", { name: /^920001.BJ/ })).toBeTruthy();
-  const range = await screen.findByRole("button", { name: "20 日" });
-  const requests = vi.mocked(readWatchlistMarket).mock.calls.length;
-  fireEvent.click(range);
-  expect(range.getAttribute("aria-pressed")).toBe("true");
-  expect(vi.mocked(readWatchlistMarket).mock.calls.length).toBe(requests);
+  expect(await screen.findByText("近 3 个月涨跌")).toBeTruthy();
+  expect(screen.queryByRole("group", { name: "指数区间" })).toBeNull();
   fireEvent.mouseDown(screen.getByRole("tab", { name: "指标与因子" }), { button: 0 });
   expect(screen.getByRole("heading", { name: "趋势质量" })).toBeTruthy();
 });

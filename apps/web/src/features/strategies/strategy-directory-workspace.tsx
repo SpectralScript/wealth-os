@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { PageStack } from "@/components/layout/page-layout";
+import { Fact } from "@/components/ui/fact-grid";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
@@ -33,7 +34,7 @@ export function StrategyDirectoryWorkspace({ focusPlan, showAutomation = false }
   const openPlans = showAutomation || Boolean(focusPlan);
   return (
     <PageStack>
-      <PageHeader title="策略目录与版本" actions={accessToken && user ? <>
+      <PageHeader title="策略版本" actions={accessToken && user ? <>
         <Button asChild variant="outline"><Link href="/quant/strategy-boards">策略看板</Link></Button>
         <Button asChild variant="outline"><Link href="/quant/routing">策略路由</Link></Button>
         <Button asChild variant="outline"><Link href="/research/projects">交易优势研究</Link></Button>
@@ -100,10 +101,10 @@ function Directory({ token, owner, showPlans }: { token: string; owner: string; 
     <>
       {directory.catalog_issue || directory.rejected_packages ? (
         <Alert>
-          <AlertTitle>部分策略制品不可用</AlertTitle>
+          <AlertTitle>部分策略包不可用</AlertTitle>
           <AlertDescription>
-            <p>{directory.catalog_issue ?? `${directory.rejected_packages} 个制品未通过摘要或源码环境校验。`}</p>
-            <Button variant="outline" size="sm" disabled={query.isFetching} onClick={() => void query.refetch()}>重新核对制品</Button>
+            <p>{directory.catalog_issue ?? `${directory.rejected_packages} 个策略包未通过完整性或运行环境检查。`}</p>
+            <Button variant="outline" size="sm" disabled={query.isFetching} onClick={() => void query.refetch()}>重新检查策略包</Button>
           </AlertDescription>
         </Alert>
       ) : null}
@@ -121,9 +122,9 @@ function Directory({ token, owner, showPlans }: { token: string; owner: string; 
               }}>
                 <FieldGroup className="max-w-xl">
                   <Field>
-                    <FieldLabel htmlFor="managed-strategy-artifact">受管策略制品</FieldLabel>
+                    <FieldLabel htmlFor="managed-strategy-artifact">已安装的策略包</FieldLabel>
                     <Select value={choice?.artifact_id ?? ""} onValueChange={setSelected} disabled={command.isPending}>
-                      <SelectTrigger id="managed-strategy-artifact" className="w-full"><SelectValue placeholder="选择已验真的制品" /></SelectTrigger>
+                      <SelectTrigger id="managed-strategy-artifact" className="w-full"><SelectValue placeholder="选择通过校验的策略包" /></SelectTrigger>
                       <SelectContent><SelectGroup>{directory.packages.map((item) => (
                         <SelectItem key={item.artifact_id} value={item.artifact_id}>
                           {item.receipt.package.title} · {item.receipt.package.version} · {item.artifact_id.slice(7, 15)}
@@ -136,8 +137,8 @@ function Directory({ token, owner, showPlans }: { token: string; owner: string; 
                 <Button type="submit" className="w-fit" disabled={!choice || command.isPending}>登记所选版本</Button>
               </form>
             ) : (
-              <EmptyState title="暂无可登记的制品" action={<Button variant="outline" disabled={query.isFetching} onClick={() => void query.refetch()}>刷新受管制品</Button>}>
-                {directory.catalog_configured ? "请由管理员核对受管目录或安装策略制品。" : "请由管理员配置受管目录并安装策略制品。"}
+              <EmptyState title="暂无可登记的策略包" action={<Button variant="outline" disabled={query.isFetching} onClick={() => void query.refetch()}>刷新策略包</Button>}>
+                {directory.catalog_configured ? "请联系管理员检查策略目录或安装策略包。" : "请联系管理员配置策略目录并安装策略包。"}
               </EmptyState>
             )}
           </CardContent>
@@ -147,19 +148,19 @@ function Directory({ token, owner, showPlans }: { token: string; owner: string; 
       {command.isError ? <ApiErrorAlert error={command.error} /> : null}
       <section aria-label="我的策略版本" className="flex min-w-0 flex-col gap-3">
         <h2 className="text-lg font-semibold">我的策略版本</h2>
-        {!directory.items.length ? <EmptyState title="暂无本人策略版本">有权限时可从受管制品登记固定版本。</EmptyState> : null}
+        {!directory.items.length ? <EmptyState title="暂无本人策略版本">有权限时可从已安装的策略包登记版本。</EmptyState> : null}
         <div className="grid min-w-0 gap-4 xl:grid-cols-2">
           {directory.items.map((item) => (
             <Card className="min-w-0" key={item.id}>
               <CardHeader className="flex flex-wrap items-start justify-between gap-2">
                 <CardTitle className="break-words">{item.receipt.package.title} · {item.receipt.package.version}</CardTitle>
                 <Badge variant={item.available ? "default" : "secondary"}>
-                  {!item.enabled ? "已禁用" : item.available ? "可用" : "制品不可用"}
+                  {!item.enabled ? "已禁用" : item.available ? "可用" : "策略包不可用"}
                 </Badge>
               </CardHeader>
               <CardContent className="flex min-w-0 flex-col gap-4">
                 <StrategyIdentity version={item} />
-                {item.enabled && !item.available ? <p className="text-sm text-muted-foreground">请核对受管制品与源码环境。</p> : null}
+                {item.enabled && !item.available ? <p className="text-sm text-muted-foreground">请检查策略包和运行环境。</p> : null}
                 {directory.can_manage && item.available ? (
                   <Button type="button" className="w-fit" id={`apply-strategy-${item.id}`}
                     aria-label={`配置执行 ${item.receipt.package.name} ${item.receipt.package.version}`}
@@ -220,16 +221,12 @@ function StrategyIdentity({ version }: { version: Pick<StrategyVersion, "artifac
     <dl className="grid min-w-0 gap-3 text-sm sm:grid-cols-2">
       <Fact label="策略标识">{metadata.name}</Fact>
       <Fact label="入口函数">{metadata.entry}</Fact>
-      <Fact label="Dataset 名称">{metadata.dataset_names.join("、")}</Fact>
+      <Fact label="数据集名称">{metadata.dataset_names.join("、")}</Fact>
       <Fact label="参数默认值">{params.length ? params.map(([key, value]) => `${key} = ${JSON.stringify(value)}`).join("，") : "无参数"}</Fact>
       <Fact label="代码摘要">{metadata.source_hash}</Fact>
       <Fact label="运行环境">{environment}</Fact>
-      <Fact label="制品编号">{version.artifact_id}</Fact>
+      <Fact label="策略包编号">{version.artifact_id}</Fact>
       <Fact label="技术引用摘要">{reference.reference_hash}</Fact>
     </dl>
   );
-}
-
-function Fact({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div className="min-w-0"><dt className="text-muted-foreground">{label}</dt><dd className="break-all">{children}</dd></div>;
 }

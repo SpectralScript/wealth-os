@@ -1,15 +1,17 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState } from "react";
 
+import { SelectControl } from "@/components/ui/select-field";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { LoadingState } from "@/components/ui/feedback-state";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { SelectItem } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { marketV5Names } from "@/features/market/market-mechanisms";
+import { marketV5Label } from "@/features/market/market-mechanisms";
+import { strategyLabel } from "@/features/strategies/strategy-board-config";
 import { ApiClientError } from "@/lib/api/core";
 import { fetchResearchProjects } from "@/lib/api/research-projects";
 import { fetchConclusions } from "@/lib/api/research-synthesis";
@@ -122,39 +124,39 @@ export function StrategyEvidenceForm({ token, owner, id, current, allowedSources
       <FieldGroup className="grid gap-4 sm:grid-cols-2">
         <Field>
           <FieldLabel htmlFor={`${field}-family`}>策略类型</FieldLabel>
-          <ChoiceSelect id={`${field}-family`} value={family} placeholder="选择策略类型" disabled={busy} autoFocus
+          <SelectControl id={`${field}-family`} value={family} placeholder="选择策略类型" disabled={busy} autoFocus
             onChange={(value) => {
               setFamily(value as StrategyEvidenceCommand["family"]);
               setSubStrategy(""); setMarkets([]); setRevenue(""); setLayerChecks([]); setDisposition("observe");
             }}>
             {Object.entries(familyLabels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
-          </ChoiceSelect>
+          </SelectControl>
         </Field>
         <Field>
           <FieldLabel htmlFor={`${field}-project`}>研究项目</FieldLabel>
-          <ChoiceSelect id={`${field}-project`} value={project} placeholder="选择本人研究项目" disabled={busy}
+          <SelectControl id={`${field}-project`} value={project} placeholder="选择本人研究项目" disabled={busy}
             onChange={(value) => { setProject(value); setChecks([]); setLayerChecks([]); setRiskReview(""); setDisposition("observe"); }}>
             {fallbackProject && current ? <SelectItem value={project}>{current.project_title}</SelectItem> : null}
             {projectOptions.map((item) => <SelectItem key={item.id} value={item.id}>{item.title}</SelectItem>)}
-          </ChoiceSelect>
+          </SelectControl>
         </Field>
       </FieldGroup>
       {family ? <FieldGroup>
         <Field>
           <FieldLabel htmlFor={`${field}-sub-strategy`}>路由子策略（可选）</FieldLabel>
-          <ChoiceSelect id={`${field}-sub-strategy`} value={subStrategy || none} disabled={busy}
+          <SelectControl id={`${field}-sub-strategy`} value={subStrategy || none} disabled={busy}
             describedBy={`${field}-sub-help`} onChange={(value) => {
               setSubStrategy(value === none ? "" : value as RoutingScope["sub_strategy"]);
               if (value === "A1" && revenue !== "information_repricing" || value === "A2" && revenue !== "enterprise_value_growth") setRevenue("");
               if (value === none) setMarkets([]);
               setDisposition("observe");
             }}>
-            <SelectItem value={none}>暂不参与策略路由</SelectItem>
+            <SelectItem value={none}>暂不纳入适用性评估</SelectItem>
             {definitions.filter((item) => item.family === family).map((item) => (
-              <SelectItem value={item.code} key={item.code}>{item.code} · {item.title}</SelectItem>
+              <SelectItem value={item.code} key={item.code}>{strategyLabel(item.code, item.title)}</SelectItem>
             ))}
-          </ChoiceSelect>
-          <FieldDescription id={`${field}-sub-help`}>保存后可以在策略路由查看该版本的市场适用范围和证据状态。</FieldDescription>
+          </SelectControl>
+          <FieldDescription id={`${field}-sub-help`}>保存后可在「策略路由」页面查看该版本的市场适用范围和证据状态。</FieldDescription>
         </Field>
         {subStrategy ? <FieldSet className="gap-2">
           <FieldLegend variant="label">适用市场状态</FieldLegend>
@@ -166,7 +168,7 @@ export function StrategyEvidenceForm({ token, owner, id, current, allowedSources
                   setMarkets((previous) => checked === true ? [...previous, market] : previous.filter((item) => item !== market));
                   setDisposition("observe");
                 }} />
-              <FieldLabel htmlFor={`${field}-${market}`}>{market} · {marketV5Names[market]}</FieldLabel>
+              <FieldLabel htmlFor={`${field}-${market}`}>{marketV5Label(market)}</FieldLabel>
             </Field>)}
           </FieldGroup>
         </FieldSet> : null}
@@ -210,7 +212,7 @@ export function StrategyEvidenceForm({ token, owner, id, current, allowedSources
         <FieldGroup className="mt-3 gap-4">
           <Field>
             <FieldLabel htmlFor={`${field}-revenue`}>主要收益来源</FieldLabel>
-            <ChoiceSelect id={`${field}-revenue`} value={revenue || none} disabled={busy}
+            <SelectControl id={`${field}-revenue`} value={revenue || none} disabled={busy}
               onChange={(value) => {
                 setRevenue(value === none ? "" : value as EdgeHypothesis["revenue_source"]);
                 setDisposition("observe");
@@ -219,7 +221,7 @@ export function StrategyEvidenceForm({ token, owner, id, current, allowedSources
               {(allowedSources[family] ?? []).filter((source) => (
                 subStrategy === "A1" ? source === "information_repricing" : subStrategy === "A2" ? source === "enterprise_value_growth" : true
               )).map((source) => <SelectItem key={source} value={source}>{revenueLabels[source]}</SelectItem>)}
-            </ChoiceSelect>
+            </SelectControl>
           </Field>
           <FieldGroup className="grid gap-3 sm:grid-cols-2">
             {conditionFields.map((name) => <Field key={name}>
@@ -265,19 +267,19 @@ export function StrategyEvidenceForm({ token, owner, id, current, allowedSources
       <FieldGroup>
         {project && certificationMatches && certification.finding?.origin === "managed" ? <Field>
           <FieldLabel htmlFor={`${field}-risk-review`}>独立人工风险结论</FieldLabel>
-          <ChoiceSelect id={`${field}-risk-review`} value={riskReview || none} disabled={busy}
+          <SelectControl id={`${field}-risk-review`} value={riskReview || none} disabled={busy}
             onChange={(value) => { setRiskReview(value === none ? "" : value); setDisposition("observe"); }}>
             <SelectItem value={none}>待关联已批准结论</SelectItem>
             {approved.map((item) => <SelectItem key={item.id} value={item.id}>{item.title}</SelectItem>)}
-          </ChoiceSelect>
+          </SelectControl>
         </Field> : null}
         <Field>
-          <FieldLabel htmlFor={`${field}-disposition`}>复核处置</FieldLabel>
-          <ChoiceSelect id={`${field}-disposition`} value={disposition} disabled={busy}
+          <FieldLabel htmlFor={`${field}-disposition`}>复核结论</FieldLabel>
+          <SelectControl id={`${field}-disposition`} value={disposition} disabled={busy}
             describedBy={`${field}-rule`} onChange={(value) => setDisposition(value as typeof disposition)}>
             <SelectItem value="observe">研究观察</SelectItem>
             <SelectItem value="candidate" disabled={!canReviewCandidate}>登记成熟策略候选</SelectItem>
-          </ChoiceSelect>
+          </SelectControl>
           <FieldDescription id={`${field}-rule`}>登记候选需要四项验证、四层优势、正式认证报告和独立人工风险结论。</FieldDescription>
         </Field>
         <Field>
@@ -311,29 +313,19 @@ function EvidenceCheckFields({ field, label, description, check, available, reta
     <Field>
       <FieldLabel htmlFor={field}>{label}</FieldLabel>
       <FieldDescription id={`${field}-description`}>{description}</FieldDescription>
-      <ChoiceSelect id={field} value={check?.conclusion_id ?? none} describedBy={`${field}-description`}
+      <SelectControl id={field} value={check?.conclusion_id ?? none} describedBy={`${field}-description`}
         disabled={busy} onChange={onConclusion}>
-        <SelectItem value={none}>待补证据</SelectItem>
+        <SelectItem value={none}>待补充证据</SelectItem>
         {retained ? <SelectItem value={retained.id}>{retained.title}</SelectItem> : null}
         {available.map((item) => <SelectItem key={item.id} value={item.id}>{item.title}</SelectItem>)}
-      </ChoiceSelect>
+      </SelectControl>
     </Field>
     <Field>
       <FieldLabel htmlFor={`${field}-outcome`}>{label}结果</FieldLabel>
-      <ChoiceSelect id={`${field}-outcome`} value={check?.outcome ?? ""} placeholder="待选结论"
+      <SelectControl id={`${field}-outcome`} value={check?.outcome ?? ""} placeholder="待选结论"
         disabled={busy || !check} onChange={(value) => onOutcome(value as EvidenceCheck["outcome"])}>
         {Object.entries(outcomeLabels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
-      </ChoiceSelect>
+      </SelectControl>
     </Field>
   </div>;
-}
-
-function ChoiceSelect({ id, value, onChange, placeholder, disabled, autoFocus, describedBy, children }: {
-  id: string; value: string; onChange: (value: string) => void; placeholder?: string;
-  disabled?: boolean; autoFocus?: boolean; describedBy?: string; children: ReactNode;
-}) {
-  return <Select value={value} onValueChange={onChange} disabled={disabled}>
-    <SelectTrigger id={id} autoFocus={autoFocus} aria-describedby={describedBy} className="w-full min-w-0"><SelectValue placeholder={placeholder} /></SelectTrigger>
-    <SelectContent><SelectGroup>{children}</SelectGroup></SelectContent>
-  </Select>;
 }

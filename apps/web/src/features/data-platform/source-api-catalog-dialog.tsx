@@ -6,6 +6,7 @@ import { useDeferredValue, useMemo, useState } from "react";
 import type { RefObject } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { dataLayerLabels } from "./data-layer-labels";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,7 +28,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { DataPlatformErrorState } from "@/features/data-platform/data-platform-presenters";
-import { sourceConnectorName } from "@/features/data-platform/data-source-configuration-dialog";
 import { useDataPlatformClient } from "@/features/data-platform/use-data-platform-client";
 import { dataPlatformQueryKeys } from "@/lib/data-platform-query-keys";
 import { cn } from "@/lib/utils";
@@ -110,7 +110,7 @@ export function SourceApiCatalogDialog({
 
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent
+      <DialogContent layout="custom"
         className="h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-none overflow-hidden p-0 sm:h-[min(860px,calc(100dvh-3rem))] sm:max-w-[min(1180px,calc(100vw-3rem))]"
         onCloseAutoFocus={(event) => {
           event.preventDefault();
@@ -122,7 +122,7 @@ export function SourceApiCatalogDialog({
             <div className="flex flex-wrap items-start justify-between gap-3 pr-8">
               <div className="flex min-w-0 flex-col gap-1.5">
                 <DialogTitle>
-                  {sourceConnectorName(connector.code)} 来源能力目录
+                  {connector.package_name} 来源能力目录
                 </DialogTitle>
                 <DialogDescription>
                   接口权限和数据就绪情况须另行核验。
@@ -363,7 +363,7 @@ function ApiDetails({ api }: { api: ApiItem }) {
           <div className="flex flex-wrap gap-2">
             <Badge variant="secondary">{api.schema_hash ? "库标准定义" : "原始只读接口"}</Badge>
             {api.source_replica_asset_keys.length > 0 ? (
-              <Badge variant="outline">已建立 L1 来源副本</Badge>
+              <Badge variant="outline">已建立 {dataLayerLabels.source_replica}</Badge>
             ) : null}
           </div>
         </div>
@@ -371,7 +371,7 @@ function ApiDetails({ api }: { api: ApiItem }) {
 
       {api.source_replica_asset_keys.length > 0 ? (
         <div className="flex flex-col gap-2">
-          <h4 className="text-sm font-medium">L1 来源副本</h4>
+          <h4 className="text-sm font-medium">{dataLayerLabels.source_replica}</h4>
           <div className="flex flex-wrap gap-2">
             {api.source_replica_asset_keys.map((assetKey) => (
               <Badge className="font-mono font-normal" key={assetKey} variant="outline">

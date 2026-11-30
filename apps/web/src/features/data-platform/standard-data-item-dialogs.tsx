@@ -1,9 +1,10 @@
 "use client";
 
 import { ExternalLink } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, type RefObject } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { dataLayerLabels } from "./data-layer-labels";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -30,12 +31,14 @@ type ItemDialogProps = {
   item: StandardDataItemRead;
   onOpenChange: (open: boolean) => void;
   open: boolean;
+  returnFocusRef?: RefObject<HTMLElement | null>;
 };
 
 export function StandardDataItemDetailsDialog({
   item,
   onOpenChange,
   open,
+  returnFocusRef,
 }: ItemDialogProps) {
   const { notify } = useNotifications();
   const interfaceGuide = useMemo(() => buildInterfaceGuide(item), [item]);
@@ -50,6 +53,7 @@ export function StandardDataItemDetailsDialog({
       <StandardDataDialogFrame
         description="先了解这项数据能解决什么问题、怎样调用，再查看统一字段、固定来源和转换规则。"
         size="wide"
+        returnFocusRef={returnFocusRef}
         title={<>数据详情 · {item.name}</>}
       >
         <div className="flex flex-col gap-5">
@@ -82,61 +86,57 @@ export function StandardDataItemDetailsDialog({
                   </Badge>
                 </div>
                 <CardDescription className="max-w-4xl leading-6">
-                  {interfaceGuide.purpose} L1—L4 的 Snapshot、质量和 lineage 只由 WealthQuant 生成；
-                  FastAPI 只提供平台鉴权后的适配能力。
+                  {interfaceGuide.purpose} {Object.values(dataLayerLabels).join("、")}的快照、质量和血缘由 WealthQuant 生成。
+                  FastAPI 提供平台鉴权后的适配能力。
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-6">
                 <div>
                   <h3 className="mb-2 text-sm font-semibold">输入参数</h3>
-                  <div className="overflow-x-auto rounded-lg border">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>参数</TableHead>
-                          <TableHead>类型 / 格式</TableHead>
-                          <TableHead className="whitespace-nowrap">是否必填</TableHead>
-                          <TableHead>说明</TableHead>
-                          <TableHead>示例</TableHead>
+                  <Table containerClassName="rounded-lg border" scrollLabel="数据接口输入参数滚动区">
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>参数</TableHead>
+                        <TableHead>类型 / 格式</TableHead>
+                        <TableHead className="whitespace-nowrap">是否必填</TableHead>
+                        <TableHead>说明</TableHead>
+                        <TableHead>示例</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {interfaceGuide.inputs.map((input) => (
+                        <TableRow key={input.name}>
+                          <TableCell className="whitespace-nowrap font-mono text-xs">{input.name}</TableCell>
+                          <TableCell className="min-w-36 text-xs">{input.type}</TableCell>
+                          <TableCell className="whitespace-nowrap">{input.required ? "必填" : "可选"}</TableCell>
+                          <TableCell className="min-w-72 text-sm text-muted-foreground">{input.description}</TableCell>
+                          <TableCell className="whitespace-nowrap font-mono text-xs">{input.example}</TableCell>
                         </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {interfaceGuide.inputs.map((input) => (
-                          <TableRow key={input.name}>
-                            <TableCell className="whitespace-nowrap font-mono text-xs">{input.name}</TableCell>
-                            <TableCell className="min-w-36 text-xs">{input.type}</TableCell>
-                            <TableCell className="whitespace-nowrap">{input.required ? "必填" : "可选"}</TableCell>
-                            <TableCell className="min-w-72 text-sm text-muted-foreground">{input.description}</TableCell>
-                            <TableCell className="whitespace-nowrap font-mono text-xs">{input.example}</TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
+                      ))}
+                    </TableBody>
+                  </Table>
                 </div>
 
                 <div>
                   <h3 className="mb-2 text-sm font-semibold">输出结构</h3>
-                  <div className="overflow-x-auto rounded-lg border">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>响应字段</TableHead>
-                          <TableHead>类型</TableHead>
-                          <TableHead>说明</TableHead>
+                  <Table containerClassName="rounded-lg border" scrollLabel="数据接口返回字段滚动区">
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>响应字段</TableHead>
+                        <TableHead>类型</TableHead>
+                        <TableHead>说明</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {interfaceGuide.outputs.map((output) => (
+                        <TableRow key={output.name}>
+                          <TableCell className="whitespace-nowrap font-mono text-xs">{output.name}</TableCell>
+                          <TableCell className="whitespace-nowrap font-mono text-xs">{output.type}</TableCell>
+                          <TableCell className="min-w-72 text-sm text-muted-foreground">{output.description}</TableCell>
                         </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {interfaceGuide.outputs.map((output) => (
-                          <TableRow key={output.name}>
-                            <TableCell className="whitespace-nowrap font-mono text-xs">{output.name}</TableCell>
-                            <TableCell className="whitespace-nowrap font-mono text-xs">{output.type}</TableCell>
-                            <TableCell className="min-w-72 text-sm text-muted-foreground">{output.description}</TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
+                      ))}
+                    </TableBody>
+                  </Table>
                 </div>
 
                 <div>
@@ -175,8 +175,8 @@ export function StandardDataItemDetailsDialog({
                   这些是转换完成后向策略和 Agent 提供的统一字段，不是外部包的原始字段。
                 </CardDescription>
               </CardHeader>
-              <CardContent className="overflow-x-auto">
-                <Table>
+              <CardContent>
+                <Table scrollLabel="标准字段表格滚动区">
                   <TableHeader>
                     <TableRow>
                       <TableHead>字段</TableHead>
@@ -250,12 +250,12 @@ export function StandardDataItemDetailsDialog({
                     <p className="mt-2 text-xs text-muted-foreground">
                       提供字段：{source.provides_fields.join("、") || "按接口完整转换"}
                     </p>
-                    <Button asChild className="mt-2 h-auto p-0" variant="link">
+                    {source.documentation_url ? <Button asChild className="mt-2 h-auto p-0" variant="link">
                       <a href={source.documentation_url} rel="noreferrer" target="_blank">
                         查看来源 API 文档
                         <ExternalLink aria-hidden="true" />
                       </a>
-                    </Button>
+                    </Button> : null}
                   </div>
                 ))}
               </CardContent>
@@ -345,7 +345,7 @@ with open_quant(QuantConfig(root=os.environ["WEALTH_QUANT_RUNTIME_ROOT"])) as qu
     2,
   );
   const inputs: InterfaceParameter[] = [
-    { description: "固定为 L2 标准数据层。", example: "standard", name: "layer", required: true, type: "string" },
+    { description: `固定为${dataLayerLabels.standard}层。`, example: "standard", name: "layer", required: true, type: "string" },
     { description: "WealthQuant 资产标识。", example: item.code, name: "asset_key", required: true, type: "string" },
     { description: "最多返回的不可变 Snapshot 数量。", example: "100", name: "limit", required: false, type: "integer（1～1,000）" },
     { description: "默认排除质量隔离的 Snapshot。", example: "false", name: "include_quarantine", required: false, type: "boolean" },
@@ -362,10 +362,10 @@ with open_quant(QuantConfig(root=os.environ["WEALTH_QUANT_RUNTIME_ROOT"])) as qu
       { description: "pass、warn 或 fail。", name: "quality_status", type: "string" },
       { description: "Snapshot 数据截至时间。", name: "as_of", type: "datetime" },
       { description: "不可变分区键、时间范围、hash 和上游引用。", name: "partitions", type: "object[]" },
-      { description: "冻结的直接上游 L1 Snapshot。", name: "input_snapshot_ids", type: "string[]" },
+      { description: `冻结的直接上游${dataLayerLabels.source_replica}快照。`, name: "input_snapshot_ids", type: "string[]" },
       { description: "Snapshot 总行数与字节数。", name: "row_count / byte_count", type: "integer" },
     ],
-    purpose: `${item.description} 目录只读展示 WealthQuant 的 L2 Snapshot；构建由本地 wealth_quant 或 Quant Worker 完成，不再调用 WealthOS 旧物化 writer。`,
+    purpose: `${item.description} 目录只读展示 WealthQuant 的${dataLayerLabels.standard}快照；构建由本地 wealth_quant 或 Quant Worker 完成，不再调用 WealthOS 旧物化 writer。`,
     responseExample,
     strategyExample,
   };

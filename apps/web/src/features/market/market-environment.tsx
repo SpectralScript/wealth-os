@@ -1,17 +1,19 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { RefreshCw } from "lucide-react";
+import { Ellipsis, RefreshCw } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { PageHeader } from "@/components/layout/page-header";
+import { PageSectionLinks } from "@/components/layout/page-section-links";
 import { PageStack } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoadingState } from "@/components/ui/feedback-state";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { useSession } from "@/features/auth/session-context";
 import { cn } from "@/lib/utils";
@@ -26,6 +28,7 @@ import {
 } from "./market-monitor-client";
 import { MarketInstrumentSearchButton } from "./market-instrument-search";
 import { MarketWorkspaceTabs, useMarketWorkspaceView } from "./market-workspace-layout";
+import { PolicyCapitalContext } from "./policy-capital-context";
 
 const panelLoading = () => <LoadingState>正在打开视图…</LoadingState>;
 const MarketActivityPanel = dynamic(() => import("./market-activity-panel").then((module) => module.MarketActivityPanel), { loading: panelLoading });
@@ -36,6 +39,7 @@ const MarketRegimeV5Panel = dynamic(() => import("./market-regime-v5").then((mod
 const MarketOpportunityPanel = dynamic(() => import("./market-opportunity-panel").then((module) => module.MarketOpportunityPanel), { loading: panelLoading });
 const MarketRiskPanel = dynamic(() => import("./market-risk-panel").then((module) => module.MarketRiskPanel), { loading: panelLoading });
 const MarketSentimentPanel = dynamic(() => import("./market-sentiment-panel").then((module) => module.MarketSentimentPanel), { loading: panelLoading });
+const PolicyCapitalMonitor = dynamic(() => import("./policy-capital-monitor").then((module) => module.PolicyCapitalMonitor), { loading: panelLoading });
 
 const REFRESH = 300_000;
 
@@ -45,6 +49,7 @@ const views = [
   { value: "trend", label: "趋势与广度" },
   { value: "activity", label: "成交与情绪" },
   { value: "risk", label: "市场风险" },
+  { value: "policy-capital", label: "政策资金监测" },
   { value: "strategy", label: "状态与策略" },
 ] as const;
 
@@ -52,6 +57,7 @@ const aliases = {
   "market-daily-title": "overview",
   "market-regime-title": "overview",
   "market-dimensions-title": "overview",
+  "market-supplement-title": "overview",
   "market-direction-title": "trend",
   "market-breadth-title": "trend",
   "market-activity-title": "activity",
@@ -59,12 +65,18 @@ const aliases = {
   "market-risk-title": "risk",
   "market-state-title": "strategy",
   "v5-market-regime": "strategy",
+  "market-global-regime": "strategy",
+  "market-sector-regime": "strategy",
+  "market-security-regime": "strategy",
   "market-opportunity-title": "strategy",
 } as const;
 const sectionLinks: Readonly<Record<string, readonly { label: string; anchor: keyof typeof aliases }[]>> = {
   trend: [{ label: "指数趋势", anchor: "market-direction-title" }, { label: "市场广度", anchor: "market-breadth-title" }],
   activity: [{ label: "成交活跃度", anchor: "market-activity-title" }, { label: "情绪与接力", anchor: "market-sentiment-title" }],
-  strategy: [{ label: "状态与风险约束", anchor: "market-state-title" }, { label: "策略机会", anchor: "market-opportunity-title" }],
+  strategy: [{ label: "全市场", anchor: "market-global-regime" },
+    { label: "策略路由", anchor: "market-opportunity-title" },
+    { label: "行业与题材", anchor: "market-sector-regime" }, { label: "证券", anchor: "market-security-regime" },
+    { label: "辅助分类与风险", anchor: "market-state-title" }],
 };
 
 export function MarketEnvironment() {
@@ -148,25 +160,38 @@ export function MarketEnvironment() {
         description={observingIntraday ? "A 股盘中定点观测 · 北京时间" :
           observingClose && snapshotDay ? `A 股市场 · ${snapshotDay} 收盘快照` : undefined}
         actions={<>
-          {accessToken ? <MarketInstrumentSearchButton /> : null}
-          {accessToken && <Button asChild variant="outline" size="sm"><Link href="/research/daily">日常研究</Link></Button>}
-          {accessToken && view.value === "strategy" ? <Button asChild variant="outline" size="sm">
-            <Link href="/quant/routing">V5.0 策略路由</Link>
-          </Button> : null}
-          {refreshQueries.length ? <Button variant="outline" size="sm" onClick={() => refreshQueries.forEach((query) => void query.refetch())}
+          {accessToken ? <MarketInstrumentSearchButton compact /> : null}
+          {accessToken ? <div className="hidden flex-wrap gap-2 sm:flex">
+            <Button asChild variant="outline" size="sm"><Link href="/research/daily">日常研究</Link></Button>
+            {view.value === "strategy" ? <Button asChild variant="outline" size="sm">
+              <Link href="/quant/routing">策略路由</Link>
+            </Button> : null}
+          </div> : null}
+          {accessToken ? <Popover>
+            <PopoverTrigger asChild>
+              <Button type="button" variant="outline" size="sm" className="sm:hidden"><Ellipsis aria-hidden="true" />更多入口</Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="flex w-44 flex-col gap-1 p-1.5 sm:hidden">
+              <Button asChild variant="ghost" size="sm" className="justify-start"><Link href="/research/daily">日常研究</Link></Button>
+              {view.value === "strategy" ? <Button asChild variant="ghost" size="sm" className="justify-start">
+                <Link href="/quant/routing">策略路由</Link>
+              </Button> : null}
+            </PopoverContent>
+          </Popover> : null}
+          {refreshQueries.length ? <Button variant="outline" size="sm" className="max-sm:size-9 max-sm:p-0"
+            onClick={() => refreshQueries.forEach((query) => void query.refetch())}
             disabled={!accessToken || refreshQueries.some((query) => query.isFetching)} aria-label="刷新当前视图">
-            <RefreshCw aria-hidden="true" />刷新
+            <RefreshCw aria-hidden="true" /><span className="max-sm:sr-only">刷新</span>
           </Button> : null}
         </>}
       />
       <Tabs value={view.value} onValueChange={view.setValue} activationMode="manual"
         className="min-w-0 xl:[&_.scroll-mt-24]:scroll-mt-28">
         <MarketWorkspaceTabs label="市场环境视图" views={views} pageNavigation />
-        {sectionLinks[view.value] ? <nav aria-label="当前视图章节" className="mt-2 flex flex-wrap gap-1">
-          {sectionLinks[view.value].map(({ label, anchor }) => <Button key={anchor} asChild size="sm" variant="ghost">
-            <a href={`#${anchor}`}>{label}</a>
-          </Button>)}
-        </nav> : null}
+        {sectionLinks[view.value] ? (
+          <PageSectionLinks label="当前视图章节"
+            items={sectionLinks[view.value].map(({ label, anchor }) => ({ label, href: `#${anchor}` }))} />
+        ) : null}
         <TabsContent value="overview" className="mt-4 min-w-0 gap-4 data-[state=active]:grid">
           {legacyBenchmarks ? <Button asChild variant="outline" size="sm" className="justify-self-start">
             <Link href="/market/indices#quotes">查看指数行情</Link>
@@ -196,13 +221,13 @@ export function MarketEnvironment() {
         <TabsContent value="risk" className="mt-4">
           <MarketRiskPanel data={risk.data} pending={risk.isPending} error={risk.isError} retry={() => void risk.refetch()} />
         </TabsContent>
+        <TabsContent value="policy-capital" className="mt-4 min-w-0"><PolicyCapitalMonitor /></TabsContent>
         <TabsContent value="strategy" className="mt-4 min-w-0 gap-4 data-[state=active]:grid">
           {environment.data?.regime_v5 ? <MarketRegimeV5Panel data={environment.data.regime_v5}
-            tradeDate={environment.data.trade_date} status={environment.data.status} token={accessToken} owner={user?.id} /> : null}
+            tradeDate={environment.data.trade_date} status={environment.data.status} token={accessToken} owner={user?.id}
+            riskTriggers={environment.data.state?.risk_triggers} strategyRoute={<MarketOpportunityPanel />} /> : <MarketOpportunityPanel />}
+          {accessToken && user ? <PolicyCapitalContext token={accessToken} owner={user.id} /> : null}
           <MarketEnvironmentState data={environment.data} pending={environment.isPending} error={environment.isError}
-            retry={() => void environment.refetch()} />
-          <MarketOpportunityPanel data={environment.data?.state?.opportunities} tradeDate={environment.data?.trade_date}
-            pending={environment.isPending || environment.data?.status === "loading"} error={environment.isError}
             retry={() => void environment.refetch()} />
         </TabsContent>
       </Tabs>
@@ -216,7 +241,7 @@ function MarketBenchmarkStrip({ items, summaryDate, refreshFailed, open }: {
   refreshFailed: boolean;
   open: (item: MarketBenchmark) => void;
 }) {
-  return <Card className="shadow-none">
+  return <Card variant="flat">
     <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 border-b px-4 py-2">
       <div className="flex flex-wrap items-baseline gap-2">
         <CardTitle asChild><h2>宽基收盘快照</h2></CardTitle>

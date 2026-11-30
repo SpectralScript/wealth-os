@@ -58,7 +58,7 @@ export function ResearchEvidence({ access, focused }: { access: JudgmentAccess; 
             {canManage ? (
               <Dialog open={adding} onOpenChange={setAdding}>
                 <DialogTrigger asChild><Button>登记证据</Button></DialogTrigger>
-                <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
+                <DialogContent>
                   <DialogHeader>
                     <DialogTitle>登记研究证据</DialogTitle>
                     <DialogDescription>可得时间沿用来源记录。</DialogDescription>
@@ -162,7 +162,7 @@ function EvidenceForm({ access, onSaved }: { access: JudgmentAccess; onSaved: (i
             <SelectTrigger id="evidence-source" className="w-full"><SelectValue placeholder="选择已核对的引用" /></SelectTrigger>
             <SelectContent><SelectGroup>{available.map((item) => <SelectItem value={item.id} key={item.id}>{item.title}</SelectItem>)}</SelectGroup></SelectContent>
           </Select>
-          {source.isPending ? <p className="text-sm text-muted-foreground" role="status">正在读取引用</p> : null}
+          {source.isPending ? <LoadingState inline>正在读取引用</LoadingState> : null}
           {source.isError ? <ApiErrorAlert error={source.error} onRetry={() => void source.refetch()} /> : null}
           {source.data && !available.length ? <p className="text-sm text-muted-foreground">本页没有可用引用。可翻页或先到材料区核对引用。</p> : null}
           {source.data && (cursor || source.data.next_cursor) ? <Pager cursor={cursor} next={source.data.next_cursor} onChange={(value) => {

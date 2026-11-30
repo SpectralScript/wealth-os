@@ -4,35 +4,41 @@
 // Copyright (с) 2025 TradingView, Inc. https://www.tradingview.com/
 
 import {
-  AreaSeries, CandlestickSeries, ColorType, CrosshairMode, HistogramSeries, LineSeries, LineStyle,
+  AreaSeries, CandlestickSeries, ColorType, CrosshairMode, HistogramSeries, LineSeries, LineStyle, LineType,
   createChart, type IChartApi, type LogicalRange, type Time,
 } from "lightweight-charts";
 import { Maximize, Minus, Plus, SkipForward } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/feedback-state";
 import { cn } from "@/lib/utils";
+import { formatHistoryValue } from "@/features/metrics/metric-series";
 
 import { formatMarketPercent, marketChange, marketTone } from "./market-monitor-client";
 import { marketBarLabels, type MarketBarPeriod } from "./market-chart-period";
+import { alignMarketPlot, marketIndicatorPanes, type MarketIndicatorPlot } from "./market-indicator-plot";
 import { MarketTrendControls } from "./market-trend-controls";
-import { MarketIndicatorLegend, MarketTrendReadout } from "./market-trend-readout";
+import { AddedMarketIndicatorLegend, MarketIndicatorLegend, MarketTrendReadout } from "./market-trend-readout";
 import type { MarketTrendSettings } from "./market-trend-settings";
 import {
   finiteMarketValue, marketCandle, marketChartViewport, marketLine, marketVolume, nearMarketHistoryStart,
-  recentMarketChartRange, restoreMarketChartRange, sortMarketChartRows, type MarketChartViewportRef,
+  recentMarketChartRange, restoreMarketChartRange, sortMarketChartRows, visibleMarketChartDates,
+  type MarketChartDates, type MarketChartViewportRef,
   type WealthMarketChartMode, type WealthMarketChartRow, type WealthMarketPriceView,
 } from "./wealth-market-chart-data";
 import { createMarketTrendSeries, marketTrendPlots, type MarketPaneLocation, type MarketTrendPlots } from "./wealth-market-trend-series";
 
 const closeView = { price: "日 K", close: "收盘走势", rsi: "RSI20", momentum: "五期价格动量" } as const;
 const volumeCompact = new Intl.NumberFormat("zh-CN", { notation: "compact", maximumFractionDigits: 1 });
+const noIndicatorPlots: readonly MarketIndicatorPlot[] = [];
+const indicatorColors = ["--chart-2", "--chart-3", "--chart-4", "--chart-5", "--primary"] as const;
 const indicatorNumber = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 2 });
+const indicatorColor = (index: number) => indicatorColors[index % indicatorColors.length];
 
-export type MarketChartHistoryControls = { pending: boolean; failed: boolean; hasMore: boolean; loadOlder: () => void };
-type MarketChartProps = {
+export type MarketChartHistoryControls = { pending: boolean; failed: boolean; hasMore: boolean; loadOlder: () => void; nextBefore?: string | null };
+export type MarketChartProps = {
   rows: readonly WealthMarketChartRow[];
   mode: WealthMarketChartMode;
   period?: MarketBarPeriod;
@@ -43,6 +49,11 @@ type MarketChartProps = {
   onTrendChange?: (settings: MarketTrendSettings) => void;
   history?: MarketChartHistoryControls;
   viewport?: MarketChartViewportRef;
+  referencePrice?: number;
+  seriesControls?: ReactNode;
+  seriesSelection?: ReactNode;
+  additionalPlots?: readonly MarketIndicatorPlot[];
+  onVisibleDatesChange?: (dates: MarketChartDates) => void;
 };
 
 function chartTheme(node: HTMLElement) {
@@ -55,10 +66,11 @@ function chartTheme(node: HTMLElement) {
     grid: color("--border", 0.55),
     primary: color("--primary"),
     fill: color("--primary", 0.12),
-    rise: color("--danger"),
-    fall: color("--success"),
+    rise: color("--market-rise"),
+    fall: color("--market-fall"),
     neutral: color("--muted-foreground", 0.6),
-    average: color("--warning"),
+    average: color("--chart-4"),
+    indicators: indicatorColors.map((token) => color(token)),
     font: style.fontFamily,
   };
 }
@@ -73,8 +85,10 @@ function timeLabel(time: Time) {
 type ChartField = "close" | "rsi_20" | "price_momentum_5";
 
 function createMarketDrawing(chart: IChartApi, palette: ReturnType<typeof chartTheme>, plots: MarketTrendPlots, {
-  mode, field, priceDecimals, showVolume, showMa5, showMa20,
-}: { mode: WealthMarketChartMode; field: ChartField; priceDecimals: number; showVolume: boolean; showMa5: boolean; showMa20: boolean }) {
+  mode, field, priceDecimals, showVolume, showMa5, showMa20, referencePrice, additionalPlots, addedPanes,
+}: { mode: WealthMarketChartMode; field: ChartField; priceDecimals: number; showVolume: boolean; showMa5: boolean; showMa20: boolean; referencePrice?: number;
+  additionalPlots: readonly MarketIndicatorPlot[]; addedPanes: ReturnType<typeof marketIndicatorPanes>;
+}) {
   const priceFormat = { type: "price" as const, precision: priceDecimals, minMove: 10 ** -priceDecimals };
   const primary = mode === "price"
     ? chart.addSeries(CandlestickSeries, {
@@ -88,6 +102,10 @@ function createMarketDrawing(chart: IChartApi, palette: ReturnType<typeof chartT
             ? { type: "custom", minMove: 0.0001, formatter: formatMarketPercent } : priceFormat,
         });
   if (mode === "rsi") primary.priceScale().setVisibleRange({ from: 0, to: 100 });
+  if ((mode === "price" || mode === "close") && finiteMarketValue(referencePrice)) {
+    primary.createPriceLine({ price: referencePrice, color: palette.primary, lineWidth: 1,
+      lineStyle: LineStyle.Dashed, axisLabelVisible: false });
+  }
   const overlays = ([
     [showMa5, "sma_5", palette.primary], [showMa20, "sma_20", palette.average],
   ] as const).flatMap(([visible, value, color]) => visible ? [{ value, series: chart.addSeries(LineSeries, {
@@ -104,17 +122,46 @@ function createMarketDrawing(chart: IChartApi, palette: ReturnType<typeof chartT
   const trend = createMarketTrendSeries(chart, plots, {
     startPane: showVolume ? 2 : 1, priceFormat, axis: palette.axis, rise: palette.rise, fall: palette.fall,
   });
+  const firstExtraPane = chart.panes().length;
+  const extraPaneIndices = new Map([...addedPanes.keys()].map((id, index) => [id, firstExtraPane + index]));
+  const indicators = additionalPlots.map((plot, index) => {
+    const pane = plot.pane ? extraPaneIndices.get(plot.pane.id)! : 0;
+    const color = palette.indicators[index % palette.indicators.length];
+    const options = { lastValueVisible: false, priceLineVisible: false,
+      ...(!plot.pane ? { priceFormat } : {
+        priceFormat: { type: "custom" as const, minMove: 0.0001, formatter: (value: number) => formatHistoryValue(value, plot.unit, true) },
+      }) };
+    const series = plot.chart === "bar" ? chart.addSeries(HistogramSeries, { ...options, color }, pane)
+      : chart.addSeries(LineSeries, {
+        ...options, color, lineWidth: 2, lineStyle: index % 2 ? LineStyle.Dashed : LineStyle.Solid,
+        lineType: plot.chart === "step" ? LineType.WithSteps : LineType.Simple,
+        lineVisible: plot.chart !== "points", pointMarkersVisible: plot.chart === "points",
+      }, pane);
+    return series;
+  });
+  for (const [id, pane] of extraPaneIndices) {
+    const [first] = addedPanes.get(id)!.indices;
+    chart.panes()[pane]?.setStretchFactor(0.42);
+    indicators[first].priceScale().applyOptions({ scaleMargins: { top: 0.34, bottom: 0.12 },
+      invertScale: additionalPlots[first].unit === "rank" });
+  }
   return {
     primary,
-    panes: [...(volume ? [{ id: "volume", index: 1 } as const] : []), ...trend.panes],
-    update(points: readonly WealthMarketChartRow[]) {
+    panes: [...(volume ? [{ id: "volume", index: 1 } as const] : []), ...trend.panes,
+      ...[...extraPaneIndices].map(([id, index]) => ({ id, index, added: true } as const))],
+    update(points: readonly WealthMarketChartRow[], plots: readonly MarketIndicatorPlot[]) {
       if (primary.seriesType() === "Candlestick") primary.setData(points.map(marketCandle));
       else primary.setData(points.map((point) => marketLine(point, field)));
       for (const { series, value } of overlays) series.setData(points.map((point) => marketLine(point, value)));
       volume?.setData(points.map((point) => marketVolume(point, palette.rise, palette.fall, palette.neutral)));
       trend.update(points);
+      if (indicators.length) {
+        const dates = points.map((point) => point.trade_date);
+        indicators.forEach((series, index) => series.setData(alignMarketPlot(plots[index], dates)));
+      }
     },
     remove() {
+      [...indicators].reverse().forEach((series) => chart.removeSeries(series));
       trend.remove();
       if (volume) chart.removeSeries(volume);
       for (const { series } of overlays) chart.removeSeries(series);
@@ -123,18 +170,20 @@ function createMarketDrawing(chart: IChartApi, palette: ReturnType<typeof chartT
   };
 }
 
-type IndicatorBounds = { id: MarketPaneLocation["id"]; top: number; width: number };
+type IndicatorLocation = MarketPaneLocation | { id: string; index: number; added: true };
+type IndicatorBounds = IndicatorLocation & { top: number; width: number };
 
 function observeIndicatorPanes(
-  chart: IChartApi, container: HTMLElement, panes: readonly MarketPaneLocation[], update: (bounds: IndicatorBounds[]) => void,
+  chart: IChartApi, container: HTMLElement, panes: readonly IndicatorLocation[], update: (bounds: IndicatorBounds[]) => void,
 ) {
   function readBounds() {
     const top = container.getBoundingClientRect().top;
     const chartPanes = chart.panes();
-    update(panes.flatMap(({ id, index }) => {
+    update(panes.flatMap((pane) => {
+      const { index } = pane;
       const element = chartPanes[index]?.getHTMLElement();
       return element && chart.paneSize(index).width > 0
-        ? [{ id, top: Math.round(element.getBoundingClientRect().top - top), width: chart.paneSize(index).width }]
+        ? [{ ...pane, top: Math.round(element.getBoundingClientRect().top - top), width: chart.paneSize(index).width }]
         : [];
     }));
   }
@@ -163,6 +212,7 @@ type MarketChartRuntime = {
   drawing?: ReturnType<typeof createMarketDrawing>;
   drawingKey?: string;
   points: readonly WealthMarketChartRow[];
+  plots?: readonly MarketIndicatorPlot[];
   restoring: boolean;
   frame?: number;
   stopObservingPanes?: () => void;
@@ -170,13 +220,16 @@ type MarketChartRuntime = {
 };
 
 export function WealthMarketChart({
-  rows, mode, period = "day", priceDecimals = 2, volumeUnit, onModeChange, trendSettings, onTrendChange, history, viewport,
+  rows, mode, period = "day", priceDecimals = 2, volumeUnit, onModeChange, trendSettings, onTrendChange, history, viewport, referencePrice,
+  seriesControls, seriesSelection, additionalPlots = noIndicatorPlots, onVisibleDatesChange,
 }: MarketChartProps) {
   const element = useRef<HTMLDivElement>(null);
   const runtime = useRef<MarketChartRuntime | null>(null);
   const localViewport = useRef<MarketChartViewportRef["current"]>(null);
   const viewState = viewport ?? localViewport;
   const historyRef = useRef(history);
+  const visibleDatesListener = useRef(onVisibleDatesChange);
+  const [visibleDates, setVisibleDates] = useState<MarketChartDates | null>(null);
   const [activeDate, setActiveDate] = useState<string>();
   const [keyboardDate, setKeyboardDate] = useState("");
   const [failed, setFailed] = useState(false);
@@ -201,6 +254,12 @@ export function WealthMarketChart({
   const extraTrendPanes = Number(trendPlots.slopes.some((series) => series.populated)) +
     Number(Boolean(trendPlots.acceleration?.populated)) +
     Number(trendPlots.quality.some((series) => series.populated));
+  const addedPanes = useMemo(() => marketIndicatorPanes(additionalPlots), [additionalPlots]);
+  const hasOverlays = additionalPlots.some((plot) => !plot.pane);
+  const alignedIndicators = useMemo(() => {
+    const dates = points.map((point) => point.trade_date);
+    return additionalPlots.map((plot) => new Map(alignMarketPlot(plot, dates).map((datum) => [datum.time, datum.value])));
+  }, [additionalPlots, points]);
   const showVolume = isPriceView &&
     points.some((row) => finiteMarketValue(row.volume) && row.volume >= 0);
   const showMa5 = !trends && showOhlc && points.some((row) => finiteMarketValue(row.sma_5));
@@ -211,8 +270,12 @@ export function WealthMarketChart({
   useEffect(() => {
     historyRef.current = history;
     const current = runtime.current;
-    if (current) current.report(current.instance.timeScale().getVisibleLogicalRange());
-  }, [history]);
+    if (current?.points === points) current.report(current.instance.timeScale().getVisibleLogicalRange());
+  }, [history, points]);
+
+  useEffect(() => {
+    visibleDatesListener.current = onVisibleDatesChange;
+  }, [onVisibleDatesChange]);
 
   useEffect(() => {
     if (!element.current || !canPlot) return;
@@ -237,7 +300,7 @@ export function WealthMarketChart({
         timeScale: { borderColor: palette.axis, rightOffset: 2, fixLeftEdge: true,
           lockVisibleTimeRangeOnResize: true, minBarSpacing: 2, timeVisible: false },
         handleScroll: { mouseWheel: false, vertTouchDrag: false },
-        handleScale: { mouseWheel: false, pinch: true },
+        handleScale: { mouseWheel: true, pinch: true },
         kineticScroll: { mouse: false, touch: true },
       });
     } catch {
@@ -249,6 +312,11 @@ export function WealthMarketChart({
       report(range) {
         if (!range || current.restoring || !current.points.length) return;
         viewState.current = marketChartViewport(current.points, range);
+        const dates = visibleMarketChartDates(current.points, range);
+        if (dates) {
+          setVisibleDates((previous) => previous?.start === dates.start && previous.end === dates.end ? previous : dates);
+          visibleDatesListener.current?.(dates);
+        }
         const loader = historyRef.current;
         if (loader?.hasMore && !loader.pending && !loader.failed && nearMarketHistoryStart(range)) loader.loadOlder();
       },
@@ -272,11 +340,12 @@ export function WealthMarketChart({
     const container = element.current;
     if (!current || !container || !points.length) return;
     const signature = JSON.stringify([
-      displayMode, priceDecimals, showVolume, showMa5, showMa20,
+      displayMode, priceDecimals, showVolume, showMa5, showMa20, referencePrice,
+      additionalPlots.map(({ id, unit, unitLabel, chart, pane }) => [id, unit, unitLabel, chart, pane?.id]),
       [trendPlots.ma, trendPlots.slopes, trendPlots.acceleration ? [trendPlots.acceleration] : [], trendPlots.quality]
         .map((series) => series.filter((plot) => plot.populated).map((plot) => [plot.label, plot.color])),
     ]);
-    if (current.points === points && current.drawingKey === signature) return;
+    if (current.points === points && current.drawingKey === signature && current.plots === additionalPlots) return;
     if (current.frame !== undefined) cancelAnimationFrame(current.frame);
     const firstDraw = !current.points.length;
     const scale = current.instance.timeScale();
@@ -286,7 +355,7 @@ export function WealthMarketChart({
         current.stopObservingPanes?.();
         current.drawing?.remove();
         current.drawing = createMarketDrawing(current.instance, current.palette, trendPlots, {
-          mode: displayMode, field, priceDecimals, showVolume, showMa5, showMa20,
+          mode: displayMode, field, priceDecimals, showVolume, showMa5, showMa20, referencePrice, additionalPlots, addedPanes,
         });
         current.stopObservingPanes = observeIndicatorPanes(current.instance, container, current.drawing.panes, (next) => {
           setIndicatorBounds((previous) => previous.length === next.length && previous.every((pane, index) =>
@@ -294,11 +363,12 @@ export function WealthMarketChart({
         });
         current.drawingKey = signature;
       }
-      current.drawing.update(points);
+      current.drawing.update(points, additionalPlots);
       current.points = points;
+      current.plots = additionalPlots;
       // 旧日期在补入历史后会获得新的逻辑索引，按交易日锚点恢复视窗。
       const range = restoreMarketChartRange(points, viewState.current) ??
-        (historyRef.current ? recentMarketChartRange(points.length) : null);
+        recentMarketChartRange(points);
       const apply = () => {
         if (range) scale.setVisibleLogicalRange(range);
         else scale.fitContent();
@@ -316,7 +386,7 @@ export function WealthMarketChart({
       current.restoring = false;
       setFailed(true);
     }
-  }, [canPlot, points, viewState, displayMode, field, priceDecimals, showVolume, showMa5, showMa20, trendPlots]);
+  }, [canPlot, points, viewState, displayMode, field, priceDecimals, showVolume, showMa5, showMa20, trendPlots, referencePrice, additionalPlots, addedPanes]);
 
   const selectedIndex = (activeDate ? byDate.get(activeDate) : undefined) ?? points.length - 1;
   const selected = points[selectedIndex];
@@ -364,7 +434,7 @@ export function WealthMarketChart({
   }
 
   return (
-    <Card className="min-w-0 overflow-hidden shadow-none">
+    <Card variant="flat" className="min-w-0 overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
           {onModeChange ? (
@@ -376,9 +446,13 @@ export function WealthMarketChart({
               ))}
             </div>
           ) : <span className="text-sm font-medium">{viewLabel}</span>}
+          {visibleDates ? <span className="text-xs tabular-nums text-muted-foreground" aria-label="当前可见交易日">
+            {visibleDates.start} 至 {visibleDates.end}
+          </span> : null}
         </div>
-        <div className="flex flex-wrap items-center gap-1" role="group" aria-label="图表工具">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5" role="group" aria-label="图表工具">
           {trends && onTrendChange ? <MarketTrendControls settings={trends} onChange={onTrendChange} daily={daily} /> : null}
+          {seriesControls}
           <Button variant="ghost" size="icon" className="size-8" disabled={failed || !canPlot || points.length < 2}
             aria-label="放大图表" title="放大" onClick={() => zoom(0.72)}><Plus aria-hidden="true" /></Button>
           <Button variant="ghost" size="icon" className="size-8" disabled={failed || !canPlot || points.length < 2}
@@ -388,7 +462,7 @@ export function WealthMarketChart({
             onClick={() => {
               const scale = runtime.current?.instance.timeScale();
               if (history) {
-                setViewRange(recentMarketChartRange(points.length));
+                setViewRange(recentMarketChartRange(points));
                 setActiveDate(undefined);
               } else {
                 scale?.fitContent();
@@ -399,6 +473,7 @@ export function WealthMarketChart({
           </Button>
         </div>
       </div>
+      {seriesSelection ? <div className="min-w-0 border-b border-border px-3 py-2">{seriesSelection}</div> : null}
       {selected && canPlot ? (
         <dl aria-label="所选交易日行情" className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 pt-2.5 text-xs tabular-nums">
           <div className="font-semibold"><dt className="sr-only">{daily ? "交易日" : "本期最后交易日"}</dt><dd data-market-chart-date>{selected.trade_date}</dd></div>
@@ -415,25 +490,39 @@ export function WealthMarketChart({
           {change !== null && (mode === "price" || mode === "close") ?
             <ChartValue label="涨跌幅" value={formatMarketPercent(change)} className={marketTone(change)} /> : null}
           {showMa5 ? <ChartValue label="MA5" value={number(selected.sma_5)} className="text-primary" /> : null}
-          {showMa20 ? <ChartValue label="MA20" value={number(selected.sma_20)} className="text-warning" /> : null}
+          {showMa20 ? <ChartValue label="MA20" value={number(selected.sma_20)} className="text-chart-4" /> : null}
         </dl>
       ) : null}
+      {selected && hasOverlays ? <dl aria-label="主图叠加指标"
+        className="flex flex-wrap gap-x-4 gap-y-1 px-3 py-2 text-xs tabular-nums">
+        {additionalPlots.map((plot, index) => !plot.pane ? <div key={plot.id} className="flex min-w-0 items-center gap-1.5">
+          <span aria-hidden="true" className="h-0.5 w-3 shrink-0" style={{ backgroundColor: `hsl(var(${indicatorColor(index)}))` }} />
+          <dt className="break-words">{plot.label}</dt>
+          <dd className="shrink-0 font-semibold">{formatHistoryValue(alignedIndicators[index].get(selected.trade_date), plot.unit)}</dd>
+        </div> : null)}
+      </dl> : null}
+      {selected && canPlot && showOhlc ? <PricePosition row={selected} daily={daily} /> : null}
       {selected && trends ? <MarketTrendReadout row={selected} plots={trendPlots} formatPrice={price.format} /> : null}
-      <span id={helpId} className="sr-only">{history ? "水平拖动图表可加载更早行情。" : ""}使用左右方向键查看相邻的行情，按 Home 或 End 跳到已读取行情的开头或末尾。</span>
+      <span id={helpId} className="sr-only">{history ? "水平拖动图表可加载更早行情。" : ""}使用鼠标滚轮缩放，或按左右方向键、Home 和 End 浏览行情。</span>
       <span role="status" className="sr-only">{keyboardDate}</span>
       {canPlot ? (
         <div className={cn("relative", failed && "hidden")}>
           <div ref={element} role="region" aria-label={`${viewLabel}行情图表`} aria-describedby={helpId}
             tabIndex={failed ? -1 : 0} onKeyDown={chooseDate}
+            style={{ "--market-subpane-height": `${96 * (addedPanes.size + extraTrendPanes)}px` } as CSSProperties}
             className={cn("relative z-0 w-full min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-              !isPriceView ? "h-56" : extraTrendPanes === 3 ? "h-[38rem] sm:h-[45rem]" :
-                extraTrendPanes === 2 ? "h-[32rem] sm:h-[39rem]" :
-                extraTrendPanes === 1 ? "h-[26rem] sm:h-[33rem]" : "h-[21rem] sm:h-[27rem]")} />
-          {selected ? indicatorBounds.map(({ id, top, width }) => (
-            <div key={id} className="pointer-events-none absolute left-2 z-[1] flex pr-2" style={{ top, maxWidth: width - 8 }}>
-              <MarketIndicatorLegend pane={id} row={selected} plots={trendPlots} volumeUnit={volumeUnit} compact={width < 520} daily={daily} />
-            </div>
-          )) : null}
+              isPriceView ? "h-[calc(21rem+var(--market-subpane-height))] sm:h-[calc(27rem+var(--market-subpane-height))]" : "h-56")} />
+          {selected ? indicatorBounds.map((location) => {
+            const { id, top, width } = location;
+            const compact = width < 520;
+            const added = "added" in location ? addedPanes.get(id) : undefined;
+            return <div key={id} className="pointer-events-none absolute left-2 z-[1] flex pr-2" style={{ top, maxWidth: width - 8 }}>
+              {added ? <AddedMarketIndicatorLegend pane={added} date={selected.trade_date} compact={compact} daily={daily}
+                series={added.indices.map((index) => ({ plot: additionalPlots[index], color: `hsl(var(${indicatorColor(index)}))`,
+                  value: alignedIndicators[index].get(selected.trade_date) }))} /> : "added" in location ? null
+                : <MarketIndicatorLegend pane={location.id} row={selected} plots={trendPlots} volumeUnit={volumeUnit} compact={compact} daily={daily} />}
+            </div>;
+          }) : null}
           {history?.pending || history?.failed ? <div className="pointer-events-none absolute left-2 top-2 z-10 flex min-h-8 items-center gap-2 rounded-md border bg-card px-2 text-xs text-muted-foreground shadow-sm">
             <span role="status">{history.pending ? "正在加载历史行情…" : "历史行情加载失败"}</span>
             {history.failed && !history.pending && history.hasMore ? <Button type="button" variant="ghost" size="sm"
@@ -450,6 +539,33 @@ export function WealthMarketChart({
       ) : null}
     </Card>
   );
+}
+
+function PricePosition({ row, daily }: { row: WealthMarketChartRow; daily: boolean }) {
+  const { open, high, low, close } = row;
+  if (!finiteMarketValue(open) || !finiteMarketValue(high) || !finiteMarketValue(low) || !finiteMarketValue(close) ||
+    high < low || Math.min(open, close) < low || Math.max(open, close) > high) return null;
+  const span = high - low;
+  const position = (value: number) => span > 0 ? 100 * (value - low) / span : 50;
+  const start = position(open);
+  const end = position(close);
+  const color = close === open ? "--muted-foreground" : close > open ? "--market-rise" : "--market-fall";
+  return <div className="mx-3 mt-2 mb-1 grid min-w-0 items-center gap-x-3 gap-y-1 border-y border-border/55 py-2 text-xs sm:grid-cols-[auto_minmax(5rem,14rem)_auto]">
+    <span className="font-medium">{daily ? "日内价格区间" : "本期价格区间"}</span>
+    <span className="flex items-center gap-2 text-muted-foreground" aria-hidden="true">低
+      <span className="relative h-2 flex-1 rounded-full bg-muted">
+        <span className="absolute inset-y-0 rounded-full" style={{
+          left: `${Math.min(start, end)}%`, width: `${Math.abs(end - start)}%`, backgroundColor: `hsl(var(${color}) / 0.6)`,
+        }} />
+        <span className="absolute top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-foreground bg-card" style={{ left: `${start}%` }} />
+        <span className="absolute top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rotate-45 border border-card"
+          style={{ left: `${end}%`, backgroundColor: `hsl(var(${color}))` }} />
+      </span>高
+    </span>
+    <span className="tabular-nums text-muted-foreground">
+      {span === 0 ? "高低价相同" : `开在区间 ${Math.round(start)}% · 收在 ${Math.round(end)}%`}
+    </span>
+  </div>;
 }
 
 function ChartValue({ label, value, className }: { label: string; value: string; className?: string }) {

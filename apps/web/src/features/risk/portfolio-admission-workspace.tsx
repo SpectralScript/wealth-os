@@ -67,13 +67,13 @@ function emptyInputs(seed?: AdmissionValuationSeed): AdmissionRequest["inputs"] 
 export function PortfolioAdmissionWorkspace({ base }: { base?: AdmissionBase }) {
   const session = useSession();
   return <PageStack>
-    <PageHeader title="组合风控模拟"
+    <PageHeader title="风控模拟"
       description="核对总风险、穿透暴露和压力损失。审核通过后，数量上限仅用于模拟复核。"
       actionItems={[{ href: "/risk/exposures", label: "固定风险记录", variant: "outline" }]} />
     {session.status === "loading" ? <LoadingState>正在恢复登录状态</LoadingState>
       : session.user && session.accessToken ? <Workspace key={`${session.user.id}:${base?.valuation_id}`}
         scope={session.user.id} token={session.accessToken} base={base} />
-      : <LoginRequiredState>登录后载入组合风险研究底稿。</LoginRequiredState>}
+      : <LoginRequiredState>登录后载入组合风险组合数据。</LoginRequiredState>}
   </PageStack>;
 }
 
@@ -121,7 +121,7 @@ function Workspace({ token, scope, base }: { token: string; scope: string; base?
         || !["active", "allocation"].includes(packet.inputs?.mode)
         || typeof packet.evidence !== "string" || !packet.policy
         || !limitKeys.every((key) => ["string", "number"].includes(typeof packet.policy[key]))) {
-        setImportError("请使用本工作区导出的研究文件或同格式的研究底稿。");
+        setImportError("请使用本工作区导出的研究文件或同格式的组合数据。");
         return;
       }
       if (packet.origin === "frozen_valuation" && (!seed.data
@@ -169,8 +169,8 @@ function Workspace({ token, scope, base }: { token: string; scope: string; base?
   return <>
     <Card>
       <CardHeader>
-        <CardTitle asChild><h2>研究底稿</h2></CardTitle>
-        <CardDescription>使用合成示例认识共同风险，或载入自备组合。固定估值可从风险记录进入。</CardDescription>
+        <CardTitle asChild><h2>组合数据</h2></CardTitle>
+        <CardDescription>可用示例查看组合的共同风险，也可导入自己的组合数据。已保存的估值可从风险记录打开。</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="flex flex-wrap gap-2">
@@ -180,7 +180,7 @@ function Workspace({ token, scope, base }: { token: string; scope: string; base?
           </Button>
           <Button type="button" variant={origin === "user_research" ? "secondary" : "outline"}
             aria-pressed={origin === "user_research"} onClick={() => load("user_research")} disabled={busy}>
-            自备用例
+            自备组合数据
           </Button>
           {seed.data && <Button type="button" variant={origin === "frozen_valuation" ? "secondary" : "outline"}
             aria-pressed={origin === "frozen_valuation"} onClick={() => load("frozen_valuation")} disabled={busy}>
@@ -203,7 +203,7 @@ function Workspace({ token, scope, base }: { token: string; scope: string; base?
         {base && seed.isPending && <LoadingState>正在读取本人固定估值</LoadingState>}
         {seed.isError && <ApiErrorAlert error={seed.error} onRetry={() => void seed.refetch()} />}
         {example.isError && <ApiErrorAlert error={example.error} onRetry={() => example.mutate()} />}
-        {!origin && <EmptyState title="请选择底稿">合成示例包含策略 A、B、C 持仓与七种压力情景。</EmptyState>}
+        {!origin && <EmptyState title="请选择组合数据">合成示例包含基本面重估、行业 ETF 轮动和龙头动量三类策略持仓，以及七种压力情景。</EmptyState>}
         {origin === "frozen_valuation" && seed.data && <p className="text-sm text-muted-foreground">
           估值已提供现金及持仓市值。策略归属、穿透分类、净值路径及执行证据由研究者补充。
           {Object.entries(seed.data.symbols).map(([id, symbol]) => <span key={id} className="block break-all">
@@ -233,11 +233,11 @@ function Workspace({ token, scope, base }: { token: string; scope: string; base?
               <Select value={mode} disabled={busy} onValueChange={(value: Mode) => { setMode(value); evaluate.reset(); }}>
                 <SelectTrigger id="admission-mode" aria-describedby="admission-mode-help"><SelectValue /></SelectTrigger>
                 <SelectContent><SelectGroup>
-                  <SelectItem value="active">主动交易 A–F</SelectItem>
+                  <SelectItem value="active">主动交易策略</SelectItem>
                   <SelectItem value="allocation">长期资产配置</SelectItem>
                 </SelectGroup></SelectContent>
               </Select>
-              <FieldDescription id="admission-mode-help">长期配置候选使用 ALLOC 归属及单独填写的预算。</FieldDescription>
+              <FieldDescription id="admission-mode-help">长期配置标的使用 ALLOC 分类，并单独填写风险预算。</FieldDescription>
             </Field>
             <Field className="sm:col-span-2 xl:col-span-3">
               <FieldLabel htmlFor="admission-evidence">研究来源与覆盖范围</FieldLabel>
@@ -264,7 +264,7 @@ function Workspace({ token, scope, base }: { token: string; scope: string; base?
             <AlertDescription>输入需要是有效的 JSON 对象。</AlertDescription>
           </Alert>}
           <div><Button type="submit" disabled={busy || !completePolicy || !evidence.trim()}>
-            {evaluate.isPending ? "正在计算…" : "计算暴露、压力与准入"}
+            {evaluate.isPending ? "正在计算…" : "评估组合风险"}
           </Button></div>
           {evaluate.isError && <ApiErrorAlert error={evaluate.error} />}
         </form>

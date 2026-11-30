@@ -212,8 +212,8 @@ def refresh_market_breadth() -> None:
         batch = [day for day, failed in zip(missing, failures, strict=True) if not failed][
             :_BATCH_SIZE
         ]
-        if batch:
-            listings = read_market_listings(source)
+        listings = read_market_listings(source) if batch else None
+        if listings is not None:
 
             def load(day: date) -> EquityMarketSession | None:
                 try:
@@ -244,7 +244,7 @@ def refresh_market_breadth() -> None:
                     equity_namespace,
                     dates[-1],
                     source.provider(),
-                    listings,
+                    listings if listings is not None else read_market_listings(source),
                     require_volumes=True,
                 )
         if sessions:

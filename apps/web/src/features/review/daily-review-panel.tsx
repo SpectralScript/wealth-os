@@ -41,7 +41,7 @@ export function DailyReviewPanel({
         description="记录当天市场环境、关键判断、执行纪律、情绪状态和后续改进动作。"
         title="每日复盘记录"
       >
-        <Card className="bg-muted/20 shadow-none">
+        <Card variant="inset">
           <CardContent className="flex flex-col gap-4 p-4">
             <FieldGroup className="grid gap-4 sm:grid-cols-2">
               <Field className="sm:col-span-2">
@@ -119,7 +119,7 @@ export function DailyReviewPanel({
         ) : (
           <div className="grid gap-3">
             {dailyReviews.map((review) => (
-              <Card className="bg-surface shadow-none" key={review.id}>
+              <Card variant="flat" key={review.id}>
                 <CardContent className="p-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <h4 className="text-sm font-semibold text-foreground">{review.review_date}</h4>

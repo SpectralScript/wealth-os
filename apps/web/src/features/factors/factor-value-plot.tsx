@@ -1,27 +1,67 @@
 "use client";
 
-import { LineChart, ScatterChart } from "echarts/charts";
-import { DataZoomComponent, GridComponent, LegendScrollComponent, TooltipComponent } from "echarts/components";
+import { ScatterChart } from "echarts/charts";
+import { GridComponent, TooltipComponent } from "echarts/components";
 import { init, use as registerChartModules } from "echarts/core";
 import { SVGRenderer } from "echarts/renderers";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
+import { EmptyState } from "@/components/ui/feedback-state";
+import type { ChartDateRange } from "@/features/metrics/chart-date-range";
+import { factorHistoryUnit } from "@/features/metrics/fixed-factor-history";
+import type { IndicatorHistoryControls } from "@/features/metrics/indicator-timeline";
+import { MetricSeriesChart } from "@/features/metrics/metric-series-chart";
+import type { MetricPlotSeries } from "@/features/metrics/metric-series";
 import { echartsThemeColor } from "@/lib/echarts-theme";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
-registerChartModules([LineChart, ScatterChart, DataZoomComponent, GridComponent, LegendScrollComponent, TooltipComponent, SVGRenderer]);
+registerChartModules([ScatterChart, GridComponent, TooltipComponent, SVGRenderer]);
 
 export type FactorPlotMode = "distribution" | "time";
 type ValueRow = OpenApiSchemas["FactorValueRowRead"];
-export type FactorPlotLine = { name: string; rows: ValueRow[]; dashed?: boolean };
+export type FactorPlotLine = { name: string; rows: ValueRow[]; unit?: string | null };
 
-export function FactorValuePlot({ rows, mode, unit, lines, pointsScale }: {
+export function FactorValuePlot({ rows, mode, unit, lines, range, history, pointsScale }: {
   rows: ValueRow[];
   mode: FactorPlotMode;
   unit: string | null;
   lines?: FactorPlotLine[];
+  range: ChartDateRange;
   pointsScale?: boolean;
+  history?: IndicatorHistoryControls;
 }) {
+  if (mode === "distribution") return <FactorDistribution rows={rows} unit={unit} />;
+  return <FactorTimeSeries rows={rows} unit={unit} lines={lines} range={range} history={history} pointsScale={pointsScale} />;
+}
+
+function FactorTimeSeries({ rows, unit, lines, range, history, pointsScale }: {
+  rows: ValueRow[]; unit: string | null; lines?: FactorPlotLine[]; range: ChartDateRange; pointsScale?: boolean; history?: IndicatorHistoryControls;
+}) {
+  const plots = useMemo(() => {
+    const symbols = [...new Set(rows.map((row) => row.entity_id))];
+    const dates = [...new Set(rows.map((row) => row.sample_date))].sort();
+    const sources = lines ?? [{ name: "因子值", rows, unit }];
+    const visible = new Set(rows.map((row) => `${row.sample_date}:${row.entity_id}`));
+    return sources.flatMap((line) => {
+      const byKey = new Map(line.rows.map((row) => [`${row.sample_date}:${row.entity_id}`, row.value]));
+      return symbols.flatMap((symbol): MetricPlotSeries[] => {
+        const points = dates.map((date): [string, number | null] => {
+          const key = `${date}:${symbol}`;
+          return [date, visible.has(key) ? byKey.get(key) ?? null : null];
+        });
+        if (!points.some(([, value]) => value != null)) return [];
+        const name = `${symbol} · ${line.name}`;
+        return [{
+          id: name, name, ...factorHistoryUnit(line.unit ?? unit), points, chart: "line",
+          bounds: pointsScale && (line.unit ?? unit) === unit ? [0, 100] : undefined,
+        }];
+      });
+    });
+  }, [rows, lines, unit, pointsScale]);
+  return <MetricSeriesChart label="固定因子时间图表" plots={plots} range={range} history={history} />;
+}
+
+function FactorDistribution({ rows, unit }: { rows: ValueRow[]; unit: string | null }) {
   const ref = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -32,57 +72,29 @@ export function FactorValuePlot({ rows, mode, unit, lines, pointsScale }: {
     try {
       chart = init(node, undefined, { renderer: "svg" });
       const style = getComputedStyle(node);
-      const color = (token: string, fallback: string) => echartsThemeColor(style, token, fallback);
-      const foreground = color("--foreground", "#172033");
-      const primary = color("--primary", "#125fb0");
-      const border = color("--border", "#ccd6e3");
-      const distribution = mode === "distribution";
-      const dates = [...new Set(rows.map((row) => row.sample_date))];
-      const symbols = [...new Set(rows.map((row) => row.entity_id))];
-      const valueAxis = {
-        type: "value" as const,
-        ...(pointsScale ? { min: 0, max: 100 } : { scale: true }),
-        splitNumber: 4,
-        splitLine: { lineStyle: { color: border } },
-        axisLabel: { formatter: (value: number) => Number(value.toPrecision(5)).toString() },
-      };
-      const useLines = !distribution && lines?.length;
+      const color = (token: string) => echartsThemeColor(style, token);
       chart.setOption({
         animation: false,
-        textStyle: { color: foreground, fontFamily: "inherit" },
-        grid: { left: distribution ? 91 : 72, right: 24, top: useLines ? 46 : 14, bottom: 33 },
-        dataZoom: !distribution && dates.length > 10 ? [{ type: "inside", xAxisIndex: 0 }] : undefined,
-        // 图例放在绘图区上方，横向翻页给窄屏保留日期轴空间。
-        legend: useLines
-          ? { type: "scroll", top: 4, left: 4, right: 4, textStyle: { color: foreground } }
-          : undefined,
-        tooltip: { trigger: useLines ? "axis" : "item", renderMode: "richText", confine: true },
-        xAxis: distribution ? valueAxis : {
-          type: "category", data: dates, axisLabel: { hideOverlap: true, formatter: (date: string) => date.slice(5) },
+        textStyle: { color: color("--foreground"), fontFamily: style.fontFamily },
+        grid: { left: 91, right: 24, top: 14, bottom: 33 },
+        tooltip: { trigger: "item", renderMode: "richText", confine: true },
+        xAxis: {
+          type: "value", scale: true, splitNumber: 4,
+          splitLine: { lineStyle: { color: color("--border") } },
+          axisLabel: { formatter: (value: number) => Number(value.toPrecision(5)).toString() },
         },
-        yAxis: distribution ? { type: "category", data: symbols } : valueAxis,
-        series: useLines ? lines.flatMap(({ name, rows, dashed }) => {
-          const byKey = new Map(rows.map((row) => [`${row.sample_date}:${row.entity_id}`, row.value]));
-          return symbols.map((symbol) => ({
-            type: "line", name: `${symbol} · ${name}`, symbolSize: 5,
-            lineStyle: { type: dashed ? "dashed" : "solid" },
-            // 用日期网格对齐，缺值保留为线段断点。
-            data: dates.map((date) => byKey.get(`${date}:${symbol}`) ?? null),
-            connectNulls: false,
-          }));
-        }) : [{
-          type: "scatter", symbolSize: 9, itemStyle: { color: primary, opacity: 0.84 },
+        yAxis: { type: "category", data: [...new Set(rows.map((row) => row.entity_id))] },
+        series: [{
+          type: "scatter", symbolSize: 9, itemStyle: { color: color("--primary"), opacity: 0.84 },
           data: rows.flatMap(({ sample_date, entity_id, value }) => value == null ? [] : [{
-            name: `${sample_date} · ${entity_id} · ${value}${unit ? ` ${unit}` : ""}`,
-            value: distribution ? [value, entity_id] : [sample_date, value],
+            name: `${sample_date} · ${entity_id} · ${value}${unit ? ` ${unit}` : ""}`, value: [value, entity_id],
           }]),
           tooltip: { formatter: "{b}" },
         }],
       });
-      // 缩放后旧指针仍在原像素位置，先清除提示，下次悬停再按新日期定位。
-      chart.on("datazoom", () => chart?.dispatchAction({ type: "hideTip" }));
       observer = new ResizeObserver(() => chart?.resize());
       observer.observe(node);
+      setFailed(false);
     } catch {
       setFailed(true);
     }
@@ -90,7 +102,9 @@ export function FactorValuePlot({ rows, mode, unit, lines, pointsScale }: {
       observer?.disconnect();
       chart?.dispose();
     };
-  }, [rows, mode, unit, lines, pointsScale]);
-  return failed ? <p className="text-sm text-muted-foreground">图表暂不可用，可在下方明细查看同一组因子值。</p> :
-    <div ref={ref} className="h-52 w-full" aria-hidden="true" />;
+  }, [rows, unit]);
+  return <>
+    <div ref={ref} className="h-52 w-full" hidden={failed} role="region" aria-label="固定因子分布图表" />
+    {failed ? <EmptyState title="图表暂不可用">可在下方明细查看同一组因子值。</EmptyState> : null}
+  </>;
 }

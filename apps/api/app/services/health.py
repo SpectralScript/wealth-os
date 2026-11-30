@@ -1,5 +1,9 @@
 from collections.abc import Callable
+from functools import lru_cache
+from pathlib import Path
 
+from alembic.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from redis import Redis
 from sqlalchemy import text
 
@@ -7,6 +11,14 @@ from app.artifacts import ObjectStorageError, build_object_storage
 from app.core.config import Settings
 from app.db.session import engine
 from app.schemas.health import ComponentHealth, HealthStatus
+
+_MIGRATIONS = Path(__file__).resolve().parents[2] / "alembic"
+_VERSIONS = _MIGRATIONS / "versions"
+
+
+class DatabaseSchemaNotReady(RuntimeError):
+    pass
+
 
 STATUS_TEXT = {
     HealthStatus.OK: "正常",
@@ -27,9 +39,9 @@ def probe_database() -> ComponentHealth:
     return run_probe(
         name="database",
         display_name="数据库",
-        ok_message="PostgreSQL 连接正常。",
+        ok_message="数据库连接正常，迁移版本已同步。",
         failure_status=HealthStatus.FAILED,
-        failure_prefix="PostgreSQL 连接失败",
+        failure_prefix="数据库未就绪",
         operation=_ping_database,
     )
 
@@ -88,9 +100,19 @@ def run_probe(
     )
 
 
+@lru_cache(maxsize=1)
+def _migration_heads(versions_modified_at_ns: int) -> frozenset[str]:
+    # 新增迁移文件时，即使开发 API 尚未重载，检查也会看到新版本。
+    return frozenset(ScriptDirectory(str(_MIGRATIONS)).get_heads())
+
+
 def _ping_database() -> None:
+    expected = _migration_heads(_VERSIONS.stat().st_mtime_ns)
     with engine.connect() as connection:
         connection.execute(text("SELECT 1"))
+        installed = frozenset(MigrationContext.configure(connection).get_current_heads())
+    if installed != expected:
+        raise DatabaseSchemaNotReady()
 
 
 def _ping_cache(redis_url: str) -> None:
@@ -107,6 +129,8 @@ def _ping_cache(redis_url: str) -> None:
 
 
 def safe_probe_error(error: Exception) -> str:
+    if isinstance(error, DatabaseSchemaNotReady):
+        return "数据库迁移版本与当前应用不一致，请执行迁移后重试。"
     if isinstance(error, ObjectStorageError):
         return str(error)[:240]
     return error.__class__.__name__

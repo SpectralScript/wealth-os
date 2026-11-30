@@ -76,16 +76,16 @@ export function TradeReviewPanel({
             action={
               <EmptyActionGroup label="可复盘成交恢复路径">
                 <Button asChild size="sm">
-                  <Link href="/decisions/external-facts">查看外部事实</Link>
+                  <Link href="/decisions/external-facts">查看券商流水</Link>
                 </Button>
               </EmptyActionGroup>
             }
           >
-            当前组合还没有可用于交易复盘的成交事实。先通过只读导入记录已发生事实，再补充复盘。
+            当前组合还没有可用于交易复盘的成交事实。先登记并确认券商成交，再补写交易复盘。
           </EmptyState>
         ) : null}
         {selectedTrade ? <SelectedTradeSummary trade={selectedTrade} /> : null}
-        <Card className="bg-muted/20 shadow-none">
+        <Card variant="inset">
           <CardContent className="flex flex-col gap-4 p-4">
             <FieldGroup className="grid gap-4 lg:grid-cols-2">
               <Field>
@@ -210,7 +210,7 @@ export function TradeReviewPanel({
                   <a href="#trade-review-trade">选择成交复盘</a>
                 </Button>
                 <Button asChild size="sm" variant="outline">
-                  <Link href="/decisions/external-facts">查看外部事实</Link>
+                  <Link href="/decisions/external-facts">查看券商流水</Link>
                 </Button>
               </EmptyActionGroup>
             }
@@ -220,7 +220,7 @@ export function TradeReviewPanel({
         ) : (
           <div className="grid gap-3">
             {tradeReviews.map((review) => (
-              <Card className="bg-surface shadow-none" key={review.id}>
+              <Card variant="flat" key={review.id}>
                 <CardContent className="p-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <h4 className="text-sm font-semibold text-foreground">
@@ -247,12 +247,12 @@ export function TradeReviewPanel({
 
       <ReviewSection
         description="按错误类型、严重程度和发生日期沉淀可追踪的问题证据。"
-        title="错误沉淀"
+        title="错误记录"
       >
         {mistakeReviews.length === 0 && isReady ? (
-          <EmptyState title="暂无错误沉淀"
+          <EmptyState title="暂无错误记录"
             action={
-              <EmptyActionGroup label="错误沉淀恢复路径">
+              <EmptyActionGroup label="错误记录恢复路径">
                 <Button asChild size="sm">
                   <a href="#trade-review-outcome">标记流程错误</a>
                 </Button>
@@ -262,12 +262,12 @@ export function TradeReviewPanel({
               </EmptyActionGroup>
             }
           >
-            暂无错误沉淀。若交易复盘发现流程错误，先标记结果归类并记录错误类型，后续用于周期总结复查。
+            暂无错误记录。若交易复盘发现流程错误，先标记结果归类并记录错误类型，后续用于周期总结复查。
           </EmptyState>
         ) : (
           <div className="grid gap-3">
             {mistakeReviews.map((review) => (
-              <Card className="bg-muted/20 shadow-none" key={review.id}>
+              <Card variant="inset" key={review.id}>
                 <CardContent className="p-3">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <p className="text-sm font-semibold text-foreground">
@@ -317,7 +317,7 @@ function SelectedTradeSummary({ trade }: { trade: TradeRead }) {
     },
     {
       label: "外部执行事实",
-      value: <Link href="/decisions/external-facts">查看执行事实</Link>,
+      value: <Link href="/decisions/external-facts">查看券商成交</Link>,
     },
   ];
 
@@ -326,7 +326,7 @@ function SelectedTradeSummary({ trade }: { trade: TradeRead }) {
       <CardContent className="flex flex-col gap-4 p-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
-            <h4 className="text-sm font-semibold text-foreground">已选成交事实</h4>
+            <h4 className="text-sm font-semibold text-foreground">已选成交记录</h4>
             <p className="mt-2 break-words text-sm text-muted-foreground">
               {trade.market} {trade.symbol} / {tradeSideText(trade.side)}
             </p>

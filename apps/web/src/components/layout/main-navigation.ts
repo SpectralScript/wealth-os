@@ -1,21 +1,3 @@
-import {
-  BookOpenCheck,
-  BriefcaseBusiness,
-  ClipboardCheck,
-  ChartCandlestick,
-  Database,
-  FlaskConical,
-  Home,
-  ListTodo,
-  Search,
-  Settings,
-  ShieldCheck,
-  type LucideIcon,
-} from "lucide-react";
-
-import { foundationModuleDefinitions } from "@/components/layout/foundation-modules";
-import { workflowDefinitions } from "@/components/layout/workflow-definitions";
-
 export type MainNavigationAvailability = "existing" | "planned";
 export type MainNavigationType = "page" | "container";
 export type NavigationPermissionContract = {
@@ -93,9 +75,7 @@ export const marketWorkspaces = {
 } as const;
 
 /**
- * WealthOS 最终一级导航的唯一注册表。
- *
- * 当前壳层直接使用本注册表；注册表只解析 canonical path，不兼容旧路径。
+ * 领域归属和既有页面状态契约。面向日常任务的界面入口由 workbench-navigation 提供。
  */
 export const mainNavigationRegistry = [
   {
@@ -572,6 +552,7 @@ export type GlobalNavigationAction = {
   mobileBehavior: NavigationMobileBehavior & { trigger: "global-trigger" };
 };
 
+// 供历史页面状态契约核对，当前壳层不挂载全局 AI 外壳。
 export const globalNavigationActions = [
   {
     key: "ai",
@@ -631,167 +612,4 @@ export function resolveMainNavigation(pathname: string): MainNavigationMatch | n
       .filter((candidate) => isPathMatch(pathname, candidate.matchedPath))
       .sort((left, right) => right.matchedPath.length - left.matchedPath.length)[0] ?? null
   );
-}
-
-export type NavTabItem = {
-  value: string;
-  label: string;
-  aliases?: readonly string[];
-  href?: string;
-};
-
-export type PrimaryNavItem = {
-  key: MainNavigationKey;
-  href?: string;
-  label: string;
-  icon: LucideIcon;
-  paths: readonly string[];
-  tabs: readonly NavTabItem[];
-  disabled: boolean;
-  disabledReason: string | null;
-};
-
-export type DailyActionItem = {
-  href: string;
-  label: string;
-  icon: LucideIcon;
-};
-
-const primaryNavigationPresentation = {
-  home: { icon: Home, paths: ["/home"], tabs: [] },
-  market: { icon: ChartCandlestick, paths: ["/market"], tabs: Object.values(marketWorkspaces) },
-  data: { icon: Database, paths: ["/data"], tabs: workflowDefinitions.data.workspaces },
-  research: {
-    icon: Search,
-    paths: ["/research"],
-    tabs: foundationModuleDefinitions.research.workspaces,
-  },
-  quant: {
-    icon: FlaskConical,
-    paths: ["/quant"],
-    tabs: foundationModuleDefinitions.quant.workspaces,
-  },
-  portfolio: {
-    icon: BriefcaseBusiness,
-    paths: ["/portfolio"],
-    tabs: foundationModuleDefinitions.portfolio.workspaces,
-  },
-  risk: { icon: ShieldCheck, paths: ["/risk"], tabs: foundationModuleDefinitions.risk.workspaces },
-  decisions: { icon: ClipboardCheck, paths: ["/decisions"], tabs: foundationModuleDefinitions.decisions.workspaces },
-  reviews: { icon: BookOpenCheck, paths: ["/reviews"], tabs: foundationModuleDefinitions.reviews.workspaces },
-  tasks: { icon: ListTodo, paths: ["/tasks"], tabs: foundationModuleDefinitions.tasks.workspaces },
-  settings: { icon: Settings, paths: ["/settings"], tabs: foundationModuleDefinitions.settings.workspaces },
-} as const satisfies Record<
-  MainNavigationKey,
-  { icon: LucideIcon; paths: readonly string[]; tabs: readonly NavTabItem[] }
->;
-
-/** 最终 registry 是一级入口身份、顺序、类型、可用性与 canonical href 的唯一来源。 */
-export const primaryNavItems: readonly PrimaryNavItem[] = mainNavigationRegistry.map((item) => {
-  const presentation = primaryNavigationPresentation[item.key];
-
-  return {
-    key: item.key,
-    href:
-      item.disabled || item.navigationType === "container"
-        ? undefined
-        : item.canonicalHref,
-    label: item.label,
-    icon: presentation.icon,
-    paths: presentation.paths,
-    tabs: presentation.tabs,
-    disabled: item.disabled,
-    disabledReason: item.disabledReason,
-  };
-});
-
-export const dailyActionItems = [
-  { href: "/data/assets", label: "数据核验", icon: Database },
-  { href: "/risk/exposures", label: "风险检查", icon: ShieldCheck },
-  { href: "/reviews/decisions", label: "决策复盘", icon: BookOpenCheck },
-] as const satisfies readonly DailyActionItem[];
-
-type ConfiguredDailyActionItem = (typeof dailyActionItems)[number];
-type DailyActionHref = ConfiguredDailyActionItem["href"];
-export type PrimaryNavKey = MainNavigationKey;
-
-const defaultActionOrder: readonly DailyActionHref[] = [
-  "/risk/exposures", "/data/assets", "/reviews/decisions",
-];
-
-const dailyActionOrder: Record<PrimaryNavKey, readonly DailyActionHref[]> = {
-  home: defaultActionOrder,
-  market: ["/data/assets", "/risk/exposures", "/reviews/decisions"],
-  data: ["/data/assets", "/risk/exposures", "/reviews/decisions"],
-  research: ["/data/assets", "/risk/exposures", "/reviews/decisions"],
-  quant: ["/data/assets", "/risk/exposures", "/reviews/decisions"],
-  portfolio: ["/risk/exposures", "/data/assets", "/reviews/decisions"],
-  risk: ["/risk/exposures", "/data/assets", "/reviews/decisions"],
-  decisions: ["/risk/exposures", "/reviews/decisions", "/data/assets"],
-  reviews: ["/reviews/decisions", "/risk/exposures", "/data/assets"],
-  tasks: defaultActionOrder,
-  settings: ["/data/assets", "/risk/exposures", "/reviews/decisions"],
-};
-
-export function getDailyActionItems(activeItemKey: PrimaryNavKey): ConfiguredDailyActionItem[] {
-  const itemsByHref = new Map(dailyActionItems.map((item) => [item.href, item]));
-  return dailyActionOrder[activeItemKey]
-    .map((href) => itemsByHref.get(href))
-    .filter((item): item is ConfiguredDailyActionItem => Boolean(item));
-}
-
-export const centerContext = {
-  home: { title: "首页", defaultDetail: "公开概览", tabs: {} },
-} as const;
-
-export function isNavItemActive(pathname: string, paths: readonly string[]) {
-  return paths.some((path) => pathname === path || pathname.startsWith(`${path}/`));
-}
-
-export function getMainContext(pathname: string) {
-  if (pathname === "/") return centerContext.home;
-  if (pathname === "/market/validation") return { title: "行情分析", defaultDetail: "行情研究验证", tabs: {} };
-  const item = getActiveItem(pathname);
-  return {
-    title: item.label,
-    defaultDetail: item.tabs[0]?.label ?? item.label,
-    tabs: Object.fromEntries(item.tabs.map((tab) => [tab.value, tab.label])) as Record<string, string>,
-  };
-}
-
-export function getContextDetail(context: { defaultDetail: string; tabs: Record<string, string> | object }, tab: string | null) {
-  if (!tab) return context.defaultDetail;
-  return (context.tabs as Record<string, string>)[tab] ?? context.defaultDetail;
-}
-
-export function getActiveTabValue(item: PrimaryNavItem, pathname: string) {
-  if (!item.tabs.length) return null;
-  const tab = getActiveTabFromPath(item, pathname);
-  if (!tab) return item.tabs[0].value;
-  return item.tabs.find((subItem) => subItem.value === tab || subItem.aliases?.includes(tab))?.value ?? item.tabs[0].value;
-}
-
-export function getActiveItemKey(pathname: string): PrimaryNavKey {
-  return getActiveItem(pathname).key;
-}
-
-export function getActiveItem(pathname: string) {
-  return (
-    primaryNavItems
-      .flatMap((item) => item.paths.map((path) => ({ item, path })))
-      .filter(({ path }) => isNavItemActive(pathname, [path]))
-      .sort((left, right) => right.path.length - left.path.length)[0]?.item ?? primaryNavItems[0]
-  );
-}
-
-export function getSubItemHref(item: PrimaryNavItem, subItem: NavTabItem) {
-  return subItem.href ?? `${item.paths[0]}/${subItem.value}`;
-}
-
-export function getActiveTabFromPath(item: PrimaryNavItem, pathname: string) {
-  const explicit = item.tabs.find((tab) => tab.href && isNavItemActive(pathname, [tab.href]));
-  if (explicit) return explicit.value;
-  const basePath = item.paths[0];
-  if (pathname === basePath || !pathname.startsWith(`${basePath}/`)) return null;
-  return pathname.slice(basePath.length + 1).split("/")[0] ?? null;
 }

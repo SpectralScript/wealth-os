@@ -1,8 +1,11 @@
 """基本面方案的冻结、来源状态与人工复核回归。"""
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
+from sqlalchemy.orm import Session
+
+from app.models.research_project import ResearchProject
 from tests.test_research_judgments import (  # noqa: F401
     add_source,
     evidence,
@@ -21,8 +24,8 @@ def record(client, project, key, reference, **overrides):
     return response.json()["id"]
 
 
-def test_A1冻结首次披露及可知时间并在来源撤回时暂停跟踪(research):  # noqa: F811
-    client, _, _, _, project, _ = research
+def test_A1冻结首次披露及可知时间并在来源撤回时暂停跟踪(research, database):  # noqa: F811
+    client, actor, _, _, project, current = research
     source = add_source(client, project)
     disclosure = record(client, project, "disclosure", source["id"])
     before = record(client, project, "prior", source["id"])
@@ -106,10 +109,68 @@ def test_A1冻结首次披露及可知时间并在来源撤回时暂停跟踪(re
     assert result["feedback_car"] == {"3": None, "5": None, "10": None}
     assert row["operating_quality"]["cash_flow_to_profit"] == "1.2"
     assert post(client, path, "a1-event", data).json() == row
+    current[0] += timedelta(seconds=1)
+    modern = {
+        **plan,
+        "experiment": "A1-EXP06",
+        "confirmation_rule": "post_earnings_v2",
+        "expected_quarter": {
+            "period": "2026-03-31",
+            "value": "20",
+            "known_at": "2026-04-01T09:00:00+08:00",
+            "basis": "基本单季 EPS",
+            "evidence_id": before,
+        },
+        "sessions": [
+            sessions[0],
+            {
+                **sessions[1],
+                "reaction_bar": {
+                    "close": "10",
+                    "high": "10.2",
+                    "low": "9.5",
+                    "ma20": "9.8",
+                    "volume": "150",
+                    "previous_average_volume20": "100",
+                },
+            },
+            *sessions[2:],
+        ],
+        "market_regime": "M2",
+        "market_regime_evidence_id": market,
+        "sustainability_evidence_id": governance,
+        "valuation_evidence_id": governance,
+    }
+    updated = post(client, path, "a1-v2-event", hypothesis(fundamental_plan=modern))
+    assert updated.status_code == 200, updated.json()
+    assert updated.json()["earnings_event"]["confirmation_path"] == "first_session"
+    assert updated.json()["earnings_event"]["volume_ratio"] == "1.5"
+    assert updated.json()["fundamental_review"]["state"] == "paper_tracking"
+    stop = post(
+        client, path, "a1-v2-stop", hypothesis(fundamental_plan={**modern, "market_regime": "M6"})
+    )
+    assert stop.json()["fundamental_review"]["state"] == "collecting"
+    with Session(database) as db, db.begin():
+        record_project = db.get(ResearchProject, project.rsplit("/", 1)[1])
+        assert record_project is not None
+        record_project.strategy_code = "A1"
+    ranking_path = "/api/v1/research-projects/earnings-ranking"
+    ranking = client.get(ranking_path).json()
+    assert ranking["events"] == 1 and ranking["es_coverage"] == 1 and ranking["sue_coverage"] == 1
+    assert ranking["es"][0]["disclosure_id"] == "E1"
+    actor.id = "bob"
+    assert client.get(ranking_path).json()["events"] == 0
+    actor.id = "alice"
     assert client.put(f"{project}/references/{source['id']}/withdrawal").status_code == 200
     reread = client.get(f"{path}/{row['id']}").json()
     assert reread["fundamental_review"]["state"] == "collecting"
     assert reread["earnings_event"] == result
+    unavailable = client.get(ranking_path).json()
+    assert (
+        unavailable["excluded_unavailable"] == 1
+        and not unavailable["es"]
+        and not unavailable["sue"]
+    )
 
 
 def test_A2要求各环节独立事实并跟随固定量化证据权限降级(research):  # noqa: F811
@@ -165,7 +226,86 @@ def test_A2要求各环节独立事实并跟随固定量化证据权限降级(re
     other = post(client, path, "contested", hypothesis(fundamental_plan=contested)).json()
     assert other["fundamental_review"]["state"] == "contested"
     assert other["fundamental_review"]["links"]["profit"] == "contested"
+    rating = {"level": 2, "measurement": "核对经营事实及当前预期。"}
+    ratings = [{**rating, "evidence_id": link["support_id"]} for link in links.values()]
+    assessment = {
+        "stage": "S3",
+        "driver": "structural",
+        "market_regime": "M2",
+        "market_regime_evidence_id": confirmation,
+        "risk_evidence_id": confirmation,
+        "industry": dict(zip(plan["dimensions"], ratings, strict=True)),
+        "company": dict(
+            zip(
+                (
+                    "business_exposure",
+                    "competitive_position",
+                    "earnings_elasticity",
+                    "earnings_quality",
+                    "forecast_revision",
+                    "valuation",
+                ),
+                ratings,
+                strict=True,
+            )
+        ),
+        "trend": {
+            name: {"value": "0.7", "evidence_id": confirmation}
+            for name in (
+                "sector_slope60",
+                "sector_rs20",
+                "sector_breadth60",
+                "weekly_close_vs_ma10",
+                "weekly_ma10_change4",
+                "stock_sector_rs60",
+            )
+        },
+        "valuation": {
+            "reference_price": "100",
+            "current_eps": "4",
+            "evidence_id": ratings[0]["evidence_id"],
+            "scenarios": {
+                "bear": {"eps": "3.6", "pe": "25"},
+                "base": {"eps": "5", "pe": "25"},
+                "bull": {"eps": "6", "pe": "25"},
+            },
+        },
+    }
+    modern = {**plan, "assessment": assessment, "confirmations": [], "control": "A2-EXP04"}
+    enhanced = post(client, path, "new-assessment", hypothesis(fundamental_plan=modern))
+    assert enhanced.status_code == 200, enhanced.json()
+    assessed = enhanced.json()
+    assert assessed["fundamental_review"]["state"] == "research_review"
+    assert assessed["industrial_assessment"]["industry_score"] == "100"
+    assert assessed["industrial_assessment"]["valuation"]["base_to_bear"] == "2.5"
+    vetoed = post(
+        client,
+        path,
+        "veto-assessment",
+        hypothesis(
+            fundamental_plan={
+                **modern,
+                "assessment": {**assessment, "veto_evidence_id": counter},
+            }
+        ),
+    ).json()
+    assert vetoed["fundamental_review"]["state"] == "contested"
+    retreat = post(
+        client,
+        path,
+        "exit-assessment",
+        hypothesis(
+            fundamental_plan={
+                **modern,
+                "assessment": {**assessment, "stage": "S6"},
+            }
+        ),
+    ).json()
+    assert retreat["fundamental_review"]["state"] == "exit_review"
     observation["allowed"] = False
     assert client.get(f"{path}/{row['id']}").json()["fundamental_review"]["state"] == "collecting"
+    unavailable = client.get(f"{path}/{assessed['id']}").json()
+    assert unavailable["fundamental_review"]["state"] == "collecting"
+    assert unavailable["industrial_assessment"] == assessed["industrial_assessment"]
     actor.id = "bob"
     assert client.get(f"{path}/{row['id']}").status_code == 404

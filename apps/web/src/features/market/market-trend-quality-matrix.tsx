@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { sortTableRows, TableSortHead, useTablePager } from "@/components/ui/data-table";
 import { TablePagination } from "@/components/ui/table-pagination";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { MetricHistoryButton, type HistoryMetric, type HistorySubject } from "@/features/metrics/metric-history";
 import { cn } from "@/lib/utils";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
@@ -98,6 +99,10 @@ function QualityTable({ rows, onOpen, period, sort, onSort, label, resetKey }: {
       const r2 = row.trend?.regression_r2?.[period];
       const er = row.trend?.efficiency_ratio?.[period];
       const slope = row.trend?.slopes[period] ?? null;
+      const subject: HistorySubject | undefined = row.kind === "index" && row.trade_date
+        ? { scope: "price", kind: "index", symbol: row.symbol, name: row.name, asOf: row.trade_date } : undefined;
+      const history = (key: string, title: string, unit: HistoryMetric["unit"], value: string) =>
+        <MetricHistoryButton subject={subject} metric={{ key: `${key}${period}`, label: `${period} 日${title}`, unit }}>{value}</MetricHistoryButton>;
       return <TableRow key={row.symbol} className="tabular-nums">
         <TableHead scope="row" className="sticky left-0 z-[1] w-32 border-r bg-card py-2 pl-4">
           <Button size="sm" variant="link" className="h-auto whitespace-normal p-0 text-left text-foreground"
@@ -107,13 +112,13 @@ function QualityTable({ rows, onOpen, period, sort, onSort, label, resetKey }: {
           </span> : null}
         </TableHead>
         <TableCell className={cn("text-right", marketTone(slope))}>
-          {slope == null ? "—" : formatTrendSlope(slope)}
+          {history("slope", "趋势斜率", "percent", slope == null ? "—" : formatTrendSlope(slope))}
         </TableCell>
         <TableCell className="text-right">
-          {r2 == null ? "—" : formatTrendQuality(r2)}
+          {history("fit", "拟合优度 R²", "number", r2 == null ? "—" : formatTrendQuality(r2))}
           {r2 == null ? null : <span className="ml-2 text-xs text-muted-foreground">{describeRegressionFit(r2)}</span>}
         </TableCell>
-        <TableCell className="pr-4 text-right">{er == null ? "—" : formatTrendQuality(er)}</TableCell>
+        <TableCell className="pr-4 text-right">{history("efficiency", "效率比 ER", "number", er == null ? "—" : formatTrendQuality(er))}</TableCell>
       </TableRow>;
     })}</TableBody>
   </Table>

@@ -19,7 +19,7 @@ export function UploadStatementDialog({ token, portfolio, account, onSaved }: {
   const [open, setOpen] = useState(false);
   return <Dialog open={open} onOpenChange={setOpen}>
     <DialogTrigger asChild><Button variant="outline">导入离线账单</Button></DialogTrigger>
-    <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
+    <DialogContent>
       <DialogHeader>
         <DialogTitle>导入离线账单</DialogTitle>
         <DialogDescription>选用 UTF-8 CSV 或粘贴账单内容。导入完成后先核对差异，再人工确认。</DialogDescription>

@@ -1,15 +1,26 @@
 from datetime import date
 
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 from wealth_quant.features.global_macro import SovereignCurve, YieldFrame, YieldPoint
 
 from app.api.dependencies.data_platform import get_data_platform_principal
 from app.application.source_control_contracts import CatalogPrincipal
+from app.infrastructure import managed_data
 from app.infrastructure.wealth_quant import global_macro
 from app.main import create_app
+from tests.managed_data_fixtures import seed_managed_source
+
+pytest_plugins = ["tests.test_program_run_execution"]
 
 
-def test全球利率接口独立降级并返回同日利差(monkeypatch):
+def test全球利率接口独立降级并返回同日利差(monkeypatch, database):
+    monkeypatch.setattr(managed_data, "SessionLocal", lambda: Session(database))
+    with Session(database) as db:
+        for code in ("us_treasury", "china_bond", "japan_mof", "ny_fed", "ecb"):
+            seed_managed_source(db, code)
+        db.commit()
+
     day = date(2026, 11, 27)
 
     def curve(market, end):

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Collection
 from dataclasses import fields, replace
 from datetime import UTC
 from typing import Any
@@ -93,6 +94,16 @@ class SqlExecutionRepository:
             )
         )
         return None if row is None else decode(row)
+
+    def owned_many(self, owner: str, run_ids: Collection[str]) -> dict[str, ExecutionRecord]:
+        if not run_ids:
+            return {}
+        rows = self.session.scalars(
+            select(ProgramRunRecord).where(
+                ProgramRunRecord.owner_user_id == owner, ProgramRunRecord.id.in_(run_ids)
+            )
+        )
+        return {row.id: decode(row) for row in rows}
 
     def insert(self, record: ExecutionRecord) -> ExecutionRecord:
         run = record.run

@@ -31,19 +31,19 @@ export const foundationModuleDefinitions: Record<FoundationModuleKey, Foundation
     title: "投资研究",
     workspaces: [
       { value: "projects", label: "研究项目", href: "/research/projects", description: "围绕关注对象记录研究问题，关联材料和量化结果。" },
-      { value: "daily", label: "日常研究", href: "/research/daily", description: "核对市场路由、机会证据及历次处置。" },
+      { value: "daily", label: "日常研究", href: "/research/daily", description: "查看当前市场、研究机会和历次处理记录。" },
       { value: "training", label: "研究训练", href: "/research/training", description: "查看训练路线、历史盲测和复盘案例。" },
-      { value: "materials", label: "材料", href: "/research/materials", description: "保存来源定位、可得时间和引用关系。" },
+      { value: "materials", label: "材料", href: "/research/materials", description: "记录材料出处、可获取时间和引用关系。" },
       { value: "evidence", label: "证据", href: "/research/evidence", description: "记录支持与反对证据，区分事实、推论和观点。" },
       { value: "hypotheses", label: "假设", href: "/research/hypotheses", description: "记录期限、证伪条件和版本。" },
       { value: "events", label: "事件", href: "/research/events", description: "整理公告、财报、政策和监管事件。" },
       { value: "watchlists", label: "观察清单", href: "/research/watchlists", description: "维护研究范围与后续关注对象。" },
-      { value: "instruments", label: "证券对象", href: "/research/instruments", description: "从研究上下文进入证券身份与历史。" },
+      { value: "instruments", label: "证券对象", href: "/research/instruments", description: "查询证券资料和历史行业归属。" },
     ],
   },
   quant: {
     boundary: "量化结果只能成为研究或决策材料；采用、暂停和回滚均由用户明确确认。",
-    description: "管理量化项目、实验、回测、模型评估、比较与可复现制品。",
+    description: "管理量化项目、实验、回测、模型评估和可复现的结果。",
     key: "quant",
     title: "量化分析",
     workspaces: [
@@ -54,7 +54,7 @@ export const foundationModuleDefinitions: Record<FoundationModuleKey, Foundation
       { value: "strategies", label: "策略目录", href: "/quant/strategies", description: "登记和管理受控策略版本。" },
       { value: "experiments", label: "实验与回测", href: "/quant/experiments", description: "运行、比较和恢复可复现实验。" },
       { value: "models", label: "模型评估", href: "/quant/models", description: "核对样本外、成本、容量与稳定性。" },
-      { value: "artifacts", label: "制品", href: "/quant/artifacts", description: "查看代码、参数、环境和结果 fingerprint。" },
+      { value: "artifacts", label: "制品", href: "/quant/artifacts", description: "查看代码版本、参数、运行环境和结果校验值。" },
     ],
   },
   portfolio: {
@@ -63,10 +63,10 @@ export const foundationModuleDefinitions: Record<FoundationModuleKey, Foundation
     key: "portfolio",
     title: "组合管理",
     workspaces: [
-      { value: "accounts", label: "账户", href: "/portfolio/accounts", description: "管理内部账户、币种与期初事实。" },
+      { value: "accounts", label: "账户", href: "/portfolio/accounts", description: "管理账本账户、币种和期初余额及持仓。" },
       { value: "positions", label: "持仓", href: "/portfolio/positions", description: "核对持仓、成本批次、现金和交易事实。" },
       { value: "targets", label: "目标与建议", href: "/portfolio/targets", description: "维护投资政策、目标版本和调整候选。" },
-      { value: "performance", label: "估值与绩效", href: "/portfolio/performance", description: "查看估值、基准、费用和确定性归因。" },
+      { value: "performance", label: "估值与绩效", href: "/portfolio/performance", description: "查看组合估值、基准收益、费用和收益归因。" },
     ],
   },
   risk: {
@@ -89,9 +89,9 @@ export const foundationModuleDefinitions: Record<FoundationModuleKey, Foundation
     title: "投资决策",
     workspaces: [
       { value: "proposals", label: "调整建议", href: "/decisions/proposals", description: "比较建议、备选方案、成本和影响。" },
-      { value: "records", label: "决定记录", href: "/decisions/records", description: "保存接受、拒绝、推迟、撤回和取代。" },
+      { value: "records", label: "决策记录", href: "/decisions/records", description: "保存接受、拒绝、推迟、撤回和取代。" },
       { value: "external-facts", label: "券商流水", href: "/decisions/external-facts", description: "登记券商 App 已成交的买卖、费用、分红及出入金。" },
-      { value: "reconciliation", label: "对账", href: "/decisions/reconciliation", description: "核对外部事实与组合追加记录的差异。" },
+      { value: "reconciliation", label: "对账", href: "/decisions/reconciliation", description: "核对券商账单与账户账本的差异。" },
     ],
   },
   reviews: {
@@ -100,7 +100,7 @@ export const foundationModuleDefinitions: Record<FoundationModuleKey, Foundation
     key: "reviews",
     title: "复盘",
     workspaces: [
-      { value: "decisions", label: "决定复盘", href: "/reviews/decisions", description: "对照当时证据、本人判断和后续结果。" },
+      { value: "decisions", label: "决策复盘", href: "/reviews/decisions", description: "对照当时证据、本人判断和后续结果。" },
       { value: "periodic", label: "周期复盘", href: "/reviews/periodic", description: "组织日度、月度、季度和年度复盘。" },
       { value: "attribution", label: "结果归因", href: "/reviews/attribution", description: "区分市场、配置、选择、时机、费用和数据问题。" },
       { value: "actions", label: "改进行动", href: "/reviews/actions", description: "保存后续问题、行动、期限和来源关系。" },
@@ -113,9 +113,9 @@ export const foundationModuleDefinitions: Record<FoundationModuleKey, Foundation
     title: "任务管理",
     workspaces: [
       { value: "attention", label: "运行待办", href: "/tasks/attention", description: "处理本人失败运行和周期异常。" },
-      { value: "runs", label: "程序运行", href: "/tasks/runs", description: "查看进度、attempt、finding、artifact 和恢复。" },
-      { value: "notifications", label: "周期通知", href: "/tasks/notifications", description: "查看启用计划的异常和原触发记录。" },
-      { value: "search", label: "运行检索", href: "/tasks/search", description: "检索本人运行与有权查看的保存结果。" },
+      { value: "runs", label: "程序运行", href: "/tasks/runs", description: "查看运行进度、执行记录、检查结果和保存的文件，处理失败任务。" },
+      { value: "notifications", label: "定期任务通知", href: "/tasks/notifications", description: "查看启用计划的异常和原触发记录。" },
+      { value: "search", label: "查找运行", href: "/tasks/search", description: "按任务编号、状态或类型查找运行记录。" },
     ],
   },
   settings: {

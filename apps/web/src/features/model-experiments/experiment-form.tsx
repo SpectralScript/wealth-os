@@ -97,25 +97,25 @@ export function ExperimentForm({ token, owner, onSaved }: {
       <Card>
         <CardHeader><CardTitle>新建模型实验</CardTitle></CardHeader>
         <CardContent>
-          {datasets.isPending ? <LoadingState>正在读取固定 Dataset</LoadingState> : null}
+          {datasets.isPending ? <LoadingState>正在读取锁定的数据集</LoadingState> : null}
           {datasets.isError ? <ApiErrorAlert error={datasets.error} onRetry={() => void datasets.refetch()} /> : null}
           {datasets.data && !available.length && !cursor ? (
-            <EmptyState title="暂无可选的固定 Dataset" action={
+            <EmptyState title="暂无可选的锁定的数据集" action={
               <Button asChild variant="outline"><Link href="/data/assets?item=cn_a_daily_bars&feature=inputs">前往准备输入</Link></Button>
-            }>先在数据管理中冻结并生成 Dataset。</EmptyState>
+            }>先在数据管理中冻结并生成数据集。</EmptyState>
           ) : null}
           {datasets.data && (available.length > 0 || cursor) ? (
             <form onSubmit={check} onChange={resetPreview}>
               <fieldset disabled={busy} className="flex min-w-0 flex-col gap-5" aria-busy={busy}>
                 <FieldGroup className="grid min-w-0 gap-4 sm:grid-cols-2">
                   <Field className="min-w-0">
-                    <FieldLabel htmlFor={`${id}-dataset`}>固定 Dataset</FieldLabel>
+                    <FieldLabel htmlFor={`${id}-dataset`}>锁定的数据集</FieldLabel>
                     <Select value={dataset?.id ?? ""} disabled={busy} onValueChange={(value) => {
                       setDataset(available.find((item) => item.id === value));
                       setLabel("");
                       resetPreview();
                     }}>
-                      <SelectTrigger id={`${id}-dataset`} className="w-full"><SelectValue placeholder="选择固定 Dataset" /></SelectTrigger>
+                      <SelectTrigger id={`${id}-dataset`} className="w-full"><SelectValue placeholder="选择锁定的数据集" /></SelectTrigger>
                       <SelectContent><SelectGroup>
                         {available.map((item) => (
                           <SelectItem key={item.id} value={item.id}>{item.name} · {item.dataset_id.slice(7, 15)}</SelectItem>
@@ -137,8 +137,8 @@ export function ExperimentForm({ token, owner, onSaved }: {
                       </SelectGroup></SelectContent>
                     </Select>
                     <FieldDescription id={`${id}-label-help`}>{dataset && !supportsLabel
-                      ? "所选 Dataset 缺少一期复权收益标签，请更换 Dataset。"
-                      : "标签来自冻结的 Dataset。"}</FieldDescription>
+                      ? "所选数据集缺少一期复权收益标签，请更换数据集。"
+                      : "标签来自已锁定的数据集。"}</FieldDescription>
                   </Field>
                   <Field className="sm:col-span-2">
                     <FieldLabel htmlFor={`${id}-name`}>实验名称</FieldLabel>

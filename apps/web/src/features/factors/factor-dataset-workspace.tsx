@@ -1,6 +1,6 @@
 "use client";
 
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -48,6 +48,12 @@ function FactorDatasetTabs({ token, owner, factor, canSubmit }: {
     staleTime: 0,
     retry: false,
   });
+  const detail = useQuery({
+    queryKey: ["factor-configuration-chart-fields", owner, configuration],
+    queryFn: ({ signal }) => new DataPlatformClient(token).getInputConfiguration(configuration, signal),
+    enabled: Boolean(configuration) && tab === "values",
+    retry: false,
+  });
   const items = configurations.data?.pages.flatMap((page) => page.items) ?? [];
   return (
     <Card className="min-w-0">
@@ -56,7 +62,7 @@ function FactorDatasetTabs({ token, owner, factor, canSubmit }: {
         {configurations.isFetching && !configurations.isFetchingNextPage ? <LoadingState>正在读取冻结配置</LoadingState> : null}
         {configurations.isError ? <FactorReadError error={configurations.error} retry={() => void configurations.refetch()} /> : null}
         {configurations.isSuccess && !items.length ? (
-          <EmptyState title="暂无冻结配置">在输入配置中选择当前因子并保存固定 Dataset。</EmptyState>
+          <EmptyState title="暂无冻结配置">在输入配置中选择当前因子并保存锁定的数据集。</EmptyState>
         ) : null}
         <FieldGroup>
           <Field className="min-w-0">
@@ -84,7 +90,8 @@ function FactorDatasetTabs({ token, owner, factor, canSubmit }: {
           </TabsList>
           <TabsContent value="values">
             {configuration && !configurations.isError ? (
-              <FactorValuesPanel key={configuration} token={token} owner={owner} configuration={configuration} factor={factor} />
+              <FactorValuesPanel key={configuration} token={token} owner={owner} configuration={configuration} factor={factor}
+                availableFactors={detail.data?.dataset?.features ?? detail.data?.snapshot.selection.features ?? undefined} />
             ) : null}
           </TabsContent>
           <TabsContent value="evaluate" forceMount className="data-[state=inactive]:hidden">

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   marketCandle, marketChartViewport, marketLine, marketVolume, nearMarketHistoryStart, recentMarketChartRange,
-  restoreMarketChartRange, sortMarketChartRows,
+  restoreMarketChartRange, sortMarketChartRows, visibleMarketChartDates,
 } from "./wealth-market-chart-data";
 
 const first = { trade_date: "2026-11-26", close: 12 };
@@ -36,8 +36,12 @@ describe("WealthOS 行情图表数据", () => {
   });
 
   it("初始显示近期交易日，靠近已有历史边界时才继续补页", () => {
-    expect(recentMarketChartRange(130)).toEqual({ from: 65.5, to: 131.5 });
-    expect(nearMarketHistoryStart(recentMarketChartRange(130))).toBe(false);
+    const rows = Array.from({ length: 240 }, (_, index) => ({
+      trade_date: new Date(Date.UTC(2026, 2, 3 + index)).toISOString().slice(0, 10), close: 10,
+    }));
+    const range = recentMarketChartRange(rows);
+    expect(visibleMarketChartDates(rows, range)).toEqual({ start: "2026-07-28", end: "2026-10-28" });
+    expect(nearMarketHistoryStart(range)).toBe(false);
     expect(nearMarketHistoryStart({ from: 35, to: 105 })).toBe(true);
     expect(nearMarketHistoryStart({ from: 25, to: 35 })).toBe(false);
   });

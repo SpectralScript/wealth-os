@@ -13,12 +13,12 @@ type Metric = OpenApiSchemas["ValidationSessionMetric"];
 type Partition = OpenApiSchemas["ExperimentPartition"];
 
 const differenceLabels = {
-  dataset: "固定 Dataset、时点或历史口径不同",
+  dataset: "锁定的数据集、时点或历史口径不同",
   label_features: "标签定义或特征不同",
   source: "源码、实现、随机种子或统计契约不同",
   split: "开发窗口、交易日历或切分规则不同",
   holdout: "锁定测试范围或成员摘要不同",
-  validation_members: "验证特征或标签 Dataset 不同",
+  validation_members: "验证使用的特征或标签数据集不同",
   paired_coverage: "开发验证会话或配对覆盖不同",
   same_model_spec: "两条验证来自同一模型规格",
 } satisfies Record<ComparisonPreview["differences"][number], string>;
@@ -46,15 +46,15 @@ function SideEvidence({ side, title, showMetrics }: { side: Side; title: string;
     ["交易成本", "暂无交易成本证据"],
   ];
   const references = [
-    ["固定 Dataset", receipt.dataset_id],
-    ["验证标签 Dataset", report.labeled_validation_dataset_id],
+    ["锁定的数据集", receipt.dataset_id],
+    ["验证标签数据集", report.labeled_validation_dataset_id],
     ["特征", report.feature_fields.join("、")],
     ["标签定义摘要", receipt.label_definition_hash],
     ["模型规格摘要", receipt.model_spec_hash],
     ["模型摘要", report.model_hash],
     ["预测表摘要", report.prediction_hash],
-    ["训练及预测制品摘要", report.baseline_artifact_hash],
-    ["开发验证制品摘要", side.validation_artifact_hash],
+    ["训练和预测文件校验值", report.baseline_artifact_hash],
+    ["开发验证文件校验值", side.validation_artifact_hash],
     ["开发验证清单摘要", side.validation_manifest_hash],
     ["源码环境摘要", receipt.source_identity],
     ["切分计划摘要", receipt.split_plan_hash],

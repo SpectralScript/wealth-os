@@ -56,7 +56,7 @@ export function FactorComparisonResult({ token, owner, result, refreshing }: {
         ) : (
           <>
             {result.saved_view_stale ? (
-              <Alert><AlertTitle>原筛选视图绑定的制品引用已变化</AlertTitle><AlertDescription>核对本次结果后可保存新的筛选视图。</AlertDescription></Alert>
+              <Alert><AlertTitle>此筛选视图引用的结果文件已变更</AlertTitle><AlertDescription>核对本次结果后可保存新的筛选视图。</AlertDescription></Alert>
             ) : null}
             <ComparisonForm key={pair} token={token} owner={owner} result={result} refreshing={refreshing} />
           </>
@@ -108,7 +108,7 @@ function ComparisonForm({ token, owner, result, refreshing }: {
       event.preventDefault();
       if (!save.isPending && !refreshing) save.mutate({ ...filters, note: filters.note.trim(), left_manifest_hash: left.manifest_hash, right_manifest_hash: right.manifest_hash });
     }}>
-      <p className="text-sm">已核对固定样本口径。指标来自原评估制品。分组毛收益未计入费用与滑点。</p>
+      <p className="text-sm">已核对固定样本口径。指标来自原评估结果。分组毛收益未计入费用与滑点。</p>
       <FieldGroup className="grid items-end gap-4 sm:grid-cols-2">
         <Field>
           <FieldLabel htmlFor={`${id}-metrics`}>指标筛选</FieldLabel>

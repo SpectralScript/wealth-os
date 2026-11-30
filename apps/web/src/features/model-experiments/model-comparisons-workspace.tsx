@@ -133,7 +133,7 @@ function ComparisonForm({ token, owner, canManage, initial }: WorkspaceProps & {
                 <RunPicker label="基线验证" value={baseline} excluded={candidate} items={runs.data.items} onChange={(id) => change(selectBaseline, id)} busy={busy} />
                 <RunPicker label="候选验证" value={candidate} excluded={baseline} items={runs.data.items} onChange={(id) => change(selectCandidate, id)} busy={busy} />
               </FieldGroup>
-              <FieldDescription>每次对照一条基线和一条候选。保存后可从历史回读两条固定引用。</FieldDescription>
+              <FieldDescription>每次比较一份基线结果和一份候选结果。保存后可在历史记录中查看对应的两次运行。</FieldDescription>
               {runsCursor || runs.data.next_cursor ? (
                 <Pager cursor={runsCursor} next={runs.data.next_cursor} onChange={setRunsCursor} disabled={busy || runs.isFetching} />
               ) : null}

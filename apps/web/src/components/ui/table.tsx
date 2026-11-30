@@ -4,9 +4,16 @@ import { cn } from "@/lib/utils"
 
 const Table = React.forwardRef<
   HTMLTableElement,
-  React.HTMLAttributes<HTMLTableElement> & { containerClassName?: string }
->(({ className, containerClassName, ...props }, ref) => (
-  <div className={cn("relative w-full min-w-0 overflow-auto", containerClassName)}>
+  React.HTMLAttributes<HTMLTableElement> & { containerClassName?: string; scrollLabel?: string }
+>(({ className, containerClassName, scrollLabel, ...props }, ref) => (
+  <div
+    aria-label={scrollLabel}
+    className={cn("relative w-full min-w-0 overflow-auto overscroll-x-contain",
+      scrollLabel && "focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+      containerClassName)}
+    role={scrollLabel ? "region" : undefined}
+    tabIndex={scrollLabel ? 0 : undefined}
+  >
     <table
       ref={ref}
       className={cn("w-full caption-bottom text-sm tabular-nums", className)}
@@ -20,7 +27,7 @@ const TableHeader = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
 >(({ className, ...props }, ref) => (
-  <thead ref={ref} className={cn("bg-muted/40 [&_tr]:border-b", className)} {...props} />
+  <thead ref={ref} className={cn("bg-muted/55 [&_tr]:border-b", className)} {...props} />
 ))
 TableHeader.displayName = "TableHeader"
 
@@ -58,7 +65,7 @@ const TableRow = React.forwardRef<
   <tr
     ref={ref}
     className={cn(
-      "border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted",
+      "border-b transition-colors hover:bg-muted/55 data-[state=selected]:bg-primary/[0.07]",
       className
     )}
     {...props}
@@ -68,12 +75,13 @@ TableRow.displayName = "TableRow"
 
 const TableHead = React.forwardRef<
   HTMLTableCellElement,
-  React.ThHTMLAttributes<HTMLTableCellElement>
->(({ className, ...props }, ref) => (
+  React.ThHTMLAttributes<HTMLTableCellElement> & { numeric?: boolean }
+>(({ className, numeric, ...props }, ref) => (
   <th
     ref={ref}
     className={cn(
-      "h-10 px-3 text-left align-middle text-xs font-semibold text-muted-foreground [&:has([role=checkbox])]:pr-0",
+      "h-10 px-3 text-left align-middle text-xs font-semibold leading-snug text-muted-foreground [&:has([role=checkbox])]:pr-0",
+      numeric && "whitespace-nowrap text-right",
       className
     )}
     {...props}
@@ -83,11 +91,11 @@ TableHead.displayName = "TableHead"
 
 const TableCell = React.forwardRef<
   HTMLTableCellElement,
-  React.TdHTMLAttributes<HTMLTableCellElement>
->(({ className, ...props }, ref) => (
+  React.TdHTMLAttributes<HTMLTableCellElement> & { numeric?: boolean }
+>(({ className, numeric, ...props }, ref) => (
   <td
     ref={ref}
-    className={cn("px-3 py-2.5 align-middle [&:has([role=checkbox])]:pr-0", className)}
+    className={cn("px-3 py-2.5 align-middle [&:has([role=checkbox])]:pr-0", numeric && "whitespace-nowrap text-right tabular-nums", className)}
     {...props}
   />
 ))

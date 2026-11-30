@@ -87,7 +87,7 @@ export function MarketStockBoard({ active }: { active: boolean }) {
   const retry = <Button type="button" variant="outline" size="sm" disabled={query.isFetching}
     onClick={() => void query.refetch()}><RotateCw aria-hidden="true" />重新加载</Button>;
 
-  return <Card className="min-w-0 shadow-none">
+  return <Card variant="flat" className="min-w-0">
     <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <div className="grid gap-1">
         <CardTitle asChild className="text-base"><h2>A 股收盘榜单</h2></CardTitle>

@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/badge";
+import { dataLayerLabels } from "./data-layer-labels";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { StandardDataItemRead } from "@/types/data-platform";
 
@@ -103,7 +104,7 @@ export function StandardDataStorageStrategyDetails({
 
       <div className="grid gap-3 lg:grid-cols-2">
         <StrategyFact label="重复发现与幂等写入" value={strategy.duplicate_detection} />
-        <StrategyFact label="本地查缺与 L1 拉取" value={strategy.missing_range_rule} />
+        <StrategyFact label={`本地查缺与${dataLayerLabels.source_replica}拉取`} value={strategy.missing_range_rule} />
       </div>
     </div>
   );

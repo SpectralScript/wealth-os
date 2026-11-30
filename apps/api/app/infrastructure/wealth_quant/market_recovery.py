@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from typing import TYPE_CHECKING
 
 from app.domain.market_recovery import (
@@ -21,11 +21,18 @@ if TYPE_CHECKING:
 
 
 def _bar(row: RecoveryBarInput) -> RecoveryBar:
-    from wealth_quant.strategy.market_recovery.contracts import RecoveryBar, RecoveryCounts
+    from wealth_quant.strategy.market_recovery.contracts import (
+        RecoveryBar,
+        RecoveryCounts,
+        RecoveryMarketObservation,
+        RecoveryProductObservation,
+    )
 
     return RecoveryBar(
-        **row.model_dump(exclude={"counts"}),
+        **row.model_dump(exclude={"counts", "market", "etfs"}),
         counts=RecoveryCounts(**row.counts.model_dump()) if row.counts else None,
+        market=RecoveryMarketObservation(**row.market.model_dump()) if row.market else None,
+        etfs=tuple(RecoveryProductObservation(**etf.model_dump()) for etf in row.etfs),
     )
 
 
@@ -66,6 +73,10 @@ def replay_recovery(
     from wealth_quant.strategy.market_recovery.contracts import RecoveryConstituents, RecoveryPolicy
 
     tape = native_etf_tape(packet)
+    cost = replace(
+        tape.cost,
+        participation=packet.effective_participation(study.plan.policy.profile),
+    )
     result = run_recovery_replay(
         _snapshot(study.plan.snapshot),
         RecoveryPolicy(**study.plan.policy.model_dump(exclude_none=True)),
@@ -79,7 +90,7 @@ def replay_recovery(
             tape.rules,
             tape.dividends,
             tape.conversions,
-            tape.cost,
+            cost,
         ),
     )
     return RecoveryReplayRead.model_validate({**asdict(result), "input_fingerprint": fingerprint})

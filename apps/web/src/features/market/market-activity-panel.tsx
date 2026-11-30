@@ -12,6 +12,7 @@ import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { TableCell, TableHead, TableRow } from "@/components/ui/table";
 import { DataTable } from "@/components/ui/data-table";
+import { MetricHistoryButton, type HistoryMetric } from "@/features/metrics/metric-history";
 import { cn } from "@/lib/utils";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
@@ -80,9 +81,9 @@ export function MarketActivityPanel({ data, pending, error, retry }: {
 
 function ActivitySummary({ point }: { point: ActivityPoint }) {
   const metrics = [
-    { label: "全市场成交额", value: formatMarketAmount(point.amount_cny), detail: `此前 20 日均额 ${formatMarketAmount(point.mean_amount_20_cny)}` },
-    { label: "成交额比率 VR20", value: formatTurnoverRatio(point.vr20), detail: point.volume_band ? marketVolumeLabels[point.volume_band] : undefined },
-    { label: "VR20 历史分位", value: percentText(point.vr20_percentile_60), detail: "此前 60 个交易日" },
+    { label: "全市场成交额", key: "amount", unit: "amount" as HistoryMetric["unit"], value: formatMarketAmount(point.amount_cny), detail: `此前 20 日均额 ${formatMarketAmount(point.mean_amount_20_cny)}` },
+    { label: "成交额比率 VR20", key: "vr20", unit: "number" as HistoryMetric["unit"], value: formatTurnoverRatio(point.vr20), detail: point.volume_band ? marketVolumeLabels[point.volume_band] : undefined },
+    { label: "VR20 历史分位", key: "vr20Percentile", unit: "percent" as HistoryMetric["unit"], value: percentText(point.vr20_percentile_60), detail: "此前 60 个交易日" },
     {
       label: "量价关系", value: point.price_volume ? marketPriceVolumeLabels[point.price_volume] : "—",
       detail: `中证全指 ${formatMarketPercent(point.benchmark_return)} · AR ${percentText(point.advance_ratio)}`,
@@ -91,9 +92,9 @@ function ActivitySummary({ point }: { point: ActivityPoint }) {
   ];
   return <Card>
     <CardContent className="grid grid-cols-2 gap-4 px-4 py-4 lg:grid-cols-4">
-      {metrics.map(({ label, value, detail, tone }) => <dl key={label} className="min-w-0">
+      {metrics.map(({ label, value, detail, tone, key, unit }) => <dl key={label} className="min-w-0">
         <dt className="text-sm text-muted-foreground">{label}</dt>
-        <dd className={cn("mt-1 text-lg font-semibold leading-tight tabular-nums sm:text-xl", tone)}>{value}</dd>
+        <dd className={cn("mt-1 text-lg font-semibold leading-tight tabular-nums sm:text-xl", tone)}>{key && unit ? <MetricHistoryButton subject={{ scope: "market", symbol: "all", name: "A 股市场" }} metric={{ key, label, unit }}>{value}</MetricHistoryButton> : value}</dd>
         {detail ? <dd className="mt-1 text-xs text-muted-foreground">{detail}</dd> : null}
       </dl>)}
     </CardContent>

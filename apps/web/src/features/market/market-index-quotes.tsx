@@ -45,7 +45,7 @@ export function MarketIndexQuotes({ symbol, active }: { symbol: string; active: 
     </Alert> : null}
     <MarketBenchmarkBoard items={items} pending={quotes.isPending} error={quotes.isError}
       retry={() => void quotes.refetch()} allowLookup initialSymbol={symbol} />
-    <Card className="shadow-none">
+    <Card variant="flat">
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 px-4 py-3">
         <CardTitle asChild className="text-base"><h2>全市场等权指数</h2></CardTitle>
         <Button variant="ghost" size="sm" disabled={!details} onClick={() => details?.open({

@@ -1,14 +1,19 @@
 import { notFound } from "next/navigation";
 
-import { StrategyBoards } from "@/features/strategies/strategy-boards";
-import { isStrategyWatchCode } from "@/features/strategies/strategy-board-config";
+import { StrategyBoard } from "@/features/strategies/strategy-boards";
+import { isStrategyWatchCode, strategyLabel } from "@/features/strategies/strategy-board-config";
 
-export const metadata = { title: "策略跟踪" };
+export async function generateMetadata({ params }: { params: Promise<{ strategy: string }> }) {
+  const { strategy } = await params;
+  return { title: isStrategyWatchCode(strategy) ? strategyLabel(strategy) : "策略跟踪" };
+}
 
-export default async function StrategyBoardPage({ params }: {
+export default async function StrategyBoardPage({ params, searchParams }: {
   params: Promise<{ strategy: string }>;
+  searchParams: Promise<{ recovery?: string | string[] }>;
 }) {
   const { strategy } = await params;
   if (!isStrategyWatchCode(strategy)) notFound();
-  return <StrategyBoards strategy={strategy} />;
+  const { recovery } = await searchParams;
+  return <StrategyBoard strategy={strategy} recoveryTarget={typeof recovery === "string" ? recovery : undefined} />;
 }

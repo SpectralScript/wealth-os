@@ -126,11 +126,11 @@ export function DataSourceConfigurationDialog({
     saveMutation.mutate();
   }
 
-  const connectorName = sourceConnectorName(connector?.code);
+  const connectorName = connector?.package_name ?? "数据源";
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent
-        className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto sm:max-w-3xl"
+        size="wide"
         onCloseAutoFocus={(event) => {
           if (returnFocusRef.current?.isConnected) {
             event.preventDefault();
@@ -141,7 +141,7 @@ export function DataSourceConfigurationDialog({
         <DialogHeader>
           <DialogTitle>配置 {connectorName}</DialogTitle>
           <DialogDescription>
-            {connector?.code === "akshare" ? "AKShare 无需账号凭证。" : null}
+            {connector && !connector.credential_field_names.length ? "此来源无需账号凭证。" : null}
             {source ? "保存后保留当前启用状态。" : "新配置保存后处于禁用状态。"}
           </DialogDescription>
         </DialogHeader>
@@ -199,8 +199,8 @@ export function DataSourceConfigurationDialog({
               </Field>
             ) : null}
 
-            <div className="grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
-              <Field>
+            {hasTimeoutField(connector) || connector?.capability_schema.probe_supported === true ? <div className="grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
+              {hasTimeoutField(connector) ? <Field>
                 <FieldLabel htmlFor="source-config-timeout">连接超时时间（秒）</FieldLabel>
                 <Input
                   id="source-config-timeout"
@@ -212,8 +212,8 @@ export function DataSourceConfigurationDialog({
                   type="number"
                   value={form.timeoutSeconds}
                 />
-              </Field>
-              <Field>
+              </Field> : null}
+              {connector?.capability_schema.probe_supported === true ? <Field>
                 <FieldLabel htmlFor="source-config-health-interval">定期检查间隔（分钟）</FieldLabel>
                 <Input
                   aria-describedby="source-config-interval-hint"
@@ -234,8 +234,8 @@ export function DataSourceConfigurationDialog({
                     ? "启用后生效，范围为 5 分钟至 7 天。"
                     : "在线检查接通后生效，范围为 5 分钟至 7 天。"}
                 </FieldDescription>
-              </Field>
-            </div>
+              </Field> : null}
+            </div> : null}
 
             {formError ? (
               <Alert variant="destructive">
@@ -275,10 +275,9 @@ export function DataSourceConfigurationDialog({
   );
 }
 
-export function sourceConnectorName(code: string | undefined) {
-  if (code === "akshare") return "AKShare";
-  if (code === "tushare") return "TuShare";
-  return code ?? "数据源";
+function hasTimeoutField(connector: SourceConnectorRead | null) {
+  const properties = connector?.config_schema.properties;
+  return Boolean(properties && typeof properties === "object" && Object.hasOwn(properties, "timeout_seconds"));
 }
 
 function initialForm(
@@ -290,7 +289,7 @@ function initialForm(
     healthCheckIntervalMinutes: String(
       Math.round((source?.source.health_check_interval_seconds ?? 3600) / 60),
     ),
-    name: source?.source.name ?? `${sourceConnectorName(connector?.code)} 配置`,
+    name: source?.source.name ?? `${connector?.package_name ?? "数据源"} 配置`,
     timeoutSeconds: String(numberConfig(source?.source.config.timeout_seconds, 30)),
     token: "",
   };
@@ -307,7 +306,7 @@ function configurationDraft(
     throw new Error("首次配置 TuShare 时必须填写 Token。");
   }
   return {
-    config: { timeout_seconds: positiveNumber(form.timeoutSeconds, "连接超时时间", 120) },
+    config: hasTimeoutField(connector) ? { timeout_seconds: positiveNumber(form.timeoutSeconds, "连接超时时间", 120) } : {},
     connectorCode: connector.code,
     connectorRevision: connector.revision,
     credentials: connector.code === "tushare" && token ? { access_token: token } : undefined,
