@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useId, useState } from "react";
 
+import { marketWorkspaces } from "@/components/layout/main-navigation";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -34,10 +35,11 @@ export function InstrumentResearchIdentity({ instrument, token }: {
   });
   const object = instrument.research_object;
   if (!object) return null;
+  const workspace = object.role === "index" ? marketWorkspaces.indices : marketWorkspaces.instruments;
   return <Card>
     <CardHeader className="flex flex-wrap items-center justify-between gap-2">
       <CardTitle>研究对象与历史归属</CardTitle>
-      <Button asChild size="sm" variant="outline"><Link href="/research/instruments">证券目录</Link></Button>
+      <Button asChild size="sm" variant="outline"><Link href={workspace.href}>返回{workspace.label}</Link></Button>
     </CardHeader>
     <CardContent className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">

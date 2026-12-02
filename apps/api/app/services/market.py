@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Literal
 
-from sqlalchemy import Select, func, or_, select
+from sqlalchemy import Select, and_, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.application.trading_data import (
@@ -14,7 +14,16 @@ from app.application.trading_data import (
     resolve_trading_dataset_reference,
 )
 from app.core.config import get_settings
-from app.domain.financial_objects import INSTRUMENT_KINDS, ObjectKind
+from app.domain.financial_objects import (
+    BEIJING_EXCHANGES,
+    BEIJING_STOCK_MESSAGE,
+    INSTRUMENT_KINDS,
+    OBJECT_ROLES,
+    FinancialObjectRole,
+    ObjectKind,
+    is_beijing_exchange_index,
+    is_beijing_stock,
+)
 from app.models import (
     CorporateAction,
     Exchange,
@@ -28,6 +37,29 @@ from app.models import (
 from app.services.data_platform_quality import list_open_quality_issues
 
 InstrumentSort = Literal["market", "-market", "symbol", "-symbol", "name", "-name"]
+_STOCK_TYPES = tuple(raw for raw, kind in INSTRUMENT_KINDS.items() if kind == "stock")
+
+
+class UnsupportedBeijingStockError(ValueError):
+    pass
+
+
+class UnsupportedBeijingIndexError(ValueError):
+    pass
+
+
+def check_instrument_detail_scope(instrument: Instrument) -> None:
+    kind = INSTRUMENT_KINDS.get(instrument.instrument_type.strip().lower())
+    if kind == "stock" and is_beijing_stock(instrument.symbol, instrument.exchange.code):
+        raise UnsupportedBeijingStockError(BEIJING_STOCK_MESSAGE)
+    if kind == "index" and (
+        is_beijing_exchange_index(instrument.symbol)
+        or (
+            instrument.symbol.startswith("899")
+            and instrument.exchange.code.upper() in BEIJING_EXCHANGES
+        )
+    ):
+        raise UnsupportedBeijingIndexError("该板块或指数暂无可用行情。")
 
 
 @dataclass(frozen=True)
@@ -151,7 +183,31 @@ def _instrument_filters[InstrumentQueryRow: tuple[object, ...]](
     market_code: str | None,
     query: str | None,
     kind: ObjectKind | None,
+    role: FinancialObjectRole | None,
 ) -> Select[InstrumentQueryRow]:
+    column = func.lower(func.trim(Instrument.instrument_type))
+    code = func.upper(func.trim(Instrument.symbol))
+    statement = statement.where(
+        ~and_(
+            column.in_(_STOCK_TYPES),
+            or_(
+                code.like("%.BJ"),
+                code.like("BJ.%"),
+                Instrument.exchange.has(func.upper(Exchange.code).in_(BEIJING_EXCHANGES)),
+            ),
+        ),
+        ~and_(
+            column.in_(tuple(raw for raw, kind in INSTRUMENT_KINDS.items() if kind == "index")),
+            or_(
+                code.like("899%.BJ"),
+                code.like("BJ.899%"),
+                and_(
+                    code.like("899%"),
+                    Instrument.exchange.has(func.upper(Exchange.code).in_(BEIJING_EXCHANGES)),
+                ),
+            ),
+        ),
+    )
     if market_code is not None:
         statement = statement.where(Market.code == market_code)
     if query:
@@ -163,11 +219,14 @@ def _instrument_filters[InstrumentQueryRow: tuple[object, ...]](
                 Instrument.identifiers.any(InstrumentIdentifier.value.ilike(pattern)),
             )
         )
-    if kind is not None:
-        column = func.lower(func.trim(Instrument.instrument_type))
-        if kind == "other":
+    if kind is not None or role is not None:
+        if kind in (None, "other") and role in (None, "unclassified"):
             return statement.where(column.not_in(INSTRUMENT_KINDS))
-        aliases = [raw for raw, mapped in INSTRUMENT_KINDS.items() if mapped == kind]
+        aliases = [
+            raw
+            for raw, mapped in INSTRUMENT_KINDS.items()
+            if (kind is None or mapped == kind) and (role is None or OBJECT_ROLES[mapped] == role)
+        ]
         statement = statement.where(column.in_(aliases))
     return statement
 
@@ -180,6 +239,7 @@ def list_instruments(
     offset: int = 0,
     sort: InstrumentSort = "market",
     kind: ObjectKind | None = None,
+    role: FinancialObjectRole | None = None,
 ) -> list[Instrument]:
     statement = (
         select(Instrument)
@@ -188,7 +248,7 @@ def list_instruments(
         .offset(offset)
         .limit(limit)
     )
-    statement = _instrument_filters(statement, market_code, query, kind)
+    statement = _instrument_filters(statement, market_code, query, kind, role)
     match sort:
         case "market":
             statement = statement.order_by(Market.code, Instrument.symbol)
@@ -210,9 +270,10 @@ def count_instruments(
     market_code: str | None = None,
     query: str | None = None,
     kind: ObjectKind | None = None,
+    role: FinancialObjectRole | None = None,
 ) -> int:
     statement = select(func.count()).select_from(Instrument).join(Instrument.market)
-    statement = _instrument_filters(statement, market_code, query, kind)
+    statement = _instrument_filters(statement, market_code, query, kind, role)
     return db.scalar(statement) or 0
 
 
@@ -345,6 +406,7 @@ def get_instrument_profile(
     )
     if instrument is None:
         return None
+    check_instrument_detail_scope(instrument)
 
     identifiers = list_instrument_identifiers(db, instrument_id=instrument.id)
     ticker_symbols = {

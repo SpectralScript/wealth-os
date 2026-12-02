@@ -1,6 +1,7 @@
 import { ArrowRight, ChartCandlestick, Database, FlaskConical, Landmark, ListTodo, NotebookPen, ShieldCheck, Workflow } from "lucide-react";
 import Link from "next/link";
 
+import { marketWorkspaces } from "@/components/layout/main-navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { CardGrid, PageStack } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
@@ -11,10 +12,10 @@ const work = [
   {
     title: "观察市场",
     description: "核对收盘状态、行业主线与关注标的。",
-    href: "/market/overview",
-    label: "市场环境",
+    href: marketWorkspaces.overview.href,
+    label: marketWorkspaces.overview.label,
     icon: ChartCandlestick,
-    related: { href: "/market/instruments", label: "股票与基金" },
+    related: marketWorkspaces.instruments,
   },
   {
     title: "策略研究与回测",

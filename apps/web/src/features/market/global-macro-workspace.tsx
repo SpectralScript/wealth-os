@@ -4,17 +4,17 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, RotateCw } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { WorkspaceSplit } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TableCell, TableRow } from "@/components/ui/table";
-import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { useSession } from "@/features/auth/session-context";
 import { DataPlatformErrorState } from "@/features/data-platform/data-platform-presenters";
 import { MetricHistoryButton, type HistoryDataset, type HistoryMetric } from "@/features/metrics/metric-history";
@@ -23,7 +23,10 @@ import { getJson } from "@/lib/api/core";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 import { marketTone } from "./market-monitor-client";
-import { MarketWorkspaceTabs, updateMarketQuery, useMarketQuery } from "./market-workspace-layout";
+import { MarketBoardControls } from "./market-board-controls";
+import { MarketBoardHeader, MarketBoardHighlights } from "./market-board-layout";
+import { MarketBoardChange, MarketBoardTable } from "./market-board-table";
+import { updateMarketQuery, useMarketQuery } from "./market-workspace-layout";
 
 const MacroTimeChart = dynamic(() => import("@/features/metrics/metric-series-chart").then((module) => module.MetricSeriesChart), {
   ssr: false, loading: () => <LoadingState>正在打开指标走势</LoadingState>,
@@ -70,6 +73,7 @@ function macroQuery(token: string, section: Section, signal: AbortSignal) {
 
 export function GlobalMacroWorkspace() {
   const { accessToken, user } = useSession();
+  const categoryId = useId();
   const location = useMarketQuery();
   const tab = sections.find(({ value }) => value === location.get("macro"))?.value ?? "assets";
   const query = useQuery({
@@ -82,14 +86,24 @@ export function GlobalMacroWorkspace() {
   const data = query.data;
   const retry = () => void query.refetch();
 
-  return <Tabs value={tab} onValueChange={(value) => updateMarketQuery({ macro: value === "assets" ? undefined : value })}
-    activationMode="manual" className="min-w-0">
-    <div className="flex min-w-0 flex-wrap items-center gap-2 sm:flex-nowrap">
-      <MarketWorkspaceTabs label="全球市场视图" views={sections} />
-      <Button type="button" variant="outline" size="icon" className="size-8 shrink-0" onClick={retry}
-        aria-label="刷新全球市场" title="刷新全球市场" disabled={query.isFetching}><RotateCw aria-hidden="true" /></Button>
-    </div>
-    <TabsContent value={tab} className="grid min-w-0 gap-4">
+  return <div className="grid min-w-0 gap-4">
+    <Card>
+      <MarketBoardHeader title="全球市场数据" />
+      <MarketBoardControls actions={<Button type="button" variant="outline" size="sm" onClick={retry}
+        aria-label="刷新全球市场" disabled={query.isFetching}><RotateCw aria-hidden="true" />刷新</Button>}
+        scope={<FieldGroup layout="toolbar" className="w-auto">
+          <Field orientation="horizontal" className="w-auto min-w-0 gap-2">
+            <FieldLabel htmlFor={categoryId} className="shrink-0">数据类别</FieldLabel>
+            <Select value={tab} onValueChange={(value) => updateMarketQuery({ macro: value === "assets" ? undefined : value })}>
+              <SelectTrigger id={categoryId} className="h-9 w-auto min-w-0"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectGroup>
+                {sections.map(({ value, label }) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+              </SelectGroup></SelectContent>
+            </Select>
+          </Field>
+        </FieldGroup>} />
+    </Card>
+    <div className="grid min-w-0 gap-4">
       {query.isPending ? <LoadingState>正在读取全球市场数据…</LoadingState> : null}
       {query.isError ? <DataPlatformErrorState error={query.error} onRetry={retry} /> : null}
       {data?.issues?.length ? <Alert><AlertDescription className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -113,8 +127,8 @@ export function GlobalMacroWorkspace() {
         {tab === "futures" ? <FuturesPanel data={data} /> : null}
         {tab === "balance" ? <SeriesPanel title="央行资产与负债" series={data.series ?? []} /> : null}
       </> : null}
-    </TabsContent>
-  </Tabs>;
+    </div>
+  </div>;
 }
 
 function macroHistory(series: Series, value: string) {
@@ -140,48 +154,39 @@ function AssetOverview({ quotes, series }: { quotes: Quote[]; series: Series[] }
     { name: "WTI 原油期货", quote: quotes.find((item) => item.code === "CL") },
   ];
   return <>
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-      {headline.map(({ name, quote, series: item }) => <Card key={name} className="min-w-0 gap-0 shadow-none">
-        <CardContent className="grid gap-1 px-4 py-3">
-          <span className="text-xs text-muted-foreground">{name}</span>
-          <strong className="text-lg tabular-nums">{item ? macroHistory(item, format(observation(item)?.value, item.unit)) : format(quote?.price, quote?.unit)}</strong>
-          <span className="text-xs tabular-nums text-muted-foreground">
-            {item ? observation(item)?.date ?? "—" : quote?.observed_at ?? quote?.code ?? "—"}
-          </span>
-        </CardContent>
-      </Card>)}
-    </div>
-    {quotes.length ? <Card variant="flat" className="min-w-0">
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-        <div className="grid gap-1">
-          <CardTitle asChild><h2>海外股票、外汇与商品报价</h2></CardTitle>
-          <SourceLink href="https://finance.sina.com.cn/" label="新浪财经公开行情" />
-        </div>
+    <Card className="overflow-hidden">
+      <MarketBoardHeader title="主要资产速览" />
+      <MarketBoardHighlights className="sm:grid-cols-5" items={headline.map(({ name, quote, series: item }) => ({
+        label: name,
+        value: item ? macroHistory(item, format(observation(item)?.value, item.unit)) : format(quote?.price, quote?.unit),
+        detail: <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular-nums">
+          {quote?.change_pct != null ? <strong className={marketTone(quote.change_pct)}>{format(quote.change_pct, "%", true)}</strong> : null}
+          <span>{item ? observation(item)?.date ?? "暂无读数" : quote?.observed_at ?? quote?.code ?? "暂无报价"}</span>
+        </span>,
+      }))} />
+    </Card>
+    {quotes.length ? <Card>
+      <MarketBoardHeader title="海外股票、外汇与商品报价"
+        meta={<SourceLink href="https://finance.sina.com.cn/" label="新浪财经公开行情" />} actions={
         <Select value={asset} onValueChange={setAsset}>
           <SelectTrigger aria-label="报价类别" className="w-auto"><SelectValue /></SelectTrigger>
           <SelectContent><SelectGroup>{quoteFilters.map((item) =>
             <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>,
           )}</SelectGroup></SelectContent>
         </Select>
-      </CardHeader>
-      <CardContent className="min-w-0">
-        <DataTable rows={rows} aria-label="全球市场报价" pageSize={10} resetKey={asset}
-          headerClassName="[&_th]:whitespace-nowrap" columns={[
-            { label: "标的", value: (row) => row.name },
-            { label: "代码", value: (row) => row.code },
-            { label: "最新报价", value: (row) => row.price, className: "text-right" },
-            { label: "涨跌幅", value: (row) => row.change_pct, className: "text-right" },
-            { label: "来源所报时间", value: (row) => row.observed_at },
-          ]}>
-          {(items) => items.map((row) => <TableRow key={row.code}>
-            <TableCell className="whitespace-nowrap font-medium">{row.name}</TableCell>
-            <TableCell className="tabular-nums text-muted-foreground">{row.code}</TableCell>
-            <TableCell className="whitespace-nowrap text-right tabular-nums">{format(row.price, row.unit)}</TableCell>
-            <TableCell className={`text-right tabular-nums ${marketTone(row.change_pct)}`}>{format(row.change_pct, "%", true)}</TableCell>
-            <TableCell className="whitespace-nowrap tabular-nums text-muted-foreground">{row.observed_at ?? "—"}</TableCell>
-          </TableRow>)}
-        </DataTable>
-      </CardContent>
+      } />
+        <MarketBoardTable label="全球市场报价" rows={rows} rowKey={(row) => row.code} pageSize={10} resetKey={asset}
+          summary={`${rows.length} 个标的`} columns={[
+            { id: "name", label: "标的", value: (row) => row.name, render: (row) => <span className="grid gap-0.5">
+              <span className="text-sm font-medium text-foreground">{row.name}</span><span className="font-normal text-muted-foreground">{row.code}</span>
+            </span> },
+            { id: "change", label: "涨跌幅", value: (row) => row.change_pct, numeric: true, firstDirection: "descending",
+              render: (row) => <MarketBoardChange value={row.change_pct}>{format(row.change_pct, "%", true)}</MarketBoardChange> },
+            { id: "price", label: "最新报价", value: (row) => row.price, numeric: true, firstDirection: "descending", render: (row) => format(row.price, row.unit) },
+            { id: "time", label: "来源所报时间", value: (row) => row.observed_at, render: (row) => row.observed_at ?? "—",
+              cellClassName: "whitespace-nowrap tabular-nums text-muted-foreground" },
+            { id: "code", label: "代码", value: (row) => row.code, detail: true, render: (row) => row.code },
+          ]} />
     </Card> : null}
   </>;
 }
@@ -198,11 +203,11 @@ function SeriesPanel({ title, series }: { title: string; series: Series[] }) {
     series.find((row) => row.points.length);
   if (!series.length) return null;
   const latest = current && observation(current);
-  return <Card variant="flat" className="min-w-0">
-    <CardHeader><CardTitle asChild><h2>{title}</h2></CardTitle></CardHeader>
+  return <Card>
+    <MarketBoardHeader title={title} />
     <WorkspaceSplit asChild columns="balanced"><CardContent>
       <div className="min-w-0">
-        <DataTable rows={series} aria-label={title} pageSize={10} columns={[
+        <DataTable rows={series} aria-label={title} density="compact" scrollLabel={`滚动查看${title}`} pageSize={10} columns={[
           { label: "指标", value: (row) => row.name },
           { label: "最新值", value: (row) => observation(row)?.value, className: "text-right" },
           { label: "观察日", value: (row) => observation(row)?.date },
@@ -256,13 +261,8 @@ function CurveChart({ curve, curves, setCountry }: { curve: Curve; curves: Curve
     term, value: current.points.find((point) => point.months === term)?.value,
     reference: reference?.points.find((point) => point.months === term)?.value,
   }));
-  return <Card variant="flat" className="min-w-0">
-    <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
-      <div className="grid gap-1">
-        <CardTitle asChild><h2>国债收益率曲线</h2></CardTitle>
-        <SourceLink href={curve.source_url} label={curve.source} />
-      </div>
-      <div className="flex flex-wrap gap-2">
+  return <Card>
+    <MarketBoardHeader title="国债收益率曲线" meta={<SourceLink href={curve.source_url} label={curve.source} />} actions={<>
         {curves.length > 1 ? <Select value={curve.market} onValueChange={setCountry}>
           <SelectTrigger aria-label="国债市场" className="w-auto"><SelectValue /></SelectTrigger>
           <SelectContent><SelectGroup>{curves.map((item) =>
@@ -280,8 +280,7 @@ function CurveChart({ curve, curves, setCountry }: { curve: Curve; curves: Curve
             {earlier.toReversed().map(({ date }) => <SelectItem key={date} value={date}>对照 {date}</SelectItem>)}
           </SelectGroup></SelectContent>
         </Select> : null}
-      </div>
-    </CardHeader>
+    </>} />
     <CardContent className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(15rem,2fr)]">
       <GlobalMacroChart label={`${curve.name}期限收益率曲线`} unit="%" categories={terms.map(maturity)}
         lines={[
@@ -325,13 +324,12 @@ function FuturesPanel({ data }: { data: Macro }) {
 
 function TreasuryTable({ structure }: { structure: Structure }) {
   return <>
-    <Card variant="flat" className="min-w-0">
-      <CardHeader>
-        <CardTitle asChild><h2>中金所国债期现结构</h2></CardTitle>
-        <p className="text-xs text-muted-foreground">{structure.date} · 现券采用同日中债收益率，期货采用结算价。跨期价差为次近月减近月。</p>
-      </CardHeader>
+    <Card>
+      <MarketBoardHeader title="中金所国债期现结构" meta={structure.date}
+        description="现券采用同日中债收益率，期货采用结算价。跨期价差为次近月减近月。" />
       <CardContent className="min-w-0">
-        <DataTable rows={structure.rows} aria-label="国债期现结构" headerClassName="[&_th]:whitespace-nowrap" columns={[
+        <DataTable rows={structure.rows} aria-label="国债期现结构" density="compact" scrollLabel="滚动查看国债期现结构"
+          headerClassName="[&_th]:whitespace-nowrap" columns={[
           { label: "品种期限", value: (row) => row.tenor_years },
           { label: "现券收益率", value: (row) => row.cash_yield, className: "text-right" },
           { label: "近月结算价", value: (row) => row.near?.settlement, className: "text-right" },
@@ -350,13 +348,10 @@ function TreasuryTable({ structure }: { structure: Structure }) {
         </DataTable>
       </CardContent>
     </Card>
-    <Card variant="flat" className="min-w-0">
-      <CardHeader>
-        <CardTitle asChild><h2>各交割月合约</h2></CardTitle>
-        <SourceLink href="https://tushare.pro/document/2?doc_id=138" label="TuShare · 中金所日行情" />
-      </CardHeader>
+    <Card>
+      <MarketBoardHeader title="各交割月合约" meta={<SourceLink href="https://tushare.pro/document/2?doc_id=138" label="TuShare · 中金所日行情" />} />
       <CardContent className="min-w-0">
-        <DataTable rows={structure.contracts} aria-label="国债期货合约" pageSize={12}
+        <DataTable rows={structure.contracts} aria-label="国债期货合约" pageSize={12} density="compact" scrollLabel="滚动查看国债期货合约"
           headerClassName="[&_th]:whitespace-nowrap" columns={[
             { label: "合约", value: (row) => row.symbol },
             { label: "品种期限", value: (row) => row.tenor_years },

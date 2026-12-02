@@ -14,7 +14,7 @@ class MarketEquitySnapshotRequest(BaseModel):
     include: Literal["all", "quotes", "indicators"] = "all"
 
 
-class MarketEquitySnapshotRow(BaseModel):
+class MarketQuoteFields(BaseModel):
     close: FiniteFloat | None = None
     open: FiniteFloat | None = None
     high: FiniteFloat | None = None
@@ -25,6 +25,9 @@ class MarketEquitySnapshotRow(BaseModel):
     amplitude: FiniteFloat | None = None
     volume_shares: FiniteFloat | None = None
     amount_cny: FiniteFloat | None = None
+
+
+class MarketEquitySnapshotRow(MarketQuoteFields):
     turnover_rate: FiniteFloat | None = None
     turnover_rate_f: FiniteFloat | None = None
     volume_ratio: FiniteFloat | None = None

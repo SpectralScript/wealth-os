@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Literal
 
-from app.application.managed_source_catalog import MANAGED_SOURCE_CONNECTORS
+from app.application.managed_source_catalog import FUTU_CONNECTOR, MANAGED_SOURCE_CONNECTORS
 
 StandardDataScalar = str | int | float | bool
 
@@ -2480,6 +2480,7 @@ def _managed_item(
     *,
     category: tuple[str, str, str] = ("宏观经济", "全球", "公开观察"),
     documentation_url: str | None = None,
+    alternate_endpoints: tuple[tuple[str, str], ...] = (),
 ) -> StandardDataItem:
     definition = MANAGED_SOURCE_CONNECTORS.get(connector)
     imported = definition is not None and definition.imported
@@ -2495,19 +2496,19 @@ def _managed_item(
         grain=grain,
         primary_key=keys,
         fields=fields,
-        sources=(
+        sources=tuple(
             StandardDataSourceBinding(
                 connector_code=connector,
                 package_name=definition.name if definition else "TuShare",
-                api_name=endpoint,
+                api_name=api_name,
                 role="primary",
                 description="固定来源",
-                documentation_url=documentation_url
+                documentation_url=api_url
                 or (
                     definition.documentation_url if definition else "https://tushare.pro/document/2"
                 ),
                 provides_fields=tuple(field.name for field in fields),
-            ),
+            ) for api_name, api_url in ((endpoint, documentation_url), *alternate_endpoints)
         ),
         update_policy=StandardDataUpdatePolicy(
             storage_mode="registered_document" if imported else "managed_observation",
@@ -2524,7 +2525,7 @@ def _managed_item(
             object_id_parameter=None,
         ),
         fusion_strategy="单一固定来源",
-        converter_ref=f"{connector}.{endpoint}/v1",
+        converter_ref=f"{connector}.{code if alternate_endpoints else endpoint}/v1",
     )
 
 
@@ -2549,7 +2550,149 @@ _DISCLOSURE = (
     _field("published_at", "发布时间", "datetime", "首次公开或来源报告的发布时间。"),
     _field("available_at", "可用时间", "datetime", "系统当时可得的时间。"),
 )
+_FUTU_TRADE_DATE = _field("trade_date", "交易日期", "date", "标的市场当地交易日。")
+_FUTU_OHLC = tuple(
+    _field(key, label, "float", "按标的原报价单位展示。", nullable=True)
+    for key, label in (("open", "开盘价"), ("high", "最高价"), ("low", "最低价"))
+)
+_FUTU_TRADES = (
+    _field("previous_close", "昨收价", "float", "沿用接口和所选复权口径。", nullable=True),
+    _field("volume", "成交量", "integer", "来源成交数量，股票以股计。", nullable=True),
+    _field("amount", "成交额", "float", "沿用标的原报价币种。", nullable=True),
+)
+_FUTU_CATEGORY = ("行情", "跨市场", "运行观测")
 _MANAGED_ITEMS = (
+    _managed_item(
+        "futu_instrument_identity", "富途证券标识", FUTU_CONNECTOR, "stock_basicinfo",
+        "每证券一条记录", ("symbol",), (
+            _SYMBOL,
+            _field("stock_id", "富途证券 ID", "integer", "富途分配的稳定证券标识。"),
+            _field("kind", "品类", "string", "股票、场内基金或指数。"),
+            _field("listed_on", "上市日期", "date", "证券市场当地上市日。", nullable=True),
+        ), category=_FUTU_CATEGORY,
+        documentation_url="https://open.futunn.com/zh-cn/api/quote/basic-data/stock-basicinfo",
+    ),
+    _managed_item(
+        "futu_trading_sessions", "富途交易日历", FUTU_CONNECTOR, "trading_days",
+        "每市场每交易日一条记录", ("market", "day"), (
+            _field("market", "市场", "string", "富途市场前缀。"),
+            _field("day", "交易日期", "date", "标的市场当地交易日。"),
+            _field("session_type", "交易日类型", "string", "全日、上午或下午交易。"),
+            _field("trade_seconds", "交易总秒数", "integer", "富途日历提供的原始秒数。"),
+        ), category=_FUTU_CATEGORY,
+        documentation_url="https://open.futunn.com/zh-cn/api/quote/basic-data/trading-days",
+    ),
+    _managed_item(
+        "futu_minute_bars", "富途一分钟行情", FUTU_CONNECTOR, "history_kline",
+        "每证券每分钟每复权口径一条记录", ("symbol", "bar_time", "adjustment"), (
+            _SYMBOL, _FUTU_TRADE_DATE,
+            _field("bar_time", "分钟时间", "datetime", "富途时间戳，统一输出 UTC。"),
+            _field("adjustment", "复权口径", "string", "不复权、前复权或后复权。"),
+            _field("received_at", "接收时间", "datetime", "本系统收到该记录的 UTC 时点。"),
+            _field("endpoint", "来源接口", "string", "当前或历史 K 线接口。"),
+            *(
+                _field(key, label, "float", "按标的原报价单位及请求复权口径展示。")
+                for key, label in (("open", "开盘价"), ("high", "最高价"),
+                                   ("low", "最低价"), ("close", "收盘价"))
+            ), *_FUTU_TRADES,
+        ), category=_FUTU_CATEGORY,
+        documentation_url="https://open.futunn.com/zh-cn/api/quote/basic-data/history-kline",
+        alternate_endpoints=(("cur_kline", "https://open.futunn.com/zh-cn/api/quote/realtime/cur-kline"),),
+    ),
+    _managed_item(
+        "futu_market_snapshots",
+        "富途行情快照",
+        FUTU_CONNECTOR,
+        "snapshot",
+        "每证券每来源报价时点一条记录",
+        ("symbol", "observed_at"),
+        (
+            _SYMBOL,
+            _FUTU_TRADE_DATE,
+            _field("name", "证券名称", "string", "优先使用来源提供的简体中文名称。", nullable=True),
+            _field("observed_at", "来源观察时点", "datetime", "富途更新时间，统一输出 UTC。"),
+            _field("last", "最新价格", "float", "按标的原报价单位展示。", nullable=True),
+            *_FUTU_OHLC,
+            *_FUTU_TRADES,
+        ),
+        category=("行情", "跨市场", "运行观测"),
+        documentation_url="https://open.futunn.com/zh-cn/api/quote/realtime/market-snapshot",
+    ),
+    _managed_item(
+        "futu_current_chart_bars", "富途盘中周期 K 线", FUTU_CONNECTOR, "cur_kline",
+        "每证券每周期每复权口径的最新观测", ("symbol", "period", "bar_time", "adjustment"), (
+            _SYMBOL, _FUTU_TRADE_DATE,
+            _field("period", "周期", "string", "日、周、月、季或年。"),
+            _field("bar_time", "来源 K 线时点", "datetime", "来源时间戳，统一输出 UTC。"),
+            _field("adjustment", "复权口径", "string", "不复权或富途前复权。"),
+            _field("received_at", "接收时间", "datetime", "本系统收到该观测的 UTC 时点。"),
+            *(
+                _field(key, label, "float", "沿用原报价单位和请求复权口径。")
+                for key, label in (("open", "开盘价"), ("high", "最高价"),
+                                   ("low", "最低价"), ("close", "收盘价"))
+            ), *_FUTU_TRADES,
+        ),
+        category=_FUTU_CATEGORY,
+        documentation_url="https://open.futunn.com/zh-cn/api/quote/realtime/cur-kline",
+    ),
+    _managed_item(
+        "futu_order_books", "富途实时买卖盘", FUTU_CONNECTOR, "order_book",
+        "每标的、交易场所、买卖方向和价位的盘中观测",
+        ("symbol", "received_at", "exchange", "side", "price"), (
+            _SYMBOL,
+            _field("exchange", "交易场所", "string", "空值表示来源提供的合单盘口。"),
+            _field("side", "买卖方向", "string", "表示买入或卖出委托。"),
+            _field("price", "委托价格", "float", "使用交易标的原币及未复权报价。"),
+            _field("quantity", "档位数量", "float", "按来源数量精度还原。"),
+            _field("order_count", "档位笔数", "integer", "实际下发时展示。", nullable=True),
+            _field("observed_at", "交易所时点", "datetime", "来源毫秒时间戳。", nullable=True),
+            _field("received_at", "接收时间", "datetime", "受管接口实际取得行情的时点。"),
+        ),
+        category=_FUTU_CATEGORY,
+        documentation_url="https://open.futunn.com/zh-cn/api/quote/realtime/order-book",
+    ),
+    _managed_item(
+        "futu_recent_ticks", "富途盘中逐笔成交", FUTU_CONNECTOR, "rt_ticker",
+        "每标的每来源成交序号一条盘中成交", ("symbol", "traded_at", "sequence"), (
+            _SYMBOL,
+            _field("sequence", "成交序号", "string", "按来源原值保留完整精度。"),
+            _field("traded_at", "成交时间", "datetime", "来源毫秒时间戳。"),
+            _field("price", "成交价", "float", "使用交易标的原币及未复权报价。"),
+            _field("quantity", "成交数量", "float", "按来源成交量精度还原。"),
+            _field("amount", "成交额", "float", "使用标的原币。", nullable=True),
+            _field("side", "成交方向", "string", "按富途的买、卖、中性分类展示。"),
+            _field("tick_type", "成交类型", "string", "富途逐笔成交类型。", nullable=True),
+            _field("received_at", "接收时间", "datetime", "受管接口实际取得行情的时点。"),
+        ),
+        category=_FUTU_CATEGORY,
+        documentation_url="https://open.futunn.com/zh-cn/api/quote/realtime/rt-ticker",
+    ),
+    _managed_item(
+        "futu_daily_bars",
+        "富途历史日 K 线",
+        FUTU_CONNECTOR,
+        "history_kline",
+        "每证券每交易日每复权口径一条记录",
+        ("symbol", "trade_date", "adjustment"),
+        (
+            _SYMBOL,
+            _FUTU_TRADE_DATE,
+            _field("adjustment", "复权口径", "string", "不复权、前复权或后复权。"),
+            _field("bar_time", "来源日 K 时点", "datetime", "来源时间戳，统一输出 UTC。"),
+            *(
+                _field(key, label, "float", "按标的原报价单位及请求复权口径展示。")
+                for key, label in (
+                    ("open", "开盘价"),
+                    ("high", "最高价"),
+                    ("low", "最低价"),
+                    ("close", "收盘价"),
+                )
+            ),
+            *_FUTU_TRADES,
+        ),
+        category=("行情", "跨市场", "运行观测"),
+        documentation_url="https://open.futunn.com/zh-cn/api/quote/basic-data/history-kline",
+    ),
     _managed_item(
         "global_market_quotes",
         "全球资产公开报价",

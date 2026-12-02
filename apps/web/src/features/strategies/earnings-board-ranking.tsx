@@ -38,7 +38,7 @@ export function EarningsBoardRanking({ access }: { access: BoardAccess }) {
           <p className="text-sm text-muted-foreground">报告期 {query.data.report_period} · {query.data.events} 个事件
             {query.data.excluded_unavailable ? ` · ${query.data.excluded_unavailable} 个来源不可用` : ""}
             {query.data.truncated ? " · 按最近 100 份有效假设读取" : ""}</p>
-          <TabsList className="w-fit flex-wrap h-auto" aria-label="盈余惊喜指标">
+          <TabsList aria-label="盈余惊喜指标">
             <TabsTrigger value="es">{labels.es}（{query.data.es_coverage}）</TabsTrigger>
             <TabsTrigger value="sue">{labels.sue}（{query.data.sue_coverage}）</TabsTrigger>
           </TabsList>

@@ -16,6 +16,7 @@ import type { OpenApiSchemas } from "@/types/openapi.generated";
 import type { MetricPlotSeries } from "@/features/metrics/metric-series";
 
 import { formatMarketNumber, formatMarketPercent, marketTone } from "./market-monitor-client";
+import { MarketBoardHeader, MarketBoardHighlights } from "./market-board-layout";
 
 const HistoryChart = dynamic(() => import("@/features/metrics/metric-series-chart").then((module) => module.MetricSeriesChart), {
   ssr: false, loading: () => <div className="min-h-48"><LoadingState>正在绘制轮动历史…</LoadingState></div>,
@@ -45,7 +46,7 @@ function displayValue(value: number, key: Metric) {
   return key === "breadth" ? ratio.format(value) : formatMarketPercent(value);
 }
 
-export function SectorRotationComparison({ group, period, tradeDate, rankDates, comparisonDates, reference, themes = false }: {
+export function SectorRotationComparison({ group, period, tradeDate, rankDates, comparisonDates, reference, themes = false, stockGroups = false }: {
   group: Group;
   period: string;
   tradeDate: string;
@@ -53,13 +54,14 @@ export function SectorRotationComparison({ group, period, tradeDate, rankDates, 
   comparisonDates: readonly string[];
   reference?: number | null;
   themes?: boolean;
+  stockGroups?: boolean;
 }) {
   const id = useId();
   const [metric, setMetric] = useState<Metric>("relative");
   const [chosen, setChosen] = useState<string[]>();
   const [showHistory, setShowHistory] = useState(false);
   const [historyMetric, setHistoryMetric] = useState<HistoryMetric>("relative");
-  const noun = title(themes);
+  const noun = stockGroups ? "分组" : title(themes);
   const sortValues = (key: Metric) => group.rows.flatMap((row) => {
     const value = metricValue(row, key, period, tradeDate);
     return value == null ? [] : [{ row, value }];
@@ -102,22 +104,21 @@ export function SectorRotationComparison({ group, period, tradeDate, rankDates, 
   const hasHistory = plots.some((plot) => plot.points.some(([, value]) => value != null));
   const selectedCoverage = plots.filter((plot) => plot.points.some(([, value]) => value != null)).length;
 
-  return <section aria-label={`${noun}轮动对比`} className="grid min-w-0 gap-3 border-b border-border p-4">
-    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-      <h3 className="text-base font-semibold">{noun}轮动对比</h3>
-      <p className="text-xs tabular-nums text-muted-foreground">{tradeDate} 收盘 · 中证全指近 {period} 日 {formatMarketPercent(reference ?? null)}</p>
-    </div>
-    <dl className="grid grid-cols-2 gap-3 border-y border-border py-3 lg:grid-cols-4">
-      <SnapshotMetric label={`近 ${period} 日上涨`} value={eligible ? `${advancing} / ${eligible}` : "—"} hint={`有效${noun}中的上涨数`} />
-      <SnapshotMetric label="收益覆盖" value={`${eligible} / ${expected}`} hint="同日有效 / 观察池" />
-      <SnapshotMetric label={`前 ${group.top_k} 名五日留存`} value={retention == null ? "—" : ratio.format(retention)} hint="按 5 日收益排名" />
-      <SnapshotMetric label={`近 ${period} 日超额居首`} value={top?.row.name ?? "—"}
-        hint={top ? displayValue(top.value, "relative") : "等待同日基准数据"} />
-    </dl>
+  return <Card asChild>
+    <section aria-label={`${noun}轮动对比`}>
+    <MarketBoardHeader title={`${noun}轮动对比`}
+      meta={`${tradeDate} 收盘 · 中证全指近 ${period} 日 ${formatMarketPercent(reference ?? null)}`} />
+    <MarketBoardHighlights className="border-b border-border sm:grid-cols-4" items={[
+      { label: `近 ${period} 日上涨`, value: eligible ? `${advancing} / ${eligible}` : "—", detail: `有效${noun}中的上涨数` },
+      { label: "收益覆盖", value: `${eligible} / ${expected}`, detail: "同日有效 / 观察池" },
+      { label: `前 ${group.top_k} 名五日留存`, value: retention == null ? "—" : ratio.format(retention), detail: "按 5 日收益排名" },
+      { label: `近 ${period} 日超额居首`, value: top?.row.name ?? "—", detail: top ? displayValue(top.value, "relative") : "等待同日基准数据" },
+    ]} />
+    <CardContent className="grid min-w-0 gap-3">
     <div className="grid min-w-0 gap-3 xl:grid-cols-2">
       <Card variant="inset" className="min-w-0">
         <CardHeader className="flex-row flex-wrap items-start justify-between gap-2 p-3">
-          <div><CardTitle asChild className="text-sm"><h4>板块强弱</h4></CardTitle>
+          <div><CardTitle asChild className="text-sm"><h3>板块强弱</h3></CardTitle>
             <CardDescription>{visible.length < ranked.length ? "显示两端各 4 个板块" : "按所选指标排序"}{pointsMetric ? " · 单位为百分点" : ""}</CardDescription></div>
           <Field orientation="horizontal" className="w-auto gap-2">
             <FieldLabel htmlFor={`${id}-metric`} className="shrink-0 whitespace-nowrap">指标</FieldLabel>
@@ -150,7 +151,7 @@ export function SectorRotationComparison({ group, period, tradeDate, rankDates, 
         </CardContent>
       </Card>
       <Card variant="inset" className="min-w-0">
-        <CardHeader className="p-3"><CardTitle asChild className="text-sm"><h4>领先席位变动</h4></CardTitle>
+        <CardHeader className="p-3"><CardTitle asChild className="text-sm"><h3>领先席位变动</h3></CardTitle>
           <CardDescription>列出当前或 5 日前进入组内前 {group.top_k} 名的板块，以及已选板块。</CardDescription></CardHeader>
         <CardContent className="grid gap-2 px-0 pb-3">
           {dates.length && rotation.length ? <Table scrollLabel="横向浏览近期排名" aria-label={`${noun}近期名次矩阵`}
@@ -184,7 +185,7 @@ export function SectorRotationComparison({ group, period, tradeDate, rankDates, 
     </div>
     <Card variant="inset" className="min-w-0">
       <CardHeader className="flex-row flex-wrap items-start justify-between gap-2 p-3">
-        <div><CardTitle asChild className="text-sm"><h4>同图追踪</h4></CardTitle>
+        <div><CardTitle asChild className="text-sm"><h3>同图追踪</h3></CardTitle>
           <CardDescription>最多比较 {maximumChoices} 个{noun}的累计收益、超额收益或名次。</CardDescription></div>
         <Button type="button" size="sm" variant="outline" aria-expanded={showHistory} aria-controls={`${id}-history`}
           onClick={() => setShowHistory(!showHistory)}>{showHistory ? "收起历史对比" : "展开历史对比"}</Button>
@@ -223,15 +224,9 @@ export function SectorRotationComparison({ group, period, tradeDate, rankDates, 
         </> : null}
       </CardContent>
     </Card>
-  </section>;
-}
-
-function SnapshotMetric({ label, value, hint }: { label: string; value: string; hint: string }) {
-  return <div className="min-w-0 px-1">
-    <dt className="text-xs text-muted-foreground">{label}</dt>
-    <dd className="break-words text-base font-semibold tabular-nums">{value}</dd>
-    <dd className="text-xs text-muted-foreground">{hint}</dd>
-  </div>;
+    </CardContent>
+    </section>
+  </Card>;
 }
 
 function RankChange({ value }: { value?: number | null }) {

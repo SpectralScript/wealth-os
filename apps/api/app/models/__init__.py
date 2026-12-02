@@ -25,6 +25,7 @@ from app.models.decision_outcome import DecisionOutcome, DecisionOutcomeTrade
 from app.models.external_fact import ExternalFactImport, ExternalLedgerPosting
 from app.models.factor_comparison import FactorComparisonView
 from app.models.fixed_data import FixedDataAccessReference
+from app.models.futu_minute_session import FutuMinuteSession
 from app.models.fx_conversion import (
     FxConversionBrokerEvent,
     FxConversionExecution,
@@ -114,13 +115,14 @@ from app.models.source_control import (
     SourceControlHealthObservation,
     StandardDataImportReceipt,
 )
+from app.models.stock_clustering import StockClusterSnapshot
 from app.models.strategy_application import StrategyExecutionApplication
 from app.models.strategy_certification import StrategyCertification
 from app.models.strategy_comparison import StrategyComparisonReview
 from app.models.strategy_evidence import StrategyEvidenceReview
 from app.models.strategy_model_decision import StrategyModelDecision
 from app.models.strategy_version import StrategyVersion
-from app.models.watchlist import Watchlist, WatchlistItem
+from app.models.watchlist import MarketFavorite, Watchlist, WatchlistItem
 from app.models.workflow import (
     WorkflowApproval,
     WorkflowAuditEvent,
@@ -236,7 +238,9 @@ __all__ = [
     "SourceControlAuditEvent",
     "SourceControlConnection",
     "SourceControlHealthObservation",
+    "FutuMinuteSession",
     "StandardDataImportReceipt",
+    "StockClusterSnapshot",
     "StrategyComparisonReview",
     "StrategyExecutionApplication",
     "StrategyModelDecision",
@@ -251,6 +255,7 @@ __all__ = [
     "UserRole",
     "Watchlist",
     "WatchlistItem",
+    "MarketFavorite",
     "WeeklyReview",
     "WorkflowApproval",
     "WorkflowAuditEvent",

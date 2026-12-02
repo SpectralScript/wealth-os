@@ -127,7 +127,7 @@ function ProjectList({ access, mode }: { access: Access; mode: ListMode }) {
         description={presentation.description}
         actionItems={[...(access.canManage ? [mode === "list" ? createLink : { ...createLink, variant: "outline" as const }] : []), dailyLink]}
       />
-      <PageSectionLinks label="研究项目视图" items={projectViews}
+      <PageSectionLinks variant="tabs" label="研究项目视图" items={projectViews}
         activeHref={projectViews.find((view) => view.mode === mode)?.href} />
       {query.isPending ? <LoadingState>正在读取研究项目</LoadingState> : null}
       {query.isError ? <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} /> : null}

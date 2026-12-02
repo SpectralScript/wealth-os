@@ -5,33 +5,48 @@ from __future__ import annotations
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
-from functools import lru_cache, partial
-from typing import TYPE_CHECKING
+from functools import partial
 
 from pydantic import TypeAdapter
-from redis.exceptions import RedisError
+from wealth_quant.providers.instrument_search import SearchInstrument, search_instruments
+from wealth_quant.providers.tushare import TushareProviderError
+from wealth_quant.providers.tushare.instrument_search import (
+    INDEX_SEARCH_MARKETS,
+    DatedSearchInstrument,
+    active_market_instruments,
+    listed_stock_instruments,
+    market_fund_directory,
+    market_index_directory,
+)
 
 from app.core.time import now_china
-from app.infrastructure.wealth_quant.market_cache import _read_cache, _write_cache, refresh_lock
+from app.domain.financial_objects import is_beijing_exchange_index, is_beijing_stock
+from app.infrastructure.managed_tushare import ManagedTushareSource as _Source
+from app.infrastructure.managed_tushare import enabled_tushare_source as _enabled_source
+from app.infrastructure.wealth_quant.market_board_scope import beijing_only_boards
+from app.infrastructure.wealth_quant.market_directory_cache import (
+    DailyDirectory,
+    market_directory_day,
+    read_daily_directory,
+)
 from app.infrastructure.wealth_quant.market_monitor import (
     _SERIES_CACHE,
     BENCHMARKS,
-    _enabled_source,
-    _Source,
-    read_market_listings,
+    read_market_listing_directory,
 )
 from app.infrastructure.wealth_quant.stock_listing import stock_listing_board
 from app.schemas.market_instrument_search import (
     InstrumentSearchScope,
     MarketInstrumentMatchRead,
     MarketInstrumentSearchRead,
+    MarketListingBoardRead,
 )
 from app.schemas.market_stock_group import StockSearchItemRead, StockSearchRead
+from app.schemas.market_structure import BoardIndexRead
+from app.schemas.stock_listing import StockListingBoard
 
-if TYPE_CHECKING:
-    from wealth_quant.providers.instrument_search import SearchInstrument
-
-_RETRY = TypeAdapter(bool)
+_CATALOG_SCHEMA = TypeAdapter(tuple[DatedSearchInstrument, ...])
+type SearchDirectory = DailyDirectory[tuple[SearchInstrument, ...]]
 _INDEX_ALIASES = {
     "000001.SH": ("上证综指", "沪指", "SZZS"),
     "399001.SZ": ("深证指数", "深成指", "SZCZ"),
@@ -41,51 +56,141 @@ _INDEX_ALIASES = {
 }
 
 
-@lru_cache(maxsize=1)
-def _catalog_schema() -> TypeAdapter[tuple[SearchInstrument, ...]]:
-    from wealth_quant.providers.instrument_search import SearchInstrument
-
-    return TypeAdapter(tuple[SearchInstrument, ...])
-
-
-def _directory(
-    source: _Source, directory: str, today: date, load: Callable[[], tuple[SearchInstrument, ...]]
-) -> tuple[SearchInstrument, ...] | None:
-    from wealth_quant.providers.tushare import TushareProviderError
-
-    key = f"{_SERIES_CACHE}:instrument-directory:v1:{source.key}:{directory}:{today}"
-    schema = _catalog_schema()
-    cached = _read_cache(key, schema)
-    if cached is not None:
-        return cached
-    if _read_cache(f"{key}:retry", _RETRY):
+def _read_directory(
+    source: _Source, key: str, fetch: Callable[[], tuple[DatedSearchInstrument, ...]]
+) -> DailyDirectory[tuple[DatedSearchInstrument, ...]] | None:
+    try:
+        return read_daily_directory(
+            f"{_SERIES_CACHE}:daily-instruments:v1:{source.key}:{key}",
+            _CATALOG_SCHEMA,
+            fetch,
+            allow_previous=True,
+        )
+    except (TushareProviderError, ValueError, TypeError, KeyError):
         return None
-    with refresh_lock(key, wait=6) as acquired:
-        cached = _read_cache(key, schema)
-        if cached is not None:
-            return cached
-        if not acquired or _read_cache(f"{key}:retry", _RETRY):
-            return None
-        try:
-            catalog = load()
-        except (TushareProviderError, RedisError, ValueError, TypeError, KeyError):
-            _write_cache(f"{key}:retry", "true", 90)
-            return None
-        _write_cache(key, schema.dump_json(catalog), 86_400)
-        return catalog
+
+
+def _index_directory(
+    source: _Source, market: str
+) -> DailyDirectory[tuple[DatedSearchInstrument, ...]] | None:
+    return _read_directory(
+        source, f"index:{market}", lambda: market_index_directory(source.provider(), market)
+    )
+
+
+def _fund_directory(source: _Source) -> DailyDirectory[tuple[DatedSearchInstrument, ...]] | None:
+    return _read_directory(source, "fund", lambda: market_fund_directory(source.provider()))
+
+
+def read_index_directory(
+    source: _Source, market: str, day: date, *, category: str | None = None
+) -> SearchDirectory | None:
+    snapshot = _index_directory(source, market)
+    if snapshot is None:
+        return None
+    return DailyDirectory(
+        snapshot.day,
+        tuple(
+            row
+            for row in active_market_instruments(snapshot.value, day)
+            if category is None or row.category == category
+        ),
+    )
+
+
+def _stock_search_section(source: _Source, today: date) -> SearchDirectory | None:
+    try:
+        snapshot = read_market_listing_directory(source, allow_previous=True)
+    except (TushareProviderError, ValueError, TypeError, KeyError):
+        return None
+    if snapshot is None:
+        return None
+    return DailyDirectory(snapshot.day, listed_stock_instruments(snapshot.value, today))
+
+
+_LISTING_BOARD_NAMES = {
+    StockListingBoard.MAIN: "主板",
+    StockListingBoard.STAR: "科创板",
+    StockListingBoard.CHINEXT: "创业板",
+    StockListingBoard.BEIJING: "北交所",
+}
+
+# 按发布方的指数用途绑定。上市股票名单仍由上市目录确定。
+_LISTING_BOARD_BENCHMARKS = {
+    StockListingBoard.STAR: ("000681.SH", "科创价格指数"),
+    StockListingBoard.CHINEXT: ("399102.SZ", "创业板综合指数"),
+    StockListingBoard.BEIJING: ("899050.BJ", "北证50成份指数"),
+}
+
+
+def listing_board_index(board: StockListingBoard) -> BoardIndexRead:
+    if benchmark := _LISTING_BOARD_BENCHMARKS.get(board):
+        symbol, name = benchmark
+        return BoardIndexRead(
+            kind="published", symbol=symbol, name=name, relationship="represents_board",
+        )
+    return BoardIndexRead(
+        kind="calculated", symbol=f"BOARD-LISTING-{board.upper()}",
+        name=f"{_LISTING_BOARD_NAMES[board]}自编指数",
+    )
+
+
+def listing_board_members(source: _Source, board: StockListingBoard) -> SearchDirectory | None:
+    snapshot = _stock_search_section(source, now_china().date())
+    if snapshot is None:
+        return None
+    return DailyDirectory(snapshot.day, tuple(
+        row for row in snapshot.value if stock_listing_board(row.symbol, row.category) == board
+    ))
+
+
+def read_listing_board(
+    board: StockListingBoard, keyword: str, limit: int, offset: int,
+) -> MarketListingBoardRead:
+    source = _enabled_source()
+    if source is None:
+        return MarketListingBoardRead(status="unconfigured", items=[])
+    snapshot = listing_board_members(source, board)
+    if snapshot is None:
+        return MarketListingBoardRead(status="unavailable", items=[])
+    search = keyword.strip().casefold()
+    matching = sorted(
+        (
+            row for row in snapshot.value
+            if not search or search in row.symbol.casefold() or search in row.name.casefold()
+        ),
+        key=lambda row: row.symbol,
+    )
+    return MarketListingBoardRead(
+        status="ok" if snapshot.day == market_directory_day() else "partial",
+        catalog_date=snapshot.day,
+        source_id=source.source_id,
+        source_revision=source.source_revision,
+        total=len(matching),
+        board_index=listing_board_index(board),
+        items=[
+            MarketInstrumentMatchRead(
+                kind="stock", symbol=row.symbol, name=row.name, listing_board=board
+            )
+            for row in matching[offset:offset + limit]
+        ],
+    )
+
+
+def refresh_instrument_directories(source: _Source) -> None:
+    """预热搜索和题材共用的每日目录。"""
+    try:
+        read_market_listing_directory(source, allow_previous=True)
+    except (TushareProviderError, ValueError, TypeError, KeyError):
+        pass
+    _fund_directory(source)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        tuple(pool.map(partial(_index_directory, source), INDEX_SEARCH_MARKETS))
 
 
 def search_market_instruments(
     keyword: str, scope: InstrumentSearchScope
 ) -> MarketInstrumentSearchRead:
-    from wealth_quant.providers.instrument_search import SearchInstrument, search_instruments
-    from wealth_quant.providers.tushare.instrument_search import (
-        INDEX_SEARCH_MARKETS,
-        listed_stock_instruments,
-        market_fund_instruments,
-        market_index_instruments,
-    )
-
     if not keyword.strip():
         return MarketInstrumentSearchRead(status="ok", items=[])
 
@@ -98,43 +203,44 @@ def search_market_instruments(
         for item in BENCHMARKS
         if scope in {"all", "index"}
     }
-    directories: list[tuple[str, Callable[[], tuple[SearchInstrument, ...]]]] = []
+
+    def funds(configured: _Source) -> SearchDirectory | None:
+        snapshot = _fund_directory(configured)
+        if snapshot is None:
+            return None
+        return DailyDirectory(snapshot.day, active_market_instruments(snapshot.value, today))
+
+    loads: list[Callable[[], SearchDirectory | None]] = []
     if source is not None:
-        configured = source
         if scope in {"all", "stock"}:
-            directories.append(
-                ("stock", lambda: listed_stock_instruments(read_market_listings(configured), today))
-            )
+            loads.append(partial(_stock_search_section, source, today))
         if scope in {"all", "fund"}:
-            directories.append(
-                ("fund", lambda: market_fund_instruments(configured.provider(), today))
-            )
+            loads.append(partial(funds, source))
         if scope in {"all", "index"}:
-
-            def load_index(market: str) -> tuple[SearchInstrument, ...]:
-                return market_index_instruments(configured.provider(), market, today)
-
-            directories.extend(
-                (f"index:{market}", partial(load_index, market)) for market in INDEX_SEARCH_MARKETS
+            loads.extend(
+                partial(read_index_directory, source, market, today)
+                for market in INDEX_SEARCH_MARKETS
             )
 
-        def load(
-            entry: tuple[str, Callable[[], tuple[SearchInstrument, ...]]],
-        ) -> tuple[SearchInstrument, ...] | None:
-            return _directory(configured, entry[0], today, entry[1])
-
-        if len(directories) == 1:
-            sections = [load(directories[0])]
-        else:
-            with ThreadPoolExecutor(max_workers=6) as pool:
-                sections = list(pool.map(load, directories))
+    if len(loads) == 1:
+        sections = [loads[0]()]
+    elif loads:
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            sections = list(pool.map(lambda load: load(), loads))
     else:
         sections = []
 
     # 保留页面的常用名称，同时保留来源的全称与分类用于查找。
     catalog = []
+    excluded = beijing_only_boards(source) if source and scope in {"all", "index"} else set()
     for section in sections:
-        for item in section or ():
+        for item in section.value if section is not None else ():
+            if item.kind == "stock" and is_beijing_stock(item.symbol):
+                continue
+            if item.kind == "index" and (
+                is_beijing_exchange_index(item.symbol) or item.symbol in excluded
+            ):
+                continue
             pinned = preferred.get(item.symbol) if item.kind == "index" else None
             if pinned:
                 preferred[item.symbol] = SearchInstrument(
@@ -163,7 +269,8 @@ def search_market_instruments(
     ]
     if source is None:
         return MarketInstrumentSearchRead(status="unconfigured", items=items)
-    if all(section is not None for section in sections):
+    version = market_directory_day()
+    if all(section is not None and section.day == version for section in sections):
         return MarketInstrumentSearchRead(status="ok", items=items)
     return MarketInstrumentSearchRead(
         status="partial"

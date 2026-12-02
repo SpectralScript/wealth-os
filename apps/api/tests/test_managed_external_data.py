@@ -75,7 +75,7 @@ def test_网站采集只允许从声明的数据适配器接入():
         "wealth_quant.providers.macro_energy": {"infrastructure/wealth_quant/global_macro.py"},
         "wealth_quant.providers.wind_index": {"infrastructure/wealth_quant/market_monitor.py"},
         "wealth_quant.providers.sse_reference": {"infrastructure/wealth_quant/market_monitor.py"},
-        "httpx": {"infrastructure/vault_credentials.py"},
+        "httpx": {"infrastructure/vault_credentials.py", "infrastructure/managed_futu.py"},
         "requests": set(),
         "aiohttp": set(),
         "urllib.request": set(),

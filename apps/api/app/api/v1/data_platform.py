@@ -9,6 +9,7 @@ from typing import Annotated, Any, Never
 from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, status
 from sqlalchemy.orm import Session
 from starlette.responses import Response
+from wealth_quant.features.chart_bars import chart_period_start
 
 from app.api.dependencies.data_platform import (
     get_data_platform_principal,
@@ -61,9 +62,10 @@ from app.infrastructure.program_runs.repository import SqlExecutionRepository
 from app.infrastructure.wealth_quant.market_chart import (
     CHART_HISTORY_FIRST,
     ChartBarPeriod,
+    chart_followup_end,
     chart_history_start,
     chart_warmup_start,
-    market_chart_warmup_days,
+    completed_chart_through,
     project_chart_rows,
 )
 from app.schemas.data_platform import (
@@ -612,13 +614,14 @@ def get_market_chart(
     trend: Annotated[MarketTrendParameters | None, Depends(get_market_trend_settings)],
 ) -> MarketChartRead:
     def read() -> MarketChartRead:
+        warmup = chart_warmup_start(start, "day", trend, chart_annotations=True)
         result = browser.market_series(
             principal,
             reference_id,
             symbol.upper(),
             start,
             end,
-            warmup_days=market_chart_warmup_days(trend) if trend else 0,
+            warmup_days=max(0, (start - warmup).days),
         )
         return MarketChartRead.model_validate(
             {**result, "rows": project_chart_rows(result["rows"], trend=trend, visible_start=start)}
@@ -649,17 +652,25 @@ def get_market_chart_history(
         coverage_start = detail["business_time_start"]
         coverage_end = detail["business_time_end"]
         floor = date.fromisoformat(coverage_start[:10]) if coverage_start else CHART_HISTORY_FIRST
-        end = min(before, date.fromisoformat(coverage_end[:10])) if coverage_end else before
+        boundary = date.fromisoformat(coverage_end[:10]) if coverage_end else before
+        end = min(before, boundary)
         if end <= floor:
             raise CatalogValidationError("历史窗口须位于所选版本覆盖范围内。")
         start = chart_history_start(end - timedelta(days=1), period, floor)
-        warmup = chart_warmup_start(start, period, trend, floor=floor, close_indicators=True)
+        warmup = chart_warmup_start(
+            start, period, trend, floor=floor, close_indicators=True, chart_annotations=True
+        )
+        # 形态与趋势只用同一固定版本内的后续行情确认，返回的 K 线仍在请求范围内。
+        read_end = end
+        if end < boundary and chart_period_start(end, period) == end:
+            last_visible = end - timedelta(days=1)
+            read_end = min(boundary, chart_followup_end(last_visible, period) + timedelta(days=1))
         result = browser.market_series(
             principal,
             reference_id,
             symbol.upper(),
             start,
-            end,
+            read_end,
             warmup_days=(start - warmup).days,
             chunked=True,
         )
@@ -667,7 +678,12 @@ def get_market_chart_history(
             {
                 **result,
                 "rows": project_chart_rows(
-                    result["rows"], trend=trend, visible_start=start, period=period
+                    result["rows"],
+                    trend=trend,
+                    visible_start=start,
+                    visible_end=end,
+                    period=period,
+                    complete_through=completed_chart_through(read_end - timedelta(days=1), period),
                 ),
                 "next_before": start if start > floor else None,
             }

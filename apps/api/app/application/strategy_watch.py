@@ -9,7 +9,12 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.application.program_runs import ExecutionNotFoundError
 from app.core.time import today_china
-from app.domain.financial_objects import study_product_matches
+from app.domain.financial_objects import (
+    BEIJING_STOCK_MESSAGE,
+    INSTRUMENT_KINDS,
+    is_beijing_stock,
+    study_product_matches,
+)
 from app.domain.strategy_routing import SUB_STRATEGIES_BY_CODE, SubStrategyCode
 from app.domain.strategy_watch import StrategyWatchRead, StrategyWatchTargetRead
 from app.models.market import Instrument
@@ -17,6 +22,15 @@ from app.models.watchlist import Watchlist, WatchlistItem
 from app.schemas.watchlist import MAX_STOCK_GROUP_SIZE
 
 EXCHANGE_SUFFIX = {"SSE": "SH", "SZSE": "SZ", "BSE": "BJ"}
+
+
+def _unsupported_stock(asset: Instrument) -> bool:
+    return INSTRUMENT_KINDS.get(
+        asset.instrument_type.strip().lower()
+    ) == "stock" and is_beijing_stock(
+        asset.symbol,
+        asset.exchange.code,
+    )
 
 
 class StrategyWatch:
@@ -69,23 +83,27 @@ class StrategyWatch:
         items = sorted(group.items, key=lambda row: (row.created_at, row.id)) if group else ()
         return StrategyWatchRead(
             strategy=strategy,
-            targets=[self._target(strategy, row.instrument) for row in items if row.instrument],
+            targets=[
+                self._target(strategy, row.instrument)
+                for row in items
+                if row.instrument and not _unsupported_stock(row.instrument)
+            ],
             capacity=MAX_STOCK_GROUP_SIZE,
         )
 
     def contains(self, strategy: SubStrategyCode, instrument_id: UUID) -> bool:
-        return (
-            self.db.scalar(
-                select(WatchlistItem.id)
-                .join(WatchlistItem.watchlist)
-                .where(
-                    Watchlist.user_id == self.owner,
-                    Watchlist.strategy_code == strategy,
-                    WatchlistItem.instrument_id == str(instrument_id),
-                )
+        asset = self.db.scalar(
+            select(Instrument)
+            .join(WatchlistItem, WatchlistItem.instrument_id == Instrument.id)
+            .join(WatchlistItem.watchlist)
+            .options(joinedload(Instrument.exchange))
+            .where(
+                Watchlist.user_id == self.owner,
+                Watchlist.strategy_code == strategy,
+                Instrument.id == str(instrument_id),
             )
-            is not None
         )
+        return asset is not None and not _unsupported_stock(asset)
 
     def add(self, strategy: SubStrategyCode, instrument_id: UUID) -> StrategyWatchRead:
         # 先查已有记录，允许在重复请求中读取同一标的，即使证券的状态随后改变。
@@ -99,6 +117,8 @@ class StrategyWatch:
         )
         if asset is None:
             raise ExecutionNotFoundError("未找到证券登记。")
+        if _unsupported_stock(asset):
+            raise ValueError(BEIJING_STOCK_MESSAGE)
         target = self._target(strategy, asset)
         if not target.eligible:
             raise ValueError("请选择符合本策略交易载体的已登记 A 股股票或 ETF。")

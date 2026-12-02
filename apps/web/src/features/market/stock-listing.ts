@@ -1,6 +1,18 @@
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 export type StockListingBoard = OpenApiSchemas["StockListingBoard"];
+export const beijingStockMessage = "暂不支持北交所股票";
+export const unsupportedBoardMessage = "该板块或指数暂无可用行情";
+
+export function isBeijingStock(symbol: string, board?: StockListingBoard | null) {
+  const code = symbol.trim().toUpperCase();
+  return board === "beijing" || code.endsWith(".BJ") || code.startsWith("BJ.");
+}
+
+export function isBeijingExchangeIndex(symbol: string) {
+  const code = symbol.trim().toUpperCase();
+  return (code.startsWith("899") && code.endsWith(".BJ")) || code.startsWith("BJ.899");
+}
 
 const exchangeNames = {
   SH: "上交所", SS: "上交所", SZ: "深交所", BJ: "北交所",

@@ -42,7 +42,7 @@ export function ResearchRoutine({ desk, access }: { desk: ResearchDesk; access: 
     <CardHeader><CardTitle asChild><h2>研究节奏</h2></CardTitle></CardHeader>
     <CardContent>
       <Tabs value={tab} onValueChange={(value) => setTab(value as RoutinePhase)}>
-        <TabsList className="h-auto flex-wrap justify-start" aria-label="研究阶段">
+        <TabsList aria-label="研究阶段">
           {Object.entries(phases).map(([phase, info]) => <TabsTrigger key={phase} value={phase}>{info.label}</TabsTrigger>)}
         </TabsList>
         <TabsContent value={tab} className="pt-3" key={tab}>

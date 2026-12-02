@@ -1,13 +1,14 @@
 "use client";
 
-import { Fact } from "@/components/ui/fact-grid";
 import { Button } from "@/components/ui/button";
 import { LoadingState } from "@/components/ui/feedback-state";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { MetricHistoryButton, type HistoryDataset, type HistorySubject, type HistoryUnit } from "@/features/metrics/metric-history";
 import { cn } from "@/lib/utils";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
-import { marketAmount, type MarketInstrumentTarget } from "./instrument-market-panels";
+import { marketAmount, type MarketInstrumentTarget, type StockGroupTarget } from "./instrument-market-panels";
 import { formatInstrumentPrice, formatMarketNumber, formatMarketPercent, marketTone } from "./market-monitor-client";
 
 type Bar = OpenApiSchemas["MarketMonitorBar"];
@@ -42,17 +43,19 @@ function hasNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
 
-export function InstrumentQuoteSummary({ target, bar, quote, subject, quoteStatus, valuation, pending, failed, onRetry }: {
-  target: MarketInstrumentTarget;
+export function InstrumentQuoteSummary({ target, bar, quote, subject, quoteStatus, quoteMethod, valuation, pending, failed, onRetry }: {
+  target: MarketInstrumentTarget | StockGroupTarget;
   bar?: Bar;
   quote?: { close: number | null; trade_date: string; previous_close: number | null };
   subject: HistorySubject | HistoryDataset;
   quoteStatus: string | null;
+  quoteMethod?: NonNullable<OpenApiSchemas["MarketHistoryPageRead"]["live_daily"]>["method"];
   valuation?: Valuation;
   pending: boolean;
   failed: boolean;
   onRetry: () => void;
 }) {
+  const isMobile = useIsMobile();
   const priceUnit = target.kind === "stock" || target.kind === "fund" ? "price" : "index";
   const price = (value: number | null) => formatInstrumentPrice(value, target.kind === "fund");
   const previousClose = quote?.previous_close;
@@ -60,10 +63,15 @@ export function InstrumentQuoteSummary({ target, bar, quote, subject, quoteStatu
   const changeAmount = hasNumber(close) && hasNumber(previousClose) && previousClose > 0 ? close - previousClose : null;
   const ratio = changeAmount != null && previousClose ? changeAmount / previousClose : null;
   const render = (metric: Metric, text: string, history?: HistorySubject | HistoryDataset) =>
-    <MetricHistoryButton className="-ml-1.5 whitespace-nowrap max-sm:[&>svg]:hidden" subject={hasNumber(metric.value) ? history : undefined}
+    <MetricHistoryButton className="min-h-6 whitespace-nowrap px-0 py-0 [&>svg]:hidden" subject={hasNumber(metric.value) ? history : undefined}
       metric={{ key: metric.key, label: metric.label, unit: metric.unit, chart: metric.unit === "amount" || metric.unit === "volume" ? "bar" : undefined }}>
       {text}
     </MetricHistoryButton>;
+  const item = (metric: Metric, text: string, history?: HistorySubject | HistoryDataset) =>
+    <div key={metric.key} className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
+      <dt className="text-muted-foreground">{metric.label}</dt>
+      <dd className="font-medium">{render(metric, text, history)}</dd>
+    </div>;
   const daily: Metric[] = bar ? [
     { key: "amount", label: "成交额", unit: "amount", value: bar.amount },
     { key: "volume", label: "成交量", unit: "volume", value: bar.volume },
@@ -83,43 +91,58 @@ export function InstrumentQuoteSummary({ target, bar, quote, subject, quoteStatu
   const valuationText = failed ? valuationIssue.unavailable : valuation && valuation.status !== "ok" ? valuationIssue[valuation.status]
     : valuation?.status === "ok" && !observed ? "暂无可核对日期的估值与换手数据" : null;
 
-  return <section aria-label="标的行情摘要" className="grid min-w-0 gap-3">
-    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 tabular-nums">
-      <strong className={cn("inline-flex min-w-max shrink-0 text-3xl font-semibold leading-none sm:text-4xl", close != null && ratio != null && marketTone(ratio))}>
-        {render({ key: "close", label: "收盘价", unit: priceUnit, value: close }, price(close ?? null), subject)}
-      </strong>
-      {hasNumber(close) && priceUnit === "price" ? <span className="text-xs text-muted-foreground">实际收盘价</span> : null}
-      {ratio != null ? <span className={cn("inline-flex items-baseline gap-2 text-sm font-semibold", marketTone(ratio))}>
-        <span aria-label="涨跌额">{target.kind === "fund" && changeAmount !== null ? signedFundPrice.format(changeAmount) : formatMarketNumber(changeAmount, true)}</span>
-        {render({ key: "change", label: "日涨跌幅", unit: "percent", value: ratio }, formatMarketPercent(ratio), subject)}
-      </span> : null}
-      {quote ? <time dateTime={quote.trade_date} className="text-xs text-muted-foreground">{quote.trade_date} 收盘</time> : null}
-      {quoteStatus ? <span className="text-xs font-medium text-warning">{quoteStatus}</span> : null}
-    </div>
-    {daily.length ? <dl aria-label="最近交易日行情摘要"
-      className="grid min-w-0 grid-cols-3 gap-x-3 gap-y-2 border-t border-border/70 pt-2.5 lg:grid-cols-6">
-      {daily.map((metric) => {
-        const value = metric.value ?? null;
-        const text = metric.unit === "amount" ? marketAmount(value) : metric.unit === "volume"
-          ? value == null ? "—" : `${compact.format(value)}${target.kind === "stock" ? "股" : target.kind === "fund" ? "份" : ""}`
-          : price(value);
-        return <Fact key={metric.key} label={metric.label}>{render(metric, text, subject)}</Fact>;
+  const valuationReadings = observed ? <>
+    <dl aria-label="估值与换手" className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 text-xs sm:gap-x-4">
+      {valuationKeys.map((key) => {
+        const [label, unit] = valuationMetrics[key];
+        const indicator = valuationValues?.get(key);
+        const value = hasNumber(indicator) ? indicator : null;
+        const text = value == null ? "—" : unit === "amount" ? marketAmount(value) : unit === "percent"
+          ? concisePercent.format(value) : `${formatMarketNumber(value)} 倍`;
+        return item({ key, label, unit, value }, text, valuationHistory);
       })}
-    </dl> : null}
-    {supportsValuation ? <div className="grid min-w-0 gap-2 border-t border-border/70 pt-2.5">
-      <dl aria-label="估值与换手" className="grid min-w-0 grid-cols-3 gap-x-3 gap-y-2 lg:grid-cols-7">
-        {valuationKeys.map((key) => {
-          const [label, unit] = valuationMetrics[key];
-          const indicator = valuationValues?.get(key);
-          const value = hasNumber(indicator) ? indicator : null;
-          const text = value == null ? "—" : unit === "amount" ? marketAmount(value) : unit === "percent"
-            ? concisePercent.format(value) : `${formatMarketNumber(value)} 倍`;
-          return <Fact key={key} label={label}>{render({ key, label, unit, value }, text, valuationHistory)}</Fact>;
+    </dl>
+    {observed && observed !== quote?.trade_date ? <p className="text-xs text-muted-foreground">
+      估值与换手截至 <time dateTime={observed}>{observed}</time>
+    </p> : null}
+  </> : null;
+
+  return <section aria-label="标的行情摘要" className="grid min-w-0 gap-1 tabular-nums">
+    <div className="flex min-w-0 flex-wrap items-baseline gap-x-5 gap-y-0.5">
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+        <strong className={cn("inline-flex shrink-0 text-2xl font-semibold leading-none sm:text-3xl", close != null && ratio != null && marketTone(ratio))}>
+          {render({ key: "close", label: "收盘价", unit: priceUnit, value: close }, price(close ?? null), subject)}
+        </strong>
+        {ratio != null ? <span className={cn("inline-flex items-baseline gap-2 text-sm font-semibold", marketTone(ratio))}>
+          <span aria-label="涨跌额">{target.kind === "fund" && changeAmount !== null ? signedFundPrice.format(changeAmount) : formatMarketNumber(changeAmount, true)}</span>
+          {render({ key: "change", label: "日涨跌幅", unit: "percent", value: ratio }, formatMarketPercent(ratio), subject)}
+        </span> : null}
+        {quote ? <time dateTime={quote.trade_date} className="whitespace-nowrap text-xs text-muted-foreground">
+          {quote.trade_date} {quoteMethod === "futu_minutes" ? "富途分钟价" : quoteMethod === "futu_current_daily" ? "富途盘中日线" : quoteMethod === "futu_daily"
+            ? "富途历史日线" : priceUnit === "price" ? "实际收盘" : "收盘"}
+        </time> : null}
+        {quoteStatus ? <span className="text-xs font-medium text-warning">{quoteStatus}</span> : null}
+      </div>
+      {daily.length ? <dl aria-label="最近交易日行情摘要"
+        className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 text-xs sm:gap-x-4">
+        {daily.map((metric) => {
+          const value = metric.value ?? null;
+          const text = metric.unit === "amount" ? marketAmount(value) : metric.unit === "volume"
+            ? value == null ? "—" : `${compact.format(value)}${target.kind === "stock" ? "股" : target.kind === "fund" ? "份" : ""}`
+            : price(value);
+          return item(metric, text, subject);
         })}
-      </dl>
-      {observed && observed !== quote?.trade_date ? <p className="text-xs text-muted-foreground">
-        估值与换手截至 <time dateTime={observed}>{observed}</time>
-      </p> : null}
+      </dl> : null}
+    </div>
+    {supportsValuation ? <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 border-t border-border/70 pt-0.5">
+      {observed && isMobile ? <Popover>
+        <PopoverTrigger asChild><Button variant="ghost" size="sm" className="h-6 gap-1 px-1 text-xs">
+          估值与换手
+        </Button></PopoverTrigger>
+        <PopoverContent aria-label="估值与换手详情" align="start" className="grid max-w-[calc(100vw-2rem)] gap-2 p-3">
+          {valuationReadings}
+        </PopoverContent>
+      </Popover> : valuationReadings}
       {!valuation && pending ? <LoadingState inline>正在读取估值与换手</LoadingState> : null}
       {valuationText ? <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground" role="status">
         <span>{valuationText}</span>

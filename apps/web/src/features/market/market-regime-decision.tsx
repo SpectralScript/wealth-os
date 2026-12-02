@@ -56,19 +56,18 @@ function ruleStatus(rules: Rule[]): BadgeState {
 
 type StateTab = { code: string; name: string; rules: Rule[]; status?: BadgeState; description?: string; extra?: ReactNode };
 
-export function RegimeRules({ entries, active, label, compact = false }: {
-  entries: StateTab[]; active?: string; label: string; compact?: boolean;
+export function RegimeRules({ entries, active, label }: {
+  entries: StateTab[]; active?: string; label: string;
 }) {
   const [focused, setFocused] = useState<string>();
   const selected = entries.find(({ code }) => code === focused) ?? entries.find(({ code }) => code === active) ?? entries[0];
   if (!selected) return null;
   return <Tabs value={selected.code} onValueChange={setFocused} className="min-w-0">
-    <TabsList aria-label={label} className={cn("grid h-auto w-full gap-1.5 bg-transparent p-0",
-      compact ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-2 lg:grid-cols-3")}>
+    <TabsList aria-label={label} level={2}>
       {entries.map(({ code, name, rules, status }) => {
         const [text, tone] = status ?? ruleStatus(rules);
-        return <TabsTrigger key={code} value={code} className="grid min-w-0 justify-items-start gap-1 whitespace-normal rounded-md border border-border px-2.5 py-2 text-left data-[state=active]:border-primary data-[state=active]:bg-primary/5">
-          <span className="min-w-0 break-words text-xs font-semibold sm:text-sm">{name}</span>
+        return <TabsTrigger key={code} value={code}>
+          <span>{name}</span>
           <StatusPill tone={tone}>{text}</StatusPill>
         </TabsTrigger>;
       })}

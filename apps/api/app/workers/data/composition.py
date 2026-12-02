@@ -5,6 +5,7 @@ from __future__ import annotations
 from app.application.source_control import SourceControlService
 from app.core.config import get_settings
 from app.db.session import SessionLocal
+from app.infrastructure.managed_futu import normalize_futu_credentials, probe_futu_source
 from app.infrastructure.source_control_composition import (
     build_source_credential_resolver,
     build_source_credential_store,
@@ -19,6 +20,8 @@ def source_health_service() -> SourceControlService:
         quant_gateway=get_quant_gateway(),
         credential_protector=build_source_credential_store(settings),
         credential_resolver=build_source_credential_resolver(settings),
+        futu_probe=probe_futu_source,
+        futu_credentials=normalize_futu_credentials,
     )
 
 __all__ = (

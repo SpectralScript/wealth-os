@@ -9,6 +9,7 @@ from wealth_quant.research.studies.policy_capital.catalog import BASKETS
 from wealth_quant.research.studies.policy_capital.contracts import Mode
 
 from app.api.dependencies.data_platform import require_market_viewer
+from app.api.dependencies.market_stock_scope import require_supported_market_stock
 from app.api.v1.auth import get_current_user
 from app.application.policy_capital import PolicyCapitalStudies
 from app.core.time import now_china
@@ -53,6 +54,7 @@ def get_policy_stock(
     db: Database,
     symbol: Annotated[str, Query(pattern=r"^\d{6}\.(SH|SZ|BJ)$")],
 ) -> PolicyCapitalStockFeed:
+    require_supported_market_stock("stock", symbol)
     return read_policy_stock(db, symbol, now_china())
 
 

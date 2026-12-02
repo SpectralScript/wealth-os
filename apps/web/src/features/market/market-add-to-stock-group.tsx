@@ -5,6 +5,7 @@ import { Check, FolderPlus, LoaderCircle, Plus, Star } from "lucide-react";
 import Link from "next/link";
 import { useId, useState } from "react";
 
+import { marketIndexSections } from "@/components/layout/main-navigation";
 import { Button } from "@/components/ui/button";
 import { LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -48,7 +49,9 @@ export function MarketStockGroupActions({ symbol: rawSymbol, name, iconOnly = fa
     mutationKey: toggleKey,
     scope: { id: `market-default-stock-group:${account}` },
     mutationFn: ({ id, removeIds }: { id: string; removeIds: string[] }) => updateWatchlist(
-      accessToken!, id, removeIds.length ? { remove_item_ids: removeIds } : { add_stock_symbols: [symbol!] },
+      accessToken!, id, removeIds.length ? { remove_item_ids: removeIds } : {
+        add_stock_symbols: [symbol!], stock_display_names: { [symbol!]: name.slice(0, 160) },
+      },
     ),
     onSuccess: async (group, { removeIds }) => {
       await client.cancelQueries({ queryKey: stockGroupKey(account), exact: true });
@@ -104,7 +107,7 @@ export function MarketStockGroupActions({ symbol: rawSymbol, name, iconOnly = fa
     }
     setOpen(next);
   }
-  const groupHref = save.data ? `/market/instruments?group=${encodeURIComponent(save.data.id)}#groups` : null;
+  const groupHref = save.data ? `${marketIndexSections.groups.href}?group=${encodeURIComponent(save.data.id)}` : null;
 
   function closeForNavigation() {
     setOpen(false);
@@ -126,16 +129,16 @@ export function MarketStockGroupActions({ symbol: rawSymbol, name, iconOnly = fa
       <PopoverTrigger asChild>
         <Button type="button" variant={iconOnly ? "ghost" : "outline"} size="icon"
           className={iconOnly ? "size-8 text-muted-foreground" : "size-9"}
-          aria-label={`将${name}加入其他股组`} title="加入其他股组">
+          aria-label={`将${name}加入其他股票分组`} title="加入其他股票分组">
           <FolderPlus aria-hidden="true" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" collisionPadding={12} className="grid w-72 max-w-[calc(100vw-2rem)] gap-2 p-3" aria-label="加入其他股组">
+      <PopoverContent align="end" collisionPadding={12} className="grid w-72 max-w-[calc(100vw-2rem)] gap-2 p-3" aria-label="加入其他股票分组">
         <div className="flex flex-wrap items-baseline justify-between gap-1">
-          <h3 className="text-sm font-semibold">加入其他股组</h3>
+          <h3 className="text-sm font-semibold">加入其他股票分组</h3>
           <span className="text-xs tabular-nums text-muted-foreground">{symbol}</span>
         </div>
-        {groups.isPending ? <LoadingState>正在读取股组…</LoadingState> : groups.isError && !groups.data ?
+        {groups.isPending ? <LoadingState>正在读取股票分组…</LoadingState> : groups.isError && !groups.data ?
           <DataPlatformErrorState error={groups.error} onRetry={() => void groups.refetch()} /> : null}
         {customGroups?.length ? <ul className="grid max-h-52 gap-0.5 overflow-auto">
           {customGroups.map((group) => {
@@ -159,13 +162,13 @@ export function MarketStockGroupActions({ symbol: rawSymbol, name, iconOnly = fa
           if (groupName.trim() && !save.isPending) save.mutate({ name: groupName.trim() });
         }}>
           <FieldGroup className="min-w-0"><Field className="min-w-0 gap-1">
-            <FieldLabel htmlFor={nameId}>新股组名称</FieldLabel>
+            <FieldLabel htmlFor={nameId}>分组名称</FieldLabel>
             <Input id={nameId} value={groupName} onChange={(event) => setGroupName(event.target.value)}
               maxLength={120} autoComplete="off" autoFocus className="h-8" />
           </Field></FieldGroup>
           <Button type="submit" size="sm" disabled={!groupName.trim() || save.isPending}>创建并加入</Button>
         </form> : <Button type="button" variant="ghost" size="sm" className="justify-start px-2"
-          disabled={save.isPending} onClick={() => setCreating(true)}><Plus aria-hidden="true" />新建股组</Button>}
+          disabled={save.isPending} onClick={() => setCreating(true)}><Plus aria-hidden="true" />新建股票分组</Button>}
         {save.isPending ? <p role="status" className="text-xs text-muted-foreground">正在保存…</p> : null}
         {save.isError ? <DataPlatformErrorState error={save.error} /> : null}
         {save.data && groupHref ? <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-1 border-t pt-2 text-xs">
@@ -177,7 +180,7 @@ export function MarketStockGroupActions({ symbol: rawSymbol, name, iconOnly = fa
                 event.preventDefault();
                 closeForNavigation();
               }
-            }}>查看股组</Link>
+            }}>查看股票分组</Link>
         </div> : null}
       </PopoverContent>
     </Popover>

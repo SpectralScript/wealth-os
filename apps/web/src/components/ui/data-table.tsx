@@ -11,13 +11,14 @@ import { cn } from "@/lib/utils";
 export type TableSortValue = number | string | boolean | null | undefined;
 export type TableSortDirection = "ascending" | "descending";
 
-type Sort = { column: string | number; direction: TableSortDirection };
-type Column<Row> = {
-  id?: string;
+export type TableSort<Id extends string | number = string | number> = { column: Id; direction: TableSortDirection };
+type Column<Row, Id extends string> = {
+  id?: Id;
   label: ReactNode;
   value?: (row: Row, index: number) => TableSortValue;
   className?: string;
   firstDirection?: TableSortDirection;
+  numeric?: boolean;
 };
 
 const collator = new Intl.Collator("zh-CN", { numeric: true, sensitivity: "base" });
@@ -71,29 +72,41 @@ export function useTablePager(total: number, pageSize: number | undefined, reset
   };
 }
 
-export function DataTable<Row>({
-  rows, columns, children, pageSize, controlledPageSize, pageIndex, onPageChange, onPageSizeChange, initialSort, resetKey,
-  headerClassName, headerRowClassName, bodyClassName, ...props
-}: Omit<ComponentProps<typeof Table>, "children"> & {
+export type DataTableProps<Row, Id extends string = string> = Omit<ComponentProps<typeof Table>, "children"> & {
   rows: readonly Row[];
-  columns: readonly Column<Row>[];
+  columns: readonly Column<Row, Id>[];
   children: (rows: readonly Row[], start: number) => ReactNode;
   pageSize?: number;
+  pageSizeOptions?: readonly number[];
   controlledPageSize?: number;
   pageIndex?: number;
   onPageChange?: (page: number) => void;
   onPageSizeChange?: (size: number) => void;
-  initialSort?: Sort;
+  initialSort?: TableSort;
+  controlledSort?: { value?: TableSort<Id>; onChange: (sort: TableSort<Id>) => void };
+  serverPage?: {
+    total: number;
+    sort?: TableSort<Id>;
+    onSortChange?: (sort: TableSort<Id>) => void;
+    pending?: boolean;
+  };
   resetKey?: string;
   headerClassName?: string;
   headerRowClassName?: string;
   bodyClassName?: string;
-}) {
-  const [sort, setSort] = useState(initialSort);
+};
+
+export function DataTable<Row, Id extends string = string>({
+  rows, columns, children, pageSize, controlledPageSize, pageIndex, onPageChange, onPageSizeChange, initialSort, resetKey,
+  controlledSort, serverPage, pageSizeOptions, headerClassName, headerRowClassName, bodyClassName, ...props
+}: DataTableProps<Row, Id>) {
+  const [localSort, setLocalSort] = useState(initialSort);
+  const sort = serverPage ? serverPage.sort : controlledSort ? controlledSort.value : localSort;
   const [selectedSize, setSelectedSize] = useState<number>();
   const size = controlledPageSize ?? selectedSize ?? pageSize;
-  const pager = useTablePager(rows.length, size, resetKey, pageIndex, onPageChange);
-  const value = sort && columns.find((column, index) => (column.id ?? index) === sort.column)?.value;
+  const total = serverPage?.total ?? rows.length;
+  const pager = useTablePager(total, size, resetKey, pageIndex, onPageChange);
+  const value = !serverPage && sort && columns.find((column, index) => (column.id ?? index) === sort.column)?.value;
   const ordered = useMemo(() => {
     if (!value || !sort) return rows;
     return sortTableRows(rows, value, sort.direction);
@@ -101,20 +114,25 @@ export function DataTable<Row>({
   return <>
     <Table {...props}>
       <TableHeader className={headerClassName}><TableRow className={headerRowClassName}>
-        {columns.map(({ id, label, value, firstDirection, className }, index) => {
+        {columns.map(({ id, label, value, firstDirection, className, numeric }, index) => {
           const column = id ?? index;
           const direction = sort?.column === column ? sort.direction : undefined;
-          return <TableSortHead key={column} className={className} direction={direction} onSort={value ? () => {
-            setSort({ column, direction: direction === "ascending" ? "descending" : direction === "descending" ? "ascending" :
-              firstDirection ?? "ascending" });
+          const canSort = serverPage ? Boolean(serverPage.onSortChange) && id != null : Boolean(value) && (!controlledSort || id != null);
+          return <TableSortHead key={column} className={className} numeric={numeric} direction={direction} onSort={canSort ? () => {
+            const next = direction === "ascending" ? "descending" : direction === "descending" ? "ascending" :
+              firstDirection ?? "ascending";
+            if (serverPage && id != null) serverPage.onSortChange?.({ column: id, direction: next });
+            else if (controlledSort && id != null) controlledSort.onChange({ column: id, direction: next });
+            else setLocalSort({ column, direction: next });
             pager.setPage(0);
           } : undefined}>{label}</TableSortHead>;
         })}
       </TableRow></TableHeader>
-      <TableBody className={bodyClassName}>{children(size ? ordered.slice(pager.start, pager.start + size) : ordered, pager.start)}</TableBody>
+      <TableBody className={bodyClassName}>{children(!serverPage && size ? ordered.slice(pager.start, pager.start + size) : ordered, pager.start)}</TableBody>
     </Table>
-    {size && pageSize && rows.length > Math.min(size, pageSize) ? <TablePagination label={props["aria-label"]}
-      page={pager.index} pageCount={pager.pages} pageSize={size} total={rows.length}
+    {size && pageSize && total > (serverPage ? 0 : Math.min(size, pageSize)) ? <TablePagination label={props["aria-label"]}
+      page={pager.index} pageCount={pager.pages} pageSize={size} total={total} disabled={serverPage?.pending}
+      pageSizeOptions={pageSizeOptions}
       onPageChange={pager.setPage} onPageSizeChange={(next) => {
         if (onPageSizeChange) onPageSizeChange(next);
         else { setSelectedSize(next); pager.setPage(0); }

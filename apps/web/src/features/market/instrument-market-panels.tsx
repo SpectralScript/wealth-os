@@ -6,7 +6,7 @@ import { useId, useMemo, type ReactNode } from "react";
 import { FactGrid } from "@/components/ui/fact-grid";
 import { WorkspaceSplit } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -18,25 +18,34 @@ import { readMetricHistoryPage, shiftHistoryDate } from "@/features/metrics/metr
 import { technicalPriceMetrics } from "@/features/metrics/metric-series-catalog";
 import { trendMetricPoints } from "@/features/metrics/metric-history-data";
 import { useDataPlatformClient } from "@/features/data-platform/use-data-platform-client";
+import { readWatchlistConstituents } from "@/lib/api/watchlists";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 import {
-  formatMarketNumber, formatMarketPercent, readInstrumentMarketDetail, readMarketConstituents,
+  formatMarketNumber, formatMarketPercent, readInstrumentMarketDetail, readMarketConstituents, readSectorBoardConstituents,
   type MarketDetailSection, type MarketKind,
 } from "./market-monitor-client";
 import {
   canReadEquityQuote, ConstituentMetricCell, ConstituentSnapshotStatus, useConstituentColumns, useConstituentSnapshot,
 } from "./market-constituent-columns";
+import { MarketPageQuotes, marketPageQuoteKey, pageQuoteTarget, quoteSourceLabel } from "./market-page-quotes";
+import { MarketBoardHeader } from "./market-board-layout";
 import { MarketSavedFactors } from "./market-saved-factors";
 import { describeRegressionFit, formatTrendQuality, formatTrendSlope } from "./market-trend-presentation";
 import { stockBoardLabel, stockListingLabel, type StockListingBoard } from "./stock-listing";
+import type { SectorBoardTarget } from "./market-board-targets";
 
 type Detail = OpenApiSchemas["InstrumentMarketDetailRead"];
 type Field = OpenApiSchemas["InstrumentMarketFieldRead"];
 type Analytics = OpenApiSchemas["MarketPriceAnalyticsRead"];
 export type MarketQuote = OpenApiSchemas["MarketMonitorBar"] | OpenApiSchemas["EqualWeightPointRead"];
 type TrendQuote = Pick<MarketQuote, "trade_date" | "trend">;
-export type MarketInstrumentTarget = { kind: MarketKind | "equal-weight"; symbol: string; name: string; listing_board?: StockListingBoard | null };
+export type MarketInstrumentTarget = {
+  kind: MarketKind | "equal-weight"; symbol: string; name: string;
+  listing_board?: StockListingBoard | null;
+  board?: SectorBoardTarget;
+};
+export type StockGroupTarget = { kind: "stock-group"; symbol: string; name: string; listing_board?: never };
 
 const compact = new Intl.NumberFormat("zh-CN", { notation: "compact", maximumFractionDigits: 2 });
 const perUnit = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 4, minimumFractionDigits: 2 });
@@ -75,15 +84,18 @@ export function useInstrumentMarketDetail(
     queryFn: ({ signal }) => readInstrumentMarketDetail(accessToken!, target.kind as MarketKind, target.symbol, section, signal),
     enabled: enabled && !!accessToken && target.kind !== "equal-weight",
     staleTime: 5 * 60_000,
+    refetchInterval: ({ state }) => state.data?.stock_themes?.status === "loading" ? 20_000 : false,
     retry: false,
   });
 }
 
-function DetailFields({ fields = [], listingBoard, history }: {
-  fields?: Field[]; listingBoard?: StockListingBoard | null; history?: HistorySubject;
+function DetailFields({ fields = [], listingBoard, history, industry }: {
+  fields?: Field[]; listingBoard?: StockListingBoard | null; history?: HistorySubject; industry?: Detail["industry"];
 }) {
   const board = stockBoardLabel(listingBoard);
-  const facts = fields.map((field) => {
+  const profileFields = industry?.level_one_name || industry?.level_two_name
+    ? fields.filter(field => field.code !== "industry") : fields;
+  const facts = profileFields.map((field) => {
     const label = fieldLabels[field.code] ?? field.code;
     const value = (field.code === "market" ? board : undefined) ?? fieldValue(field);
     const units: Record<string, HistoryMetric["unit"]> = { ratio: "percent", cny: "amount", cny_per_unit: "price" };
@@ -92,16 +104,19 @@ function DetailFields({ fields = [], listingBoard, history }: {
       : value };
   });
   if (board && !fields.some(field => field.code === "market")) facts.push({ label: fieldLabels.market, value: board });
+  if (industry) {
+    const unknown = industry.status === "loading" || industry.status === "partial" ? "待核对" : "未分类";
+    facts.push({ label: "申万一级行业", value: industry.level_one_name ?? unknown },
+      { label: "申万二级行业", value: industry.level_two_name ?? unknown });
+    if (industry.as_of) facts.push({ label: "行业归属日期", value: industry.as_of });
+  }
   return <FactGrid facts={facts} />;
 }
 
 function DataCard({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return <Card variant="flat">
-    <CardHeader className="gap-1 px-4 py-4">
-      <CardTitle asChild className="text-base"><h3>{title}</h3></CardTitle>
-      {subtitle ? <p className="text-xs text-muted-foreground">{subtitle}</p> : null}
-    </CardHeader>
-    <CardContent className="px-4 pb-4 pt-0 sm:px-4 sm:pb-4">{children}</CardContent>
+    <MarketBoardHeader title={title} meta={subtitle} headingLevel={3} />
+    <CardContent>{children}</CardContent>
   </Card>;
 }
 
@@ -129,7 +144,7 @@ function DetailCard({ title, query, dateLabel = "数据日期", children, unsupp
     {query.isPending ? <LoadingState>正在读取{title}…</LoadingState> : null}
     {query.isError ? <EmptyState title={noData.unavailable}
       action={<Button variant="outline" size="sm" onClick={() => void query.refetch()}>重试</Button>} /> : null}
-    {data?.status === "ok" ? (children ? children(data) : <DetailFields fields={data.fields} listingBoard={data.listing_board} />) : null}
+    {data?.status === "ok" ? (children ? children(data) : <DetailFields fields={data.fields} listingBoard={data.listing_board} industry={data.industry} />) : null}
     {data && data.status !== "ok" ? (
       <EmptyState title={data.status === "unsupported" && unsupportedTitle ? unsupportedTitle : noData[data.status]}
         action={data.status === "unavailable" ? (
@@ -144,8 +159,17 @@ function DetailCard({ title, query, dateLabel = "数据日期", children, unsupp
 
 export type ConstituentView = { keyword: string; page: number; pageSize?: number };
 
+export function sectorBoardDetailQuery(token: string | null | undefined, userId: string | undefined, board?: SectorBoardTarget) {
+  return {
+    queryKey: ["market-board-constituents", userId, board?.boardKind, board?.symbol],
+    queryFn: ({ signal }: { signal: AbortSignal }) => readSectorBoardConstituents(token!, board!.boardKind, board!.symbol, signal),
+    staleTime: 5 * 60_000,
+    retry: false,
+  };
+}
+
 export function InstrumentConstituentsPanel({ target, tradeDate, view, onChange, onOpen }: {
-  target: MarketInstrumentTarget;
+  target: MarketInstrumentTarget | StockGroupTarget | SectorBoardTarget;
   tradeDate?: string;
   view: ConstituentView;
   onChange: (view: ConstituentView) => void;
@@ -153,20 +177,29 @@ export function InstrumentConstituentsPanel({ target, tradeDate, view, onChange,
 }) {
   const { accessToken, user } = useSession();
   const equal = target.kind === "equal-weight";
+  const stockGroup = target.kind === "stock-group";
   const day = equal ? tradeDate : undefined;
-  const query = useQuery({
-    queryKey: ["market-constituents", user?.id, target.symbol, day],
-    queryFn: ({ signal }) => readMarketConstituents(accessToken!, target.symbol, day, signal),
+  const board = target.kind === "board" ? target : undefined;
+  const query = useQuery<Detail>(board ? {
+    ...sectorBoardDetailQuery(accessToken, user?.id, board), enabled: Boolean(accessToken),
+  } : {
+    queryKey: stockGroup ? ["market-stock-group-constituents", user?.id ?? "anonymous", target.symbol] :
+      ["market-constituents", user?.id, target.symbol, day],
+    queryFn: ({ signal }) => stockGroup ? readWatchlistConstituents(accessToken!, target.symbol, signal) :
+      readMarketConstituents(accessToken!, target.symbol, day, signal),
     enabled: Boolean(accessToken) && (!equal || Boolean(day)),
-    staleTime: 5 * 60_000,
+    staleTime: stockGroup ? 60_000 : 5 * 60_000,
     retry: false,
   });
   if (equal && !day) return <DataCard title="成分名单">
     <EmptyState title="暂无已确认的等权样本">成分与对应收盘日的有效样本一致。</EmptyState>
   </DataCard>;
-  return <DetailCard title="成分名单" query={query} dateLabel={equal ? "样本交易日" : "成分快照日"}
+  return <DetailCard title="成分名单" query={query} dateLabel={equal || stockGroup ? "样本交易日" : "成分快照日"}
     unsupportedTitle={target.symbol.endsWith(".WI") ? "当前数据源未提供万得成分名单" : undefined}>
-    {(data) => <Constituents data={data} view={view} onChange={onChange} onOpen={onOpen} />}
+    {(data) => <>
+      {board?.index?.relationship === "defines_membership" ? <p className="mb-2 text-xs text-muted-foreground">成分来自发布指数</p> : null}
+      <Constituents data={data} view={view} onChange={onChange} onOpen={onOpen} />
+    </>}
   </DetailCard>;
 }
 
@@ -182,11 +215,13 @@ function Constituents({ data, view, onChange, onOpen }: {
   const members = useMemo(() => data.constituents ?? [], [data.constituents]);
   const keyword = view.keyword.trim().toUpperCase();
   const matching = members.filter((member) => member.symbol.includes(keyword) || member.name?.toUpperCase().includes(keyword));
-  const hasWeight = data.constituent_basis !== "industry_membership" && members.some((member) => member.weight != null);
-  const columns = useConstituentColumns("index", hasWeight ?
-    data.constituent_basis === "equal_weight_sample" ? "等权系数" : "权重" : undefined);
+  const stockGroup = data.constituent_basis === "stock_group";
+  const weightedSample = data.constituent_basis === "equal_weight_sample";
+  const hasIndustry = data.constituent_basis === "industry_membership" || members.some(member => member.industry != null);
+  const hasWeight = !stockGroup && data.constituent_basis !== "industry_membership" && members.some((member) => member.weight != null);
+  const columns = useConstituentColumns(stockGroup ? "group" : "index", hasWeight ? weightedSample ? "等权系数" : "权重" : undefined);
   const symbols = useMemo(() => [...new Set(members.map(member => member.symbol).filter(canReadEquityQuote))].sort(), [members]);
-  const sampleDay = data.constituent_basis === "equal_weight_sample" ? data.observation_date ?? undefined : undefined;
+  const sampleDay = weightedSample ? data.observation_date ?? undefined : undefined;
   const quotes = useConstituentSnapshot(symbols, columns.include, sampleDay,
     data.constituent_basis !== "equal_weight_sample" || Boolean(sampleDay));
   const quoteDate = quotes.data?.trade_date;
@@ -210,7 +245,7 @@ function Constituents({ data, view, onChange, onOpen }: {
     </div>
     {columns.include ? <ConstituentSnapshotStatus data={quotes.data} fetching={quotes.isFetching} failed={quotes.isError}
       retry={() => void quotes.refetch()} dateLabel={quoteDate !== sampleDay || !sampleDay} /> : null}
-    {data.constituent_basis === "equal_weight_sample" ? <p className="text-xs text-muted-foreground">
+    {weightedSample ? <p className="text-xs text-muted-foreground">
       样本等权系数为 1／当日有效样本数。
     </p> : null}
     {matching.length ? <DataTable aria-label="成分股名单" containerClassName="max-h-[min(45dvh,26rem)]" headerClassName="sticky top-0 z-10 bg-muted" rows={matching} pageSize={constituentPageSize} controlledPageSize={view.pageSize}
@@ -218,12 +253,21 @@ function Constituents({ data, view, onChange, onOpen }: {
       columns={[
         { id: "symbol", label: "股票代码", value: r => r.symbol, className: "w-28 min-w-28 whitespace-nowrap bg-muted sm:sticky sm:left-0 sm:z-[1]" },
         { id: "name", label: "股票名称", value: r => r.name, className: "sticky left-0 z-[1] min-w-28 border-r bg-muted sm:left-28" },
+        ...(hasIndustry ? [
+          { id: "industry-one", label: "申万一级行业", value: (row: (typeof members)[number]) => row.industry?.level_one_name, className: "min-w-24" },
+          { id: "industry-two", label: "申万二级行业", value: (row: (typeof members)[number]) => row.industry?.level_two_name, className: "min-w-24" },
+        ] : []),
         ...columns.metrics.map(metric => ({
           id: metric.id, label: metric.label, value: (row: (typeof members)[number]) => value(row, metric.id),
           firstDirection: "descending" as const, className: "whitespace-nowrap text-right",
         })),
       ]}>
-      {shown => shown.map(item => <TableRow key={item.symbol}>
+      {shown => <MarketPageQuotes targets={data.constituent_basis !== "equal_weight_sample" &&
+        columns.include && columns.include !== "indicators"
+        ? shown.filter(item => canReadEquityQuote(item.symbol)).map(item => pageQuoteTarget("stock", item.symbol)) : []}>
+        {current => shown.map(item => {
+          const quote = current[marketPageQuoteKey("stock", item.symbol)];
+          return <TableRow key={item.symbol}>
         <TableCell className="whitespace-nowrap bg-card sm:sticky sm:left-0 sm:z-[1]">
           {canReadEquityQuote(item.symbol) ? (
             <Button variant="link" className="h-auto p-0 tabular-nums" size="sm"
@@ -236,9 +280,20 @@ function Constituents({ data, view, onChange, onOpen }: {
           <span className="block whitespace-nowrap text-xs text-muted-foreground">
             {stockListingLabel(item.symbol, item.listing_board)}
           </span>
+          {quote ? <span className="block whitespace-nowrap text-xs text-muted-foreground">
+            {quote.trade_date} · {quoteSourceLabel(quote)}
+          </span> : null}
         </TableCell>
-        {columns.metrics.map(metric => <ConstituentMetricCell key={metric.id} value={value(item, metric.id)} format={metric.format} />)}
-      </TableRow>)}
+        {hasIndustry ? <>
+          <TableCell>{item.industry?.level_one_name ?? "—"}</TableCell>
+          <TableCell>{item.industry?.level_two_name ?? "—"}</TableCell>
+        </> : null}
+        {columns.metrics.map(metric => <ConstituentMetricCell key={metric.id}
+          value={quote && metric.id in quote ? quote[metric.id as keyof typeof quote] as number | null | undefined : value(item, metric.id)}
+          format={metric.format} />)}
+      </TableRow>;
+        })}
+      </MarketPageQuotes>}
     </DataTable> : <EmptyState title="没有匹配的成分股"
       action={<Button variant="outline" size="sm" onClick={() => onChange({ ...view, keyword: "", page: 0 })}>清除筛选</Button>} />}
   </div>;
@@ -264,11 +319,12 @@ function NavHistory({ data, target }: { data: Detail; target: MarketInstrumentTa
   </div>;
 }
 
-export function InstrumentProfilePanel({ target, profile, quote, startDate }: {
+export function InstrumentProfilePanel({ target, profile, quote, startDate, onOpen }: {
   target: MarketInstrumentTarget;
   profile: DetailQuery;
   quote?: MarketQuote;
   startDate?: string;
+  onOpen?: (target: SectorBoardTarget) => void;
 }) {
   const reports = useInstrumentMarketDetail(target, "reports", target.kind !== "index");
   if (target.kind === "equal-weight") {
@@ -293,7 +349,40 @@ export function InstrumentProfilePanel({ target, profile, quote, startDate }: {
     <DetailCard title={title} query={reports} dateLabel={target.kind === "stock" ? "报告期" : "净值日"}>
       {(data) => target.kind === "fund" ? <NavHistory data={data} target={target} /> : <DetailFields fields={data.fields} history={indicatorSubject(target, "reports", data.published_date)} />}
     </DetailCard>
+    {target.kind === "stock" ? <div className="min-w-0 lg:col-span-2">
+      <StockThemePanel profile={profile} onOpen={onOpen} />
+    </div> : null}
   </section></WorkspaceSplit>;
+}
+
+function StockThemePanel({ profile, onOpen }: {
+  profile: DetailQuery;
+  onOpen?: (target: SectorBoardTarget) => void;
+}) {
+  const directory = profile.data?.stock_themes;
+  const rows = directory?.items ?? [];
+  const summary = directory?.as_of ? `观察日 ${directory.as_of} · 已核对 ${directory.checked_themes ?? 0} / ${directory.configured_themes ?? 0} 个题材` : undefined;
+  return <DataCard title="关联题材" subtitle={summary}>
+    {profile.isPending || directory?.status === "loading" ? <LoadingState>正在核对题材指数成分…</LoadingState>
+      : profile.isError ? <EmptyState title="暂时无法读取关联题材"
+        action={<Button variant="outline" size="sm" onClick={() => void profile.refetch()}>重试</Button>} />
+      : rows.length ? <DataTable aria-label="关联题材板块" scrollLabel="滚动查看关联题材"
+        rows={rows} pageSize={12} columns={[
+          { label: "题材板块", value: row => row.name },
+          { label: "来源指数代码", value: row => row.symbol },
+          { label: "成分快照日", value: row => row.membership_date },
+        ]}>
+        {shown => shown.map(row => <TableRow key={row.symbol}>
+          <TableCell className="min-w-28">{onOpen ? <Button variant="link" size="sm" className="h-auto p-0 text-left"
+            onClick={() => onOpen({ kind: "board", boardKind: "theme", symbol: row.symbol, name: row.name })}>{row.name}</Button> : row.name}</TableCell>
+          <TableCell className="whitespace-nowrap tabular-nums">{row.symbol}</TableCell>
+          <TableCell className="whitespace-nowrap tabular-nums">{row.membership_date}</TableCell>
+        </TableRow>)}
+      </DataTable>
+      : <EmptyState title={directory?.status === "ok" ? "暂无关联题材"
+        : profile.data?.status === "unconfigured" ? "TuShare 数据源尚未启用" : "暂无已核验的关联题材"} />}
+    {directory?.status === "partial" ? <p className="mt-2 text-xs text-muted-foreground">部分题材成分待核对，已确认的关联先行展示。</p> : null}
+  </DataCard>;
 }
 
 function indicatorSubject(target: MarketInstrumentTarget, scope: "reports" | "quotes" | "price", asOf?: string | null): HistorySubject | undefined {
@@ -336,29 +425,38 @@ const compactVolume = new Intl.NumberFormat("zh-CN", { notation: "compact", maxi
 function InstrumentPriceMetrics({ subject, dailyVolume }: { subject: HistorySubject; dailyVolume?: number | null }) {
   const { accessToken, user } = useSession();
   const day = subject.asOf;
-  const priceUnit = subject.kind === "index" ? "index" : "price";
-  const { macd, atr, priorHigh, breakout, relative, volume } = technicalPriceMetrics(priceUnit);
   const query = useQuery({
     queryKey: ["instrument-technical-snapshot", user?.id, subject.kind, subject.symbol, day, subject.adjustment, subject.adjustmentAnchor],
     queryFn: ({ signal }) => readMetricHistoryPage(accessToken!, subject, shiftHistoryDate(day!, 1), signal),
     enabled: Boolean(accessToken && day), staleTime: 180_000, retry: false,
   });
   const values = query.data?.points?.find((point) => point.date === day)?.values;
+  const failed = query.isError || query.data?.status === "unavailable";
+  return <PriceMetricCards subject={subject} day={day} kind={subject.kind} dailyVolume={dailyVolume} values={values}
+    pending={query.isPending} failed={failed} onRetry={() => void query.refetch()} />;
+}
+
+export function PriceMetricCards({ subject, day, kind, dailyVolume, values, pending, failed, onRetry }: {
+  subject: HistorySubject | HistoryDataset; day?: string; kind?: HistorySubject["kind"]; dailyVolume?: number | null;
+  values?: Record<string, number | null>; pending: boolean; failed?: boolean; onRetry?: () => void;
+}) {
+  const closeOnly = "points" in subject;
+  const priceUnit = kind === "index" ? "index" : "price";
+  const { macd, atr, priorHigh, breakout, relative, volume } = technicalPriceMetrics(priceUnit);
   const priceSuffix = priceUnit === "index" ? "点" : "元";
   const render = (metric: HistoryMetric) => {
     const value = values?.[metric.key] ?? (metric.key === volume.key ? dailyVolume : undefined);
     const text = value == null ? "—" : metric.unit === "points" ? `${formatMarketNumber(value * 100, true)} 个百分点`
       : metric.unit === "percent" ? formatMarketPercent(value) : metric.unit === "volume"
-        ? `${compactVolume.format(value)}${subject.kind === "fund" ? "份" : subject.kind === "stock" ? "股" : ""}`
+        ? `${compactVolume.format(value)}${kind === "fund" ? "份" : kind === "stock" ? "股" : ""}`
         : `${perUnit.format(value)} ${priceSuffix}`;
     return { label: metric.label, value: <MetricHistoryButton subject={day ? subject : undefined} metric={metric}>{text}</MetricHistoryButton> };
   };
-  const failed = query.isError || query.data?.status === "unavailable";
   return <DataCard title="动量、波动与相对强弱" subtitle={day ? `${day} 收盘 · 日线` : "日线"}>
-    {!day ? <EmptyState title="暂无可计算的日线数据" /> : query.isPending
+    {!day && !pending ? <EmptyState title="暂无可计算的日线数据" /> : pending
       ? <LoadingState>正在读取动量、波动与相对收益…</LoadingState> : <div className="grid min-w-0 gap-4">
       {failed ? <EmptyState title="暂时无法读取技术指标"
-        action={<Button type="button" size="sm" variant="outline" onClick={() => void query.refetch()}>重试指标</Button>} />
+        action={<Button type="button" size="sm" variant="outline" onClick={onRetry}>重试指标</Button>} />
         : !values ? <p className="text-xs text-muted-foreground" role="status">该交易日暂无可核对的指标数据。</p> : null}
       <section className="grid min-w-0 gap-2" aria-label="MACD 指标">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -368,11 +466,11 @@ function InstrumentPriceMetrics({ subject, dailyVolume }: { subject: HistorySubj
         <FactGrid facts={macd.map(render)} />
         <p className="text-xs text-muted-foreground">按行情收盘价计算，柱值为 DIF − DEA。</p>
       </section>
-      <section className="grid min-w-0 gap-2 border-t pt-3" aria-label="波动、突破与成交">
+      {!closeOnly ? <section className="grid min-w-0 gap-2 border-t pt-3" aria-label="波动、突破与成交">
         <h4 className="text-sm font-semibold">波动、突破与成交</h4>
         <FactGrid facts={[atr, priorHigh, breakout, volume].map(render)} />
         <p className="text-xs text-muted-foreground">此前 20 日最高价排除当日，距离为正表示收盘突破。</p>
-      </section>
+      </section> : null}
       <section className="grid min-w-0 gap-2 border-t pt-3" aria-label="相对强弱">
         <h4 className="text-sm font-semibold">相对强弱 · 对比沪深 300</h4>
         <FactGrid facts={relative.map(render)} />
@@ -384,7 +482,7 @@ function InstrumentPriceMetrics({ subject, dailyVolume }: { subject: HistorySubj
 
 export function MarketTechnicalCard({ quote, analytics, loading = false, fund = false, history, priceHistory }: {
   quote?: TrendQuote; analytics?: Analytics | null; loading?: boolean; fund?: boolean;
-  history?: HistoryDataset | HistorySubject; priceHistory?: HistorySubject;
+  history?: HistoryDataset | HistorySubject; priceHistory?: HistoryDataset | HistorySubject;
 }) {
   const trend = quote?.trend;
   return <DataCard title="技术指标" subtitle={quote ? `${quote.trade_date} 收盘 · 当前行情口径` : undefined}>
@@ -453,7 +551,7 @@ export function InstrumentFactorPanel({ target, quote, analytics, loading }: {
 }
 
 export function MarketPriceFactorCards({ quote, analytics, loading = false, history }: {
-  quote?: TrendQuote; analytics?: Analytics | null; loading?: boolean; history?: HistorySubject;
+  quote?: TrendQuote; analytics?: Analytics | null; loading?: boolean; history?: HistorySubject | HistoryDataset;
 }) {
   return <div className="grid items-start gap-4 lg:grid-cols-2">
     <DataCard title="价格动量" subtitle={quote ? `${quote.trade_date} 收盘 · 当前行情口径` : undefined}>

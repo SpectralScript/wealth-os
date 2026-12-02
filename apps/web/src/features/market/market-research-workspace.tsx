@@ -33,7 +33,7 @@ const aliases = { "market-validation-form": "validation" };
 export function MarketResearchWorkspace() {
   const view = useMarketWorkspaceView(views, aliases);
   const [showCloseExample, setShowCloseExample] = useState(false);
-  return <PageStack className="gap-4">
+  return <PageStack>
     <PageHeader title="市场状态验证" actions={
       <Button asChild size="sm" variant="outline"><Link href="/market/overview#market-opportunity-title">
         <ArrowLeft aria-hidden="true" />收盘策略路由

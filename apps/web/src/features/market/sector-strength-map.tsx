@@ -7,6 +7,7 @@ import { SVGRenderer } from "echarts/renderers";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/feedback-state";
 import { Fact } from "@/components/ui/fact-grid";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -43,7 +44,7 @@ export function SectorStrengthMap({ points, total, period, tradeDate, onOpen, lo
         <Fact label="同时上涨且跑赢">{both}</Fact>
       </dl>
     </div>
-    <ScatterPlot points={points} active={active.id} choose={setSelection} logRelative={logRelative} />
+    <Card variant="inset"><ScatterPlot points={points} active={active.id} choose={setSelection} logRelative={logRelative} /></Card>
     <div className="grid min-w-0 gap-3 border-t pt-3 sm:grid-cols-[minmax(9rem,1fr)_minmax(0,1.5fr)_auto] sm:items-end">
       <Field className="gap-1">
         <FieldLabel htmlFor={id}>查看板块</FieldLabel>

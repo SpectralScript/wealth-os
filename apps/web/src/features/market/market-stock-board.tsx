@@ -2,26 +2,25 @@
 
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RotateCw } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DataTable } from "@/components/ui/data-table";
-import { TableCell, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { useSession } from "@/features/auth/session-context";
 import { DataPlatformErrorState } from "@/features/data-platform/data-platform-presenters";
-import { cn } from "@/lib/utils";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 import { useInstrumentMarketDialog } from "./instrument-market-dialog";
 import { MarketStockGroupActions } from "./market-add-to-stock-group";
-import { formatMarketNumber, formatMarketPercent, marketTone, readMarketStockBoard } from "./market-monitor-client";
+import { MarketBoardControls, MarketBoardInfo, MarketBoardResultsBar } from "./market-board-controls";
+import { MarketBoardHeader, MarketBoardName, MarketBoardNotice } from "./market-board-layout";
+import { MarketBoardChange, MarketBoardTable, type MarketBoardColumn } from "./market-board-table";
+import { formatMarketNumber, readMarketStockBoard } from "./market-monitor-client";
+import { MarketPageQuoteReadout, MarketPageQuotes, marketPageQuoteKey, pageQuoteTarget, type MarketPageQuote } from "./market-page-quotes";
 import { MarketWorkspaceTabs, updateMarketQuery, useMarketQuery } from "./market-workspace-layout";
 import { stockListingLabel } from "./stock-listing";
 
@@ -57,7 +56,6 @@ export function MarketStockBoard({ active }: { active: boolean }) {
   const { accessToken, user } = useSession();
   const client = useQueryClient();
   const dateId = useId();
-  const searchId = useId();
   const searchField = useRef<HTMLInputElement>(null);
   const location = useMarketQuery();
   const board = views.find(({ value }) => value === location.get("board"))?.value ?? "limit_up";
@@ -87,12 +85,12 @@ export function MarketStockBoard({ active }: { active: boolean }) {
   const retry = <Button type="button" variant="outline" size="sm" disabled={query.isFetching}
     onClick={() => void query.refetch()}><RotateCw aria-hidden="true" />重新加载</Button>;
 
-  return <Card variant="flat" className="min-w-0">
-    <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-x-4 gap-y-2">
-      <div className="grid gap-1">
-        <CardTitle asChild className="text-base"><h2>A 股收盘榜单</h2></CardTitle>
-        <p className="text-xs text-muted-foreground">沪深京 A 股 · TuShare</p>
-      </div>
+  const label = views.find((view) => view.value === board)?.label ?? "股票榜单";
+  const summary = rows ? `显示 ${count.toLocaleString("zh-CN")} / ${rows.length.toLocaleString("zh-CN")} 条记录` : undefined;
+  const info = <MarketBoardInfo label="榜单口径">{noteFor(board, data)}</MarketBoardInfo>;
+
+  return <Card className="overflow-hidden">
+    <MarketBoardHeader title="A 股收盘榜单" meta={[data?.trade_date ? `${data.trade_date} 收盘` : null, "TuShare"].filter(Boolean).join(" · ")} actions={
       <FieldGroup className="w-auto">
         <Field orientation="horizontal" className="w-auto items-center gap-2">
           <FieldLabel htmlFor={dateId} className="shrink-0 whitespace-nowrap text-xs text-muted-foreground">交易日</FieldLabel>
@@ -108,89 +106,77 @@ export function MarketStockBoard({ active }: { active: boolean }) {
           </Select>
         </Field>
       </FieldGroup>
-    </CardHeader>
+    } />
     <Tabs value={board} activationMode="manual" onValueChange={(value) => {
       updateMarketQuery({ board: value });
     }} className="min-w-0">
-      <div className="px-4 max-sm:[&_[role=tab]]:px-2 sm:px-6"><MarketWorkspaceTabs label="榜单类型" views={views} /></div>
+      <div className="px-[var(--panel-inset)] pt-3"><MarketWorkspaceTabs label="榜单类型" views={views} level={2} /></div>
       <TabsContent value={board} className="mt-0 min-w-0">
-        <CardContent className="grid min-w-0 gap-4 pt-4">
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-            <p className="text-xs text-muted-foreground">{noteFor(board, data)}</p>
-            <FieldGroup className="w-full sm:w-auto">
-              <Field className="gap-1">
-                <FieldLabel htmlFor={searchId} className="sr-only">筛选代码或简称</FieldLabel>
-                <Input ref={searchField} id={searchId} type="search" placeholder="筛选代码或简称" className="h-8 sm:w-52"
-                  value={search} onChange={(event) => { setSearch(event.target.value); }} />
-              </Field>
-            </FieldGroup>
-          </div>
-          {query.isPending || query.isPlaceholderData ? <LoadingState>正在读取榜单…</LoadingState> :
-            query.isError && !data ? <DataPlatformErrorState error={query.error} onRetry={() => void query.refetch()} /> :
-            data?.status === "unconfigured" ? <EmptyState title="尚未启用股票榜单数据源"
-              actionItems={[{ label: "查看数据源", href: "/data/sources" }]} /> :
-            data?.status === "pending" ? <EmptyState title="榜单待更新" action={retry}>
-              {board === "disclosures" ? "龙虎榜通常在交易日 20:00 后更新，可先切换至其他榜单。" : "榜单正在核验，请稍后重新加载。"}
-            </EmptyState> : data?.status === "out_of_range" ? <EmptyState title="所选日期不在近 10 个交易日内"
-              action={<Button variant="outline" size="sm" onClick={() => { updateMarketQuery({ day: undefined }); }}>返回最新交易日</Button>} /> :
-            rows == null ? <EmptyState title="当前榜单暂不可用" action={retry}>请稍后重试，或切换至其他榜单。</EmptyState> :
-            <>
-              {missingLimits > 0 ? <Alert><AlertDescription>{missingLimits} 只股票的限价或日线未通过核验，已从该榜单排除。</AlertDescription></Alert> : null}
-              {count === 0 ? <EmptyState title={rows.length ? "没有匹配的股票" : "该交易日没有符合条件的记录"}
+        <MarketBoardControls search={{ label: "筛选代码或简称", placeholder: "股票名称或代码", value: search, onChange: setSearch, inputRef: searchField }} />
+        {query.isPending || query.isPlaceholderData ? <CardContent><LoadingState>正在读取榜单…</LoadingState></CardContent> :
+          query.isError && !data ? <CardContent><DataPlatformErrorState error={query.error} onRetry={() => void query.refetch()} /></CardContent> :
+          data?.status === "unconfigured" ? <CardContent><EmptyState title="尚未启用股票榜单数据源"
+            actionItems={[{ label: "查看数据源", href: "/data/sources" }]} /></CardContent> :
+          data?.status === "pending" ? <CardContent><EmptyState title="榜单待更新" action={retry}>
+            {board === "disclosures" ? "龙虎榜通常在交易日 20:00 后更新，可先切换至其他榜单。" : "榜单正在核验，请稍后重新加载。"}
+          </EmptyState></CardContent> : data?.status === "out_of_range" ? <CardContent><EmptyState title="所选日期不在近 10 个交易日内"
+            action={<Button variant="outline" size="sm" onClick={() => { updateMarketQuery({ day: undefined }); }}>返回最新交易日</Button>} /></CardContent> :
+          rows == null ? <CardContent><EmptyState title="当前榜单暂不可用" action={retry}>请稍后重试，或切换至其他榜单。</EmptyState></CardContent> :
+          <>
+            {missingLimits > 0 ? <MarketBoardNotice>{missingLimits} 只股票的限价或日线未通过核验，已从该榜单排除。</MarketBoardNotice> : null}
+            {count === 0 ? <>
+              <MarketBoardResultsBar status={summary} actions={info} />
+              <CardContent><EmptyState title={rows.length ? "没有匹配的股票" : "该交易日没有符合条件的记录"}
                 action={rows.length ? <Button variant="outline" size="sm" onClick={() => {
                   setSearch(""); searchField.current?.focus();
-                }}>清除筛选</Button> : undefined} /> :
-                <StockRankingTable board={board} entries={filtered} resetKey={`${board}:${date ?? ""}:${normalized}`} />}
-            </>}
-        </CardContent>
+                }}>清除筛选</Button> : undefined} /></CardContent>
+            </> : <StockRankingTable label={label} board={board} entries={filtered} summary={summary} info={info}
+              resetKey={`${board}:${date ?? ""}:${normalized}`} live={active && !date && board !== "disclosures"} />}
+          </>}
       </TabsContent>
     </Tabs>
   </Card>;
 }
 
-function StockRankingTable({ board, entries, resetKey }: { board: Board; resetKey: string; entries: { row: Row; rank: number }[] }) {
+type RankingEntry = { row: Row; rank: number; quote?: MarketPageQuote };
+
+function StockRankingTable({ label, board, entries, resetKey, live, summary, info }: {
+  label: string; board: Board; entries: RankingEntry[]; resetKey: string; live: boolean; summary?: string; info: ReactNode;
+}) {
   const details = useInstrumentMarketDialog();
   const disclosure = board === "disclosures";
   const limit = board === "limit_up" || board === "limit_down";
-  return <DataTable aria-label={views.find((view) => view.value === board)?.label}
-    rows={entries} pageSize={15} resetKey={resetKey} initialSort={{ column: 0, direction: "ascending" }}
-    className="min-w-[30rem] max-sm:[&_td]:px-2 max-sm:[&_th]:px-2" headerClassName="[&_th]:whitespace-nowrap" bodyClassName="[&_td]:py-1.5"
-    columns={[
-      { label: "排名", value: r => r.rank, className: "w-12 text-right" },
-      { label: "股票", value: r => r.row.name ?? r.row.symbol, className: "sticky left-0 z-[1] min-w-36 bg-muted" },
-      { label: disclosure ? "净买额" : "收盘价", value: r => disclosure ? r.row.net_amount_cny : r.row.close, firstDirection: "descending", className: "text-right" },
-      { label: disclosure ? "披露涨跌幅" : "涨跌幅", value: r => r.row.change, firstDirection: "descending", className: "text-right" },
-      { label: disclosure ? "披露收盘价" : "成交额", value: r => disclosure ? r.row.close : r.row.amount_cny, firstDirection: "descending", className: "text-right" },
-      ...(disclosure ? [{ label: "上榜原因", value: ({ row }: { row: Row }) => row.reason, className: "min-w-48" }] : []),
-      ...(limit ? [{ label: "限幅", value: ({ row }: { row: Row }) => row.limit_band, className: "text-right" }] : []),
-    ]}>
-    {shown => shown.map(({ row, rank }) => <TableRow key={`${row.symbol}:${rank}`}>
-      <TableCell className="text-right tabular-nums text-muted-foreground">{rank}</TableCell>
-      <TableCell className="sticky left-0 z-[1] bg-card">
-        <div className="flex items-center justify-between gap-1">
-          <Button variant="ghost" size="sm" className="h-auto min-w-0 items-start px-1.5 py-1 text-left" disabled={!details}
-          onClick={() => details?.open({ kind: "stock", symbol: row.symbol, name: row.name ?? row.symbol, listing_board: row.listing_board })}>
-          <span className="flex flex-col items-start leading-4">
-            <span>{row.name || row.symbol}</span>
-            <span className="text-xs tabular-nums text-muted-foreground">
-              {[row.name ? row.symbol : null, stockListingLabel(row.symbol, row.listing_board)].filter(Boolean).join(" · ")}
-            </span>
-          </span>
-          </Button>
-          <MarketStockGroupActions symbol={row.symbol} name={row.name ?? row.symbol} iconOnly />
-        </div>
-      </TableCell>
-      <TableCell className={cn("whitespace-nowrap text-right tabular-nums", disclosure && marketTone(row.net_amount_cny ?? null))}>
-        {disclosure ? formatAmount(row.net_amount_cny, true) : formatMarketNumber(row.close)}
-      </TableCell>
-      <TableCell className={cn("text-right font-medium tabular-nums", marketTone(row.change))}>{formatMarketPercent(row.change)}</TableCell>
-      <TableCell className="whitespace-nowrap text-right tabular-nums">
-        {disclosure ? formatMarketNumber(row.close) : formatAmount(row.amount_cny)}
-      </TableCell>
-      {disclosure ? <TableCell className="max-w-64 whitespace-normal text-xs leading-relaxed text-muted-foreground">{row.reason ?? "—"}</TableCell> : null}
-      {limit ? <TableCell className="text-right tabular-nums">{row.limit_band ? `${row.limit_band}%` : "—"}
-        {row.one_price ? <span className="ml-2 text-xs text-muted-foreground">一字板</span> : null}
-      </TableCell> : null}
-    </TableRow>)}
-  </DataTable>;
+  const columns: MarketBoardColumn<RankingEntry>[] = [
+    { id: "stock", label: "股票", value: ({ row }) => row.name ?? row.symbol, render: ({ row }) => {
+      const name = row.name || row.symbol;
+      return <MarketBoardName name={name}
+        context={[row.name ? row.symbol : null, stockListingLabel(row.symbol, row.listing_board)].filter(Boolean).join(" · ")}
+        onOpen={details ? () => details.open({ kind: "stock", symbol: row.symbol, name, listing_board: row.listing_board }) : undefined}
+        actions={<MarketStockGroupActions symbol={row.symbol} name={name} iconOnly />} />;
+    } },
+    { id: "rank", label: "排名", numeric: true, value: ({ rank }) => rank, render: ({ rank }) => <span className="text-muted-foreground">{rank}</span> },
+    { id: "change", label: disclosure ? "披露涨跌幅" : "涨跌幅", numeric: true, firstDirection: "descending",
+      value: ({ row }) => row.change, render: ({ row }) => <MarketBoardChange value={row.change} /> },
+    { id: "close", label: disclosure ? "披露收盘价" : "收盘价", numeric: true, detail: disclosure, firstDirection: "descending",
+      value: ({ row }) => row.close, render: ({ row }) => formatMarketNumber(row.close) },
+  ];
+  if (disclosure) columns.push(
+    { id: "net", label: "净买额", numeric: true, firstDirection: "descending", value: ({ row }) => row.net_amount_cny,
+      render: ({ row }) => <MarketBoardChange value={row.net_amount_cny}>{formatAmount(row.net_amount_cny, true)}</MarketBoardChange> },
+    { id: "reason", label: "上榜原因", value: ({ row }) => row.reason, cellClassName: "min-w-36 max-w-64 text-xs text-muted-foreground",
+      render: ({ row }) => row.reason ?? "—" },
+  );
+  else columns.push({ id: "amount", label: "成交额", numeric: true, firstDirection: "descending", value: ({ row }) => row.amount_cny,
+    render: ({ row }) => formatAmount(row.amount_cny) });
+  if (live) columns.push({ id: "quote", label: "最新价 / 涨跌幅", numeric: true,
+    render: ({ quote }) => <MarketPageQuoteReadout quote={quote} /> });
+  if (limit) columns.push({ id: "band", label: "限幅", numeric: true, detail: true, value: ({ row }) => row.limit_band,
+    render: ({ row }) => <>{row.limit_band ? `${row.limit_band}%` : "—"}
+      {row.one_price ? <span className="ml-2 text-xs text-muted-foreground">一字板</span> : null}</> });
+
+  return <MarketBoardTable label={label} rows={entries} rowKey={({ row, rank }) => `${row.symbol}:${rank}`} columns={columns}
+    summary={summary} info={info} pageSize={15} resetKey={resetKey} initialSort={{ column: "rank", direction: "ascending" }}
+    renderPage={live ? (shown, renderRow) => <MarketPageQuotes targets={shown.map(({ row }) => pageQuoteTarget("stock", row.symbol))}>
+      {quotes => shown.map((entry) => renderRow({ ...entry, quote: quotes[marketPageQuoteKey("stock", entry.row.symbol)] }))}
+    </MarketPageQuotes> : undefined} />;
 }

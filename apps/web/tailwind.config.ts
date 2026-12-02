@@ -81,7 +81,7 @@ const config = {
         ],
       },
       boxShadow: {
-        panel: "0 4px 18px rgba(28, 43, 67, 0.07)",
+        panel: "var(--panel-shadow)",
       },
       borderRadius: {
         lg: "var(--radius)",

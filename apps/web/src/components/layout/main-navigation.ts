@@ -69,10 +69,22 @@ const authenticatedNavigationPermission = {
 } as const satisfies NavigationPermissionContract;
 
 export const marketWorkspaces = {
-  overview: { value: "overview", label: "市场环境", href: "/market/overview" },
-  indices: { value: "indices", label: "指数与集合", href: "/market/indices" },
-  instruments: { value: "instruments", label: "股票与基金", href: "/market/instruments" },
+  overview: { value: "overview", label: "市场驾驶舱", href: "/market/overview" },
+  indices: { value: "indices", label: "板块与指数", href: "/market/indices" },
+  instruments: { value: "instruments", label: "股票与ETF", href: "/market/instruments" },
+  anomalies: { value: "anomalies", label: "异动监测", href: "/market/anomalies" },
 } as const;
+
+export const marketBoardSection = { href: marketWorkspaces.indices.href, label: "市场板块" } as const;
+
+export const marketIndexSections = {
+  industries: { href: "/market/indices/industries", label: "行业板块" },
+  themes: { href: "/market/indices/themes", label: "题材板块" },
+  clusters: { href: "/market/indices/clusters", label: "聚类板块" },
+  groups: { href: "/market/indices/groups", label: "自定义板块" },
+} as const;
+
+export const marketWatchlistPage = { href: "/market/watchlist", label: "我的自选" } as const;
 
 /**
  * 领域归属和既有页面状态契约。面向日常任务的界面入口由 workbench-navigation 提供。

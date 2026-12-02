@@ -23,4 +23,10 @@ export function cacheStockGroup(client: QueryClient, account: string, group: Sto
   client.setQueryData<StockWatchlist[]>(key, (items) => items?.some((item) => item.id === group.id)
     ? items.map((item) => item.id === group.id ? group : item) : [...(items ?? []), group]);
   void client.invalidateQueries({ queryKey: key });
+  invalidateStockGroupMarket(client, account, group.id);
+}
+
+export function invalidateStockGroupMarket(client: QueryClient, account: string, id: string) {
+  void client.invalidateQueries({ queryKey: ["market-stock-group-index", account, id] });
+  void client.invalidateQueries({ queryKey: ["market-stock-group-constituents", account, id] });
 }

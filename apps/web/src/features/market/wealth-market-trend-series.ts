@@ -2,7 +2,7 @@ import { HistogramSeries, LineSeries, LineStyle, type AutoscaleInfoProvider, typ
 
 import { formatTrendAcceleration, formatTrendQuality, formatTrendSlope } from "./market-trend-presentation";
 import type { MarketTrendSettings } from "./market-trend-settings";
-import { finiteMarketValue, type WealthMarketChartRow } from "./wealth-market-chart-data";
+import { finiteMarketValue, marketChartTime, type WealthMarketChartRow } from "./wealth-market-chart-data";
 
 const maColors = ["#8854b7", "#226cba", "#a3691e", "#138078", "#b63768", "#62697a"];
 const slopeColors = ["#8854b7", "#226cba", "#a3691e"];
@@ -13,16 +13,16 @@ function trace(
   return { label, color, value, populated: points.some((row) => finiteMarketValue(value(row))) };
 }
 
-export function marketTrendPlots(points: readonly WealthMarketChartRow[], settings: MarketTrendSettings | undefined, daily = true) {
-  const qualityWindow = settings && settings.qualityPeriod !== "off" ? settings.slopes[Number(settings.qualityPeriod)] : undefined;
+export function marketTrendPlots(points: readonly WealthMarketChartRow[], settings: MarketTrendSettings | undefined, daily = true, basic = false) {
+  const qualityWindow = !basic && settings && settings.qualityPeriod !== "off" ? settings.slopes[Number(settings.qualityPeriod)] : undefined;
   return {
     ma: settings?.ma.flatMap(({ window, visible }, i) => visible ? [
-      trace(points, `MA${window}`, maColors[i], (row) => row.trend?.moving_averages[window]),
+      trace(points, `MA${window}`, maColors[i], (row) => row.moving_averages?.[window] ?? row.trend?.moving_averages[window]),
     ] : []) ?? [],
-    slopes: settings?.showSlopes ? settings.slopes.map((window, i) =>
+    slopes: !basic && settings?.showSlopes ? settings.slopes.map((window, i) =>
       trace(points, `Slope${window}`, slopeColors[i], (row) => row.trend?.slopes[window]),
     ) : [],
-    acceleration: settings?.showAcc ? trace(
+    acceleration: !basic && settings?.showAcc ? trace(
       points, `ACC ${settings.acc.join("−")}`, "#166f63", (row) => row.trend?.acceleration,
     ) : null,
     quality: qualityWindow === undefined ? [] : [
@@ -34,17 +34,18 @@ export function marketTrendPlots(points: readonly WealthMarketChartRow[], settin
 
 export type MarketTrendPlots = ReturnType<typeof marketTrendPlots>;
 export type MarketTrendPane = "slopes" | "acceleration" | "quality";
-export type MarketIndicatorPane = "volume" | MarketTrendPane;
+export type MarketIndicatorPane = "volume" | "amount" | MarketTrendPane;
 export type MarketPaneLocation = { id: MarketIndicatorPane; index: number };
 
 function lineData(points: readonly WealthMarketChartRow[], series: ReturnType<typeof trace>) {
   return points.map((row) => {
     const value = series.value(row);
-    return finiteMarketValue(value) ? { time: row.trade_date, value } : { time: row.trade_date };
+    const time = marketChartTime(row.trade_date);
+    return finiteMarketValue(value) ? { time, value } : { time };
   });
 }
 
-const includeZero: AutoscaleInfoProvider = (base) => {
+export const includeZero: AutoscaleInfoProvider = (base) => {
   const info = base();
   if (!info?.priceRange) return info;
   return { ...info, priceRange: {
@@ -74,7 +75,6 @@ export function createMarketTrendSeries(
   function addPane(id: MarketTrendPane, pane: number) {
     panes.push({ id, index: pane });
     chart.priceScale("right", pane).applyOptions({ scaleMargins: { top: 0.34, bottom: 0.1 } });
-    chart.panes()[pane]?.setStretchFactor(0.38);
   }
   let pane = startPane;
   const slopeSeries = plots.slopes.filter((item) => item.populated);

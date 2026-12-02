@@ -1,11 +1,13 @@
 """为个股看板提供经权限与交易日期约束的盘后数据。"""
 
+from dataclasses import replace
 from datetime import date, timedelta
 
 from pydantic import TypeAdapter
 from redis.exceptions import RedisError
 
 from app.core.time import now_china
+from app.domain.financial_objects import is_sh_sz_a_stock
 from app.infrastructure.wealth_quant.market_breadth import market_data_cutoff
 from app.infrastructure.wealth_quant.market_cache import _read_cache, _write_cache, refresh_lock
 from app.infrastructure.wealth_quant.market_monitor import (
@@ -56,7 +58,16 @@ def _quote_boards(source: _Source, day: date) -> StockQuoteBoardsRead:
         require_closes=True,
         require_amounts=True,
     )
-    moves, turnover = stock_quote_rankings(market, names)
+    stock_market = replace(
+        market,
+        returns={code: value for code, value in market.returns.items() if is_sh_sz_a_stock(code)},
+        amounts_cny={
+            code: value for code, value in market.amounts_cny.items() if is_sh_sz_a_stock(code)
+        }
+        if market.amounts_cny is not None
+        else None,
+    )
+    moves, turnover = stock_quote_rankings(stock_market, names)
     result = StockQuoteBoardsRead(
         limit_up=None,
         limit_down=None,
@@ -72,14 +83,20 @@ def _quote_boards(source: _Source, day: date) -> StockQuoteBoardsRead:
     _annotate_rows(result.turnover or [], boards)
     try:
         sentiment = read_or_load_sentiment_session(source, market)
-        up, down = stock_limit_rankings(market, sentiment, names)
+        stock_quotes = replace(
+            sentiment,
+            quotes={
+                code: quote for code, quote in sentiment.quotes.items() if is_sh_sz_a_stock(code)
+            },
+        )
+        up, down = stock_limit_rankings(stock_market, stock_quotes, names)
     except (TushareProviderError, RedisError, KeyError, TypeError, ValueError):
         return result
     result.limit_up = [StockRankRowRead.model_validate(row) for row in up]
     result.limit_down = [StockRankRowRead.model_validate(row) for row in down]
     _annotate_rows(result.limit_up, boards)
     _annotate_rows(result.limit_down, boards)
-    result.unverified_limits = sentiment.missing_limit + sentiment.unusable_quote
+    result.unverified_limits = sum(is_sh_sz_a_stock(code) for code in sentiment.unknown)
     return result
 
 
@@ -112,7 +129,7 @@ def read_market_stock_board(
     if section == "disclosures" and day == now.date() and now.hour < 20:
         return pending
 
-    key = f"{_SERIES_CACHE}:stock-board:v3:{source.key}:{section}:{day}"
+    key = f"{_SERIES_CACHE}:stock-board:v4:{source.key}:{section}:{day}"
     cached = _read_cache(key, _SCHEMA)
     if cached is not None:
         return cached.model_copy(update={"trading_days": days})
@@ -131,7 +148,11 @@ def read_market_stock_board(
                     ttl = 60
             else:
                 boards = {listing.symbol: listing.board for listing in read_market_listings(source)}
-                disclosures = market_stock_disclosures(source.provider(), day, set(boards))
+                disclosures = market_stock_disclosures(
+                    source.provider(),
+                    day,
+                    {code for code in boards if is_sh_sz_a_stock(code)},
+                )
                 result.disclosures = [StockRankRowRead.model_validate(row) for row in disclosures]
                 _annotate_rows(result.disclosures, boards)
                 if not disclosures and day == now.date() and now.hour < 21:

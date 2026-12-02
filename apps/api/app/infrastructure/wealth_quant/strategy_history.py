@@ -1,6 +1,6 @@
 """行情及研究指标历史的数据读取、日期对齐与分页。"""
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import asdict
 from datetime import date, datetime, time, timedelta
 from functools import partial
@@ -8,6 +8,7 @@ from math import isfinite
 from typing import Literal
 
 from pydantic import TypeAdapter
+from wealth_quant.features.chart_bars import ChartBar
 from wealth_quant.features.chart_indicators import (
     TrendChartSettings,
     macd_chart_indicators,
@@ -123,7 +124,7 @@ def read_strategy_history(
                 adjustment=adjustment,
                 adjustment_anchor=adjustment_anchor,
             )
-        elif scope in {"quotes", "reports"}:
+        elif scope == "quotes" or scope == "reports":
             points, status = _indicator_history(source, scope, kind, symbol, start, end)
         elif scope in ("annual", "quarterly", "events", "peers"):
             (points, events), status = _special(source, scope, symbol, start, end, now)
@@ -174,7 +175,7 @@ def _indicator_history(
     start: date,
     end: date,
 ) -> tuple[list[StrategyHistoryPoint], ObservationStatus]:
-    section = "metrics" if scope == "quotes" else "reports"
+    section: Literal["metrics", "reports"] = "metrics" if scope == "quotes" else "reports"
     rows, status = _read(
         lambda: instrument_indicator_history(source.provider(), kind, symbol, section, start, end)
     )
@@ -183,7 +184,9 @@ def _indicator_history(
         day = row.published_date or row.observation_date
         if day is None:
             continue
-        values = {field.code: field.value for field in row.fields if isinstance(field.value, float)}
+        values: dict[str, float | None] = {
+            field.code: field.value for field in row.fields if isinstance(field.value, float)
+        }
         if scope == "quotes" and kind == "stock":
             values.update({key: values.get(field) for key, field in _QUOTE_FIELDS.items()})
         points.append(
@@ -269,6 +272,15 @@ def _price(
             any(v is not None for v in p.values.values()) for p in points
         ) else "partial"
 
+    points = project_daily_price_history(bars, base_bars, start, extended=kind == "index")
+    return points, "ok" if (
+        series.status == base.status == "ok" and series.adjustment_status != "partial"
+    ) else "partial"
+
+
+def project_daily_price_history(
+    bars: Sequence[ChartBar], base_bars: Sequence[ChartBar], start: date, *, extended: bool
+) -> list[StrategyHistoryPoint]:
     points = []
     by_day = {bar.trade_date: bar for bar in bars}
     macd = dict(zip(by_day, macd_chart_indicators([bar.close for bar in bars]), strict=True))
@@ -283,7 +295,7 @@ def _price(
                 strict=True,
             )
         )
-        if kind == "index"
+        if extended
         else {}
     )
     for row in daily_price_observations(bars, base_bars, start=start):
@@ -335,9 +347,7 @@ def _price(
             momentum60=row.analytics.momentum_60,
         )
         points.append(StrategyHistoryPoint(date=row.trade_date, values=values))
-    return points, "ok" if (
-        series.status == base.status == "ok" and series.adjustment_status != "partial"
-    ) else "partial"
+    return points
 
 
 def _special(

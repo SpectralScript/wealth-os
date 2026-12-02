@@ -58,27 +58,25 @@ export function WorkspacePanel({
 }: WorkspacePanelProps) {
   return (
     <Card className="overflow-hidden" data-testid={testId}>
-      <CardHeader className="border-b bg-muted/35 p-4 sm:p-5">
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-          <div className="grid min-w-0 gap-1">
-            <CardTitle asChild>
-              <h2>{title}</h2>
-            </CardTitle>
-            <CardDescription className="max-w-prose">{description}</CardDescription>
-          </div>
-          {badge || headerActions ? (
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              {badge}
-              {headerActions}
-            </div>
-          ) : null}
+      <CardHeader layout="toolbar">
+        <div className="grid min-w-0 gap-1">
+          <CardTitle asChild>
+            <h2>{title}</h2>
+          </CardTitle>
+          <CardDescription className="max-w-prose">{description}</CardDescription>
         </div>
+        {badge || headerActions ? (
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            {badge}
+            {headerActions}
+          </div>
+        ) : null}
       </CardHeader>
-      <CardContent className="flex flex-col gap-4 p-4 sm:p-5">
+      <CardContent className="flex flex-col gap-[var(--workspace-gap)]">
         {controls ? (
           <Card
             aria-label={controlsLabel}
-            className="p-3"
+            className="p-[var(--panel-inset-compact)]"
             data-testid={controlsTestId}
             role="group"
             variant="inset"

@@ -24,6 +24,8 @@ import {
 import { formatChinaDateTime } from "@/lib/time";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
+import { beijingStockMessage, isBeijingStock } from "./stock-listing";
+
 const Chart = dynamic(() => import("@/features/metrics/metric-series-chart").then((module) => module.MetricSeriesChart), { ssr: false });
 const Archive = dynamic(() => import("./policy-capital-workspace").then((module) => module.PolicyCapitalWorkspace));
 const csrc = "https://www.csrc.gov.cn/csrc/c100028/common_xq_list.shtml";
@@ -52,7 +54,7 @@ export function PolicyCapitalMonitor() {
   if (!accessToken || !user) return <LoginRequiredState>登录后查看政策资金监测。</LoginRequiredState>;
   const access = { token: accessToken, owner: user.id };
   return <Tabs defaultValue="holdings" className="min-w-0">
-    <TabsList aria-label="政策资金证据" className="grid h-auto w-full grid-cols-2 sm:inline-grid sm:w-auto sm:grid-cols-4">
+    <TabsList aria-label="政策资金证据">
       <TabsTrigger value="holdings">实名持股</TabsTrigger>
       <TabsTrigger value="notices">官方公告</TabsTrigger>
       <TabsTrigger value="etf">ETF 份额</TabsTrigger>
@@ -143,7 +145,7 @@ function StockHoldings({ token, owner }: Access) {
       <form className="grid gap-2" onSubmit={(event) => {
         event.preventDefault();
         const normalized = input.trim().toUpperCase();
-        if (!/^\d{6}\.(SH|SZ|BJ)$/.test(normalized)) { setInvalid(true); return; }
+        if (!/^\d{6}\.(SH|SZ)$/.test(normalized)) { setInvalid(true); return; }
         if (normalized === symbol) void query.refetch();
         select(normalized);
       }}>
@@ -159,7 +161,7 @@ function StockHoldings({ token, owner }: Access) {
             <Input id={`${id}-stock`} aria-describedby={`${id}-code-help`} aria-invalid={invalid} value={input} maxLength={14}
               onChange={(event) => { setInput(event.target.value); setInvalid(false); }} />
             <FieldDescription id={`${id}-code-help`} className={invalid ? "text-danger" : undefined}>
-              {invalid ? "请填写带交易所后缀的 A 股代码。" : "例如 601398.SH、000001.SZ"}
+              {isBeijingStock(input) ? beijingStockMessage : invalid ? "请填写带交易所后缀的沪深 A 股代码。" : "例如 601398.SH、000001.SZ"}
             </FieldDescription></Field>
           <Button type="submit" size="sm" variant="outline" className="justify-self-start sm:mt-6" disabled={query.isFetching}>查询持股</Button>
         </FieldGroup>

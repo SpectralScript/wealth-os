@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import { DataTable } from "./data-table";
 import { TableCell, TableRow } from "./table";
@@ -36,6 +36,42 @@ it("先对全部行进行数值排序再分页，任一方向的缺失值都在�
   rerender(<Result rows={rows.slice(0, 12)} resetKey="已筛选" />);
   expect(pager.getByRole("status")).toHaveTextContent("1–10 / 12");
   expect(table.getAllByRole("row")[1]).toHaveTextContent("样本 11");
+});
+
+it("服务端分页保留返回的整页，并将列排序和页码变化交给调用方", () => {
+  const onSortChange = vi.fn();
+  const onPageChange = vi.fn();
+  render(<DataTable aria-label="远程样本" rows={[9, 12]} pageSize={2} pageIndex={1}
+    onPageChange={onPageChange}
+    columns={[{ id: "value", label: "数值", firstDirection: "descending" }]}
+    serverPage={{ total: 6, sort: { column: "value", direction: "descending" }, onSortChange }}>
+    {shown => shown.map(row => <TableRow key={row}><TableCell>{row}</TableCell></TableRow>)}
+  </DataTable>);
+  const table = within(screen.getByRole("table", { name: "远程样本" }));
+  const pager = within(screen.getByRole("navigation", { name: "远程样本分页" }));
+  expect(table.getAllByRole("cell").map(cell => cell.textContent)).toEqual(["9", "12"]);
+  expect(pager.getByRole("status")).toHaveTextContent("3–4 / 6");
+  fireEvent.click(pager.getByRole("button", { name: "末页" }));
+  expect(onPageChange).toHaveBeenLastCalledWith(2);
+  fireEvent.click(table.getByRole("button", { name: "数值" }));
+  expect(onSortChange).toHaveBeenCalledWith({ column: "value", direction: "ascending" });
+  expect(onPageChange).toHaveBeenLastCalledWith(0);
+});
+
+it("服务端未提供排序时保留返回顺序并支持翻页", () => {
+  const onPageChange = vi.fn();
+  render(<DataTable aria-label="异动样本" rows={[12, 9]} pageSize={2} pageIndex={1}
+    onPageChange={onPageChange}
+    columns={[{ id: "value", label: "数值", value: row => row }]}
+    serverPage={{ total: 6 }}>
+    {shown => shown.map(row => <TableRow key={row}><TableCell>{row}</TableCell></TableRow>)}
+  </DataTable>);
+  const table = within(screen.getByRole("table", { name: "异动样本" }));
+  const pager = within(screen.getByRole("navigation", { name: "异动样本分页" }));
+  expect(table.queryByRole("button", { name: "数值" })).toBeNull();
+  expect(table.getAllByRole("cell").map(cell => cell.textContent)).toEqual(["12", "9"]);
+  fireEvent.click(pager.getByRole("button", { name: "下一页" }));
+  expect(onPageChange).toHaveBeenCalledWith(2);
 });
 
 function Result({ rows, resetKey }: { rows: { name: string; value: number | null }[]; resetKey?: string }) {

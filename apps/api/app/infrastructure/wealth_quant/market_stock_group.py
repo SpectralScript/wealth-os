@@ -8,11 +8,14 @@ from typing import TYPE_CHECKING
 
 from pydantic import TypeAdapter
 from redis.exceptions import RedisError
+from wealth_quant.features.chart_bars import ChartBar, aggregate_chart_bars
 
 from app.core.canonical import stable_hash
 from app.infrastructure.wealth_quant.market_breadth import market_data_cutoff
 from app.infrastructure.wealth_quant.market_cache import _read_cache, _write_cache, refresh_lock
 from app.infrastructure.wealth_quant.market_chart import (
+    CHART_HISTORY_FIRST,
+    ChartBarPeriod,
     project_market_trends,
     project_price_analytics,
 )
@@ -20,6 +23,7 @@ from app.infrastructure.wealth_quant.market_monitor import (
     _enabled_source,
     _market_series,
     _Source,
+    observation_bars,
     read_market_calendar,
     read_market_listings,
 )
@@ -34,6 +38,7 @@ from app.schemas.market_stock_group import (
 from app.schemas.market_trend import MarketTrendParameters
 
 if TYPE_CHECKING:
+    from wealth_quant.providers.market_bars import MarketDayBar
     from wealth_quant.providers.tushare.market_monitor import EquityListing
 
 _SCHEMA = TypeAdapter(StockGroupMarketRead)
@@ -42,22 +47,89 @@ STOCK_GROUP_INDICATOR_WARMUP = 250
 
 
 def project_stock_group_indicators(
-    market: StockGroupMarketRead, trend: MarketTrendParameters, period: int
+    market: StockGroupMarketRead,
+    trend: MarketTrendParameters | None,
+    period: int,
+    *,
+    before: date | None = None,
 ) -> StockGroupMarketRead:
     if not market.rows:
         return market
     closes = [row.close for row in market.rows]
-    trends = project_market_trends(closes, trend)
-    visible = slice(-(period + 1), None)
+    trends = project_market_trends(closes, trend) if trend is not None else [None] * len(closes)
+    eligible = sum(before is None or row.trade_date < before for row in market.rows)
+    start = max(0, eligible - period - 1)
+    visible = slice(start, eligible)
+    rows = [
+        row.model_copy(update={"trend": indicators})
+        for row, indicators in zip(market.rows[visible], trends[visible], strict=True)
+    ]
+    return market.model_copy(
+        update={
+            "rows": rows,
+            "next_before": rows[0].trade_date if start and rows else None,
+            "price_history": [
+                point
+                for point in market.price_history
+                if rows and rows[0].trade_date <= point.date <= rows[-1].trade_date
+            ],
+            "analytics": project_price_analytics(closes) if trend is not None else market.analytics,
+        }
+    )
+
+
+def aggregate_stock_group_market(
+    market: StockGroupMarketRead, bar_period: ChartBarPeriod
+) -> StockGroupMarketRead:
+    source = {row.trade_date: row for row in market.rows}
+    points = aggregate_chart_bars(_chart_bars(market), bar_period)
     return market.model_copy(
         update={
             "rows": [
-                row.model_copy(update={"trend": indicators})
-                for row, indicators in zip(market.rows[visible], trends[visible], strict=True)
-            ],
-            "analytics": project_price_analytics(closes),
+                source[row.trade_date].model_copy(
+                    update={
+                        "return_ratio": (
+                            row.close / row.previous_close - 1
+                            if row.close is not None and row.previous_close is not None
+                            else None
+                        )
+                    }
+                )
+                for row in points
+            ]
         }
     )
+
+
+def _chart_bars(market: StockGroupMarketRead) -> list[ChartBar]:
+    return [
+        ChartBar(
+            row.trade_date,
+            None,
+            None,
+            None,
+            row.close,
+            row.close / (1 + row.return_ratio) if row.return_ratio is not None else None,
+        )
+        for row in market.rows
+    ]
+
+
+def project_stock_group_price_history(market: StockGroupMarketRead) -> StockGroupMarketRead:
+    from app.infrastructure.wealth_quant.strategy_history import project_daily_price_history
+
+    source = _enabled_source()
+    if source is None or not market.rows:
+        return market
+    bars = _chart_bars(market)
+    benchmark = _market_series(
+        "000300.SH", "index", bars[0].trade_date, bars[-1].trade_date, source
+    )
+    start = bars[0].trade_date
+    points = project_daily_price_history(
+        bars, observation_bars(benchmark.rows), start, extended=True
+    )
+    return market.model_copy(update={"price_history": points})
 
 
 def _build_market(
@@ -67,7 +139,6 @@ def _build_market(
     period: int,
     listings: dict[str, EquityListing],
 ) -> StockGroupMarketRead:
-    from wealth_quant.providers.market_bars import MarketDayBar
     from wealth_quant.providers.tushare.stock_group import STOCK_GROUP_BASE, build_stock_group_index
 
     lookback = max(365, 2 * (period + 1) + 30)
@@ -91,6 +162,44 @@ def _build_market(
     window = days[1:]
     if not window:
         return StockGroupMarketRead(status="empty", members=members, trade_date=days[-1])
+
+    bars, missing = read_stock_group_bars(source, window, candidates)
+    index = build_stock_group_index(
+        window, bars, {symbol: item.listed_on for symbol, item in candidates.items()}
+    )
+    latest = {quote.symbol: quote for quote in index.quotes}
+    for item in members:
+        if quote := latest.get(item.symbol):
+            item.close, item.return_ratio = quote.close, quote.return_ratio
+    rows = [StockGroupPointRead.model_validate(row) for row in index.rows]
+    valid = sum(quote.return_ratio is not None for quote in index.quotes)
+    incomplete = bool(missing) or len(rows) < len(window) or len(window) < period
+    if rows:
+        # 基点对应首个有效收益之前的交易日，避免把首日收益当作 0。
+        baseline = days[days.index(rows[0].trade_date) - 1]
+        rows.insert(
+            0,
+            StockGroupPointRead(
+                trade_date=baseline, close=STOCK_GROUP_BASE, return_ratio=None, constituents=None
+            ),
+        )
+    status: StockGroupStatus = "incomplete" if incomplete else "ok"
+    if not rows:
+        status = "unavailable" if missing else "empty"
+    return StockGroupMarketRead(
+        status=status,
+        trade_date=days[-1],
+        members=members,
+        rows=rows,
+        base_level=STOCK_GROUP_BASE if rows else None,
+        valid_members=valid,
+    )
+
+
+def read_stock_group_bars(
+    source: _Source, window: tuple[date, ...], candidates: dict[str, EquityListing]
+) -> tuple[dict[str, list[MarketDayBar]], set[str]]:
+    from wealth_quant.providers.market_bars import MarketDayBar
 
     def load(symbol: str) -> MarketMonitorSeries:
         listing = candidates[symbol]
@@ -124,40 +233,12 @@ def _build_market(
         ]
         for result in series
     }
-    index = build_stock_group_index(
-        window, bars, {symbol: item.listed_on for symbol, item in candidates.items()}
-    )
-    latest = {quote.symbol: quote for quote in index.quotes}
-    for item in members:
-        if quote := latest.get(item.symbol):
-            item.close, item.return_ratio = quote.close, quote.return_ratio
-    rows = [StockGroupPointRead.model_validate(row) for row in index.rows]
-    valid = sum(quote.return_ratio is not None for quote in index.quotes)
-    missing = any(result.status in {"delayed", "unavailable"} for result in series)
-    incomplete = missing or len(rows) < len(window) or len(window) < period
-    if rows:
-        # 基点对应首个有效收益之前的交易日，避免把首日收益当作 0。
-        baseline = days[days.index(rows[0].trade_date) - 1]
-        rows.insert(
-            0,
-            StockGroupPointRead(
-                trade_date=baseline, close=STOCK_GROUP_BASE, return_ratio=None, constituents=None
-            ),
-        )
-    status: StockGroupStatus = "incomplete" if incomplete else "ok"
-    if not rows:
-        status = "unavailable" if missing else "empty"
-    return StockGroupMarketRead(
-        status=status,
-        trade_date=days[-1],
-        members=members,
-        rows=rows,
-        base_level=STOCK_GROUP_BASE if rows else None,
-        valid_members=valid,
-    )
+    return bars, {result.symbol for result in series if result.status in {"delayed", "unavailable"}}
 
 
-def read_stock_group_market(symbols: tuple[str, ...], period: int) -> StockGroupMarketRead:
+def read_stock_group_market(
+    symbols: tuple[str, ...], period: int, *, as_of: date | None = None
+) -> StockGroupMarketRead:
     from wealth_quant.providers.tushare import TushareProviderError
 
     if not symbols:
@@ -165,7 +246,10 @@ def read_stock_group_market(symbols: tuple[str, ...], period: int) -> StockGroup
     source = _enabled_source()
     if source is None:
         return StockGroupMarketRead(status="unconfigured")
-    end = market_data_cutoff()
+    cutoff = market_data_cutoff()
+    end = min(cutoff, as_of) if as_of is not None else cutoff
+    if end < CHART_HISTORY_FIRST:
+        return StockGroupMarketRead(status="empty")
     symbols = tuple(sorted(set(symbols)))
     key = f"wealth-os:stock-group:v2:{stable_hash((source.key, end, period, symbols))}"
     cached = _read_cache(key, _SCHEMA)

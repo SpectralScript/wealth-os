@@ -235,7 +235,7 @@ def _load_industry(
         return None, "loading"
     key = f"{namespace}:industry:{last}"
     try:
-        names = shenwan_catalog(source, last)
+        names = shenwan_catalog(source)
         memberships = shenwan_history(source, last, names)
         snapshot = industry_activity_snapshot(days, sessions, memberships, names)
         if snapshot is None or not snapshot.rows:

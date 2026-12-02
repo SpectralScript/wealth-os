@@ -4,7 +4,11 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 from datetime import date, timedelta
 
-from wealth_quant.features.market_activity import industry_assignments, market_activity_series
+from wealth_quant.features.market_activity import (
+    IndustryMembership,
+    industry_assignments,
+    market_activity_series,
+)
 from wealth_quant.features.market_breadth import market_breadth_series
 from wealth_quant.features.market_environment import IndustryState, equal_weight_environment
 from wealth_quant.features.market_regime_indicators import (
@@ -31,11 +35,12 @@ from wealth_quant.features.market_structure import (
 )
 from wealth_quant.strategy.market_recovery.core_measurements import market_residual10_series
 
+from app.infrastructure.managed_tushare import ManagedTushareSource as _Source
 from app.infrastructure.wealth_quant.market_activity import _activity_dates
 from app.infrastructure.wealth_quant.market_breadth import read_equal_history, read_market_breadth
+from app.infrastructure.wealth_quant.market_industry_directory import read_subindustries
 from app.infrastructure.wealth_quant.market_monitor import (
     _market_series,
-    _Source,
     read_cached_equity_sessions,
 )
 from app.infrastructure.wealth_quant.market_sentiment import read_cached_sentiment_sessions
@@ -44,9 +49,13 @@ from app.infrastructure.wealth_quant.market_structure import (
     _INDUSTRY_TOP,
     _MARKET,
     _STYLES,
-    theme_membership_snapshot,
 )
-from app.infrastructure.wealth_quant.sector_memberships import shenwan_catalog, shenwan_history
+from app.infrastructure.wealth_quant.market_theme_indices import theme_membership_snapshot
+from app.infrastructure.wealth_quant.sector_memberships import (
+    read_shenwan_memberships,
+    shenwan_catalog,
+    shenwan_history,
+)
 from app.infrastructure.wealth_quant.strategy_observations import _read
 from app.schemas.market_breadth import MarketBreadthPointRead
 from app.schemas.strategy_history import StrategyHistoryPoint, StrategyHistoryScope
@@ -287,7 +296,7 @@ def _return_series(
 def _rotation(
     source: _Source, symbol: str, days: tuple[date, ...], start: date, end: date
 ) -> list[StrategyHistoryPoint]:
-    names = shenwan_catalog(source, end)
+    names = shenwan_catalog(source)
     if len(names) < _INDUSTRY_TOP:
         return []
     if symbol != "all" and symbol not in names:
@@ -366,6 +375,24 @@ def _style(
     ]
 
 
+def _sector_membership_history(
+    source: _Source, symbol: str, start: date, end: date
+) -> tuple[IndustryMembership, ...]:
+    if symbol in shenwan_catalog(source):
+        return shenwan_history(source, end, {symbol: symbol}, from_date=start)
+    directory = read_subindustries(source)
+    group = directory.get(symbol)
+    if group is None:
+        return ()
+    return tuple(
+        IndustryMembership(row.symbol, child.code, row.effective_from, row.effective_to)
+        for row in read_shenwan_memberships(source, group.parent_code)
+        if row.level_two is not None
+        and (child := directory.get(row.level_two)) is not None
+        and child.parent_code == group.parent_code
+    )
+
+
 def _sector(
     source: _Source,
     symbol: str,
@@ -381,7 +408,7 @@ def _sector(
         return []
     equity = read_cached_equity_sessions(source, days)
     industry_history, _ = (
-        _read(lambda: shenwan_history(source, end, {symbol: symbol}, from_date=days[0]))
+        _read(lambda: _sector_membership_history(source, symbol, days[0], end))
         if not theme
         else (None, "ok")
     )

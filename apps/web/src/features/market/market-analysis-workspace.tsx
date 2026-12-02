@@ -1,14 +1,13 @@
 "use client";
 
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ChartCandlestick, History } from "lucide-react";
+import { ArrowLeft, History } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 
-import { marketWorkspaces } from "@/components/layout/main-navigation";
-import { PageHeader } from "@/components/layout/page-header";
-import { PageStack } from "@/components/layout/page-layout";
+import { marketIndexSections, marketWorkspaces } from "@/components/layout/main-navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
@@ -26,20 +25,22 @@ import { formatChinaDateTime, todayChinaIsoDate } from "@/lib/time";
 import type { FixedDataVersionRead } from "@/types/data-platform";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
-import { InlineInstrumentMarket } from "./instrument-market-dialog";
+import { MarketBoardHeader, MarketBoardsPage, MarketWorkspaceFrame } from "./market-board-layout";
 import { MarketIndexQuotes } from "./market-index-quotes";
-import { MarketInstrumentSearch, MarketInstrumentSearchButton } from "./market-instrument-search";
+import { MarketInstrumentSearchButton } from "./market-instrument-search";
 import type { MarketInstrumentTarget } from "./instrument-market-panels";
-import { MarketWorkspaceTabs, useMarketWorkspaceView } from "./market-workspace-layout";
+import { MarketWorkspaceTabs, openMarketViewInCurrentPage, useMarketWorkspaceView } from "./market-workspace-layout";
 import { defaultMarketTrend, marketTrendQuery, type MarketTrendSettings } from "./market-trend-settings";
 import { FixedMarketMetricChart, MarketPriceChart } from "./market-price-chart";
 import { useMarketChartHistory } from "./use-market-chart-history";
+import { MarketSecurityWorkspace } from "./market-security-workspace";
 import { MarketChartPeriodControl, type MarketBarPeriod } from "./market-chart-period";
+import { isBeijingExchangeIndex, isBeijingStock } from "./stock-listing";
 import type { MarketChartHistoryControls } from "./wealth-market-chart";
 
 const MarketStructurePanel = dynamic(
   () => import("./market-structure-panel").then((module) => module.MarketStructurePanel),
-  { loading: () => <LoadingState>正在打开行业与题材观察…</LoadingState> },
+  { loading: () => <LoadingState>正在打开板块数据…</LoadingState> },
 );
 const GlobalMacroWorkspace = dynamic(
   () => import("./global-macro-workspace").then((module) => module.GlobalMacroWorkspace),
@@ -51,38 +52,41 @@ const MarketStockBoard = dynamic(
 );
 const MarketStockGroups = dynamic(
   () => import("./market-stock-groups").then((module) => module.MarketStockGroups),
-  { loading: () => <LoadingState>正在打开自选股组…</LoadingState> },
+  { loading: () => <LoadingState>正在打开股票分组…</LoadingState> },
 );
 const MarketSavedFactors = dynamic(
   () => import("./market-saved-factors").then((module) => module.MarketSavedFactors),
   { loading: () => <LoadingState>正在打开因子数据…</LoadingState> },
 );
 const assetTypes = {
-  stock: { key: "stock", label: "A 股", item: "cn_a_daily_bars", example: "600000.SH", unit: "元" },
+  stock: { key: "stock", label: "股票", item: "cn_a_daily_bars", example: "600000.SH", unit: "元" },
   index: { key: "index", label: "中国指数", item: "cn_index_daily_bars", example: "000300.SH", unit: "点" },
   fund: { key: "fund", label: "ETF / 场内基金", item: "cn_fund_daily_bars", example: "510300.SH", unit: "元" },
 } as const;
 
 type AssetType = (typeof assetTypes)[keyof typeof assetTypes];
 type MarketChartMode = "indices" | "instruments";
-const marketAssetChoices = { indices: [assetTypes.index], instruments: [assetTypes.stock, assetTypes.fund] } as const;
-const marketViews = {
-  indices: [
-    { value: "quotes", label: "指数行情" },
-    { value: "structure", label: "行业与题材" },
-    { value: "global", label: "全球市场" },
-  ],
-  instruments: [
-    { value: "quotes", label: "标的行情" },
-    { value: "dashboard", label: "股票榜单" },
-    { value: "groups", label: "自选股组" },
-  ],
-} as const;
+type IndexSection = Exclude<keyof typeof addressableViews, MarketChartMode>;
+const securityAssetTypes = [assetTypes.stock, assetTypes.fund] as const;
+const marketViews = [
+  { value: "quotes", label: "A 股指数" },
+  { value: "styles", label: "风格比较" },
+  { value: "global", label: "全球市场" },
+] as const;
+const instrumentViews = [
+  { value: "stock", label: assetTypes.stock.label },
+  { value: "fund", label: assetTypes.fund.label },
+  { value: "dashboard", label: "股票榜单" },
+] as const;
 const fixedView = { value: "versions", label: "固定版本" } as const;
 const addressableViews = {
-  indices: [...marketViews.indices, fixedView], instruments: [...marketViews.instruments, fixedView],
+  indices: [...marketViews, fixedView],
+  instruments: [...instrumentViews, fixedView],
+  industries: [{ value: "industries", label: marketIndexSections.industries.label }, fixedView],
+  themes: [{ value: "themes", label: marketIndexSections.themes.label }, fixedView],
+  groups: [{ value: "groups", label: marketIndexSections.groups.label }, fixedView],
 };
-const viewAliases = { "market-structure": "structure", "market-benchmark-title": "quotes" };
+const indexViewAliases = { "market-benchmark-title": "quotes" };
 type MarketRow = OpenApiSchemas["MarketChartRowRead"];
 
 const prices = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 4 });
@@ -98,34 +102,52 @@ function addDays(value: string, days: number) {
   return date.toISOString().slice(0, 10);
 }
 
-export function MarketAnalysisWorkspace({ mode, initialSymbol, initialKind }: {
-  mode: MarketChartMode; initialSymbol?: string; initialKind?: "stock" | "fund";
+export function MarketAnalysisWorkspace({ mode, indexSection, initialSymbol, initialKind = "stock", initialQuery }: {
+  mode: MarketChartMode; indexSection?: IndexSection; initialSymbol?: string; initialKind?: "stock" | "fund"; initialQuery?: string;
 }) {
   const { client, isAuthenticated, cacheScope = "anonymous" } = useDataPlatformClient();
-  const views = marketViews[mode];
-  const choices = marketAssetChoices[mode];
-  const [type, setType] = useState<AssetType["key"]>(() => initialKind ?? choices[0].key);
-  const asset = choices.find((item) => item.key === type) ?? choices[0];
+  const router = useRouter();
+  const title = indexSection ? marketIndexSections[indexSection].label : marketWorkspaces[mode].label;
+  const [fixedKind, setFixedKind] = useState(initialKind);
+  const [lookup, setLookup] = useState(initialQuery);
   const linkedSymbol = initialSymbol?.trim().toUpperCase() ?? "";
-  const validLinkedSymbol = /^[A-Z0-9][A-Z0-9._-]{0,31}$/.test(linkedSymbol);
-  const view = useMarketWorkspaceView(addressableViews[mode], viewAliases);
-  const symbol = validLinkedSymbol && (mode === "indices" || asset.key === (initialKind ?? "stock"))
+  const unsupportedLinkedStock = mode === "instruments" && initialKind === "stock" && isBeijingStock(linkedSymbol);
+  const validLinkedSymbol = /^[A-Z0-9][A-Z0-9._-]{0,31}$/.test(linkedSymbol)
+    && !unsupportedLinkedStock && !(mode === "indices" && isBeijingExchangeIndex(linkedSymbol));
+  const defaultView = indexSection ?? (mode === "instruments" ? initialKind : "quotes");
+  const view = useMarketWorkspaceView(addressableViews[indexSection ?? mode],
+    mode === "indices" ? indexViewAliases : undefined, defaultView);
+  const viewingVersions = view.value === "versions";
+  const asset = mode === "indices" ? assetTypes.index
+    : assetTypes[viewingVersions ? fixedKind : view.value === "fund" ? "fund" : "stock"];
+  const legacyStructure = mode === "indices" && !indexSection && (view.anchor === "structure" || view.anchor === "market-structure");
+  const legacyGroups = !indexSection && view.anchor === "groups";
+  useEffect(() => {
+    if (legacyStructure) router.replace(`${marketIndexSections.industries.href}${window.location.search}`);
+    if (legacyGroups) {
+      const params = new URLSearchParams(window.location.search);
+      const linked = new URLSearchParams();
+      for (const key of ["group", "member"]) {
+        const value = params.get(key);
+        if (value) linked.set(key, value);
+      }
+      router.replace(`${marketIndexSections.groups.href}${linked.size ? `?${linked}` : ""}`);
+    }
+  }, [legacyGroups, legacyStructure, router]);
+  const symbol = validLinkedSymbol && (mode === "indices" || asset.key === initialKind)
     ? linkedSymbol : asset.example;
   const [recent, setRecent] = useState<MarketInstrumentTarget[]>(() =>
-    mode === "instruments" && /^\d{6}\.(SH|SZ|BJ)$/.test(linkedSymbol)
-      ? [{ kind: initialKind ?? "stock", symbol: linkedSymbol, name: linkedSymbol }] : []);
+    mode === "instruments" && validLinkedSymbol && /^\d{6}\.(SH|SZ)$/.test(linkedSymbol)
+      ? [{ kind: initialKind, symbol: linkedSymbol, name: linkedSymbol }] : []);
   const [selectedSymbols, setSelectedSymbols] = useState<Partial<Record<AssetType["key"], string>>>({});
   const assetRecent = recent.filter((target) => target.kind === asset.key);
   const selected = assetRecent.find((target) => target.symbol === selectedSymbols[asset.key]) ?? assetRecent[0];
   const [visitedVersions, setVisitedVersions] = useState(false);
-  const [returnView, setReturnView] = useState("quotes");
-  const [visitedStructure, setVisitedStructure] = useState(false);
+  const [returnView, setReturnView] = useState<string>(defaultView);
   const [visitedDashboard, setVisitedDashboard] = useState(false);
-  const [visitedGroups, setVisitedGroups] = useState(false);
-  const viewingVersions = view.value === "versions";
-  const viewingStructure = view.value === "structure";
+  const [visitedStyles, setVisitedStyles] = useState(false);
   const viewingDashboard = view.value === "dashboard";
-  const viewingGroups = view.value === "groups";
+  const viewingStyles = view.value === "styles";
   const fixedTitle = useRef<HTMLHeadingElement>(null);
   const fixedEntry = useRef<HTMLButtonElement>(null);
   const restoreFocus = useRef(false);
@@ -147,27 +169,51 @@ export function MarketAnalysisWorkspace({ mode, initialSymbol, initialKind }: {
       return items.map((item, i) => i === index ? { ...target, name, listing_board } : item);
     });
     setSelectedSymbols((symbols) => ({ ...symbols, [target.kind]: target.symbol }));
-    updateInstrumentLocation(target.kind, target.symbol);
+    setLookup(undefined);
+    const url = instrumentLocation(target.kind, target.symbol);
+    url.searchParams.delete("q");
+    window.history.replaceState(null, "", url);
   }
 
-  const assetPicker = choices.length > 1 ? <Select value={asset.key} onValueChange={(value) => {
-    const next = value as AssetType["key"];
-    setType(next);
-    updateInstrumentLocation(next, selectedSymbols[next] ?? recent.find((item) => item.kind === next)?.symbol);
+  const selectedSymbolFor = (kind: AssetType["key"]) => selectedSymbols[kind]
+    ?? recent.find((item) => item.kind === kind)?.symbol;
+  const fixedAssetPicker = mode === "instruments" ? <Select value={fixedKind} onValueChange={(value) => {
+    if (value !== "stock" && value !== "fund") return;
+    setFixedKind(value);
+    window.history.replaceState(null, "", instrumentLocation(value, selectedSymbolFor(value)));
   }}>
     <SelectTrigger aria-label="标的类别" className="w-auto"><SelectValue /></SelectTrigger>
     <SelectContent><SelectGroup>
-      {choices.map((item) => <SelectItem key={item.key} value={item.key}>{item.label}</SelectItem>)}
+      {securityAssetTypes.map((item) => <SelectItem key={item.key} value={item.key}>{item.label}</SelectItem>)}
     </SelectGroup></SelectContent>
   </Select> : null;
 
   function selectView(value: string) {
-    if (value === "versions") setReturnView(view.value);
+    if (value === "versions") {
+      setReturnView(view.value);
+      if (asset.key !== "index") setFixedKind(asset.key);
+    }
     if (value === "versions" || viewingVersions) setVisitedVersions(true);
-    if (value === "structure" || viewingStructure) setVisitedStructure(true);
     if (value === "dashboard" || viewingDashboard) setVisitedDashboard(true);
-    if (value === "groups" || viewingGroups) setVisitedGroups(true);
+    if (value === "styles" || viewingStyles) setVisitedStyles(true);
+    if (indexSection && value === indexSection) {
+      openMarketViewInCurrentPage(`${marketIndexSections[indexSection].href}${window.location.search}`);
+      return;
+    }
+    if (mode === "instruments" && (value === "stock" || value === "fund")) {
+      const url = instrumentLocation(value, selectedSymbolFor(value));
+      url.hash = value;
+      openMarketViewInCurrentPage(url.href);
+      return;
+    }
     view.setValue(value);
+  }
+
+  function navigateIndex(href: string) {
+    const targetUrl = new URL(href, window.location.href);
+    if (targetUrl.pathname !== window.location.pathname) return false;
+    targetUrl.search = window.location.search;
+    return openMarketViewInCurrentPage(targetUrl.href);
   }
 
   function switchFixedView(value: string) {
@@ -175,109 +221,69 @@ export function MarketAnalysisWorkspace({ mode, initialSymbol, initialKind }: {
     selectView(value);
   }
 
-  return (
-    <PageStack className="gap-4">
-      <PageHeader title={marketWorkspaces[mode].label}
-        actions={isAuthenticated ? <>
+  const pageActions = isAuthenticated ? <>
           {viewingVersions ? <>
             <Button variant="outline" size="sm" onClick={() => switchFixedView(returnView)}><ArrowLeft aria-hidden="true" />返回行情</Button>
             <Button asChild variant="outline" size="sm"><Link href={`/data/assets?item=${asset.item}`}>标准数据</Link></Button>
-          </> : <Button ref={fixedEntry} variant="outline" size="sm" onClick={() => switchFixedView("versions")}><History aria-hidden="true" />固定版本</Button>}
-          <MarketInstrumentSearchButton initialScope={mode === "indices" ? "index" : "all"} />
-        </> : undefined}
-      />
-      {isAuthenticated && client ? (
-        <Tabs value={view.value} onValueChange={selectView}
-          activationMode="manual" className="min-w-0 max-sm:[&>[role=tablist]>[role=tab]]:basis-auto xl:[&_.scroll-mt-24]:scroll-mt-28">
-          {!viewingVersions ? <MarketWorkspaceTabs label={`${marketWorkspaces[mode].label}视图`} views={views} pageNavigation /> : null}
-          {mode === "instruments" ? <TabsContent value="dashboard" forceMount className="mt-4 data-[state=inactive]:hidden">
+          </> : <Button ref={fixedEntry} variant="outline" size="sm"
+            onClick={() => switchFixedView("versions")}><History aria-hidden="true" />固定版本</Button>}
+          <MarketInstrumentSearchButton key={asset.key} initialScope={asset.key} />
+        </> : undefined;
+  const canView = isAuthenticated && Boolean(client);
+  const content = isAuthenticated && client ? <>
+          {!viewingVersions && mode === "indices" && !indexSection && !legacyStructure && !legacyGroups
+            ? <MarketWorkspaceTabs label="市场视图" views={marketViews} level={2} /> : null}
+          {mode === "instruments" ? <TabsContent value="dashboard" forceMount className="mt-0 data-[state=inactive]:hidden">
             {viewingDashboard || visitedDashboard ? <MarketStockBoard key={cacheScope} active={viewingDashboard} /> : null}
           </TabsContent> : null}
-          {mode === "instruments" ? <TabsContent value="groups" forceMount className="mt-4 data-[state=inactive]:hidden">
-            {viewingGroups || visitedGroups ? <MarketStockGroups key={cacheScope} active={viewingGroups} /> : null}
+          {indexSection === "groups" ? <div hidden={viewingVersions}>
+            <MarketStockGroups key={cacheScope} active={!viewingVersions} />
+          </div> : null}
+          {mode === "indices" && !indexSection && !legacyStructure && !legacyGroups ? <TabsContent value="quotes" forceMount
+            className="mt-4 data-[state=inactive]:hidden">
+            <MarketIndexQuotes symbol={validLinkedSymbol ? linkedSymbol : ""} active={view.value === "quotes"} />
           </TabsContent> : null}
-          <TabsContent value="quotes" forceMount={mode === "indices" ? true : undefined} className="mt-4 data-[state=inactive]:hidden">
-            {mode === "indices" ? <MarketIndexQuotes symbol={validLinkedSymbol ? linkedSymbol : ""} active={view.value === "quotes"} /> :
-              <div className="grid min-w-0 gap-4">
-                <Card variant="flat" className="min-w-0">
-                  <MarketLiveLookup key={asset.key} asset={asset} symbol={selected?.symbol ?? ""} onOpen={selectSymbol}
-                    assetPicker={assetPicker} />
-                </Card>
-                {selected ? <div className={`grid min-w-0 items-start gap-3 ${assetRecent.length > 1 ? "xl:grid-cols-[10rem_minmax(0,1fr)]" : ""}`}>
-                  {assetRecent.length > 1 ? <RecentInstruments items={assetRecent} selected={selected.symbol} onSelect={selectSymbol} /> : null}
-                  <Card variant="flat" className="min-w-0"><InlineInstrumentMarket key={`${asset.key}:${selected.symbol}`} target={selected} /></Card>
-                </div> : <EmptyState title={`查看${asset.label}日线`}
-                  action={<Button variant="outline" size="sm"
-                    onClick={() => selectSymbol({ kind: asset.key, name: asset.example, symbol: asset.example })}>查看 {asset.example}</Button>}>
-                  可用名称或代码搜索，查看行情、资料、指标和因子。
-                </EmptyState>}
-              </div>}
-          </TabsContent>
-          {mode === "indices" ? <TabsContent value="structure" forceMount className="mt-4 data-[state=inactive]:hidden">
-            {viewingStructure || visitedStructure ? <MarketStructurePanel active={viewingStructure} /> : null}
+          {mode === "instruments" && asset.key !== "index" ? <TabsContent key={asset.key} value={asset.key} className="mt-0">
+            <MarketSecurityWorkspace kind={asset.key} example={asset.example} recent={assetRecent} selected={selected}
+              lookup={lookup} unsupportedSymbol={asset.key === "stock" && unsupportedLinkedStock ? linkedSymbol : undefined} onSelect={selectSymbol} />
           </TabsContent> : null}
-          {mode === "indices" ? <TabsContent value="global" className="mt-4">
+          {(indexSection === "industries" || indexSection === "themes") && !viewingVersions
+            ? <MarketStructurePanel section={indexSection} /> : null}
+          {mode === "indices" && !indexSection && (viewingStyles || visitedStyles)
+            ? <TabsContent value="styles" forceMount className="mt-4 data-[state=inactive]:hidden">
+              <MarketStructurePanel section="styles" active={viewingStyles} />
+            </TabsContent> : null}
+          {mode === "indices" && !indexSection ? <TabsContent value="global" className="mt-4">
             <GlobalMacroWorkspace />
           </TabsContent> : null}
           <TabsContent value="versions" forceMount aria-labelledby="market-fixed-versions-title"
             className="min-w-0 gap-4 data-[state=active]:grid data-[state=inactive]:hidden">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
-              <h2 id="market-fixed-versions-title" ref={fixedTitle} tabIndex={-1} className="text-base font-semibold">固定版本行情</h2>
-              {assetPicker}
-            </div>
+            <Card><MarketBoardHeader title="固定版本行情" id="market-fixed-versions-title" headingRef={fixedTitle} actions={fixedAssetPicker} /></Card>
             {viewingVersions || visitedVersions ? <MarketSelection key={`${cacheScope}:${asset.item}`} asset={asset}
               symbol={selected?.symbol ?? symbol} client={client} cacheScope={cacheScope} active={viewingVersions} /> : null}
           </TabsContent>
-        </Tabs>
-      ) : <LoginRequiredState>登录后查看行情和已授权的固定版本。</LoginRequiredState>}
-    </PageStack>
-  );
+      </> : <LoginRequiredState>登录后查看行情和已授权的固定版本。</LoginRequiredState>;
+
+  const tabsProps = { value: view.value, onValueChange: selectView, activationMode: "manual" as const,
+    className: "min-w-0 xl:[&_.scroll-mt-24]:scroll-mt-28" };
+  return mode === "indices"
+    ? <MarketBoardsPage section={indexSection} actions={pageActions} onNavigate={navigateIndex}
+      showSections={canView && !viewingVersions}><Tabs {...tabsProps}>{content}</Tabs></MarketBoardsPage>
+    : <Tabs {...tabsProps}>
+      <MarketWorkspaceFrame title={title} description="沪深 A 股、ETF 与场内基金行情" actions={pageActions}
+        navigation={canView && !viewingVersions ? <MarketWorkspaceTabs label={`${title}视图`} views={instrumentViews} /> : undefined}>
+        {content}
+      </MarketWorkspaceFrame>
+    </Tabs>;
 }
 
-function updateInstrumentLocation(kind: MarketInstrumentTarget["kind"], symbol?: string) {
+function instrumentLocation(kind: MarketInstrumentTarget["kind"], symbol?: string) {
   const url = new URL(window.location.href);
   if (kind === "fund") url.searchParams.set("kind", kind);
   else url.searchParams.delete("kind");
   if (symbol) url.searchParams.set("symbol", symbol);
   else url.searchParams.delete("symbol");
-  window.history.replaceState(null, "", url);
-}
-
-function RecentInstruments({ items, selected, onSelect }: {
-  items: MarketInstrumentTarget[]; selected: string; onSelect: (target: MarketInstrumentTarget) => void;
-}) {
-  return <Card variant="flat" className="min-w-0 xl:sticky xl:top-28">
-    <CardHeader className="border-b px-3 py-2.5">
-      <CardTitle asChild className="text-sm"><h2 id="market-recent-title">最近查看</h2></CardTitle>
-    </CardHeader>
-    <nav aria-labelledby="market-recent-title" className="min-w-0 p-1.5">
-      <ul className="flex gap-1 overflow-auto xl:max-h-[60dvh] xl:flex-col">
-        {items.map((target) => <li key={target.symbol} className="shrink-0">
-          <Button variant={target.symbol === selected ? "secondary" : "ghost"} size="sm"
-            className="h-auto min-h-9 w-full justify-start py-1.5 text-left tabular-nums" aria-current={target.symbol === selected ? "true" : undefined}
-            onClick={() => onSelect(target)}>
-            <ChartCandlestick aria-hidden="true" className="text-muted-foreground" />
-            <span className="grid min-w-0 gap-0.5">
-              <span className="truncate" title={target.name}>{target.name}</span>
-              {target.name !== target.symbol ? <span className="text-xs text-muted-foreground">{target.symbol}</span> : null}
-            </span>
-          </Button>
-        </li>)}
-      </ul>
-    </nav>
-  </Card>;
-}
-
-function MarketLiveLookup({ asset, symbol, onOpen, assetPicker }: {
-  asset: AssetType;
-  symbol: string;
-  onOpen: (target: MarketInstrumentTarget) => void;
-  assetPicker: ReactNode;
-}) {
-  return <div className="grid items-start gap-2 p-4 sm:grid-cols-[auto_minmax(16rem,29rem)] sm:justify-start">
-    {assetPicker}
-    <MarketInstrumentSearch scope={asset.key} label="搜索行情标的" initialValue={symbol} onSelect={onOpen} stockGroupActions />
-  </div>;
+  return url;
 }
 
 function MarketSelection({ asset, symbol, client, cacheScope, active }: {
@@ -368,17 +374,9 @@ function MarketVersionWorkspace({ asset, symbol: initialSymbol, detail, client, 
   const versionEnd = detail.business_time_end?.slice(0, 10) ?? addDays(todayChinaIsoDate(), 1);
   const series = useMarketChartHistory({
     queryKey: ["market-fixed-history", cacheScope, detail.reference.id, applied, versionStart, versionEnd, trendQuery, period],
-    async fetchPage(before, signal) {
-      const end = before ?? versionEnd;
-      if (period !== "day") {
-        return client.getMarketChartHistory(detail.reference.id, { symbol: applied, before: end, period }, signal, trendQuery);
-      }
-      const windowStart = addDays(end, -184);
-      const start = versionStart && versionStart > windowStart ? versionStart : windowStart;
-      const response = await client.getMarketChart(detail.reference.id, { symbol: applied, start, end }, signal, trendQuery);
-      const hasMore = versionStart ? start > versionStart : response.rows.length > 0;
-      return { ...response, next_before: hasMore ? start : null };
-    },
+    fetchPage: (before, signal) => client.getMarketChartHistory(
+      detail.reference.id, { symbol: applied, before: before ?? versionEnd, period }, signal, trendQuery,
+    ),
     enabled: active && Boolean(applied) && (!versionStart || versionStart < versionEnd),
     prefetch: active,
     staleTime: Infinity,

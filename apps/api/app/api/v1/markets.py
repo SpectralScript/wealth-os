@@ -10,11 +10,15 @@ from app.application.financial_objects import instrument_research_identity
 from app.application.program_runs import ExecutionNotFoundError
 from app.db.session import get_db
 from app.domain.financial_objects import (
+    BEIJING_STOCK_MESSAGE,
     OBJECT_CAPABILITIES,
     FinancialObjectRead,
+    FinancialObjectRole,
     InstrumentResearchIdentity,
     ObjectKind,
     financial_object,
+    is_beijing_exchange_index,
+    is_beijing_stock,
 )
 from app.infrastructure.wealth_quant.stock_listing import stock_listing_board
 from app.models import (
@@ -40,6 +44,9 @@ from app.schemas.market import (
     MarketSessionRead,
 )
 from app.services.market import (
+    UnsupportedBeijingIndexError,
+    UnsupportedBeijingStockError,
+    check_instrument_detail_scope,
     count_instruments,
     get_instrument_by_market_symbol,
     get_instrument_profile,
@@ -182,12 +189,26 @@ def _instrument_read(instrument: Instrument) -> InstrumentRead:
     return result
 
 
+def _require_detail_instrument(instrument: Instrument | None, symbol: str = "") -> Instrument:
+    if instrument is None:
+        if is_beijing_stock(symbol) and not is_beijing_exchange_index(symbol):
+            raise HTTPException(status_code=422, detail=BEIJING_STOCK_MESSAGE)
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到该证券。")
+    try:
+        check_instrument_detail_scope(instrument)
+    except UnsupportedBeijingStockError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    except UnsupportedBeijingIndexError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    return instrument
+
+
 @router.get(
     "/instruments",
     response_model=InstrumentListResponse,
     tags=["instruments"],
-    summary="列出证券",
-    description="返回按市场代码和自由文本查询筛选的证券。",
+    summary="列出登记证券与指数",
+    description="按对象角色、类型、市场和自由文本查询登记对象。",
 )
 def get_instruments(
     db: DbSession,
@@ -197,6 +218,7 @@ def get_instruments(
     offset: InstrumentOffset = 0,
     sort: InstrumentSort = "market",
     kind: ObjectKind | None = None,
+    role: FinancialObjectRole | None = None,
 ) -> InstrumentListResponse:
     items = list_instruments(
         db,
@@ -206,8 +228,9 @@ def get_instruments(
         offset=offset,
         sort=sort,
         kind=kind,
+        role=role,
     )
-    total = count_instruments(db, market_code=market, query=q, kind=kind)
+    total = count_instruments(db, market_code=market, query=q, kind=kind, role=role)
     return InstrumentListResponse(
         items=[_instrument_read(item) for item in items],
         total=total,
@@ -226,7 +249,7 @@ def get_financial_object_kinds() -> list[FinancialObjectRead]:
         "fund": "基金",
         "index": "指数",
         "industry": "行业",
-        "theme": "专题",
+        "theme": "题材",
         "universe": "研究对象集合",
         "portfolio": "投资组合",
         "time_series": "时间序列",
@@ -248,6 +271,9 @@ def get_instrument_research_identity(
     as_of: date | None = None,
     known_at: datetime | None = None,
 ) -> InstrumentResearchIdentity:
+    instrument = db.get(Instrument, str(instrument_id))
+    if instrument is not None:
+        _require_detail_instrument(instrument)
     try:
         return instrument_research_identity(db, instrument_id, as_of=as_of, known_at=known_at)
     except ExecutionNotFoundError as exc:
@@ -277,9 +303,7 @@ def get_instrument(
         as_of=as_of,
         known_at_lte=known_at_lte,
     )
-    if instrument is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到该证券。")
-    return _instrument_read(instrument)
+    return _instrument_read(_require_detail_instrument(instrument, symbol))
 
 
 @router.get(
@@ -296,14 +320,21 @@ def get_profile(
     as_of: date | None = None,
     known_at_lte: datetime | None = None,
 ) -> InstrumentProfileRead:
-    profile = get_instrument_profile(
-        db,
-        market_code=market_code,
-        symbol=symbol,
-        as_of=as_of,
-        known_at_lte=known_at_lte,
-    )
+    try:
+        profile = get_instrument_profile(
+            db,
+            market_code=market_code,
+            symbol=symbol,
+            as_of=as_of,
+            known_at_lte=known_at_lte,
+        )
+    except UnsupportedBeijingStockError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    except UnsupportedBeijingIndexError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
     if profile is None:
+        if is_beijing_stock(symbol) and not is_beijing_exchange_index(symbol):
+            raise HTTPException(status_code=422, detail=BEIJING_STOCK_MESSAGE)
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到该证券。")
     instrument, daily_bars, data_freshness, identifiers, corporate_actions = profile
     return InstrumentProfileRead(
@@ -340,9 +371,9 @@ def get_instrument_identifiers(
         as_of=as_of,
         known_at_lte=known_at_lte,
     )
-    if instrument is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到该证券。")
-    return list_instrument_identifiers(db, instrument_id=instrument.id)
+    return list_instrument_identifiers(
+        db, instrument_id=_require_detail_instrument(instrument, symbol).id
+    )
 
 
 @router.get(
@@ -368,11 +399,9 @@ def get_instrument_corporate_actions(
         as_of=as_of,
         known_at_lte=known_at_lte,
     )
-    if instrument is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到该证券。")
     return list_corporate_actions(
         db,
-        instrument_id=instrument.id,
+        instrument_id=_require_detail_instrument(instrument, symbol).id,
         known_at_lte=known_at_lte,
         ex_date_from=ex_date_from,
         ex_date_to=ex_date_to,

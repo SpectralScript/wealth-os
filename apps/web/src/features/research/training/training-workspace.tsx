@@ -73,7 +73,7 @@ function Workspace({ access, initialAttempt, project }: { access: TrainingAccess
     {overview.isPending && <LoadingState>正在读取路线和案例覆盖</LoadingState>}
     {overview.isError && <ApiErrorAlert error={overview.error} onRetry={() => void overview.refetch()} />}
     {info && <Tabs value={tab} onValueChange={setTab}>
-      <TabsList aria-label="训练工作台视图" className="h-auto max-w-full flex-wrap justify-start">
+      <TabsList aria-label="训练工作台视图">
         <TabsTrigger value="route">学习路线</TabsTrigger>
         <TabsTrigger value="practice">历史盲测</TabsTrigger>
         <TabsTrigger value="library">案例库与复盘</TabsTrigger>

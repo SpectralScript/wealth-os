@@ -29,7 +29,7 @@ describe("WealthOS 任务导航", () => {
     render(<MainShell>{content}</MainShell>);
     expect(within(main()).getByRole("link", { name: "工作台" }).getAttribute("aria-current")).toBe("page");
     expect(within(main()).getAllByRole("button").map((button) => button.textContent)).toEqual([
-      "行情与证券", "投资研究", "量化验证", "组合与账本", "风险管理", "决策与复盘", "数据管理", "运行与任务",
+      "市场行情", "投资研究", "量化验证", "组合与账本", "风险管理", "决策与复盘", "数据管理", "运行与任务",
     ]);
     const research = within(main()).getByRole("button", { name: "投资研究" });
     const portfolio = within(main()).getByRole("button", { name: "组合与账本" });
@@ -46,7 +46,7 @@ describe("WealthOS 任务导航", () => {
   });
 
   it.each([
-    ["行情与证券", ["/market/overview", "/market/indices", "/market/instruments", "/research/instruments"]],
+    ["市场行情", ["/market/overview", "/market/indices", "/market/instruments", "/market/anomalies", "/market/watchlist"]],
     ["投资研究", ["/research/daily", "/quant/strategy-boards", "/research/projects", "/quant/routing", "/research/training"]],
     ["量化验证", ["/quant/factors", "/quant/experiments", "/quant/strategies", "/market/validation"]],
     ["组合与账本", ["/portfolio/accounts", "/portfolio/positions", "/decisions/external-facts", "/decisions/reconciliation", "/portfolio/performance"]],
@@ -62,7 +62,7 @@ describe("WealthOS 任务导航", () => {
   });
 
   it.each([
-    ["/market/overview", "行情与证券", "市场环境"],
+    ["/market/overview", "市场行情", "市场驾驶舱"],
     ["/research/daily", "投资研究", "日常研究"],
     ["/quant/experiments", "量化验证", "实验与回测"],
     ["/portfolio/positions", "组合与账本", "真实持仓"],
@@ -70,7 +70,10 @@ describe("WealthOS 任务导航", () => {
     ["/reviews/decisions", "决策与复盘", "决策复盘"],
     ["/data/assets", "数据管理", "标准数据"],
     ["/tasks/overview", "运行与任务", "运行概览"],
-    ["/research/instruments", "行情与证券", "证券资料"],
+    ["/market/instruments", "市场行情", "股票与ETF"],
+    ["/market/anomalies", "市场行情", "异动监测"],
+    ["/market/watchlist", "市场行情", "我的自选"],
+    ["/market/indices", "市场行情", "板块与指数"],
     ["/market/validation", "量化验证", "市场状态验证"],
     ["/risk/simulations", "风险管理", "风控模拟"],
   ])("打开 %s 时定位当前分组和实际链接", (pathname, group, label) => {
@@ -84,7 +87,11 @@ describe("WealthOS 任务导航", () => {
   it.each([
     ["/research/projects/new", "/research/projects", "新建研究项目"],
     ["/research/evidence", "/research/projects", "研究证据"],
-    ["/research/instruments/CN/600000.SS", "/research/instruments", "证券详情"],
+    ["/research/instruments/CN/600000.SS", "/market/instruments", "证券详情"],
+    ["/market/indices/industries", "/market/indices", "行业板块"],
+    ["/market/indices/themes", "/market/indices", "题材板块"],
+    ["/market/indices/clusters", "/market/indices", "聚类板块"],
+    ["/market/indices/groups", "/market/indices", "自定义板块"],
     ["/quant/strategy-boards/D1", "/quant/strategy-boards", "SD-01 · 宽基市场超跌修复"],
     ["/quant/factors/compare", "/quant/factors", "因子比较"],
   ])("子页面 %s 回链所属工作区，保持当前位置准确", (pathname, href, label) => {
@@ -105,6 +112,15 @@ describe("WealthOS 任务导航", () => {
       );
     }
     expect(pages.some(({ href }) => href === "/quant/models")).toBe(false);
+    expect(pages.some(({ href }) => href === "/research/instruments")).toBe(false);
+    expect(pages.some(({ href }) => href === "/market/indices/listings")).toBe(false);
+    expect(pages.some(({ href }) => href === "/market/clusters")).toBe(false);
+    expect(pages.map(({ href, label }) => [href, label])).toEqual(expect.arrayContaining([
+      ["/market/indices/industries", "行业板块"],
+      ["/market/indices/themes", "题材板块"], ["/market/indices/groups", "自定义板块"],
+      ["/market/indices/clusters", "聚类板块"],
+      ["/market/watchlist", "我的自选"],
+    ]));
     expect(getWorkbenchLocation("/quant/models")).toMatchObject({ current: "模型评估", group: { key: "quant" } });
   });
 

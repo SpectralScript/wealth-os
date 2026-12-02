@@ -37,6 +37,27 @@ it("趋势质量图例按选中日展示数值，保留零值和缺失值的区�
   expect(within(help).getByText(/有效日线/)).toBeTruthy();
 });
 
+it("成交量和成交额分别显示所选分钟的三条均线与计算口径", async () => {
+  const row = {
+    trade_date: "2026-11-27T02:30:00Z", close: 11, volume: 15, amount: 600,
+    turnover_averages: { volume: { 5: 20, 10: 25, 20: 30 }, amount: { 5: 0, 10: 800, 20: null } },
+  } satisfies WealthMarketChartRow;
+  const plots = marketTrendPlots([row], defaultMarketTrend);
+  render(<>
+    <MarketIndicatorLegend pane="volume" row={row} plots={plots} volumeUnit="股" daily={false} minuteLabel="11/27 10:30" compact />
+    <MarketIndicatorLegend pane="amount" row={row} plots={plots} amountUnit="原币" daily={false} minuteLabel="11/27 10:30" compact />
+  </>);
+  const volume = screen.getByRole("group", { name: "成交量" });
+  const amount = screen.getByRole("group", { name: "成交额" });
+  expect(within(volume).getAllByRole("definition").map((value) => value.textContent)).toEqual(["20", "25", "30"]);
+  expect(within(amount).getAllByRole("definition").map((value) => value.textContent)).toEqual(["0", "800", "—"]);
+  fireEvent.click(within(amount).getByRole("button", { name: "查看成交额说明" }));
+  const help = await screen.findByRole("dialog", { name: "成交额说明" });
+  expect(within(help).getByText("11/27 10:30")).toBeTruthy();
+  expect(within(help).getByText(/分钟 K 线.*算术平均/)).toBeTruthy();
+  expect(within(help).getByText(/有效数据不足/)).toBeTruthy();
+});
+
 it("新副图共享图例，说明包含标的、单位和日期口径", async () => {
   const pane = { id: "atr", title: "平均真实波幅 ATR20", unit: "元" };
   const plot = { id: "atr-20", name: pane.title, label: pane.title, subjectName: "浦发银行", unit: "price" as const,

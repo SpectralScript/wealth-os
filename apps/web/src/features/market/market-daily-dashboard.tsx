@@ -282,7 +282,7 @@ export function IntradayReadout({ data }: { data: Intraday }) {
     <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
       <p>领涨行业按有效成分等权涨幅排序。成交额比较需要此前 20 个交易日同一分钟的有效记录。</p>
       <Button asChild variant="link" size="sm" className="h-auto p-0 text-xs">
-        <Link href="/market/indices#market-structure" prefetch={false}>查看集合收盘强弱</Link>
+        <Link href="/market/indices/industries" prefetch={false}>查看行业收盘强弱</Link>
       </Button>
     </div>
     {data.checkpoints.some((row) => row.status === "unverified") ? <p className="text-xs text-muted-foreground">

@@ -24,9 +24,9 @@ type Display = "price" | "signedPrice" | "percent" | "signedPercent" | "amount" 
 const metricGroups = {
   成分: { weight: ["权重", "percent"] },
   行情: {
-    close: ["收盘价", "price"], return_ratio: ["涨跌幅", "signedPercent"], change_cny: ["涨跌额", "signedPrice"],
+    close: ["最新价", "price"], return_ratio: ["涨跌幅", "signedPercent"], change_cny: ["涨跌额", "signedPrice"],
     open: ["开盘价", "price"], high: ["最高价", "price"], low: ["最低价", "price"],
-    previous_close: ["除权昨收", "price"], amplitude: ["振幅", "percent"],
+    previous_close: ["昨收", "price"], amplitude: ["振幅", "percent"],
     amount_cny: ["成交额", "amount"], volume_shares: ["成交量", "shares"],
   },
   交易与规模: {
@@ -178,7 +178,7 @@ export function ConstituentSnapshotStatus({ data, fetching, failed, retry, dateL
   if (!data && !fetching && !failed) return null;
   return <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
     <p role="status" className="flex flex-wrap gap-x-3 gap-y-1">
-      {dateLabel && data?.trade_date ? <span>行情日 <time dateTime={data.trade_date}>{data.trade_date}</time></span> : null}
+      {dateLabel && data?.trade_date ? <span>TuShare 基准日 <time dateTime={data.trade_date}>{data.trade_date}</time></span> : null}
       {fetching ? <span>正在读取成分行情…</span> : null}
       {failed ? <span>成分行情读取失败</span> : null}
       {issues.map(issue => <span key={issue}>{issue}</span>)}

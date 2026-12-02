@@ -77,12 +77,12 @@ function Workspace({ access, project, initial }: { access: DailyAccess; project:
     {desk.isError && <ApiErrorAlert error={desk.error} onRetry={() => void desk.refetch()} />}
     {desk.data && !project && <MarketDecision desk={desk.data} />}
     <Card id="opportunity-queue" className="scroll-mt-24">
-      <CardHeader>
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <CardHeader layout="toolbar">
+        <div className="grid min-w-0 gap-1">
           <CardTitle asChild><h2>{project ? "本项目研究机会" : "研究机会"}</h2></CardTitle>
-          {desk.data?.can_manage && <Button type="button" size="sm" onClick={() => setCreating(true)}>登记机会</Button>}
+          <CardDescription>查看最初的假设、当前证据和历次处理记录。</CardDescription>
         </div>
-        <CardDescription>查看最初的假设、当前证据和历次处理记录。</CardDescription>
+        {desk.data?.can_manage && <Button type="button" size="sm" onClick={() => setCreating(true)}>登记机会</Button>}
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <Field className="max-w-56">
@@ -102,7 +102,7 @@ function Workspace({ access, project, initial }: { access: DailyAccess; project:
             : <Button asChild variant="outline"><Link href="/research/hypotheses">查看研究假设</Link></Button>}>
           {filter === "all" ? "有可追溯的假设时，再登记证据卡。" : "可切换状态，继续查看现有记录。"}
         </EmptyState>}
-        {!!queue.data?.items.length && <Table aria-label="研究机会队列">
+        {!!queue.data?.items.length && <Table aria-label="研究机会队列" scrollLabel="滚动查看研究机会队列" density="compact">
           <TableHeader><TableRow>
             <TableHead>机会</TableHead><TableHead>主策略</TableHead><TableHead>状态</TableHead><TableHead>最近更新</TableHead>
           </TableRow></TableHeader>

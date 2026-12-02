@@ -7,14 +7,33 @@ export type MarketPriceAdjustment = NonNullable<OpenApiSchemas["MarketMonitorSer
 export type MarketDetailSection = "profile" | "metrics" | "reports";
 export type MarketSearchScope = "all" | MarketKind;
 export type MarketInstrumentMatch = OpenApiSchemas["MarketInstrumentMatchRead"];
+export type BoardIndexWeighting = NonNullable<OpenApiSchemas["StockGroupMarketRead"]["weighting"]>;
 
 export function searchMarketInstruments(token: string, keyword: string, scope: MarketSearchScope, signal?: AbortSignal) {
   const query = new URLSearchParams({ q: keyword, scope });
   return getJson<OpenApiSchemas["MarketInstrumentSearchRead"]>(`/api/v1/market-monitor/instruments/search?${query}`, token, signal);
 }
 
+export function readSectorBoardConstituents(token: string, kind: "industry" | "theme", symbol: string, signal?: AbortSignal) {
+  return getJson<OpenApiSchemas["BoardConstituentsRead"]>(
+    `/api/v1/market-monitor/boards/${kind}/${encodeURIComponent(symbol)}/constituents`, token, signal,
+  );
+}
+
+export function readCalculatedBoardIndex(token: string, symbol: string,
+  period: number, signal: AbortSignal | undefined, trend: Record<string, string>, barPeriod: string,
+  weighting: BoardIndexWeighting, before?: string | null, asOf?: string | null) {
+  const query = new URLSearchParams({ ...trend, period: String(period), bar_period: barPeriod,
+    include_price_history: String(barPeriod === "day"), weighting });
+  if (before) query.set("before", before);
+  if (asOf) query.set("as_of", asOf);
+  return getJson<OpenApiSchemas["StockGroupMarketRead"]>(
+    `/api/v1/market-monitor/boards/industry/${encodeURIComponent(symbol)}/index?${query}`, token, signal,
+  );
+}
+
 export function isMarketIndexSymbol(symbol: string) {
-  return /^[0-9A-Z]{4,8}\.(SH|SZ|BJ|CSI|WI|SI)$/.test(symbol);
+  return /^[0-9A-Z]{4,8}\.(SH|SZ|BJ|CSI|CNI|WI|SI)$/.test(symbol);
 }
 
 export function readMarketEnvironment(token: string, signal?: AbortSignal) {
@@ -41,7 +60,7 @@ export function readMarketRecoveryEvents(token: string, signal?: AbortSignal) {
 
 export function readLocalMarketRegime(token: string, symbol: string, signal?: AbortSignal, kind: "stock" | "fund" = "stock") {
   return getJson<OpenApiSchemas["LocalRegimeRead"]>(
-    `/api/v1/market-monitor/environment/local/${encodeURIComponent(symbol)}${kind === "fund" ? "?kind=fund" : ""}`, token, signal,
+    `/api/v1/market-monitor/environment/local/${encodeURIComponent(symbol)}?kind=${kind}`, token, signal,
   );
 }
 
@@ -76,6 +95,10 @@ export function readMarketOverview(token: string, signal?: AbortSignal) {
   return getJson<OpenApiSchemas["MarketMonitorRead"]>("/api/v1/market-monitor", token, signal);
 }
 
+export function readMarketBroadIndices(token: string, signal?: AbortSignal) {
+  return getJson<OpenApiSchemas["MarketMonitorRead"]>("/api/v1/market-monitor/broad-indices", token, signal);
+}
+
 export function readMarketBreadth(token: string, signal?: AbortSignal) {
   return getJson<OpenApiSchemas["MarketBreadthRead"]>("/api/v1/market-monitor/breadth", token, signal);
 }
@@ -84,8 +107,32 @@ export function readMarketActivity(token: string, signal?: AbortSignal) {
   return getJson<OpenApiSchemas["MarketActivityRead"]>("/api/v1/market-monitor/activity", token, signal);
 }
 
+export function readMarketIndustryDirectory(token: string, signal?: AbortSignal) {
+  return getJson<OpenApiSchemas["MarketIndustryDirectoryRead"]>("/api/v1/market-monitor/industry-directory", token, signal);
+}
+
+export function readMarketStockThemeDirectory(token: string, signal?: AbortSignal) {
+  return getJson<OpenApiSchemas["MarketStockThemeDirectoryRead"]>("/api/v1/market-monitor/stock-theme-directory", token, signal);
+}
+
 export function readMarketStructure(token: string, signal?: AbortSignal) {
   return getJson<OpenApiSchemas["MarketStructureRead"]>("/api/v1/market-monitor/structure", token, signal);
+}
+
+export function readMarketCandlePatternRules(token: string, signal?: AbortSignal) {
+  return getJson<OpenApiSchemas["CandlePatternRuleRead"][]>("/api/v1/market-monitor/candle-pattern-rules", token, signal);
+}
+
+export function readMarketTrendStageRules(token: string, signal?: AbortSignal) {
+  return getJson<OpenApiSchemas["TrendStageRuleRead"][]>("/api/v1/market-monitor/trend-stage-rules", token, signal);
+}
+
+export function readMovingAveragePatternRules(token: string, signal?: AbortSignal) {
+  return getJson<OpenApiSchemas["MovingAveragePatternRuleRead"][]>("/api/v1/market-monitor/moving-average-pattern-rules", token, signal);
+}
+
+export function readPriceStructureRules(token: string, signal?: AbortSignal) {
+  return getJson<OpenApiSchemas["PriceStructureRuleRead"][]>("/api/v1/market-monitor/price-structure-rules", token, signal);
 }
 
 export function readMarketSentiment(token: string, signal?: AbortSignal) {
@@ -120,10 +167,16 @@ export function readMarketEqualWeight(token: string, signal?: AbortSignal, trend
 
 export function readMarketHistoryPage(token: string, kind: MarketKind, symbol: string, before: string | null,
   signal?: AbortSignal, trend?: Record<string, string>, period = "day",
-  pricing?: { adjustment?: MarketPriceAdjustment; anchor?: string | null }) {
+  pricing?: {
+    adjustment?: MarketPriceAdjustment; anchor?: string | null; liveDay?: boolean;
+    summaryOnly?: boolean; includeVolumeForecast?: boolean;
+  }) {
   const query = new URLSearchParams(trend);
   if (period !== "day") query.set("period", period);
   if (before) query.set("before", before);
+  if (!before && pricing?.liveDay) query.set("live_day", "true");
+  if (pricing?.summaryOnly) query.set("summary_only", "true");
+  if (pricing?.includeVolumeForecast) query.set("include_volume_forecast", "true");
   if (pricing?.adjustment && pricing.adjustment !== "raw") {
     query.set("adjustment", pricing.adjustment);
     if (pricing.anchor) query.set("adjustment_anchor", pricing.anchor);

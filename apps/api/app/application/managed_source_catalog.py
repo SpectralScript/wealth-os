@@ -1,7 +1,9 @@
-"""无凭证的公开来源与受管文件入口。配置与授权沿用统一数据源控制面。"""
+"""受管观察与文件入口。配置与授权沿用统一数据源控制面。"""
 
 from dataclasses import dataclass
 from types import MappingProxyType
+
+FUTU_CONNECTOR = "futu_openapi"
 
 
 @dataclass(frozen=True, slots=True)
@@ -9,10 +11,16 @@ class ManagedSourceDefinition:
     name: str
     documentation_url: str
     imported: bool = False
+    credential_fields: tuple[str, ...] = ()
 
 
 MANAGED_SOURCE_CONNECTORS = MappingProxyType(
     {
+        FUTU_CONNECTOR: ManagedSourceDefinition(
+            "富途开放平台",
+            "https://open.futunn.com/zh-cn/api/overview/",
+            credential_fields=("app_key", "private_key"),
+        ),
         "sina_finance": ManagedSourceDefinition("新浪财经", "https://finance.sina.com.cn/"),
         "ecb": ManagedSourceDefinition("欧洲央行", "https://data.ecb.europa.eu/"),
         "eia": ManagedSourceDefinition(

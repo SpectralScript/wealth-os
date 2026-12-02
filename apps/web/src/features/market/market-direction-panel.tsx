@@ -57,10 +57,10 @@ export function MarketDirectionPanel({ data, pending, error, retry, onOpen, view
           <Tabs value={view} onValueChange={value => onViewChange(value as MarketDirectionView)} className="min-w-0">
             <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 px-4 py-3">
               <CardTitle asChild className="text-sm"><h3>主要指数</h3></CardTitle>
-              <TabsList aria-label="指数趋势指标" className="h-auto flex-wrap">
-                <TabsTrigger value="direction" className="text-xs">斜率与加速度</TabsTrigger>
-                <TabsTrigger value="averages" className="text-xs">均线</TabsTrigger>
-                <TabsTrigger value="quality" className="text-xs">趋势质量</TabsTrigger>
+              <TabsList aria-label="指数趋势指标">
+                <TabsTrigger value="direction">斜率与加速度</TabsTrigger>
+                <TabsTrigger value="averages">均线</TabsTrigger>
+                <TabsTrigger value="quality">趋势质量</TabsTrigger>
               </TabsList>
             </CardHeader>
             <TabsContent value="direction" className="mt-0">

@@ -99,7 +99,7 @@ export function MarketCloseSummary({ state, regime, day, status, activity, senti
           { label: "VR20 历史分位", key: "vr20Percentile", unit: "percent", value: ratio(turnover?.vr20_percentile_60) },
           { label: "量价关系", value: turnover?.price_volume ? marketPriceVolumeLabels[turnover.price_volume] : "—" },
         ]} />
-      <MetricGroup title="板块结构" href="/market/indices#market-structure" className="xl:col-span-2"
+      <MetricGroup title="板块结构" href="/market/indices/industries" className="xl:col-span-2"
         context={leader?.name ?? (state.missing.includes("structure") ? "行业证据待齐" : "暂无已确认主线")}
         metrics={[
           { label: "近 20 日较等权超额", subject: leaderSubject, key: "relativeEqual20", unit: "points", value: points(leader?.relative20), change: leader?.relative20 },

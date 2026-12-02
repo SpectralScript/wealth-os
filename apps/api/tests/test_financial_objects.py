@@ -31,6 +31,7 @@ def test_按类型区分交易证券及取用同一规则(database):
             ("ETF", " exchange_traded_fund "),
             ("指数", "index"),
             ("基金", "fund"),
+            ("未分类样本", "unknown_from_import"),
         ):
             stock = Instrument(
                 market=market,
@@ -44,6 +45,21 @@ def test_按类型区分交易证券及取用同一规则(database):
                 listed_on=date(2020, 1, 1),
             )
             db.add(stock)
+        beijing = Exchange(market=market, code="BSE", name="北京证券交易所")
+        for code, name, kind in (("920001", "北交所样本", "stock"), ("899050", "北证 50", "index")):
+            db.add(
+                Instrument(
+                    market=market,
+                    exchange=beijing,
+                    symbol=code,
+                    name=name,
+                    instrument_type=kind,
+                    lot_size=100,
+                    tick_size="0.01",
+                    listing_status="listed",
+                    listed_on=date(2021, 11, 15),
+                )
+            )
     client = TestClient(app)
     items = {
         row["name"]: row["research_object"] for row in client.get("/instruments").json()["items"]
@@ -57,6 +73,17 @@ def test_按类型区分交易证券及取用同一规则(database):
         and "market_series" in items["指数"]["capabilities"]
     )
     assert items["基金"]["trading_access"] == "unverified"
+    assert items["股票"]["role"] == items["ETF"]["role"] == items["基金"]["role"] == "security"
+    assert items["指数"]["role"] == "index"
+    assert {"北交所样本", "北证 50"}.isdisjoint(items)
+    assert client.get("/instruments/CN/920001/profile").json()["detail"] == "暂不支持北交所股票"
+    assert client.get("/instruments/CN/920001.BJ/profile").json()["detail"] == "暂不支持北交所股票"
+    assert client.get("/instruments/CN/899050").status_code == 404
+    securities = client.get("/instruments", params={"role": "security", "limit": 1}).json()
+    assert securities["total"] == 3 and securities["has_next"]
+    assert securities["items"][0]["research_object"]["role"] == "security"
+    assert client.get("/instruments", params={"kind": "etf", "role": "index"}).json()["total"] == 0
+    assert client.get("/instruments", params={"role": "unclassified"}).json()["total"] == 1
     result = client.get("/instruments", params={"kind": "etf"}).json()
     assert result["total"] == 1 and result["items"][0]["name"] == "ETF"
     assert client.get("/instruments", params={"kind": "company"}).json()["total"] == 0

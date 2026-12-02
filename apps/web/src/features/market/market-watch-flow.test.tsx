@@ -3,10 +3,11 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { afterEach, expect, it, vi } from "vitest";
 
 import { NotificationProvider } from "@/components/ui/notification";
-import { readWatchlistMarket, readWatchlists, updateWatchlist, type StockWatchlist } from "@/lib/api/watchlists";
+import { readMarketFavorites, readWatchlistMarketStructure, readWatchlists, updateWatchlist, type StockWatchlist } from "@/lib/api/watchlists";
 
 import { MarketStockGroupActions } from "./market-add-to-stock-group";
 import { MarketInstrumentSearch } from "./market-instrument-search";
+import { MarketFavoritesWorkspace } from "./market-favorites-workspace";
 import { MarketStockBoard } from "./market-stock-board";
 import { stockGroupKey } from "./market-stock-group-state";
 import { MarketStockGroups } from "./market-stock-groups";
@@ -16,14 +17,16 @@ vi.mock("@/features/auth/session-context", () => ({
   useSession: () => ({ accessToken: "test", user: { id: "qa" } }),
 }));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
+const openGroup = vi.hoisted(() => vi.fn());
 vi.mock("./instrument-market-dialog", () => ({
-  useInstrumentMarketDialog: () => null,
-  InlineInstrumentMarket: ({ target }: { target: { symbol: string } }) => <h2>{target.symbol} K线</h2>,
+  useInstrumentMarketDialog: () => ({ open: openGroup, remove: vi.fn() }),
 }));
 vi.mock("@/lib/api/watchlists", async (load) => ({
   ...await load<typeof import("@/lib/api/watchlists")>(),
   readWatchlists: vi.fn(),
-  readWatchlistMarket: vi.fn().mockResolvedValue({ status: "unavailable" }),
+  readMarketFavorites: vi.fn().mockResolvedValue([]),
+  readWatchlistMarketStructure: vi.fn().mockResolvedValue({ status: "unavailable", group: { top_k: 2, rows: [] } }),
+  readWatchlistConstituents: vi.fn().mockResolvedValue({ status: "empty" }),
   updateWatchlist: vi.fn(),
 }));
 vi.mock("./market-monitor-client", async (load) => ({
@@ -56,21 +59,21 @@ function renderWithCache(element: React.ReactNode, groups: StockWatchlist[] = [d
 }
 
 it("标的可直接追加到既有股组，立即更新列表并提供该组地址", async () => {
-  window.history.replaceState(null, "", "/market/instruments#dashboard");
+  window.history.replaceState(null, "", "/market/indices/groups");
   vi.mocked(updateWatchlist).mockResolvedValue({ ...group, items: [member("600000.SH")] });
   const client = renderWithCache(<MarketStockGroupActions symbol="600000.SH" name="浦发银行" />);
-  fireEvent.click(screen.getByRole("button", { name: "将浦发银行加入其他股组" }));
-  const options = await screen.findByRole("dialog", { name: "加入其他股组" });
+  fireEvent.click(screen.getByRole("button", { name: "将浦发银行加入其他股票分组" }));
+  const options = await screen.findByRole("dialog", { name: "加入其他股票分组" });
   expect(within(options).queryByRole("button", { name: /^自选股/ })).toBeNull();
   fireEvent.click(within(options).getByRole("button", { name: /主线跟踪/ }));
   expect(await within(options).findByText("已加入「主线跟踪」")).toBeTruthy();
   expect(updateWatchlist).toHaveBeenCalledWith("test", "group-1", { add_stock_symbols: ["600000.SH"] });
   expect(client.getQueryData(stockGroupKey("qa"))).toEqual([defaultGroup, { ...group, items: [member("600000.SH")] }]);
-  const groupLink = within(options).getByRole("link", { name: "查看股组" });
-  expect(groupLink.getAttribute("href")).toBe("/market/instruments?group=group-1#groups");
+  const groupLink = within(options).getByRole("link", { name: "查看股票分组" });
+  expect(groupLink.getAttribute("href")).toBe("/market/indices/groups?group=group-1");
   expect((within(options).getByRole("button", { name: /主线跟踪 已加入/ }) as HTMLButtonElement).disabled).toBe(true);
   fireEvent.click(groupLink);
-  expect(window.location.pathname + window.location.search + window.location.hash).toBe("/market/instruments?group=group-1#groups");
+  expect(window.location.pathname + window.location.search + window.location.hash).toBe("/market/indices/groups?group=group-1");
 });
 
 it("搜索与榜单共享自选状态，一键加入和移除只影响默认股组", async () => {
@@ -100,7 +103,9 @@ it("搜索与榜单共享自选状态，一键加入和移除只影响默认股�
   expect(document.activeElement).toBe(results.getByRole("button", { name: /^浦发银行 600000/ }));
   fireEvent.click(fromSearch);
   await waitFor(() => expect(fromBoard.getAttribute("aria-pressed")).toBe("true"));
-  expect(vi.mocked(updateWatchlist).mock.calls[0]).toEqual(["test", "default", { add_stock_symbols: ["600000.SH"] }]);
+  expect(vi.mocked(updateWatchlist).mock.calls[0]).toEqual(["test", "default", {
+    add_stock_symbols: ["600000.SH"], stock_display_names: { "600000.SH": "浦发银行" },
+  }]);
   expect(open).not.toHaveBeenCalled();
   fireEvent.click(fromBoard);
   await waitFor(() => expect(fromSearch.getAttribute("aria-pressed")).toBe("false"));
@@ -108,48 +113,58 @@ it("搜索与榜单共享自选状态，一键加入和移除只影响默认股�
   expect(client.getQueryData(stockGroupKey("qa"))).toEqual([defaultGroup, custom]);
 });
 
-it("股组在报价缺失时仍可就地查看成分，并能回到原列表焦点", async () => {
-  window.history.replaceState(null, "", "/market/instruments?group=group-1#groups");
-  const client = renderWithCache(<MarketStockGroups active />);
-  client.setQueryData(stockGroupKey("qa"), [{ ...group, items: [member("600000.SH"), member("600519.SH")] }]);
-  const first = await screen.findByRole("button", { name: /^600000.SH/ });
-  const second = screen.getByRole("button", { name: /^600519.SH/ });
-  first.focus();
-  fireEvent.keyDown(first, { key: "ArrowDown" });
-  expect(document.activeElement).toBe(second);
-  fireEvent.click(second);
-  expect(await screen.findByRole("heading", { name: "600519.SH K线" })).toBeTruthy();
-  expect(new URLSearchParams(window.location.search).get("member")).toBe("600519.SH");
-  fireEvent.click(screen.getByRole("button", { name: "返回股组走势" }));
-  await waitFor(() => expect(document.activeElement).toBe(second));
-  expect(new URLSearchParams(window.location.search).has("member")).toBe(false);
+it("分组地址和列表名称都直接打开自编行情", async () => {
+  openGroup.mockClear();
+  window.history.replaceState(null, "", "/market/indices/groups?group=group-1");
+  renderWithCache(<MarketStockGroups active />, [defaultGroup, { ...group, items: [member("600000.SH")] }]);
+  await waitFor(() => expect(openGroup).toHaveBeenCalledWith({ kind: "stock-group", symbol: group.id, name: group.name }));
+  fireEvent.click(screen.getByRole("button", { name: "主线跟踪" }));
+  expect(openGroup).toHaveBeenLastCalledWith({ kind: "stock-group", symbol: group.id, name: group.name }, "chart");
+  expect(screen.queryByRole("button", { name: "查看主线跟踪指数" })).toBeNull();
+  expect(await screen.findByText("暂时无法读取分组行情")).toBeTruthy();
 });
 
-it("优先打开默认自选股并锁定组名，保留按成分筛选和近期指数收益", async () => {
-  const defaultGroup = { ...group, id: "default", name: "自选股", is_default: true, items: [member("600000.SH"), member("920001.BJ")] };
-  vi.mocked(readWatchlistMarket).mockResolvedValueOnce({
-    status: "ok", trade_date: "2026-11-26", valid_members: 2,
-    rows: [
-      { trade_date: "2026-11-25", close: 1000, return_ratio: null, constituents: null },
-      { trade_date: "2026-11-26", close: 1020, return_ratio: 0.02, constituents: 2 },
-    ],
+it("自定义股票分组保留轮动和成分编辑，自选股独立跟踪", async () => {
+  vi.mocked(readWatchlistMarketStructure).mockResolvedValueOnce({
+    status: "ok", trade_date: "2026-11-26", group: { top_k: 2, rows: [] },
   });
-  const client = new QueryClient();
-  client.setQueryData(stockGroupKey("qa"), [group, defaultGroup]);
-  render(<QueryClientProvider client={client}><MarketStockGroups active /></QueryClientProvider>);
-  expect(screen.getByRole("combobox", { name: "股组" }).textContent).toBe("自选股");
-  expect(screen.queryByRole("button", { name: "删除股组" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "编辑成分" }));
-  const editor = await screen.findByRole("dialog", { name: "编辑自选股" });
-  expect(within(editor).queryByRole("textbox", { name: "股组名称" })).toBeNull();
+  renderWithCache(<MarketStockGroups active />);
+  const table = screen.getByRole("table", { name: "股票分组强度与内部广度" });
+  expect(await screen.findByRole("heading", { name: "分组轮动对比" })).toBeTruthy();
+  expect(within(table).queryByRole("button", { name: "删除自选股" })).toBeNull();
+  expect(within(table).queryByRole("button", { name: "编辑自选股" })).toBeNull();
+  fireEvent.click(within(table).getByRole("button", { name: "编辑主线跟踪" }));
+  const editor = await screen.findByRole("dialog", { name: "编辑股票分组" });
+  expect(within(editor).getByRole("textbox", { name: "分组名称" })).toBeTruthy();
   fireEvent.click(within(editor).getByRole("button", { name: "取消" }));
-  fireEvent.change(screen.getByRole("searchbox", { name: "搜索股组成分" }), { target: { value: "920001" } });
-  expect(screen.queryByRole("button", { name: /^600000.SH/ })).toBeNull();
-  expect(screen.getByRole("button", { name: /^920001.BJ/ })).toBeTruthy();
-  expect(await screen.findByText("近 3 个月涨跌")).toBeTruthy();
-  expect(screen.queryByRole("group", { name: "指数区间" })).toBeNull();
-  fireEvent.mouseDown(screen.getByRole("tab", { name: "指标与因子" }), { button: 0 });
-  expect(screen.getByRole("heading", { name: "趋势质量" })).toBeTruthy();
+  fireEvent.change(screen.getByRole("searchbox", { name: "筛选分组" }), { target: { value: "主线" } });
+  expect(within(table).queryByRole("button", { name: /^自选股$/ })).toBeNull();
+  expect(within(table).getByRole("button", { name: /^主线跟踪$/ })).toBeTruthy();
+});
+
+it("个人自选从原有股票星标及新分类加载，板块与同代码指数各自打开", async () => {
+  openGroup.mockClear();
+  vi.mocked(readMarketFavorites).mockResolvedValueOnce([
+    { kind: "index", symbol: "801780.SI", name: "银行指数", created_at: date },
+    { kind: "industry", symbol: "801780.SI", name: "银行板块", created_at: date },
+    { kind: "market-board", symbol: "star", name: "科创板", created_at: date },
+  ]);
+  renderWithCache(<MarketFavoritesWorkspace />, [
+    { ...defaultGroup, items: [{ ...member("600000.SS"), display_name: "浦发银行" }] },
+    group,
+  ]);
+  expect(screen.getByRole("button", { name: "浦发银行" })).toBeTruthy();
+  const board = await screen.findByRole("button", { name: "银行板块" });
+  expect(screen.queryByText("科创板", { exact: true })).toBeNull();
+  fireEvent.click(board);
+  expect(openGroup).toHaveBeenLastCalledWith({
+    kind: "board", symbol: "801780.SI", name: "银行板块", boardKind: "industry",
+  });
+  fireEvent.click(screen.getByRole("button", { name: "银行指数" }));
+  expect(openGroup).toHaveBeenLastCalledWith({ kind: "index", symbol: "801780.SI", name: "银行指数" });
+  fireEvent.mouseDown(screen.getByRole("tab", { name: "板块" }), { button: 0 });
+  expect(screen.queryByRole("button", { name: "银行指数" })).toBeNull();
+  expect(screen.getByRole("button", { name: "银行板块" })).toBeTruthy();
 });
 
 it("榜单从地址恢复交易日和榜单类型，切换类型后保留日期", async () => {

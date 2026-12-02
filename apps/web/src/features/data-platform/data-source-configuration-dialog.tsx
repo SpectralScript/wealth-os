@@ -25,6 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { ConnectionTestDetails } from "@/features/data-platform/data-source-connection-test-details";
 import { useDataPlatformClient } from "@/features/data-platform/use-data-platform-client";
 import { dataPlatformQueryKeys } from "@/lib/data-platform-query-keys";
@@ -35,9 +36,11 @@ import type {
 } from "@/types/data-platform";
 
 type ConfigurationForm = {
+  appKey: string;
   environment: string;
   healthCheckIntervalMinutes: string;
   name: string;
+  privateKey: string;
   timeoutSeconds: string;
   token: string;
 };
@@ -110,7 +113,7 @@ export function DataSourceConfigurationDialog({
       setFormError(error instanceof Error ? error.message : "无法保存数据源配置。");
     },
     onSuccess: (configured) => {
-      setForm((current) => ({ ...current, token: "" }));
+      setForm((current) => ({ ...current, appKey: "", privateKey: "", token: "" }));
       void queryClient.invalidateQueries({ queryKey: dataPlatformQueryKeys.sources.all() });
       notify({
         message: configured.source.enabled ? "配置已保存。" : "配置已保存，数据源仍为禁用。",
@@ -128,7 +131,10 @@ export function DataSourceConfigurationDialog({
 
   const connectorName = connector?.package_name ?? "数据源";
   return (
-    <Dialog onOpenChange={onOpenChange} open={open}>
+    <Dialog onOpenChange={(next) => {
+      if (!next) setForm(initialForm(connector, source));
+      onOpenChange(next);
+    }} open={open}>
       <DialogContent
         size="wide"
         onCloseAutoFocus={(event) => {
@@ -199,6 +205,23 @@ export function DataSourceConfigurationDialog({
               </Field>
             ) : null}
 
+            {connector?.code === "futu_openapi" ? <>
+              <Field>
+                <FieldLabel htmlFor="source-config-app-key">富途 AppKey ID</FieldLabel>
+                <Input id="source-config-app-key" autoComplete="new-password" type="password" value={form.appKey}
+                  onChange={(event) => setForm((current) => ({ ...current, appKey: event.target.value }))} />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="source-config-private-key">Ed25519 私钥</FieldLabel>
+                <Textarea id="source-config-private-key" aria-describedby="source-config-private-key-hint"
+                  rows={4} autoComplete="off" spellCheck={false} value={form.privateKey}
+                  onChange={(event) => setForm((current) => ({ ...current, privateKey: event.target.value }))} />
+                <FieldDescription id="source-config-private-key-hint">
+                  {source ? "两项都留空可沿用已保存的凭证。更新时请同时填写。" : "粘贴完整的 Ed25519 PEM 私钥。凭证加密保存。"}
+                </FieldDescription>
+              </Field>
+            </> : null}
+
             {hasTimeoutField(connector) || connector?.capability_schema.probe_supported === true ? <div className="grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
               {hasTimeoutField(connector) ? <Field>
                 <FieldLabel htmlFor="source-config-timeout">连接超时时间（秒）</FieldLabel>
@@ -250,7 +273,7 @@ export function DataSourceConfigurationDialog({
               result={testResult}
             />
             <DialogFooter className="flex-wrap [&>*]:shrink-0">
-              <Button onClick={() => onOpenChange(false)} type="button" variant="outline">
+              <Button onClick={() => { setForm(initialForm(connector, source)); onOpenChange(false); }} type="button" variant="outline">
                 取消
               </Button>
               {connector?.capability_schema.probe_supported === true ? <Button
@@ -285,11 +308,13 @@ function initialForm(
   source: DataSourceCatalogRead | null,
 ): ConfigurationForm {
   return {
+    appKey: "",
     environment: source?.source.environment ?? "production",
     healthCheckIntervalMinutes: String(
       Math.round((source?.source.health_check_interval_seconds ?? 3600) / 60),
     ),
     name: source?.source.name ?? `${connector?.package_name ?? "数据源"} 配置`,
+    privateKey: "",
     timeoutSeconds: String(numberConfig(source?.source.config.timeout_seconds, 30)),
     token: "",
   };
@@ -302,14 +327,22 @@ function configurationDraft(
 ) {
   if (!connector) throw new Error("请先选择连接器。");
   const token = form.token.trim();
+  const appKey = form.appKey.trim();
+  const privateKey = form.privateKey.trim();
   if (connector.code === "tushare" && !token && !source) {
     throw new Error("首次配置 TuShare 时必须填写 Token。");
   }
+  if (connector.code === "futu_openapi" && (!source || appKey || privateKey) && !(appKey && privateKey)) {
+    throw new Error("请同时填写富途 AppKey ID 和 Ed25519 私钥。");
+  }
+  const credentials: Record<string, string> | undefined = connector.code === "futu_openapi" && appKey && privateKey
+    ? { app_key: appKey, private_key: privateKey }
+    : connector.code === "tushare" && token ? { access_token: token } : undefined;
   return {
     config: hasTimeoutField(connector) ? { timeout_seconds: positiveNumber(form.timeoutSeconds, "连接超时时间", 120) } : {},
     connectorCode: connector.code,
     connectorRevision: connector.revision,
-    credentials: connector.code === "tushare" && token ? { access_token: token } : undefined,
+    credentials,
   };
 }
 

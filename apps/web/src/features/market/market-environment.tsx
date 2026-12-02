@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { marketWorkspaces } from "@/components/layout/main-navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageSectionLinks } from "@/components/layout/page-section-links";
 import { PageStack } from "@/components/layout/page-layout";
@@ -155,8 +156,8 @@ export function MarketEnvironment() {
           observingIntraday ? [intraday] : observingClose ? [environment, overview, ...(observingConfirmed ? [breadth, activity, sentiment, risk] : [])] : [];
 
   return (
-    <PageStack className="gap-4">
-      <PageHeader title="市场环境"
+    <PageStack>
+      <PageHeader title={marketWorkspaces.overview.label}
         description={observingIntraday ? "A 股盘中定点观测 · 北京时间" :
           observingClose && snapshotDay ? `A 股市场 · ${snapshotDay} 收盘快照` : undefined}
         actions={<>
@@ -187,14 +188,14 @@ export function MarketEnvironment() {
       />
       <Tabs value={view.value} onValueChange={view.setValue} activationMode="manual"
         className="min-w-0 xl:[&_.scroll-mt-24]:scroll-mt-28">
-        <MarketWorkspaceTabs label="市场环境视图" views={views} pageNavigation />
+        <MarketWorkspaceTabs label={`${marketWorkspaces.overview.label}视图`} views={views} pageNavigation />
         {sectionLinks[view.value] ? (
           <PageSectionLinks label="当前视图章节"
             items={sectionLinks[view.value].map(({ label, anchor }) => ({ label, href: `#${anchor}` }))} />
         ) : null}
         <TabsContent value="overview" className="mt-4 min-w-0 gap-4 data-[state=active]:grid">
           {legacyBenchmarks ? <Button asChild variant="outline" size="sm" className="justify-self-start">
-            <Link href="/market/indices#quotes">查看指数行情</Link>
+            <Link href="/market/indices#quotes">查看 A 股指数</Link>
           </Button> : <MarketDailyDashboard environment={environment.data} breadth={breadth.data} pending={environment.isPending}
             activity={activity.isError ? undefined : activity.data}
             sentiment={sentiment.isError ? undefined : sentiment.data} risk={risk.isError ? undefined : risk.data}
@@ -241,8 +242,8 @@ function MarketBenchmarkStrip({ items, summaryDate, refreshFailed, open }: {
   refreshFailed: boolean;
   open: (item: MarketBenchmark) => void;
 }) {
-  return <Card variant="flat">
-    <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 border-b px-4 py-2">
+  return <Card density="compact">
+    <CardHeader layout="toolbar">
       <div className="flex flex-wrap items-baseline gap-2">
         <CardTitle asChild><h2>宽基收盘快照</h2></CardTitle>
         {refreshFailed ? <span role="status" className="text-xs text-muted-foreground">更新失败 · 显示上次报价</span> : null}

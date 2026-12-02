@@ -3,7 +3,7 @@ import {
 } from "lucide-react";
 
 import { foundationModuleDefinitions } from "@/components/layout/foundation-modules";
-import { marketWorkspaces } from "@/components/layout/main-navigation";
+import { marketIndexSections, marketWatchlistPage, marketWorkspaces } from "@/components/layout/main-navigation";
 import { workflowDefinitions } from "@/components/layout/workflow-definitions";
 import { boardPath, boards, strategyCodes, strategyLabel } from "@/features/strategies/strategy-board-config";
 import { strategyBacktestPath, strategyBoardPath } from "@/features/strategies/strategy-workflow-links";
@@ -43,13 +43,14 @@ export const homePage = page("/home");
 export const workbenchGroups = [
   {
     key: "market",
-    label: "行情与证券",
+    label: "市场行情",
     icon: ChartCandlestick,
     pages: [
-      page(["/market/overview", "市场环境", "政策资金监测 国家队 汇金 证金 实名持股 市场状态"]),
-      page(["/market/indices", "指数、行业与主题", "宽基 成分 集合 风格 全球市场"]),
-      page(["/market/instruments", "股票与基金", "行情 ETF 自选 榜单 涨跌停"]),
-      page(["/research/instruments", "证券资料", "证券资料与历史 证券对象 历史行业归属 分类"]),
+      page([marketWorkspaces.overview.href, marketWorkspaces.overview.label, "市场环境 政策资金监测 国家队 汇金 证金 实名持股 市场状态"]),
+      page([marketWorkspaces.indices.href, marketWorkspaces.indices.label, "A 股指数 宽基 风格比较 全球市场"]),
+      page([marketWorkspaces.instruments.href, marketWorkspaces.instruments.label, "股票 ETF 场内基金 行情 证券资料 榜单 涨跌停"]),
+      page([marketWorkspaces.anomalies.href, marketWorkspaces.anomalies.label, "盘后 盘中 首次涨跌停 急涨急跌 突破 圆弧形态"]),
+      page([marketWatchlistPage.href, marketWatchlistPage.label, "自选股 收藏 跟踪 指数 板块"]),
     ],
   },
   {
@@ -135,6 +136,12 @@ const workbenchPages = workbenchGroups.flatMap((group) =>
 );
 
 const detailGroups = [
+  ...[
+    page([marketIndexSections.industries.href, marketIndexSections.industries.label, "申万 一级行业 二级行业 股票行业归属 行业轮动"]),
+    page([marketIndexSections.themes.href, marketIndexSections.themes.label, "主题 概念 指数成分 题材轮动"]),
+    page([marketIndexSections.clusters.href, marketIndexSections.clusters.label, "股票聚类 盘后 同涨同跌 联动 相似股票 行业 题材"]),
+    page([marketIndexSections.groups.href, marketIndexSections.groups.label, "股票分组 自定义成分 等权指数"]),
+  ].map((section) => ({ ...section, parent: marketWorkspaces.indices.href })),
   ...strategyCodes.map((code) => ({
     ...page([boardPath(code), strategyLabel(code), `${boards[code].purpose} ${boards[code].signals} ${code} S${code}`]),
     parent: strategyBoardPath,
@@ -174,14 +181,16 @@ const recoveryByDomain: Record<string, string> = {
 export function getWorkbenchLocation(pathname: string) {
   if (pathname === homePage.href) return { current: homePage.label };
   const detail = detailGroups.find(({ href }) => pathname === href);
+  const instrumentDetail = /^\/research\/instruments\/[^/]+\/[^/]+$/.test(pathname);
+  const parentHref = detail?.parent ?? (instrumentDetail ? marketWorkspaces.instruments.href : undefined);
   const active = workbenchPages.find(({ href }) =>
-    detail ? href === detail.parent : pathname === href || pathname.startsWith(`${href}/`),
+    parentHref ? href === parentHref : pathname === href || pathname.startsWith(`${href}/`),
   );
   if (active) {
     if (active.href === pathname) return { group: active.group, active, current: active.label };
     const detailLabel: Record<string, string> = {
       "/research/projects": "项目详情",
-      "/research/instruments": "证券详情",
+      [marketWorkspaces.instruments.href]: "证券详情",
       "/quant/factors": "因子详情",
     };
     return { group: active.group, active, parent: active, current: detail?.label ?? detailLabel[active.href] ?? "详情" };

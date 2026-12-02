@@ -70,15 +70,28 @@ def project_adjusted_market_series(
     *,
     listing_date: Callable[[str, MarketKind], date | None],
     visible_start: date,
+    live_day: date | None = None,
 ) -> MarketMonitorSeries:
     from wealth_quant.features.chart_bars import ChartBar
-    from wealth_quant.features.temporal.price_adjustment import adjust_market_bars
+    from wealth_quant.features.temporal.price_adjustment import (
+        adjust_market_bars,
+        provisional_market_factor,
+    )
     from wealth_quant.providers.tushare import TushareErrorKind, TushareProviderError
 
     if adjustment == "raw" or series.kind == "index":
         return series
     tagged = series.model_copy(update={"adjustment": adjustment, "adjustment_anchor": anchor})
-    if not series.rows or source is None:
+    if not series.rows:
+        return tagged
+    live = series.live_daily
+    live_row = series.rows[-1] if live and series.rows[-1].trade_date == live.trade_date else None
+    if source is None:
+        if live and live_row:
+            return tagged.model_copy(update={
+                "rows": [], "status": "unavailable", "adjustment_status": "missing",
+                "live_daily": live.model_copy(update={"raw_only": True}),
+            })
         return tagged
     kind, symbol = series.kind, series.symbol
     first, last = series.rows[0].trade_date, series.rows[-1].trade_date
@@ -94,13 +107,43 @@ def project_adjusted_market_series(
             if listed is None or listed > last:
                 return unavailable("missing")
             anchor = listed
-        if anchor is None:
-            anchor = last
         factors = _factor_range(source, kind, symbol, first, last)
+        inputs = series.rows
+        if live and live_row and last not in factors:
+            previous = inputs[-2] if len(inputs) >= 2 else None
+            estimate = provisional_market_factor(
+                factors.get(previous.trade_date), previous.close, live_row.previous_close,
+            ) if previous and previous.trade_date == live.previous_trade_date else None
+            if estimate is None:
+                inputs = inputs[:-1]
+                tagged.live_daily = live.model_copy(update={"raw_only": True})
+            else:
+                factors[last] = estimate
+                tagged.live_daily = live.model_copy(update={"estimated_adjustment": True})
+        elif live_day == last and last not in factors:
+            # TuShare 日线可能先于同日因子发布，保留此前已验证的复权序列。
+            inputs = inputs[:-1]
+            tagged.adjustment_pending_on = last
+        if not inputs:
+            return unavailable("missing")
+        if anchor is None:
+            # 临时日线的估算因子不可作为历史分页的复权基准。
+            anchor_index = -2 if live_row and inputs[-1] is live_row and len(inputs) >= 2 else -1
+            anchor = inputs[anchor_index].trade_date
         if not first <= anchor <= last:
             factors.update(_factor_range(source, kind, symbol, anchor, anchor))
         adjusted = adjust_market_bars(
-            [ChartBar(**row.model_dump(exclude={"trend"})) for row in series.rows], factors, anchor
+            [
+                ChartBar(**row.model_dump(
+                    exclude={
+                        "trend", "candle_patterns", "trend_stages", "price_structure",
+                        "turnover_averages", "volume_price", "price_phase",
+                    }
+                ))
+                for row in inputs
+            ],
+            factors,
+            anchor,
         )
     except TushareProviderError as error:
         return unavailable(

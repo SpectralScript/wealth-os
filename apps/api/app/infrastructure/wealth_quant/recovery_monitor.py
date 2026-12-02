@@ -27,7 +27,7 @@ from app.infrastructure.wealth_quant.market_monitor import (
     read_market_listings,
 )
 from app.infrastructure.wealth_quant.market_risk import read_market_risk_for_source
-from app.infrastructure.wealth_quant.market_structure import theme_membership_snapshot
+from app.infrastructure.wealth_quant.market_theme_indices import theme_membership_snapshot
 from app.infrastructure.wealth_quant.sector_memberships import shenwan_catalog, shenwan_history
 from app.schemas.recovery_monitor import RecoveryMonitorRead
 from app.schemas.strategy_history import (
@@ -158,7 +158,7 @@ def _build(
     result = empty.model_copy(update={"target_date": target})
     scope: Literal["D1", "D2"] = "D2" if symbol.endswith(".SI") else "D1"
     if scope == "D2":
-        name = shenwan_catalog(source, target).get(symbol)
+        name = shenwan_catalog(source).get(symbol)
         if name is None:
             return result
         result = result.model_copy(update={"name": name})

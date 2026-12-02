@@ -26,7 +26,12 @@ from app.infrastructure.wealth_quant.market_breadth import (
     read_market_breadth,
     refresh_market_breadth,
 )
-from app.infrastructure.wealth_quant.market_cache import _cache, _read_cache, _write_cache
+from app.infrastructure.wealth_quant.market_cache import (
+    _cache,
+    _read_cache,
+    _write_cache,
+    read_cache_batch,
+)
 from app.infrastructure.wealth_quant.market_monitor import (
     _SERIES_CACHE,
     _market_series,
@@ -60,6 +65,7 @@ from app.schemas.market_environment_examples import MarketEnvironmentExampleRead
 from app.schemas.market_regime_v5 import RegimeRuleRead
 from app.schemas.market_risk import MarketRiskPointRead
 from app.schemas.market_structure import MarketStructureRead
+from app.schemas.market_volume_price import VolumePriceMarketBackgroundRead
 
 if TYPE_CHECKING:
     from wealth_quant.features.market_environment import IndustryState
@@ -224,6 +230,29 @@ def read_market_environment() -> tuple[MarketEnvironmentRead, bool]:
         stale = snapshot.model_copy(update={"status": "loading"})
         return _apply_live_risk(stale, source, end), not running
     return MarketEnvironmentRead(status="loading"), not running
+
+
+def read_volume_price_market_background(before: date) -> VolumePriceMarketBackgroundRead | None:
+    """仅取所选交易日前最近可用的已收盘市场快照。"""
+    source = _enabled_source()
+    if source is None:
+        return None
+    end = min(before - timedelta(days=1), market_data_cutoff())
+    earliest = before - timedelta(days=7)
+    keys = [_cache_key(source, end - timedelta(days=offset)) for offset in range(7)]
+    candidates = [
+        (snapshot.trade_date, snapshot.state, snapshot.regime_v5)
+        for snapshot in read_cache_batch(keys, _SCHEMA).values()
+        if snapshot.status == "ok" and snapshot.state is not None
+        and snapshot.trade_date is not None and earliest <= snapshot.trade_date < before
+    ]
+    if not candidates:
+        return None
+    day, state, regime = max(candidates, key=lambda entry: entry[0])
+    return VolumePriceMarketBackgroundRead(
+        trade_date=day, market=regime.market if regime else state.market, risk=state.risk,
+        breadth20=state.evidence.breadth20,
+    )
 
 
 def refresh_market_environment(*, scheduled: bool = False) -> None:

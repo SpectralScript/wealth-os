@@ -1,10 +1,11 @@
 """按金融对象的实际用途声明能力，保留登记系统中的原始类型。"""
 
+from collections.abc import Iterable
 from datetime import date
 from typing import Literal
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel
+from pydantic import AwareDatetime, BaseModel, computed_field
 
 ObjectKind = Literal[
     "company",
@@ -30,7 +31,55 @@ Capability = Literal[
     "exposure",
 ]
 TradingAccess = Literal["direct", "through_constituents", "none", "unverified"]
+FinancialObjectRole = Literal[
+    "security", "collection", "index", "observation", "entity", "portfolio", "unclassified"
+]
 ResearchProduct = Literal["stock", "sector_etf", "broad_market_etf"]
+BEIJING_EXCHANGES = frozenset({"BSE", "BJ", "XBEI"})
+BEIJING_STOCK_MESSAGE = "暂不支持北交所股票"
+
+
+def is_beijing_stock(symbol: str, exchange: str | None = None) -> bool:
+    """在已知对象是股票的入口，根据代码或登记交易所判断北交所归属。"""
+    code = symbol.strip().upper()
+    return (
+        code.endswith(".BJ")
+        or code.startswith("BJ.")
+        or (exchange or "").strip().upper() in BEIJING_EXCHANGES
+    )
+
+
+def is_beijing_exchange_index(symbol: str) -> bool:
+    """识别北交所发布的 899 系列指数代码。"""
+    code = symbol.strip().upper()
+    return (code.startswith("899") and code.endswith(".BJ")) or code.startswith("BJ.899")
+
+
+def has_only_beijing_stocks(symbols: Iterable[str]) -> bool:
+    members = tuple(symbols)
+    return bool(members) and all(is_beijing_stock(symbol) for symbol in members)
+
+
+def is_sh_sz_a_stock(symbol: str) -> bool:
+    """判断已登记的股票是否属于沪深 A 股。"""
+    return symbol.endswith((".SH", ".SZ")) and not symbol.startswith(("900", "200"))
+
+
+OBJECT_ROLES: dict[ObjectKind, FinancialObjectRole] = {
+    "company": "entity",
+    "stock": "security",
+    "etf": "security",
+    "fund": "security",
+    "index": "index",
+    "industry": "collection",
+    "theme": "collection",
+    "universe": "collection",
+    "portfolio": "portfolio",
+    "time_series": "observation",
+    "bond": "security",
+    "depositary_receipt": "security",
+    "other": "unclassified",
+}
 
 OBJECT_CAPABILITIES: dict[ObjectKind, tuple[Capability, ...]] = {
     "company": ("classifiable", "fundamentals"),
@@ -76,6 +125,11 @@ class FinancialObjectRead(BaseModel):
     name: str
     trading_access: TradingAccess
     capabilities: tuple[Capability, ...]
+
+    @computed_field
+    @property
+    def role(self) -> FinancialObjectRole:
+        return OBJECT_ROLES[self.kind]
 
 
 class FinancialMembershipRead(BaseModel):

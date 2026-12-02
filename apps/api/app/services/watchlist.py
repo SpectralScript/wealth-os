@@ -107,7 +107,12 @@ def update_watchlist(watchlist: Watchlist, payload: WatchlistUpdate) -> None:
         raise ValueError(f"每个股组最多 {MAX_STOCK_GROUP_SIZE} 只 A 股。")
     if payload.name is not None:
         watchlist.name = payload.name
-    watchlist.items = kept + [WatchlistItem(market="CN", symbol=symbol) for symbol in additions]
+    watchlist.items = kept + [
+        WatchlistItem(
+            market="CN", symbol=symbol, display_name=payload.stock_display_names.get(symbol)
+        )
+        for symbol in additions
+    ]
 
 
 def watchlist_item_exists(

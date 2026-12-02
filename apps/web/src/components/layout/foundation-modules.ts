@@ -38,7 +38,6 @@ export const foundationModuleDefinitions: Record<FoundationModuleKey, Foundation
       { value: "hypotheses", label: "假设", href: "/research/hypotheses", description: "记录期限、证伪条件和版本。" },
       { value: "events", label: "事件", href: "/research/events", description: "整理公告、财报、政策和监管事件。" },
       { value: "watchlists", label: "观察清单", href: "/research/watchlists", description: "维护研究范围与后续关注对象。" },
-      { value: "instruments", label: "证券对象", href: "/research/instruments", description: "查询证券资料和历史行业归属。" },
     ],
   },
   quant: {

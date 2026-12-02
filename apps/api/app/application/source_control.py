@@ -1,7 +1,7 @@
 """WealthOS 来源控制面应用服务。
 
-该模块只管理平台配置与运行状态投影。连接器执行委托给 QuantGateway，任何来源
-数据、分区、Snapshot 或质量事实都不会写入 WealthOS 数据库。
+该模块只管理平台配置与运行状态投影。健康检查委托给连接器对应的执行入口，来源
+数据、分区、Snapshot 或质量事实均不在控制面写入 WealthOS 数据库。
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from typing import Any
 import sqlalchemy as sa
 from sqlalchemy.orm import Session
 
-from app.application.managed_source_catalog import MANAGED_SOURCE_CONNECTORS
+from app.application.managed_source_catalog import FUTU_CONNECTOR, MANAGED_SOURCE_CONNECTORS
 from app.application.quant_gateway import (
     QuantCompatibilityReport,
     QuantGateway,
@@ -78,12 +78,16 @@ class SourceControlService:
         credential_protector: SourceCredentialProtector | None,
         credential_resolver: SourceCredentialResolver,
         clock: Callable[[], datetime] = now_china,
+        futu_probe: Callable[[Mapping[str, str]], QuantSourceProbeResult] | None = None,
+        futu_credentials: Callable[[Mapping[str, str]], Mapping[str, str]] | None = None,
     ) -> None:
         self._sessions = sessions
         self._quant = quant_gateway
         self._protector = credential_protector
         self._resolver = credential_resolver
         self._clock = clock
+        self._futu_probe = futu_probe
+        self._futu_credentials = futu_credentials
 
     def list_source_connectors(self, principal: CatalogPrincipal) -> tuple[dict[str, Any], ...]:
         self._require(principal, _VIEW_ROLES, "查看来源连接器")
@@ -312,7 +316,13 @@ class SourceControlService:
     ) -> dict[str, object]:
         self._require(
             principal,
-            _ADMIN_ROLES if request.source_id is None else _WRITE_ROLES,
+            _ADMIN_ROLES
+            if request.source_id is None
+            or (
+                request.connector_code == FUTU_CONNECTOR
+                and (request.credentials is not None or request.credential_ref is not None)
+            )
+            else _WRITE_ROLES,
             "测试数据来源连接",
         )
         self._connector(request.connector_code, request.connector_revision, principal)
@@ -337,6 +347,10 @@ class SourceControlService:
                 raise CatalogNotFoundError("DataSource 不存在。")
             if not source.enabled:
                 raise CatalogValidationError("已禁用的数据源不能执行健康检查。")
+            if source.connector_code == FUTU_CONNECTOR and (
+                source.quota_policy or source.compliance_policy
+            ):
+                raise CatalogValidationError("富途来源的配额或合规规则尚未接入执行。")
             self._require_probe(source.connector_code, source.connector_revision, principal)
             credentials = self._resolve_credentials(source.connector_code, source.credential_ref)
             result = self._probe(source.connector_code, credentials)
@@ -362,7 +376,7 @@ class SourceControlService:
             }
 
     def probe_due(self, *, limit: int = 100) -> int:
-        """按平台控制策略调度探测；实际外部调用仍由 WealthQuant 执行。"""
+        """按平台控制策略调度各连接器的健康检查。"""
 
         if not 1 <= limit <= 1000:
             raise ValueError("limit 必须在 1 到 1000 之间。")
@@ -444,6 +458,7 @@ class SourceControlService:
                     if connector == code
                 ),
                 source_identity=f"wealth-os:{code}/v1",
+                probe_supported=code == FUTU_CONNECTOR and self._futu_probe is not None,
             )
             for code in MANAGED_SOURCE_CONNECTORS
         )
@@ -467,10 +482,19 @@ class SourceControlService:
             _validate_credentials(code, request.credentials)
             if self._protector is None:
                 raise CatalogServiceUnavailableError("来源凭证加密服务尚未配置。")
-            return self._protector.protect(request.credentials).value
+            credentials = request.credentials
+            if code == FUTU_CONNECTOR:
+                if self._futu_credentials is None:
+                    raise CatalogServiceUnavailableError("富途凭证校验尚未配置。")
+                credentials = self._futu_credentials(credentials)
+            return self._protector.protect(credentials).value
         if request.credential_ref is not None:
             return SourceCredentialRef(request.credential_ref).value
-        raise CatalogValidationError("首次配置 TuShare 时必须提供 Token。")
+        raise CatalogValidationError(
+            "首次配置富途时必须提供 AppKey ID 和 Ed25519 私钥。"
+            if code == FUTU_CONNECTOR
+            else "首次配置 TuShare 时必须提供 Token。"
+        )
 
     def _resolve_test_credentials(self, request: SourceConnectionTestRequest) -> Mapping[str, str]:
         if request.credentials is not None:
@@ -488,7 +512,11 @@ class SourceControlService:
         if request.connector_code in _PUBLIC_CONNECTORS:
             return MappingProxyType({})
         if credential_ref is None:
-            raise CatalogValidationError("测试 TuShare 时必须提供 Token。")
+            raise CatalogValidationError(
+                "测试富途连接时必须提供 AppKey ID 和 Ed25519 私钥。"
+                if request.connector_code == FUTU_CONNECTOR
+                else "测试 TuShare 时必须提供 Token。"
+            )
         return self._resolve_credentials(request.connector_code, credential_ref)
 
     def _resolve_credentials(self, code: str, credential_ref: str) -> Mapping[str, str]:
@@ -501,6 +529,10 @@ class SourceControlService:
             raise CatalogValidationError("已保存的来源凭证不可用。") from error
 
     def _probe(self, code: str, credentials: Mapping[str, str]) -> QuantSourceProbeResult:
+        if code == FUTU_CONNECTOR:
+            if self._futu_probe is None:
+                raise CatalogServiceUnavailableError("富途连接探测尚未配置。")
+            return self._futu_probe(credentials)
         try:
             return self._quant.probe_source(
                 QuantSourceProbeRequest(connector_code=code, credentials=credentials)
@@ -529,12 +561,15 @@ _CONNECTORS: dict[str, dict[str, Any]] = {
         code: {
             "package_name": item.name,
             "documentation_url": item.documentation_url or None,
-            "credential_fields": (),
+            "credential_fields": item.credential_fields,
         }
         for code, item in MANAGED_SOURCE_CONNECTORS.items()
     },
 }
-_PUBLIC_CONNECTORS = {"akshare", *MANAGED_SOURCE_CONNECTORS}
+_PUBLIC_CONNECTORS = {
+    "akshare",
+    *(code for code, item in MANAGED_SOURCE_CONNECTORS.items() if not item.credential_fields),
+}
 
 
 def _native_names(capability: QuantSourceCapability) -> tuple[str, ...]:
@@ -562,7 +597,11 @@ def _connector_read(
     access_mode = "wealth_quant_adapter"
     if platform_source:
         access_mode = (
-            "registered_file" if platform_source.imported else "managed_public_observation"
+            "registered_file"
+            if platform_source.imported
+            else "managed_authenticated_observation"
+            if platform_source.credential_fields
+            else "managed_public_observation"
         )
     package_version = capability.dependency_version or "未安装或未提供版本"
     native_count = len(_native_names(capability))
@@ -793,7 +832,17 @@ def _validate_configuration(code: str, request: ConfigureSourceRequest) -> None:
 def _validate_credentials(code: str, credentials: Mapping[str, str]) -> None:
     expected = set(_CONNECTORS[code]["credential_fields"])
     if set(credentials) != expected or any(not value for value in credentials.values()):
-        raise CatalogValidationError("Token 不符合 WealthQuant 来源能力要求。")
+        raise CatalogValidationError(
+            "请同时提交富途 AppKey ID 和 Ed25519 私钥。"
+            if code == FUTU_CONNECTOR
+            else "Token 不符合 WealthQuant 来源能力要求。"
+        )
+
+
+def _probe_diagnostics(capability_code: str) -> dict[str, str]:
+    is_futu = capability_code.startswith(f"data.source.{FUTU_CONNECTOR}.")
+    authority = "wealth_os" if is_futu else "wealth_quant"
+    return {"authority": authority, "capability_code": capability_code}
 
 
 def _connection_test_item(result: QuantSourceProbeResult) -> dict[str, object]:
@@ -802,7 +851,7 @@ def _connection_test_item(result: QuantSourceProbeResult) -> dict[str, object]:
         error = build_api_error(
             result.error_code or "source_unavailable",
             category=result.error_category,
-            diagnostics={"authority": "wealth_quant", "capability_code": result.capability_code},
+            diagnostics=_probe_diagnostics(result.capability_code),
         )
     return {
         "stream_key": result.capability_code.removeprefix("data.source."),
@@ -818,17 +867,19 @@ def _connection_test_item(result: QuantSourceProbeResult) -> dict[str, object]:
 def _health_read(
     observation: SourceControlHealthObservation, capability_code: str
 ) -> dict[str, object]:
+    diagnostics = _probe_diagnostics(capability_code)
+    stream_namespace = "wos" if diagnostics["authority"] == "wealth_os" else "wq"
     error = None
     if observation.status != "healthy":
         error = build_api_error(
             observation.error_code or "source_unavailable",
             category=observation.error_category,
-            diagnostics={"authority": "wealth_quant", "capability_code": capability_code},
+            diagnostics=diagnostics,
         )
     return {
         "id": observation.id,
         "source_id": observation.source_id,
-        "source_stream_id": f"wq:{capability_code}",
+        "source_stream_id": f"{stream_namespace}:{capability_code}",
         "kind": observation.kind,
         "status": observation.status,
         "latency_ms": observation.latency_ms,

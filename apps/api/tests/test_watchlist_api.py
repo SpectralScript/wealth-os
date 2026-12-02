@@ -11,8 +11,14 @@ from app.api.v1 import watchlists
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
-from app.models import Watchlist
-from app.schemas.market_stock_group import StockGroupMarketRead, StockGroupPointRead
+from app.models import Watchlist, WatchlistItem
+from app.schemas.market_stock_group import (
+    StockGroupMarketRead,
+    StockGroupMemberRead,
+    StockGroupPointRead,
+    StockGroupStructureRead,
+)
+from app.schemas.market_structure import SectorGroupRead
 
 
 @contextmanager
@@ -66,8 +72,60 @@ def auth_headers(tokens: dict) -> dict[str, str]:
 def test_watchlists_require_authentication() -> None:
     with build_api_client() as client:
         response = client.get("/api/v1/watchlists")
+        assert client.get("/api/v1/watchlists/market-favorites").status_code in {401, 403}
 
     assert response.status_code in {401, 403}
+
+
+def test_行情对象按类型与账号独立收藏且分组变更同步() -> None:
+    with build_api_client() as client:
+        owner = auth_headers(register_user(client, "favorite-owner@example.com"))
+        visitor = auth_headers(register_user(client, "favorite-visitor@example.com"))
+        groups = "/api/v1/watchlists"
+        base = f"{groups}/market-favorites"
+        default = client.get(groups, headers=owner).json()[0]
+        saved_stock = client.patch(
+            f"{groups}/{default['id']}", headers=owner,
+            json={
+                "add_stock_symbols": ["600000.SH"],
+                "stock_display_names": {"600000.SH": "浦发银行"},
+            },
+        )
+        assert saved_stock.json()["items"][0]["display_name"] == "浦发银行"
+        group = client.post(groups, headers=owner, json={"name": "研究分组"}).json()
+        group_url = f"{base}/stock-group/{group['id']}"
+        assert client.put(group_url, headers=visitor, json={"name": "研究分组"}).status_code == 404
+        assert client.put(
+            f"{base}/stock-group/{default['id']}", headers=owner, json={"name": "自选股"},
+        ).status_code == 422
+        saved_group = client.put(group_url, headers=owner, json={"name": "客户端名称"})
+        assert saved_group.json()["name"] == "研究分组"
+        market_board = f"{base}/market-board"
+        saved_board = client.put(f"{market_board}/STAR", headers=owner, json={"name": "科创板"})
+        assert saved_board.json()["symbol"] == "star"
+        unknown_board = client.put(f"{market_board}/other", headers=owner, json={"name": "不存在"})
+        assert unknown_board.status_code == 422
+
+        index_url = f"{base}/index/801780.si"
+        index = client.put(index_url, headers=owner, json={"name": "银行指数"}).json()
+        assert index["symbol"] == "801780.SI"
+        assert client.put(index_url, headers=owner, json={"name": "重复收藏"}).json() == index
+        assert client.put(
+            f"{base}/industry/801780.SI", headers=owner, json={"name": "银行板块"},
+        ).status_code == 200
+        assert client.get(base, headers=visitor).json() == []
+        assert client.delete(index_url, headers=visitor).status_code == 204
+        assert {row["kind"] for row in client.get(base, headers=owner).json()} == {
+            "industry", "index", "stock-group", "market-board",
+        }
+        group_path = f"{groups}/{group['id']}"
+        assert client.patch(group_path, headers=owner, json={"name": "新分组名"}).status_code == 200
+        assert any(row["name"] == "新分组名" for row in client.get(base, headers=owner).json())
+        assert client.delete(group_path, headers=owner).status_code == 204
+        assert client.delete(index_url, headers=owner).status_code == 204
+        assert {row["kind"] for row in client.get(base, headers=owner).json()} == {
+            "industry", "market-board",
+        }
 
 
 def test_watchlists_are_scoped_to_current_user() -> None:
@@ -113,10 +171,43 @@ def test默认自选股自动补建并且只能编辑成分() -> None:
             f"{endpoint}/{custom['id']}", headers=headers, json={"name": "自选股"}
         ).status_code == 422
         updated = client.patch(path, headers=headers, json={"add_stock_symbols": ["920001.BJ"]})
+        assert updated.status_code == 422
+        assert updated.json()["detail"] == "暂不支持北交所股票"
+        updated = client.patch(path, headers=headers, json={"add_stock_symbols": ["600000.SH"]})
         assert updated.status_code == 200
         refreshed = client.get(endpoint, headers=headers).json()[0]
         assert refreshed["id"] == default["id"]
-        assert [item["symbol"] for item in refreshed["items"]] == ["920001.BJ"]
+        assert [item["symbol"] for item in refreshed["items"]] == ["600000.SH"]
+
+
+def test_旧自选保留记录并依板块成分范围展示() -> None:
+    with build_api_client() as client:
+        account = register_user(client, "beijing-watchlist@example.com")
+        headers = auth_headers(account)
+        endpoint = "/api/v1/watchlists"
+        default = client.get(endpoint, headers=headers).json()[0]
+        owner = account["user"]["id"]
+        with contextmanager(app.dependency_overrides[get_db])() as db:
+            db.add(WatchlistItem(watchlist_id=default["id"], market="CN", symbol="920001.BJ"))
+            db.add_all([
+                Watchlist(
+                    user_id=owner, name=name,
+                    items=[WatchlistItem(market="CN", symbol=code) for code in symbols],
+                )
+                for name, symbols in (
+                    ("旧北交板块", ["920001.BJ"]), ("旧混合板块", ["600000.SH", "920001.BJ"]),
+                )
+            ])
+            db.commit()
+        rows = {row["name"]: row["items"] for row in client.get(endpoint, headers=headers).json()}
+        assert rows["自选股"] == []
+        assert "旧北交板块" not in rows
+        assert {row["symbol"] for row in rows["旧混合板块"]} == {"600000.SH", "920001.BJ"}
+        assert client.post(endpoint, headers=headers, json={
+            "name": "新北交板块", "stock_symbols": ["920001.BJ"],
+        }).status_code == 404
+        with contextmanager(app.dependency_overrides[get_db])() as db:
+            assert db.get(Watchlist, default["id"]).items[0].symbol == "920001.BJ"
 
 
 def test多股组独立保存并允许原子编辑成分() -> None:
@@ -238,6 +329,81 @@ def test等权股组返回可见区间及使用历史预热的指标(monkeypatch
         assert len(data["rows"]) == 21
         assert data["rows"][0]["trend"]["moving_averages"]["250"] is not None
         assert data["analytics"]["momentum_20"] > 0
+        assert data["next_before"] == data["rows"][0]["trade_date"]
+        previous = client.get(
+            f"/api/v1/watchlists/{group['id']}/market",
+            headers=headers,
+            params={
+                "period": 20,
+                "trend_ma": "5,20,250",
+                "before": data["next_before"],
+            },
+        ).json()
+        assert len(previous["rows"]) == 21
+        assert previous["rows"][-1]["trade_date"] < data["rows"][0]["trade_date"]
+
+
+def test股票分组分析和自定义成分仅向所属账户提供(monkeypatch) -> None:
+    calls = []
+
+    def read_structure(groups):
+        calls.append(groups)
+        return StockGroupStructureRead(status="ok", group=SectorGroupRead(top_k=2, rows=[]))
+
+    monkeypatch.setattr(watchlists, "read_stock_group_structure", read_structure)
+    monkeypatch.setattr(
+        watchlists,
+        "read_stock_group_market",
+        lambda symbols, period: StockGroupMarketRead(
+            status="ok",
+            trade_date=date(2025, 1, 1),
+            valid_members=1,
+            members=[
+                StockGroupMemberRead(
+                    symbol="600000.SH", name="浦发银行", eligible=True, return_ratio=0.02
+                )
+            ],
+        ),
+    )
+    with build_api_client() as client:
+        owner = auth_headers(register_user(client, "group-structure-owner@example.com"))
+        visitor = auth_headers(register_user(client, "group-structure-visitor@example.com"))
+        group = client.post(
+            "/api/v1/watchlists",
+            headers=owner,
+            json={
+                "name": "银行观察",
+                "stock_symbols": ["600000.SH", "600036.SH"],
+            },
+        ).json()
+        url = f"/api/v1/watchlists/{group['id']}/constituents"
+        assert client.get(url, headers=visitor).status_code == 404
+        data = client.get(url, headers=owner).json()
+        assert data["constituent_basis"] == "stock_group"
+        assert [(row["symbol"], row["weight"]) for row in data["constituents"]] == [
+            ("600000.SH", 1),
+            ("600036.SH", None),
+        ]
+        for headers in (visitor, owner):
+            assert (
+                client.get("/api/v1/watchlists/market-structure", headers=headers).status_code
+                == 200
+            )
+        assert calls[0] == ()
+        assert len(calls[1]) == 1
+        assert (group["id"], "银行观察", ("600000.SH", "600036.SH")) in calls[1]
+        assert (
+            client.patch(
+                f"/api/v1/watchlists/{group['id']}",
+                headers=owner,
+                json={
+                    "add_stock_symbols": ["600519.SH"],
+                },
+            ).status_code
+            == 200
+        )
+        assert client.get("/api/v1/watchlists/market-structure", headers=owner).status_code == 200
+        assert (group["id"], "银行观察", ("600000.SH", "600036.SH", "600519.SH")) in calls[-1]
 
 
 def test_add_duplicate_watchlist_item_returns_conflict() -> None:

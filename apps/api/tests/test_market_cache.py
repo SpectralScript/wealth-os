@@ -1,15 +1,20 @@
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from threading import Lock
 from zoneinfo import ZoneInfo
 
+from pydantic import TypeAdapter
 from redis.exceptions import RedisError
+from wealth_quant.providers.instrument_search import SearchInstrument
+from wealth_quant.providers.tushare.instrument_search import DatedSearchInstrument
 
 from app.infrastructure.wealth_quant import (
     market_cache,
     market_chart,
+    market_directory_cache,
+    market_instrument_search,
     market_monitor,
     market_series_cache,
 )
@@ -52,6 +57,7 @@ def install_cache(monkeypatch):
     for module in (market_cache, market_monitor, market_series_cache):
         monkeypatch.setattr(module, "_cache", lambda: store)
         monkeypatch.setattr(module, "refresh_lock", store.lock)
+    monkeypatch.setattr(market_directory_cache, "refresh_lock", store.lock)
     return store
 
 
@@ -230,3 +236,77 @@ def test_等权链式计算复用相同锚点并正确更新新锚点(monkeypatc
     assert base[0].previous_close == 1000.0
     assert adjusted[0].previous_close == 500.0
     assert len(calls) == 2
+
+
+def test_市场目录刷新窗口按北京时间跨午夜仍为同一版本():
+    resolve = market_directory_cache.market_directory_day
+    assert resolve(datetime(2026, 11, 27, 10, 59, tzinfo=UTC)) == date(2026, 11, 26)
+    assert resolve(datetime(2026, 11, 27, 11, tzinfo=UTC)) == date(2026, 11, 27)
+    assert resolve(datetime(2026, 11, 27, 16, tzinfo=UTC)) == date(2026, 11, 27)
+
+
+def test_定时预热和并发读每日共用一份目录且失败回退不连续请求(monkeypatch):
+    store = install_cache(monkeypatch)
+    schema = TypeAdapter(tuple[str, ...])
+    key = "测试目录:来源修订1"
+    mode = "甲"
+    calls = []
+
+    def fetch():
+        calls.append(mode)
+        if mode == "失败":
+            raise ValueError("来源暂不可用。")
+        return (mode,)
+
+    first = date(2026, 11, 27)
+    second = date(2026, 11, 28)
+
+    def read(day):
+        return market_directory_cache.read_daily_directory(
+            key, schema, fetch, day=day, allow_previous=True
+        )
+
+    assert read(first).value == ("甲",)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        assert all(row.value == ("甲",) for row in pool.map(read, [first] * 8))
+    assert calls == ["甲"]
+    mode = "失败"
+    assert read(second).day == first
+    assert read(second).value == ("甲",)
+    assert calls == ["甲", "失败"]
+    assert market_directory_cache.read_daily_directory(key, schema, fetch, day=second) is None
+    store.values.pop(f"{key}:{second}:retry")
+    mode = "乙"
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        assert all(row.value == ("乙",) for row in pool.map(read, [second] * 8))
+    assert calls == ["甲", "失败", "乙"]
+
+
+def test_题材和指数搜索共用目录并沿用观察日期(monkeypatch):
+    install_cache(monkeypatch)
+    monkeypatch.setattr(market_directory_cache, "now_china", lambda: NOW)
+    source = market_monitor._Source("test-source:1", "unused", 5)
+    monkeypatch.setattr(market_monitor._Source, "provider", lambda _source: object())
+    calls = []
+    first, next_day = NOW.date(), NOW.date() + timedelta(days=1)
+
+    def fetch(_provider, market):
+        calls.append(market)
+        return (
+            DatedSearchInstrument(
+                SearchInstrument("index", "H30184.CSI", "半导体", category="主题指数"), first, None
+            ),
+            DatedSearchInstrument(SearchInstrument("index", "000985.CSI", "中证全指"), first, None),
+            DatedSearchInstrument(
+                SearchInstrument("index", "931151.CSI", "光伏", category="主题指数"), next_day, None
+            ),
+        )
+
+    monkeypatch.setattr(market_instrument_search, "market_index_directory", fetch)
+    themes = market_instrument_search.read_index_directory(
+        source, "CSI", first, category="主题指数"
+    )
+    instruments = market_instrument_search.read_index_directory(source, "CSI", next_day)
+    assert [row.symbol for row in themes.value] == ["H30184.CSI"]
+    assert [row.symbol for row in instruments.value] == ["H30184.CSI", "000985.CSI", "931151.CSI"]
+    assert calls == ["CSI"]

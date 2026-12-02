@@ -20,6 +20,7 @@ import type { OpenApiSchemas } from "@/types/openapi.generated";
 import { marketV5Label, scopedRegimeLabel } from "./market-mechanisms";
 import { localRegimeCodes, RegimeRules } from "./market-regime-decision";
 import { readLocalMarketRegime } from "./market-monitor-client";
+import { beijingStockMessage, isBeijingStock } from "./stock-listing";
 import { useMarketQuery } from "./market-workspace-layout";
 
 type Scope = "industry" | "theme" | "stock" | "fund";
@@ -56,7 +57,7 @@ function ScopedRegimeReading({ state, scope, tradeDate }: { state: Sector; scope
         {display(value)}
       </MetricHistoryButton></dd>
     </div>)}</dl>
-    <RegimeRules key={`${scope}:${state.symbol}`} compact label="局部状态判定"
+    <RegimeRules key={`${scope}:${state.symbol}`} label="局部状态判定"
       active={state.labels.find((code) => code !== "M0")}
       entries={localRegimeCodes.map((code) => ({ code, name: scopedRegimeLabel(code, scope),
         rules: Object.values(state.rules?.[code] ?? {}),
@@ -160,13 +161,14 @@ function SecurityLookup({ token, owner, tradeDate, initial, market }: {
   const [kind, setKind] = useState(initial.kind);
   const [selection, setSelection] = useState(initial);
   const input = draft.trim().toUpperCase();
-  const valid = symbolPattern.test(input) && (kind === "stock" || !input.endsWith(".BJ"));
+  const valid = symbolPattern.test(input) && !isBeijingStock(input);
+  const unsupported = selection.kind === "stock" && isBeijingStock(selection.symbol);
   const query = useQuery({
     queryKey: ["market-local-regime", owner, tradeDate, selection.symbol, selection.kind],
     queryFn: ({ signal }) => selection.kind === "fund"
       ? readLocalMarketRegime(token, selection.symbol, signal, selection.kind)
       : readLocalMarketRegime(token, selection.symbol, signal),
-    enabled: Boolean(tradeDate && selection.symbol), retry: false,
+    enabled: Boolean(tradeDate && selection.symbol && !isBeijingStock(selection.symbol)), retry: false,
   });
   const data = query.data;
   const sameDay = Boolean(tradeDate && data?.trade_date === tradeDate);
@@ -185,7 +187,7 @@ function SecurityLookup({ token, owner, tradeDate, initial, market }: {
             <Field><FieldLabel htmlFor={`${id}-kind`}>证券类型</FieldLabel>
               <Select value={kind} onValueChange={(next) => setKind(next === "fund" ? "fund" : "stock")}>
                 <SelectTrigger id={`${id}-kind`}><SelectValue /></SelectTrigger>
-                <SelectContent><SelectGroup><SelectItem value="stock">A 股</SelectItem>
+                <SelectContent><SelectGroup><SelectItem value="stock">沪深 A 股</SelectItem>
                   <SelectItem value="fund">场内基金</SelectItem></SelectGroup></SelectContent>
               </Select>
             </Field>
@@ -195,11 +197,11 @@ function SecurityLookup({ token, owner, tradeDate, initial, market }: {
                   placeholder={kind === "stock" ? "600000.SH" : "510300.SH"} aria-describedby={`${id}-help`} />
                 <Button type="submit" variant="outline" disabled={!valid || !tradeDate || query.isFetching}>查看</Button>
               </div>
-              <FieldDescription id={`${id}-help`}>输入带交易所后缀的证券代码。</FieldDescription>
+              <FieldDescription id={`${id}-help`}>{kind === "stock" && isBeijingStock(input) ? beijingStockMessage : "输入带交易所后缀的证券代码。"}</FieldDescription>
             </Field>
           </FieldGroup>
         </form>
-        {selection.symbol && (query.isPending ?
+        {selection.symbol && !unsupported && !isBeijingStock(selection.symbol) && (query.isPending ?
           tradeDate ? <LoadingState>正在读取 {selection.symbol} 的收盘状态</LoadingState> :
             <EmptyState title="等待全市场收盘快照" /> :
           query.isError ? <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} /> :

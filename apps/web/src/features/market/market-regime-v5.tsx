@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { marketIndexSections } from "@/components/layout/main-navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
@@ -23,7 +24,8 @@ export function MarketRegimeV5Panel({ data, tradeDate, status, token, owner, ris
       <div className="flex flex-wrap items-start justify-between gap-2">
         <CardTitle asChild><h2>市场状态模型</h2></CardTitle>
         <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline" size="sm"><Link href="/market/indices#structure">查看行业与题材轮动</Link></Button>
+          <Button asChild variant="outline" size="sm"><Link href={marketIndexSections.industries.href}>查看行业轮动</Link></Button>
+          <Button asChild variant="outline" size="sm"><Link href={marketIndexSections.themes.href}>查看题材轮动</Link></Button>
           <Button asChild variant="outline" size="sm"><Link href="/quant/routing">查看策略路由</Link></Button>
         </div>
       </div>

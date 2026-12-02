@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SelectField } from "@/components/ui/select-field";
 import { LoginRequiredState } from "@/features/auth/login-required-state";
 import { useSession } from "@/features/auth/session-context";
 import { downloadResearchJson } from "@/features/research/research-download";
@@ -20,13 +20,35 @@ import { ResearchJsonFields } from "@/features/research/research-json-fields";
 import { boardPath, strategyLabel } from "@/features/strategies/strategy-board-config";
 import {
   fetchPolicyCapitalCatalog, fetchPolicyCapitalSnapshot, fetchPolicyCapitalSnapshots, savePolicyCapitalSnapshot,
-  type PolicyCapitalDetail, type PolicyCapitalInput, type PolicyCapitalMode,
+  type PolicyCapitalDetail, type PolicyCapitalInput, type PolicyCapitalMode, type PolicyCapitalReport,
 } from "@/lib/api/policy-capital";
 import { formatChinaDateTime } from "@/lib/time";
 
 import { CapitalEvidence, CapitalFlows, CapitalHoldings, CapitalOverview, CapitalStudy, styles } from "./policy-capital-results";
 
 const modes = { intraday: "盘中", after_close: "盘后" } as const;
+const researchViews = {
+  flows: { label: "ETF 资金与异动", content: CapitalFlows },
+  holdings: { label: "持仓与区间", content: CapitalHoldings },
+  evidence: { label: "公告与来源", content: CapitalEvidence },
+  study: { label: "修复事件研究", content: CapitalStudy },
+} as const;
+const researchOptions = Object.entries(researchViews).map(([value, { label }]) => ({ value, label }));
+type ResearchView = keyof typeof researchViews;
+
+function PolicyCapitalResearchDetails({ report, initialView }: {
+  report: PolicyCapitalReport; initialView: ResearchView;
+}) {
+  const [view, setView] = useState(initialView);
+  const Content = researchViews[view].content;
+  return <div className="grid min-w-0 gap-3">
+    <FieldGroup className="sm:w-64">
+      <SelectField label="政策资金研究视图" value={view} options={researchOptions}
+        onChange={(value) => setView(value as ResearchView)} />
+    </FieldGroup>
+    <Content report={report} />
+  </div>;
+}
 
 export function PolicyCapitalWorkspace() {
   const session = useSession();
@@ -122,18 +144,7 @@ function PolicyCapitalPage({ token, owner, canSave }: { token: string; owner: st
       actionItems={[{ href: "/data/sources?connector=policy_public_disclosure", label: "查看数据源" }]} /> : null}
     {report ? <>
       <CapitalOverview report={report} sample={selected === "public"} />
-      <Tabs key={selected} defaultValue={selected === "public" ? "holdings" : "flows"} className="min-w-0">
-        <TabsList className="h-auto flex-wrap" aria-label="政策资金研究视图">
-          <TabsTrigger value="flows">ETF 资金与异动</TabsTrigger>
-          <TabsTrigger value="holdings">持仓与区间</TabsTrigger>
-          <TabsTrigger value="evidence">公告与来源</TabsTrigger>
-          <TabsTrigger value="study">修复事件研究</TabsTrigger>
-        </TabsList>
-        <TabsContent value="flows"><CapitalFlows report={report} /></TabsContent>
-        <TabsContent value="holdings"><CapitalHoldings report={report} /></TabsContent>
-        <TabsContent value="evidence"><CapitalEvidence report={report} /></TabsContent>
-        <TabsContent value="study"><CapitalStudy report={report} /></TabsContent>
-      </Tabs>
+      <PolicyCapitalResearchDetails key={selected} report={report} initialView={selected === "public" ? "holdings" : "flows"} />
     </> : null}
     {catalog.data ? <Card>
       <CardHeader><CardTitle asChild><h2>监测口径</h2></CardTitle></CardHeader>

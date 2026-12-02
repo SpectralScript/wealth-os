@@ -107,7 +107,7 @@ export function StrategyBoardWatch({ code, access }: { code: StrategyWatchCode; 
               <DialogContent>
                 <DialogHeader>
                   <DialogTitle>添加跟踪标的</DialogTitle>
-                  <DialogDescription>从证券目录选择{etf ? "已登记的 ETF" : "已登记的 A 股股票"}。</DialogDescription>
+                  <DialogDescription>搜索并选择{etf ? "已登记的 ETF" : "已登记的 A 股股票"}。</DialogDescription>
                 </DialogHeader>
                 <AddTarget access={access} code={code} tracked={targets} onSaved={(item, index) => {
                   setEditing(false);

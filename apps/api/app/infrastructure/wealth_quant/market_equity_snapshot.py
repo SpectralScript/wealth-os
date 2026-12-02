@@ -10,13 +10,12 @@ from typing import TYPE_CHECKING
 from pydantic import BaseModel, Field, FiniteFloat, TypeAdapter
 from redis.exceptions import RedisError
 
+from app.core.time import now_china
+from app.infrastructure.managed_tushare import ManagedTushareSource as _Source
+from app.infrastructure.managed_tushare import enabled_tushare_source as _enabled_source
 from app.infrastructure.wealth_quant.market_breadth import market_data_cutoff
 from app.infrastructure.wealth_quant.market_cache import _read_cache, _write_cache, refresh_lock
-from app.infrastructure.wealth_quant.market_monitor import (
-    _enabled_source,
-    _Source,
-    read_market_calendar,
-)
+from app.infrastructure.wealth_quant.market_monitor import read_market_calendar
 from app.schemas.market_equity_snapshot import (
     EquitySnapshotStatus,
     MarketEquitySnapshotRead,
@@ -63,7 +62,9 @@ def _read_dataset(
             )
         except (RedisError, KeyError, TypeError, ValueError):
             result = _DailyDataset(status="unavailable")
-        ttl = (900 if day == market_data_cutoff() else 86_400) if result.status == "ok" else 45
+        ttl = 45
+        if result.status == "ok":
+            ttl = 60 if day >= now_china().date() else 86_400
         _write_cache(key, _SCHEMA.dump_json(result), ttl)
         return result
 

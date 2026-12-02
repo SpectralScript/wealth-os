@@ -73,6 +73,7 @@ export function fetchInstruments(
     market?: string;
     q?: string;
     kind?: OpenApiSchemas["FinancialObjectRead"]["kind"];
+    role?: OpenApiSchemas["FinancialObjectRead"]["role"];
     limit?: number;
     offset?: number;
     sort?: "market" | "-market" | "symbol" | "-symbol" | "name" | "-name";
@@ -87,6 +88,7 @@ export function fetchInstruments(
     params.set("q", filters.q);
   }
   if (filters?.kind) params.set("kind", filters.kind);
+  if (filters?.role) params.set("role", filters.role);
   if (filters?.limit) {
     params.set("limit", String(filters.limit));
   }
@@ -103,9 +105,6 @@ export function fetchInstruments(
     signal,
   );
 }
-
-export const fetchFinancialObjectKinds = (token: string) =>
-  getJson<OpenApiSchemas["FinancialObjectRead"][]>("/api/v1/financial-objects/kinds", token);
 
 export function fetchInstrumentResearchIdentity(
   token: string, id: string, asOf: string, signal?: AbortSignal,

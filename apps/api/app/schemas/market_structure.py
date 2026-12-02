@@ -45,6 +45,15 @@ class SectorCoverageRead(BaseModel):
     observed: int
 
 
+class BoardIndexRead(BaseModel):
+    kind: Literal["published", "calculated"]
+    symbol: str
+    name: str
+    relationship: Literal[
+        "measures_board", "defines_membership", "represents_board"
+    ] = "measures_board"
+
+
 class SectorStructureRead(BaseModel):
     symbol: str
     name: str
@@ -53,6 +62,9 @@ class SectorStructureRead(BaseModel):
     persistence: SectorPersistenceRead
     internals: SectorInternalsRead | None
     membership_date: date | None = None
+    parent_code: str | None = None
+    index_published: bool | None = None
+    board_index: BoardIndexRead | None = None
     breadth_weakening: bool = False
     slope20: FiniteFloat | None = None
     comparison: SectorComparisonRead | None = None
@@ -62,6 +74,7 @@ class SectorGroupRead(BaseModel):
     top_k: int
     rows: list[SectorStructureRead]
     expected: int | None = None
+    catalog_complete: bool | None = None
     coverage: dict[int, SectorCoverageRead] = Field(default_factory=dict)
     top_k_retention5: FiniteFloat | None = None
 
@@ -91,5 +104,6 @@ class MarketStructureRead(BaseModel):
     rank_dates: list[date]
     comparison_dates: list[date] = Field(default_factory=list)
     industries: SectorGroupRead
+    industry_level_two: SectorGroupRead | None = None
     themes: SectorGroupRead
     styles: list[MarketStyleRead]

@@ -1,23 +1,27 @@
-import { Grid2X2, Table2 } from "lucide-react";
+import { ChartScatter, Grid2X2, Table2 } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { ValueTrack } from "@/components/visualization/value-track";
 import { cn } from "@/lib/utils";
 
+import { MarketBoardChoices } from "./market-board-controls";
 import { marketTone } from "./market-monitor-client";
 
 export type MarketScanView = "table" | "tiles";
 
-export function MarketScanViewSwitch({ value, onChange }: { value?: MarketScanView; onChange: (view: MarketScanView) => void }) {
-  return <div role="group" aria-label="结果显示方式" className="flex w-fit items-center gap-0.5 rounded-md bg-muted p-0.5">
-    <Button type="button" size="sm" variant={value === "table" ? "secondary" : "ghost"} aria-pressed={value === "table"}
-      className="aria-pressed:bg-background aria-pressed:shadow-sm"
-      onClick={() => onChange("table")}><Table2 aria-hidden="true" />表格</Button>
-    <Button type="button" size="sm" variant={value === "tiles" ? "secondary" : "ghost"} aria-pressed={value === "tiles"}
-      className="aria-pressed:bg-background aria-pressed:shadow-sm"
-      onClick={() => onChange("tiles")}><Grid2X2 aria-hidden="true" />强弱图</Button>
-  </div>;
+export function MarketScanViewSwitch({ value, onChange, scatter }: {
+  value?: MarketScanView;
+  onChange: (view: MarketScanView) => void;
+  scatter?: { active: boolean; onSelect: () => void };
+}) {
+  const options = [
+    { value: "table" as const, label: "表格", icon: <Table2 aria-hidden="true" /> },
+    { value: "tiles" as const, label: "强弱图", icon: <Grid2X2 aria-hidden="true" /> },
+    ...(scatter ? [{ value: "scatter" as const, label: "收益分布", icon: <ChartScatter aria-hidden="true" /> }] : []),
+  ];
+  return <MarketBoardChoices label="结果显示方式" value={scatter?.active ? "scatter" : value} options={options}
+    onChange={(next) => { if (next === "scatter") scatter?.onSelect(); else onChange(next); }} />;
 }
 
 type Movement = {

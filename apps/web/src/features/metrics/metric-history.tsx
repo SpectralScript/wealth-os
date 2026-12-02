@@ -178,7 +178,7 @@ function HistoryPanel({ token, owner, request }: { token?: string | null; owner?
     </div>
     {results.some((result) => result.requiresLogin) ? <EmptyState title="请登录后查看历史行情" /> : null}
     <Tabs className="min-w-0" value={tab === "events" && !hasEvents ? "plot" : tab} onValueChange={setTab}>
-      <TabsList aria-label="历史数据视图">
+      <TabsList aria-label="历史数据视图" level={1}>
         <TabsTrigger value="plot">历史图表</TabsTrigger>
         <TabsTrigger value="records">日期与数值</TabsTrigger>
         {hasEvents ? <TabsTrigger value="events">公告原文</TabsTrigger> : null}

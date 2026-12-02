@@ -89,9 +89,9 @@ function BaselineWorkspace({ mode, initialPortfolio, initialAccount, initialVers
         ? canWrite ? "创建首个组合时会同时建立一个账户，用于登记期初余额与持仓。" : "此处仅显示你名下的真实组合。"
         : "确认账户的期初持仓后，这里会显示各标的的持仓、可用数量和成本批次。"}
     </EmptyState> : null}
-    {list.length ? <Card>
+    {list.length ? <Card density="compact">
       <CardContent>
-        <FieldGroup className="grid gap-4 sm:grid-cols-2">
+        <FieldGroup layout="filters" className="lg:grid-cols-2">
           <AccountSelect id="actual-portfolio-select" label="真实组合" value={portfolio?.id} options={list}
             onChange={(id) => setSelection({ portfolio: id, account: undefined })} />
           <AccountSelect id="actual-account-select" label="真实账户" value={account?.id} options={rows}
@@ -118,7 +118,7 @@ function BaselineWorkspace({ mode, initialPortfolio, initialAccount, initialVers
 
 function AccountBalance({ mode, account, baseCurrency }: { mode: Mode; account: ActualAccount; baseCurrency?: string }) {
   return <Card>
-    <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
+    <CardHeader layout="toolbar">
       <div className="grid min-w-0 gap-1">
         <CardTitle asChild><h2 className="break-words">{account.name}</h2></CardTitle>
         <p className="text-xs text-muted-foreground">

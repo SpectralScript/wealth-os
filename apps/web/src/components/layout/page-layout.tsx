@@ -11,8 +11,9 @@ type LayoutProps = {
 export function PageContainer({ children, className }: LayoutProps) {
   return (
     <div
+      data-slot="page-container"
       className={cn(
-        "mx-auto w-full min-w-0 max-w-[88rem] px-4 sm:px-6 2xl:px-8",
+        "mx-auto w-full min-w-0 max-w-[88rem]",
         className,
       )}
     >
@@ -23,7 +24,7 @@ export function PageContainer({ children, className }: LayoutProps) {
 
 export function PageStack({ children, className }: LayoutProps) {
   return (
-    <section className={cn("flex min-w-0 flex-col gap-5 lg:gap-6", className)}>
+    <section data-slot="page-stack" className={cn("flex min-w-0 flex-col", className)}>
       {children}
     </section>
   );
@@ -32,8 +33,9 @@ export function PageStack({ children, className }: LayoutProps) {
 export function CardGrid({ children, className, align = "stretch" }: LayoutProps & { align?: "start" | "stretch" }) {
   return (
     <div
+      data-slot="workspace-grid"
       className={cn(
-        "grid min-w-0 gap-4 lg:gap-5 [&>*]:min-w-0",
+        "grid min-w-0 [&>*]:min-w-0",
         align === "stretch" ? "items-stretch [&>*]:h-full" : "items-start",
         className,
       )}
@@ -57,8 +59,8 @@ export function WorkspaceSplit({ asChild, children, className, sidebar = "right"
   columns?: keyof typeof splitColumns | "single";
 }) {
   const Component = asChild ? Slot : "div";
-  return <Component className={cn(
-    "grid min-w-0 items-start gap-4 [&>*]:min-w-0",
+  return <Component data-workspace-split="" className={cn(
+    "grid min-w-0 items-start [&>*]:min-w-0",
     columns !== "single" && splitColumns[columns],
     className,
   )}>{children}</Component>;

@@ -101,7 +101,7 @@ export function MarketEnvironmentPrinciples() {
             <CardTitle asChild className="text-sm"><h3>价格机制与策略适用条件</h3></CardTitle>
             <Badge variant="outline">模拟走势</Badge>
           </div>
-          <TabsList aria-label="价格机制示意" className="h-auto flex-wrap justify-start">
+          <TabsList aria-label="价格机制示意">
             {mechanismIds.map(id => <TabsTrigger key={id} value={id}>{mechanismNames[id]}</TabsTrigger>)}
           </TabsList>
         </CardHeader>

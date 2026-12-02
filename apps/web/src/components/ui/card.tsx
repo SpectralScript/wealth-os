@@ -10,7 +10,7 @@ type CardProps = React.HTMLAttributes<HTMLDivElement> & {
 };
 
 const cardSurfaces = {
-  default: "bg-card shadow-sm",
+  default: "bg-card shadow-panel",
   flat: "bg-card",
   inset: "bg-muted/25",
 } satisfies Record<NonNullable<CardProps["variant"]>, string>;
@@ -35,12 +35,20 @@ const Card = React.forwardRef<HTMLDivElement, CardProps>(
 );
 Card.displayName = "Card";
 
-const CardHeader = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ className, ...props }, ref) => (
+type CardHeaderProps = React.HTMLAttributes<HTMLDivElement> & { layout?: "section" | "toolbar" };
+
+const CardHeader = React.forwardRef<HTMLDivElement, CardHeaderProps>(
+  ({ className, layout, ...props }, ref) => (
     <div
       ref={ref}
       data-slot="card-header"
-      className={cn("flex min-w-0 flex-col gap-1.5", className)}
+      data-layout={layout}
+      className={cn(
+        "flex min-w-0 flex-col gap-1.5",
+        layout && "border-b border-border",
+        layout === "toolbar" && "flex-row flex-wrap items-center justify-between gap-x-4 gap-y-2.5",
+        className,
+      )}
       {...props}
     />
   ),

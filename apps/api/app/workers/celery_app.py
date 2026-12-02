@@ -2,7 +2,9 @@ from celery import Celery
 from celery.schedules import crontab
 
 from app.core.config import get_settings
+from app.infrastructure.wealth_quant.market_directory_cache import MARKET_DIRECTORY_REFRESH_HOUR
 from app.infrastructure.wealth_quant.market_intraday import INTRADAY_CHECKPOINTS
+from app.infrastructure.wealth_quant.market_theme_indices import THEME_REFRESH_INTERVAL
 
 settings = get_settings()
 
@@ -51,6 +53,26 @@ celery_app.conf.beat_schedule = {
         "task": "wealth_os.market_monitor.record_close_state",
         "schedule": crontab(hour="17-18", minute="5,20,35,50", day_of_week="mon-fri"),
         "options": {"queue": settings.celery_research_queue, "expires": 900},
+    },
+    "refresh-market-anomalies": {
+        "task": "wealth_os.market_monitor.refresh_anomalies",
+        "schedule": crontab(hour="17-23", minute="*", day_of_week="mon-fri"),
+        "options": {"queue": settings.celery_research_queue, "expires": 60},
+    },
+    "refresh-market-stock-clusters": {
+        "task": "wealth_os.market_monitor.refresh_stock_clusters",
+        "schedule": crontab(hour="17-23", minute="15,45", day_of_week="mon-fri"),
+        "options": {"queue": settings.celery_research_queue, "expires": 600},
+    },
+    "refresh-market-directories": {
+        "task": "wealth_os.market_monitor.refresh_directories",
+        "schedule": crontab(hour=MARKET_DIRECTORY_REFRESH_HOUR, minute=0),
+        "options": {"queue": settings.celery_research_queue, "expires": 3_600},
+    },
+    "refresh-market-structure": {
+        "task": "wealth_os.market_monitor.refresh_structure",
+        "schedule": THEME_REFRESH_INTERVAL,
+        "options": {"queue": settings.celery_research_queue, "expires": THEME_REFRESH_INTERVAL},
     },
     "recover-stale-quant-jobs": {
         "task": "wealth_os.quant.recover_stale",

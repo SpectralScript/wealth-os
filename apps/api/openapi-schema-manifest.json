@@ -3877,6 +3877,30 @@
                 }
               ]
             }
+          },
+          {
+            "in": "query",
+            "name": "role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "security",
+                    "collection",
+                    "index",
+                    "observation",
+                    "entity",
+                    "portfolio",
+                    "unclassified"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
           }
         ],
         "responses": {
@@ -4721,6 +4745,382 @@
         ]
       }
     },
+    "/api/v1/market-monitor/anomalies": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_market_anomalies_api_v1_market_monitor_anomalies_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "trade_date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "stock",
+                    "market",
+                    "industry",
+                    "theme",
+                    "custom",
+                    "index"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "first_limit_up",
+                    "first_limit_down",
+                    "limit_up_streak",
+                    "limit_down_streak",
+                    "surge",
+                    "selloff",
+                    "range_break_up",
+                    "range_break_down",
+                    "failed_break_up",
+                    "failed_break_down",
+                    "volatility_expansion",
+                    "volatility_compression",
+                    "rounding_bottom",
+                    "rounding_top",
+                    "gap_up",
+                    "gap_down",
+                    "intraday_fade",
+                    "intraday_recovery",
+                    "amount_spike",
+                    "amount_dryup",
+                    "relative_strength",
+                    "relative_weakness",
+                    "board_relative_strength",
+                    "board_relative_weakness",
+                    "index_breadth_divergence"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 50,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/MarketAnomaliesRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/market-monitor/boards/{kind}/{symbol}/constituents": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_sector_board_constituents_api_v1_market_monitor_boards__kind___symbol__constituents_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "industry",
+                "theme"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "symbol",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9A-Z]{4,8}\\.(SH|SZ|BJ|CSI|CNI|WI|SI)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/BoardConstituentsRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/market-monitor/boards/{kind}/{symbol}/index": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_calculated_board_index_api_v1_market_monitor_boards__kind___symbol__index_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "listing",
+                "industry"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "symbol",
+            "required": true,
+            "schema": {
+              "pattern": "^(main|star|chinext|beijing|[0-9]{6}\\.SI)$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "default": 120,
+              "maximum": 120,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "bar_period",
+            "required": false,
+            "schema": {
+              "default": "day",
+              "enum": [
+                "day",
+                "week",
+                "month",
+                "quarter",
+                "half_year",
+                "year"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_price_history",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "as_of",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "weighting",
+            "required": false,
+            "schema": {
+              "default": "equal",
+              "enum": [
+                "equal",
+                "price"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "trend_ma",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 23,
+                  "pattern": "^\\d{1,3}(,\\d{1,3}){2,5}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "trend_slopes",
+            "required": false,
+            "schema": {
+              "default": "5,20,60",
+              "pattern": "^\\d{1,3}(,\\d{1,3}){2}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "trend_acc",
+            "required": false,
+            "schema": {
+              "default": "5,20",
+              "pattern": "^\\d{1,3},\\d{1,3}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "trend_ma_tolerance",
+            "required": false,
+            "schema": {
+              "default": 0.005,
+              "maximum": 0.2,
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "trend_zero_tolerance",
+            "required": false,
+            "schema": {
+              "default": 0.0002,
+              "maximum": 0.05,
+              "minimum": 0,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/StockGroupMarketRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/market-monitor/breadth": {
       "get": {
         "deprecated": false,
@@ -4778,6 +5178,47 @@
         ]
       }
     },
+    "/api/v1/market-monitor/broad-indices": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_market_broad_indices_api_v1_market_monitor_broad_indices_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/MarketMonitorRead"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/market-monitor/candle-pattern-rules": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_candle_pattern_rules_api_v1_market_monitor_candle_pattern_rules_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "items": {
+                "$ref": "#/components/schemas/CandlePatternRuleRead"
+              },
+              "type": "array"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/market-monitor/constituents/{symbol}": {
       "get": {
         "deprecated": false,
@@ -4788,7 +5229,7 @@
             "name": "symbol",
             "required": true,
             "schema": {
-              "pattern": "^(CN-A-EW|[0-9A-Z]{4,8}\\.(SH|SZ|BJ|CSI|WI|SI))$",
+              "pattern": "^(CN-A-EW|[0-9A-Z]{4,8}\\.(SH|SZ|BJ|CSI|CNI|WI|SI))$",
               "type": "string"
             }
           },
@@ -4851,7 +5292,7 @@
             "name": "symbol",
             "required": true,
             "schema": {
-              "pattern": "^[0-9A-Z]{4,8}\\.(SH|SZ|BJ|CSI|WI|SI)$",
+              "pattern": "^[0-9A-Z]{4,8}\\.(SH|SZ|BJ|CSI|CNI|WI|SI)$",
               "type": "string"
             }
           },
@@ -5223,6 +5664,452 @@
         ]
       }
     },
+    "/api/v1/market-monitor/futu/daily-bars/{symbol}": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "read_futu_daily_bars_api_v1_market_monitor_futu_daily_bars__symbol__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "symbol",
+            "required": true,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "adjustment",
+            "required": false,
+            "schema": {
+              "default": "raw",
+              "enum": [
+                "raw",
+                "forward_adjusted",
+                "backward_adjusted"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/FutuDailyBarsRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/market-monitor/futu/market-depth/{symbol}": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "read_futu_market_depth_api_v1_market_monitor_futu_market_depth__symbol__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "symbol",
+            "required": true,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "stock",
+                    "fund",
+                    "index"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/FutuMarketDepthRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/market-monitor/futu/minute-availability/{symbol}": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "read_futu_minute_availability_api_v1_market_monitor_futu_minute_availability__symbol__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "symbol",
+            "required": true,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "stock",
+                    "fund",
+                    "index"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/FutuMinuteAvailability"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/market-monitor/futu/minute-bars/{symbol}": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "read_futu_minute_bars_api_v1_market_monitor_futu_minute_bars__symbol__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "symbol",
+            "required": true,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "stock",
+                    "fund",
+                    "index"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "live",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "adjustment",
+            "required": false,
+            "schema": {
+              "default": "raw",
+              "enum": [
+                "raw",
+                "forward_adjusted",
+                "backward_adjusted"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "trend_ma",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 23,
+                  "pattern": "^\\d{1,3}(,\\d{1,3}){2,5}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "trend_slopes",
+            "required": false,
+            "schema": {
+              "default": "5,20,60",
+              "pattern": "^\\d{1,3}(,\\d{1,3}){2}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "trend_acc",
+            "required": false,
+            "schema": {
+              "default": "5,20",
+              "pattern": "^\\d{1,3},\\d{1,3}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "trend_ma_tolerance",
+            "required": false,
+            "schema": {
+              "default": 0.005,
+              "maximum": 0.2,
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "trend_zero_tolerance",
+            "required": false,
+            "schema": {
+              "default": 0.0002,
+              "maximum": 0.05,
+              "minimum": 0,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/FutuMinuteBarsRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/market-monitor/futu/minute-volume-baseline/{symbol}": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "read_futu_minute_volume_baseline_api_v1_market_monitor_futu_minute_volume_baseline__symbol__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "symbol",
+            "required": true,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "day",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "stock",
+                    "fund",
+                    "index"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/FutuMinuteVolumeBaselineRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/market-monitor/futu/minute-volume-price-rules": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "read_futu_minute_volume_price_rules_api_v1_market_monitor_futu_minute_volume_price_rules_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/MinuteVolumePriceRulesRead"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/market-monitor/futu/snapshots": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "read_futu_snapshots_api_v1_market_monitor_futu_snapshots_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "symbol",
+            "required": true,
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 400,
+              "minItems": 1,
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/FutuSnapshotsRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/market-monitor/global-macro/{section}": {
       "get": {
         "deprecated": false,
@@ -5252,6 +6139,25 @@
           "422": {
             "application/json": {
               "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/market-monitor/industry-directory": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_market_industry_directory_api_v1_market_monitor_industry_directory_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/MarketIndustryDirectoryRead"
             }
           }
         },
@@ -5297,6 +6203,124 @@
           "200": {
             "application/json": {
               "$ref": "#/components/schemas/MarketInstrumentSearchRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/market-monitor/listing-boards/{board}": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_market_listing_board_api_v1_market_monitor_listing_boards__board__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "board",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/StockListingBoard"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/MarketListingBoardRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/market-monitor/moving-average-pattern-rules": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_moving_average_pattern_rules_api_v1_market_monitor_moving_average_pattern_rules_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "items": {
+                "$ref": "#/components/schemas/MovingAveragePatternRuleRead"
+              },
+              "type": "array"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/market-monitor/page-quotes": {
+      "post": {
+        "deprecated": false,
+        "operation_id": "get_market_page_quotes_api_v1_market_monitor_page_quotes_post",
+        "parameters": [],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/MarketPageQuotesRequest"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/MarketPageQuotesRead"
             }
           },
           "422": {
@@ -5584,6 +6608,50 @@
         ]
       }
     },
+    "/api/v1/market-monitor/price-phase-rules": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_price_phase_rules_api_v1_market_monitor_price_phase_rules_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "items": {
+                "$ref": "#/components/schemas/PricePhaseRuleRead"
+              },
+              "type": "array"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/market-monitor/price-structure-rules": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_price_structure_rules_api_v1_market_monitor_price_structure_rules_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "items": {
+                "$ref": "#/components/schemas/PriceStructureRuleRead"
+              },
+              "type": "array"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/market-monitor/recovery-market-events": {
       "get": {
         "deprecated": false,
@@ -5714,7 +6782,7 @@
             "name": "symbol",
             "required": true,
             "schema": {
-              "pattern": "^[0-9A-Z]{4,8}\\.(SH|SZ|BJ|CSI|WI|SI)$",
+              "pattern": "^[0-9A-Z]{4,8}\\.(SH|SZ|BJ|CSI|CNI|WI|SI)$",
               "type": "string"
             }
           },
@@ -5845,7 +6913,7 @@
             "name": "symbol",
             "required": true,
             "schema": {
-              "pattern": "^[0-9A-Z]{4,8}\\.(SH|SZ|BJ|CSI|WI|SI)$",
+              "pattern": "^[0-9A-Z]{4,8}\\.(SH|SZ|BJ|CSI|CNI|WI|SI)$",
               "type": "string"
             }
           },
@@ -5910,6 +6978,33 @@
                   "type": "null"
                 }
               ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "live_day",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "summary_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_volume_forecast",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
             }
           },
           {
@@ -6013,7 +7108,7 @@
             "name": "symbol",
             "required": true,
             "schema": {
-              "pattern": "^[0-9A-Z]{4,8}\\.(SH|SZ|BJ|CSI|WI|SI)$",
+              "pattern": "^[0-9A-Z]{4,8}\\.(SH|SZ|BJ|CSI|CNI|WI|SI)$",
               "type": "string"
             }
           },
@@ -6107,6 +7202,394 @@
         ]
       }
     },
+    "/api/v1/market-monitor/stock-clusters": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_stock_clusters_api_v1_market_monitor_stock_clusters_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "trade_date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "industry",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "theme",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "strength",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "strong",
+                    "weak",
+                    "rebound",
+                    "cooling",
+                    "mixed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "min_members",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 1000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 50,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 60,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort_by",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "name",
+                    "member_count",
+                    "correlation",
+                    "excess1",
+                    "excess5",
+                    "excess20",
+                    "strength",
+                    "member_change"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "direction",
+            "required": false,
+            "schema": {
+              "default": "desc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_overview",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/StockClusterList"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/market-monitor/stock-clusters/{trade_date}/{cluster_id}": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_stock_cluster_api_v1_market_monitor_stock_clusters__trade_date___cluster_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "trade_date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "cluster_id",
+            "required": true,
+            "schema": {
+              "maxLength": 50,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "focus",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 60,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort_by",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "name",
+                    "excess1",
+                    "industry",
+                    "theme_count",
+                    "similarity",
+                    "price_similarity",
+                    "theme_similarity",
+                    "industry_similarity"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "direction",
+            "required": false,
+            "schema": {
+              "default": "desc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/StockClusterDetail"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/market-monitor/stock-clusters/{trade_date}/{cluster_id}/relationships": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_stock_cluster_relationships_api_v1_market_monitor_stock_clusters__trade_date___cluster_id__relationships_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "trade_date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "cluster_id",
+            "required": true,
+            "schema": {
+              "maxLength": 50,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "focus",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 32,
+              "maximum": 32,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/StockClusterRelationships"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/market-monitor/stock-search": {
       "get": {
         "deprecated": false,
@@ -6132,6 +7615,25 @@
           "422": {
             "application/json": {
               "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/market-monitor/stock-theme-directory": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_market_stock_theme_directory_api_v1_market_monitor_stock_theme_directory_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/MarketStockThemeDirectoryRead"
             }
           }
         },
@@ -6288,7 +7790,7 @@
             "name": "symbol",
             "required": true,
             "schema": {
-              "pattern": "^[0-9A-Z]{4,8}\\.(SH|SZ|BJ|CSI|WI|SI)$",
+              "pattern": "^[0-9A-Z]{4,8}\\.(SH|SZ|BJ|CSI|CNI|WI|SI)$",
               "type": "string"
             }
           },
@@ -6350,6 +7852,110 @@
           "200": {
             "application/json": {
               "$ref": "#/components/schemas/MarketStructureRead"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/market-monitor/trend-stage-rules": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_trend_stage_rules_api_v1_market_monitor_trend_stage_rules_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "items": {
+                "$ref": "#/components/schemas/TrendStageRuleRead"
+              },
+              "type": "array"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/market-monitor/volume-price-context-rules": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_volume_price_context_rules_api_v1_market_monitor_volume_price_context_rules_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/VolumePriceContextRulesRead"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/market-monitor/volume-price-market-background": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_volume_price_market_background_api_v1_market_monitor_volume_price_market_background_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/VolumePriceMarketBackgroundRead"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/market-monitor/volume-price-rules": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_volume_price_rules_api_v1_market_monitor_volume_price_rules_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "items": {
+                "$ref": "#/components/schemas/VolumePriceRuleRead"
+              },
+              "type": "array"
             }
           }
         },
@@ -17407,6 +19013,153 @@
         ]
       }
     },
+    "/api/v1/watchlists/market-favorites": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_market_favorites_api_v1_watchlists_market_favorites_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "items": {
+                "$ref": "#/components/schemas/MarketFavoriteRead"
+              },
+              "type": "array"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/watchlists/market-favorites/{kind}/{symbol}": {
+      "delete": {
+        "deprecated": false,
+        "operation_id": "delete_market_favorite_api_v1_watchlists_market_favorites__kind___symbol__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "fund",
+                "index",
+                "market-board",
+                "industry",
+                "theme",
+                "stock-group",
+                "equal-weight"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "symbol",
+            "required": true,
+            "schema": {
+              "maxLength": 40,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "deprecated": false,
+        "operation_id": "put_market_favorite_api_v1_watchlists_market_favorites__kind___symbol__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "fund",
+                "index",
+                "market-board",
+                "industry",
+                "theme",
+                "stock-group",
+                "equal-weight"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "symbol",
+            "required": true,
+            "schema": {
+              "maxLength": 40,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/MarketFavoriteCreate"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/MarketFavoriteRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/watchlists/market-structure": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_watchlist_market_structure_api_v1_watchlists_market_structure_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/StockGroupStructureRead"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/watchlists/strategies/{strategy}": {
       "get": {
         "deprecated": false,
@@ -17636,6 +19389,39 @@
         ]
       }
     },
+    "/api/v1/watchlists/{watchlist_id}/constituents": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_watchlist_constituents_api_v1_watchlists__watchlist_id__constituents_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "watchlist_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/InstrumentMarketDetailRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/watchlists/{watchlist_id}/items": {
       "post": {
         "deprecated": false,
@@ -17783,6 +19569,77 @@
               "maximum": 120,
               "minimum": 1,
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "bar_period",
+            "required": false,
+            "schema": {
+              "default": "day",
+              "enum": [
+                "day",
+                "week",
+                "month",
+                "quarter",
+                "half_year",
+                "year"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_price_history",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "as_of",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "weighting",
+            "required": false,
+            "schema": {
+              "default": "equal",
+              "enum": [
+                "equal",
+                "price"
+              ],
+              "type": "string"
             }
           },
           {
@@ -25116,6 +26973,172 @@
       ],
       "type": "object"
     },
+    "BoardConstituentsRead": {
+      "properties": {
+        "board_index": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/BoardIndexRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "constituent_basis": {
+          "anyOf": [
+            {
+              "enum": [
+                "weight_snapshot",
+                "industry_membership",
+                "equal_weight_sample",
+                "stock_group"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "constituent_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "constituents": {
+          "items": {
+            "$ref": "#/components/schemas/InstrumentMarketConstituentRead"
+          },
+          "type": "array"
+        },
+        "fields": {
+          "items": {
+            "$ref": "#/components/schemas/InstrumentMarketFieldRead"
+          },
+          "type": "array"
+        },
+        "industry": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/StockIndustryRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "listing_board": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/StockListingBoard"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "nav_history": {
+          "items": {
+            "$ref": "#/components/schemas/InstrumentMarketNavRead"
+          },
+          "type": "array"
+        },
+        "observation_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "published_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source": {
+          "default": "TuShare",
+          "enum": [
+            "TuShare",
+            "Wind",
+            "WealthQuant"
+          ],
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "empty",
+            "unavailable",
+            "unconfigured",
+            "permission",
+            "unsupported"
+          ],
+          "type": "string"
+        },
+        "stock_themes": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/StockThemeMembershipsRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "type": "object"
+    },
+    "BoardIndexRead": {
+      "properties": {
+        "kind": {
+          "enum": [
+            "published",
+            "calculated"
+          ],
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "relationship": {
+          "default": "measures_board",
+          "enum": [
+            "measures_board",
+            "defines_membership",
+            "represents_board"
+          ],
+          "type": "string"
+        },
+        "symbol": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "symbol",
+        "name"
+      ],
+      "type": "object"
+    },
     "BreadthBenchmarkPointRead": {
       "properties": {
         "changes": {
@@ -26389,6 +28412,135 @@
         "actor_ref",
         "reason",
         "requested_at"
+      ],
+      "type": "object"
+    },
+    "CandleMidpointRead": {
+      "properties": {
+        "body": {
+          "type": "number"
+        },
+        "full_range": {
+          "type": "number"
+        },
+        "origin_on": {
+          "format": "date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "origin_on",
+        "body",
+        "full_range"
+      ],
+      "type": "object"
+    },
+    "CandlePatternRuleRead": {
+      "properties": {
+        "code": {
+          "enum": [
+            "bullish",
+            "bearish",
+            "large_bullish",
+            "large_bearish",
+            "long_upper_shadow",
+            "long_lower_shadow",
+            "doji",
+            "gravestone_doji",
+            "dragonfly_doji",
+            "hammer",
+            "hanging_man",
+            "inverted_hammer",
+            "shooting_star",
+            "bullish_engulfing",
+            "bearish_engulfing",
+            "first_bearish",
+            "inside_bar",
+            "outside_bar",
+            "flat_bar",
+            "spinning_top"
+          ],
+          "type": "string"
+        },
+        "confirmation_rule": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "rule": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "label",
+        "rule",
+        "description"
+      ],
+      "type": "object"
+    },
+    "CandlePatternTagRead": {
+      "properties": {
+        "code": {
+          "enum": [
+            "bullish",
+            "bearish",
+            "large_bullish",
+            "large_bearish",
+            "long_upper_shadow",
+            "long_lower_shadow",
+            "doji",
+            "gravestone_doji",
+            "dragonfly_doji",
+            "hammer",
+            "hanging_man",
+            "inverted_hammer",
+            "shooting_star",
+            "bullish_engulfing",
+            "bearish_engulfing",
+            "first_bearish",
+            "inside_bar",
+            "outside_bar",
+            "flat_bar",
+            "spinning_top"
+          ],
+          "type": "string"
+        },
+        "confirmed_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "observing",
+            "confirmed"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "label",
+        "status",
+        "confirmed_on"
       ],
       "type": "object"
     },
@@ -27715,6 +29867,41 @@
       "required": [
         "start",
         "end"
+      ],
+      "type": "object"
+    },
+    "ChartTurnoverAveragesRead": {
+      "properties": {
+        "amount": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": "object"
+        },
+        "volume": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "volume",
+        "amount"
       ],
       "type": "object"
     },
@@ -34969,6 +37156,19 @@
         "namespace": {
           "type": "string"
         },
+        "role": {
+          "enum": [
+            "security",
+            "collection",
+            "index",
+            "observation",
+            "entity",
+            "portfolio",
+            "unclassified"
+          ],
+          "readOnly": true,
+          "type": "string"
+        },
         "trading_access": {
           "enum": [
             "direct",
@@ -34985,7 +37185,8 @@
         "code",
         "name",
         "trading_access",
-        "capabilities"
+        "capabilities",
+        "role"
       ],
       "type": "object"
     },
@@ -37998,6 +40199,818 @@
       ],
       "type": "object"
     },
+    "FutuBookLevelRead": {
+      "properties": {
+        "order_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "price": {
+          "type": "number"
+        },
+        "quantity": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "price",
+        "quantity",
+        "order_count"
+      ],
+      "type": "object"
+    },
+    "FutuDailyBarRead": {
+      "properties": {
+        "amount": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "bar_time": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "close": {
+          "type": "number"
+        },
+        "high": {
+          "type": "number"
+        },
+        "low": {
+          "type": "number"
+        },
+        "open": {
+          "type": "number"
+        },
+        "previous_close": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "trade_date": {
+          "format": "date",
+          "type": "string"
+        },
+        "turnover_averages": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ChartTurnoverAveragesRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "volume": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "volume_price": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/VolumePricePointRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "trade_date",
+        "bar_time",
+        "open",
+        "high",
+        "low",
+        "close",
+        "previous_close",
+        "volume",
+        "amount"
+      ],
+      "type": "object"
+    },
+    "FutuDailyBarsRead": {
+      "properties": {
+        "adjustment": {
+          "enum": [
+            "raw",
+            "forward_adjusted",
+            "backward_adjusted"
+          ],
+          "type": "string"
+        },
+        "observation": {
+          "$ref": "#/components/schemas/FutuObservationMeta"
+        },
+        "rows": {
+          "items": {
+            "$ref": "#/components/schemas/FutuDailyBarRead"
+          },
+          "type": "array"
+        },
+        "symbol": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "observation",
+        "symbol",
+        "adjustment",
+        "rows"
+      ],
+      "type": "object"
+    },
+    "FutuDepthPart_FutuOrderBookRead_": {
+      "properties": {
+        "received_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rows": {
+          "default": [],
+          "items": {
+            "$ref": "#/components/schemas/FutuOrderBookRead"
+          },
+          "type": "array"
+        },
+        "source_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_revision": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "default": "not_loaded",
+          "enum": [
+            "ready",
+            "unavailable",
+            "permission",
+            "limited",
+            "not_loaded",
+            "unsupported"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "FutuDepthPart_FutuTickRead_": {
+      "properties": {
+        "received_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rows": {
+          "default": [],
+          "items": {
+            "$ref": "#/components/schemas/FutuTickRead"
+          },
+          "type": "array"
+        },
+        "source_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_revision": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "default": "not_loaded",
+          "enum": [
+            "ready",
+            "unavailable",
+            "permission",
+            "limited",
+            "not_loaded",
+            "unsupported"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "FutuMarketDepthRead": {
+      "properties": {
+        "market_open": {
+          "type": "boolean"
+        },
+        "order_book": {
+          "$ref": "#/components/schemas/FutuDepthPart_FutuOrderBookRead_"
+        },
+        "recent_trades": {
+          "$ref": "#/components/schemas/FutuDepthPart_FutuTickRead_"
+        },
+        "refresh_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "symbol": {
+          "type": "string"
+        },
+        "time_zone": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "symbol",
+        "time_zone",
+        "market_open",
+        "refresh_at",
+        "order_book",
+        "recent_trades"
+      ],
+      "type": "object"
+    },
+    "FutuMinuteAvailability": {
+      "properties": {
+        "kind": {
+          "anyOf": [
+            {
+              "enum": [
+                "stock",
+                "fund",
+                "index"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "market_open": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "next_session_change_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "default": "unsupported",
+          "enum": [
+            "available",
+            "unsupported",
+            "source_unavailable"
+          ],
+          "type": "string"
+        },
+        "symbol": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "time_zone": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "FutuMinuteBarsRead": {
+      "properties": {
+        "adjustment": {
+          "enum": [
+            "raw",
+            "forward_adjusted",
+            "backward_adjusted"
+          ],
+          "type": "string"
+        },
+        "adjustment_anchor": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "delayed": {
+          "default": false,
+          "type": "boolean"
+        },
+        "live_permission_denied": {
+          "default": false,
+          "type": "boolean"
+        },
+        "market_open": {
+          "type": "boolean"
+        },
+        "next_before": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observation": {
+          "$ref": "#/components/schemas/FutuObservationMeta"
+        },
+        "refresh_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rows": {
+          "items": {
+            "$ref": "#/components/schemas/FutuMinuteChartBarRead"
+          },
+          "type": "array"
+        },
+        "symbol": {
+          "type": "string"
+        },
+        "time_zone": {
+          "type": "string"
+        },
+        "trade_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "observation",
+        "symbol",
+        "trade_date",
+        "time_zone",
+        "adjustment",
+        "adjustment_anchor",
+        "rows",
+        "next_before",
+        "refresh_at",
+        "market_open"
+      ],
+      "type": "object"
+    },
+    "FutuMinuteChartBarRead": {
+      "properties": {
+        "amount": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "amplitude": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "bar_time": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "close": {
+          "type": "number"
+        },
+        "cumulative_amount": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cumulative_volume": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "endpoint": {
+          "enum": [
+            "cur_kline",
+            "history_kline"
+          ],
+          "type": "string"
+        },
+        "high": {
+          "type": "number"
+        },
+        "low": {
+          "type": "number"
+        },
+        "minute_of_day": {
+          "maximum": 1439.0,
+          "minimum": 0.0,
+          "type": "integer"
+        },
+        "moving_averages": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "open": {
+          "type": "number"
+        },
+        "previous_close": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "received_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "trade_date": {
+          "format": "date",
+          "type": "string"
+        },
+        "traded_average_price": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "turnover_averages": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ChartTurnoverAveragesRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "volume": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "volume_price": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/VolumePricePointRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "trade_date",
+        "bar_time",
+        "open",
+        "high",
+        "low",
+        "close",
+        "previous_close",
+        "volume",
+        "amount",
+        "received_at",
+        "endpoint",
+        "minute_of_day",
+        "cumulative_amount",
+        "cumulative_volume",
+        "traded_average_price",
+        "amplitude"
+      ],
+      "type": "object"
+    },
+    "FutuMinuteVolumeAverageRead": {
+      "properties": {
+        "average_cumulative_volume": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "change_vs_ma5": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "change_vs_previous": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ma5_change_percentile": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "minute": {
+          "maximum": 1439.0,
+          "minimum": 0.0,
+          "type": "integer"
+        },
+        "percentile_sample_count": {
+          "minimum": 0.0,
+          "type": "integer"
+        },
+        "previous_cumulative_volume": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sample_count": {
+          "minimum": 0.0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "minute",
+        "sample_count",
+        "average_cumulative_volume",
+        "previous_cumulative_volume",
+        "change_vs_previous",
+        "change_vs_ma5",
+        "ma5_change_percentile",
+        "percentile_sample_count"
+      ],
+      "type": "object"
+    },
+    "FutuMinuteVolumeBaselineRead": {
+      "properties": {
+        "delayed": {
+          "default": false,
+          "type": "boolean"
+        },
+        "intraday_volume_price": {
+          "additionalProperties": {
+            "$ref": "#/components/schemas/MinuteVolumePricePointRead"
+          },
+          "type": "object"
+        },
+        "loading_history": {
+          "default": false,
+          "type": "boolean"
+        },
+        "lookback": {
+          "type": "integer"
+        },
+        "minimum_samples": {
+          "type": "integer"
+        },
+        "percentile_lookback": {
+          "type": "integer"
+        },
+        "points": {
+          "items": {
+            "$ref": "#/components/schemas/FutuMinuteVolumeAverageRead"
+          },
+          "type": "array"
+        },
+        "previous_trade_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sampled_dates": {
+          "items": {
+            "format": "date",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "source_id": {
+          "type": "string"
+        },
+        "source_revision": {
+          "type": "integer"
+        },
+        "trade_date": {
+          "format": "date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_id",
+        "source_revision",
+        "trade_date",
+        "lookback",
+        "minimum_samples",
+        "percentile_lookback",
+        "previous_trade_date",
+        "sampled_dates",
+        "points"
+      ],
+      "type": "object"
+    },
+    "FutuObservationMeta": {
+      "properties": {
+        "converter_ref": {
+          "type": "string"
+        },
+        "item_code": {
+          "type": "string"
+        },
+        "received_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "source": {
+          "const": "富途开放平台",
+          "default": "富途开放平台",
+          "type": "string"
+        },
+        "source_id": {
+          "type": "string"
+        },
+        "source_revision": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "item_code",
+        "converter_ref",
+        "source_id",
+        "source_revision",
+        "received_at"
+      ],
+      "type": "object"
+    },
     "FutuOpenDCashDividendImportCreate": {
       "properties": {
         "account_id": {
@@ -38149,6 +41162,233 @@
         "cashflow_direction",
         "cashflow_amount",
         "cashflow_remark"
+      ],
+      "type": "object"
+    },
+    "FutuOrderBookRead": {
+      "properties": {
+        "asks": {
+          "items": {
+            "$ref": "#/components/schemas/FutuBookLevelRead"
+          },
+          "type": "array"
+        },
+        "bids": {
+          "items": {
+            "$ref": "#/components/schemas/FutuBookLevelRead"
+          },
+          "type": "array"
+        },
+        "exchange": {
+          "type": "string"
+        },
+        "observed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "exchange",
+        "observed_at",
+        "bids",
+        "asks"
+      ],
+      "type": "object"
+    },
+    "FutuSnapshotRead": {
+      "properties": {
+        "amount": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "high": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "last": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "low": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observed_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "open": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "previous_close": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "symbol": {
+          "type": "string"
+        },
+        "trade_date": {
+          "format": "date",
+          "type": "string"
+        },
+        "volume": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "symbol",
+        "name",
+        "trade_date",
+        "observed_at",
+        "last",
+        "open",
+        "high",
+        "low",
+        "previous_close",
+        "volume",
+        "amount"
+      ],
+      "type": "object"
+    },
+    "FutuSnapshotsRead": {
+      "properties": {
+        "missing_symbols": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "observation": {
+          "$ref": "#/components/schemas/FutuObservationMeta"
+        },
+        "rows": {
+          "items": {
+            "$ref": "#/components/schemas/FutuSnapshotRead"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "observation",
+        "rows",
+        "missing_symbols"
+      ],
+      "type": "object"
+    },
+    "FutuTickRead": {
+      "properties": {
+        "amount": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "price": {
+          "type": "number"
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "sequence": {
+          "type": "string"
+        },
+        "side": {
+          "enum": [
+            "buy",
+            "sell",
+            "neutral",
+            "unknown"
+          ],
+          "type": "string"
+        },
+        "tick_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "traded_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sequence",
+        "traded_at",
+        "price",
+        "quantity",
+        "amount",
+        "side",
+        "tick_type"
       ],
       "type": "object"
     },
@@ -41670,6 +44910,29 @@
       ],
       "type": "object"
     },
+    "IndustryLevelTwoRead": {
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "index_published": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string"
+        },
+        "parent_code": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "name",
+        "parent_code",
+        "index_published"
+      ],
+      "type": "object"
+    },
     "IndustryRecoveryContextRead": {
       "properties": {
         "decision": {
@@ -42943,6 +46206,16 @@
     },
     "InstrumentMarketConstituentRead": {
       "properties": {
+        "industry": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/StockIndustryRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "listing_board": {
           "anyOf": [
             {
@@ -42991,7 +46264,8 @@
               "enum": [
                 "weight_snapshot",
                 "industry_membership",
-                "equal_weight_sample"
+                "equal_weight_sample",
+                "stock_group"
               ],
               "type": "string"
             },
@@ -43021,6 +46295,16 @@
             "$ref": "#/components/schemas/InstrumentMarketFieldRead"
           },
           "type": "array"
+        },
+        "industry": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/StockIndustryRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "listing_board": {
           "anyOf": [
@@ -43064,7 +46348,8 @@
           "default": "TuShare",
           "enum": [
             "TuShare",
-            "Wind"
+            "Wind",
+            "WealthQuant"
           ],
           "type": "string"
         },
@@ -43078,6 +46363,16 @@
             "unsupported"
           ],
           "type": "string"
+        },
+        "stock_themes": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/StockThemeMembershipsRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -47065,6 +50360,549 @@
       ],
       "type": "object"
     },
+    "MarketAnomaliesRead": {
+      "properties": {
+        "baseline_rule": {
+          "type": "string"
+        },
+        "board_benchmark_days": {
+          "default": 0,
+          "type": "integer"
+        },
+        "catalog_complete": {
+          "default": true,
+          "type": "boolean"
+        },
+        "coverage": {
+          "additionalProperties": {
+            "$ref": "#/components/schemas/MarketAnomalyCoverage"
+          },
+          "propertyNames": {
+            "enum": [
+              "stock",
+              "market",
+              "industry",
+              "theme",
+              "custom"
+            ]
+          },
+          "type": "object"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/MarketAnomalyRead"
+          },
+          "type": "array"
+        },
+        "limit_analyzed": {
+          "default": 0,
+          "type": "integer"
+        },
+        "limit_days": {
+          "default": 0,
+          "type": "integer"
+        },
+        "limit_eligible": {
+          "default": 0,
+          "type": "integer"
+        },
+        "rules": {
+          "items": {
+            "$ref": "#/components/schemas/MarketAnomalyRuleRead"
+          },
+          "type": "array"
+        },
+        "status": {
+          "enum": [
+            "waiting",
+            "running",
+            "partial",
+            "ready",
+            "unconfigured",
+            "unavailable"
+          ],
+          "type": "string"
+        },
+        "stock_amount_analyzed": {
+          "default": 0,
+          "type": "integer"
+        },
+        "stock_rounding_analyzed": {
+          "default": 0,
+          "type": "integer"
+        },
+        "stock_session_analyzed": {
+          "default": 0,
+          "type": "integer"
+        },
+        "stock_volatility_analyzed": {
+          "default": 0,
+          "type": "integer"
+        },
+        "total": {
+          "default": 0,
+          "type": "integer"
+        },
+        "trade_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "trading_days": {
+          "items": {
+            "format": "date",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "updated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "rules",
+        "baseline_rule"
+      ],
+      "type": "object"
+    },
+    "MarketAnomalyCoverage": {
+      "properties": {
+        "analyzed": {
+          "default": 0,
+          "type": "integer"
+        },
+        "eligible": {
+          "default": 0,
+          "type": "integer"
+        },
+        "pending": {
+          "default": 0,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "MarketAnomalyRead": {
+      "properties": {
+        "absolute_threshold": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "amount_ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "baseline_move": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "code": {
+          "enum": [
+            "first_limit_up",
+            "first_limit_down",
+            "limit_up_streak",
+            "limit_down_streak",
+            "surge",
+            "selloff",
+            "range_break_up",
+            "range_break_down",
+            "failed_break_up",
+            "failed_break_down",
+            "volatility_expansion",
+            "volatility_compression",
+            "rounding_bottom",
+            "rounding_top",
+            "gap_up",
+            "gap_down",
+            "intraday_fade",
+            "intraday_recovery",
+            "amount_spike",
+            "amount_dryup",
+            "relative_strength",
+            "relative_weakness",
+            "board_relative_strength",
+            "board_relative_weakness",
+            "index_breadth_divergence"
+          ],
+          "type": "string"
+        },
+        "constituent_down": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "constituent_sample": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "constituent_total": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "constituent_up": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "daily_volatility": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "distance": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expected_return": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fit": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "historical_cutoff": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "intraday_excursion": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "market_beta": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "market_breadth": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "market_residual": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "market_return": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "move": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "opening_gap": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recovered_fraction": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "relative_return": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "scope": {
+          "enum": [
+            "stock",
+            "market",
+            "industry",
+            "theme",
+            "custom"
+          ],
+          "type": "string"
+        },
+        "symbol": {
+          "type": "string"
+        },
+        "target": {
+          "enum": [
+            "stock",
+            "index",
+            "equal-weight",
+            "industry",
+            "theme",
+            "stock-group"
+          ],
+          "type": "string"
+        },
+        "trend": {
+          "anyOf": [
+            {
+              "enum": [
+                "up",
+                "down",
+                "range",
+                "mixed"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "volatility_multiple": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "volatility_now": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "volatility_reference": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "window": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "symbol",
+        "name",
+        "scope",
+        "target",
+        "code",
+        "window"
+      ],
+      "type": "object"
+    },
+    "MarketAnomalyRuleRead": {
+      "properties": {
+        "code": {
+          "enum": [
+            "first_limit_up",
+            "first_limit_down",
+            "limit_up_streak",
+            "limit_down_streak",
+            "surge",
+            "selloff",
+            "range_break_up",
+            "range_break_down",
+            "failed_break_up",
+            "failed_break_down",
+            "volatility_expansion",
+            "volatility_compression",
+            "rounding_bottom",
+            "rounding_top",
+            "gap_up",
+            "gap_down",
+            "intraday_fade",
+            "intraday_recovery",
+            "amount_spike",
+            "amount_dryup",
+            "relative_strength",
+            "relative_weakness",
+            "board_relative_strength",
+            "board_relative_weakness",
+            "index_breadth_divergence"
+          ],
+          "type": "string"
+        },
+        "family": {
+          "enum": [
+            "limit",
+            "price",
+            "structure",
+            "volatility",
+            "session",
+            "liquidity",
+            "relative"
+          ],
+          "type": "string"
+        },
+        "index_description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "profiles": {
+          "items": {
+            "enum": [
+              "stock",
+              "index"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "code",
+        "label",
+        "description",
+        "family",
+        "profiles"
+      ],
+      "type": "object"
+    },
     "MarketBenchmarkRead": {
       "properties": {
         "close": {
@@ -47084,7 +50922,8 @@
           "enum": [
             "market",
             "size",
-            "style"
+            "style",
+            "exchange"
           ],
           "type": "string"
         },
@@ -47095,6 +50934,20 @@
           "anyOf": [
             {
               "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "publisher_type": {
+          "anyOf": [
+            {
+              "enum": [
+                "exchange_or_index_provider",
+                "third_party"
+              ],
+              "type": "string"
             },
             {
               "type": "null"
@@ -47463,6 +51316,19 @@
             }
           ]
         },
+        "candle_patterns": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/CandlePatternTagRead"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "close": {
           "anyOf": [
             {
@@ -47513,6 +51379,16 @@
             }
           ]
         },
+        "price_structure": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/PriceStructurePointRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "rsi_20": {
           "anyOf": [
             {
@@ -47557,10 +51433,43 @@
             }
           ]
         },
+        "trend_stages": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/TrendStageMarkRead"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "turnover_averages": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ChartTurnoverAveragesRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "volume": {
           "anyOf": [
             {
               "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "volume_price": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/VolumePricePointRead"
             },
             {
               "type": "null"
@@ -49421,6 +53330,52 @@
       ],
       "type": "object"
     },
+    "MarketFavoriteCreate": {
+      "properties": {
+        "name": {
+          "maxLength": 160,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "MarketFavoriteRead": {
+      "properties": {
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "fund",
+            "index",
+            "market-board",
+            "industry",
+            "theme",
+            "stock-group",
+            "equal-weight"
+          ],
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "symbol": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "symbol",
+        "name",
+        "created_at"
+      ],
+      "type": "object"
+    },
     "MarketFitRow": {
       "additionalProperties": false,
       "properties": {
@@ -49502,6 +53457,17 @@
             }
           ]
         },
+        "adjustment_pending_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "adjustment_status": {
           "anyOf": [
             {
@@ -49536,6 +53502,47 @@
             "fund"
           ],
           "type": "string"
+        },
+        "latest_daily": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/MarketMonitorBar"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "live_daily": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/MarketLiveDailyRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "live_period": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/MarketLivePeriodRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "live_refresh_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "next_before": {
           "anyOf": [
@@ -49573,6 +53580,16 @@
         },
         "symbol": {
           "type": "string"
+        },
+        "volume_forecast": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/MarketVolumeForecastRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -49705,6 +53722,59 @@
         "downside_volatility20",
         "drawdowns",
         "regime"
+      ],
+      "type": "object"
+    },
+    "MarketIndustryDirectoryRead": {
+      "properties": {
+        "as_of": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "level_one": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "level_two": {
+          "additionalProperties": {
+            "$ref": "#/components/schemas/IndustryLevelTwoRead"
+          },
+          "type": "object"
+        },
+        "source": {
+          "const": "TuShare",
+          "default": "TuShare",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "partial",
+            "loading",
+            "unconfigured",
+            "unavailable",
+            "permission"
+          ],
+          "type": "string"
+        },
+        "stocks": {
+          "additionalProperties": {
+            "$ref": "#/components/schemas/StockIndustryDirectoryRow"
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "status"
       ],
       "type": "object"
     },
@@ -49937,12 +54007,207 @@
       ],
       "type": "object"
     },
+    "MarketListingBoardRead": {
+      "properties": {
+        "board_index": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/BoardIndexRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "catalog_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/MarketInstrumentMatchRead"
+          },
+          "type": "array"
+        },
+        "source": {
+          "const": "TuShare",
+          "default": "TuShare",
+          "type": "string"
+        },
+        "source_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_revision": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "partial",
+            "unconfigured",
+            "unavailable"
+          ],
+          "type": "string"
+        },
+        "total": {
+          "default": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "status",
+        "items"
+      ],
+      "type": "object"
+    },
+    "MarketLiveDailyRead": {
+      "properties": {
+        "delayed": {
+          "default": false,
+          "type": "boolean"
+        },
+        "estimated_adjustment": {
+          "default": false,
+          "type": "boolean"
+        },
+        "market_open": {
+          "type": "boolean"
+        },
+        "method": {
+          "enum": [
+            "futu_minutes",
+            "futu_current_daily",
+            "futu_daily"
+          ],
+          "type": "string"
+        },
+        "observed_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "previous_trade_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "raw_bar": {
+          "$ref": "#/components/schemas/MarketMonitorBar"
+        },
+        "raw_only": {
+          "default": false,
+          "type": "boolean"
+        },
+        "source_id": {
+          "type": "string"
+        },
+        "source_revision": {
+          "type": "integer"
+        },
+        "trade_date": {
+          "format": "date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "trade_date",
+        "method",
+        "source_id",
+        "source_revision",
+        "observed_at",
+        "market_open",
+        "raw_bar"
+      ],
+      "type": "object"
+    },
+    "MarketLivePeriodRead": {
+      "properties": {
+        "delayed": {
+          "default": false,
+          "type": "boolean"
+        },
+        "market_open": {
+          "type": "boolean"
+        },
+        "observed_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "period": {
+          "enum": [
+            "week",
+            "month",
+            "quarter",
+            "year"
+          ],
+          "type": "string"
+        },
+        "source_id": {
+          "type": "string"
+        },
+        "source_revision": {
+          "type": "integer"
+        },
+        "trade_date": {
+          "format": "date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "trade_date",
+        "period",
+        "source_id",
+        "source_revision",
+        "observed_at",
+        "market_open"
+      ],
+      "type": "object"
+    },
     "MarketMonitorBar": {
       "properties": {
         "amount": {
           "anyOf": [
             {
               "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "candle_patterns": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/CandlePatternTagRead"
+              },
+              "type": "array"
             },
             {
               "type": "null"
@@ -49971,6 +54236,26 @@
             }
           ]
         },
+        "price_phase": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/PricePhasePointRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "price_structure": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/PriceStructurePointRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "trade_date": {
           "format": "date",
           "type": "string"
@@ -49985,10 +54270,43 @@
             }
           ]
         },
+        "trend_stages": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/TrendStageMarkRead"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "turnover_averages": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ChartTurnoverAveragesRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "volume": {
           "anyOf": [
             {
               "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "volume_price": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/VolumePricePointRead"
             },
             {
               "type": "null"
@@ -50070,6 +54388,17 @@
             }
           ]
         },
+        "adjustment_pending_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "adjustment_status": {
           "anyOf": [
             {
@@ -50105,6 +54434,47 @@
           ],
           "type": "string"
         },
+        "latest_daily": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/MarketMonitorBar"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "live_daily": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/MarketLiveDailyRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "live_period": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/MarketLivePeriodRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "live_refresh_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "rows": {
           "items": {
             "$ref": "#/components/schemas/MarketMonitorBar"
@@ -50130,6 +54500,16 @@
         },
         "symbol": {
           "type": "string"
+        },
+        "volume_forecast": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/MarketVolumeForecastRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -50205,6 +54585,220 @@
         "source",
         "status",
         "benchmark_symbol"
+      ],
+      "type": "object"
+    },
+    "MarketPageQuoteRead": {
+      "properties": {
+        "amount_cny": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "amplitude": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "change_cny": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "close": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "high": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "low": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "open": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "previous_close": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "return_ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source": {
+          "enum": [
+            "Futu",
+            "TuShare"
+          ],
+          "type": "string"
+        },
+        "source_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_revision": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "trade_date": {
+          "format": "date",
+          "type": "string"
+        },
+        "volume_shares": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "source",
+        "trade_date"
+      ],
+      "type": "object"
+    },
+    "MarketPageQuoteTarget": {
+      "properties": {
+        "kind": {
+          "enum": [
+            "index",
+            "stock",
+            "fund"
+          ],
+          "type": "string"
+        },
+        "symbol": {
+          "pattern": "^[0-9A-Z]{4,8}\\.(SH|SZ|BJ|CSI|CNI|WI|SI)$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "symbol",
+        "kind"
+      ],
+      "type": "object"
+    },
+    "MarketPageQuotesRead": {
+      "properties": {
+        "items": {
+          "additionalProperties": {
+            "$ref": "#/components/schemas/MarketPageQuoteRead"
+          },
+          "type": "object"
+        },
+        "market_open": {
+          "default": false,
+          "type": "boolean"
+        },
+        "refresh_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "MarketPageQuotesRequest": {
+      "properties": {
+        "targets": {
+          "items": {
+            "$ref": "#/components/schemas/MarketPageQuoteTarget"
+          },
+          "maxItems": 400,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "targets"
       ],
       "type": "object"
     },
@@ -51494,6 +56088,73 @@
       ],
       "type": "object"
     },
+    "MarketStockThemeDirectoryRead": {
+      "properties": {
+        "as_of": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "by_stock": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "type": "object"
+        },
+        "checked_themes": {
+          "default": 0,
+          "type": "integer"
+        },
+        "configured_themes": {
+          "default": 0,
+          "type": "integer"
+        },
+        "directory_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source": {
+          "const": "TuShare",
+          "default": "TuShare",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "loading",
+            "partial",
+            "ok",
+            "unconfigured"
+          ],
+          "type": "string"
+        },
+        "themes": {
+          "additionalProperties": {
+            "$ref": "#/components/schemas/StockThemeRead"
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "type": "object"
+    },
     "MarketStructureRead": {
       "properties": {
         "comparison_dates": {
@@ -51505,6 +56166,16 @@
         },
         "industries": {
           "$ref": "#/components/schemas/SectorGroupRead"
+        },
+        "industry_level_two": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SectorGroupRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "rank_dates": {
           "items": {
@@ -51729,6 +56400,19 @@
           "anyOf": [
             {
               "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ma_patterns": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/MovingAveragePatternRead"
+              },
+              "type": "array"
             },
             {
               "type": "null"
@@ -52712,6 +57396,641 @@
         "test_end",
         "selected",
         "metrics"
+      ],
+      "type": "object"
+    },
+    "MarketVolumeForecastRead": {
+      "properties": {
+        "closes_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "estimated_close_volume": {
+          "type": "number"
+        },
+        "expected_progress": {
+          "type": "number"
+        },
+        "observed_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "sampled_dates": {
+          "items": {
+            "format": "date",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "trade_date": {
+          "format": "date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "trade_date",
+        "observed_at",
+        "closes_at",
+        "estimated_close_volume",
+        "expected_progress",
+        "sampled_dates"
+      ],
+      "type": "object"
+    },
+    "MinuteLocalComparisonRead": {
+      "properties": {
+        "agreement": {
+          "anyOf": [
+            {
+              "enum": [
+                "both_active",
+                "both_quiet",
+                "opposed"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "direction": {
+          "anyOf": [
+            {
+              "enum": [
+                "up",
+                "down",
+                "flat"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "relative_amount_5": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "relative_volume_1": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "relative_volume_5": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "typical_return_5": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "volume_state": {
+          "anyOf": [
+            {
+              "enum": [
+                "active",
+                "quiet",
+                "normal"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "relative_volume_1",
+        "relative_volume_5",
+        "relative_amount_5",
+        "typical_return_5",
+        "volume_state",
+        "direction",
+        "agreement"
+      ],
+      "type": "object"
+    },
+    "MinuteMicrostructureRead": {
+      "properties": {
+        "efficiency": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "elevated_minutes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "participation": {
+          "anyOf": [
+            {
+              "enum": [
+                "pulse",
+                "persistent",
+                "mixed"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "peak_volume_share": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "price_path": {
+          "anyOf": [
+            {
+              "enum": [
+                "directional",
+                "choppy"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "vwap_location": {
+          "anyOf": [
+            {
+              "enum": [
+                "above",
+                "below",
+                "near_or_crossing"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "participation",
+        "elevated_minutes",
+        "peak_volume_share",
+        "efficiency",
+        "price_path",
+        "vwap_location"
+      ],
+      "type": "object"
+    },
+    "MinuteVolumePricePointRead": {
+      "properties": {
+        "complete": {
+          "type": "boolean"
+        },
+        "direction": {
+          "anyOf": [
+            {
+              "enum": [
+                "up",
+                "down",
+                "flat"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "local_comparison": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/MinuteLocalComparisonRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "microstructure": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/MinuteMicrostructureRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "phase": {
+          "enum": [
+            "opening",
+            "continuous",
+            "closing"
+          ],
+          "type": "string"
+        },
+        "range_high": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "range_low": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "relative_amount_5": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "relative_volume_1": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "relative_volume_5": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "return_5": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "samples_1": {
+          "type": "integer"
+        },
+        "samples_5": {
+          "type": "integer"
+        },
+        "signals": {
+          "items": {
+            "$ref": "#/components/schemas/MinuteVolumePriceSignalRead"
+          },
+          "type": "array"
+        },
+        "typical_return_5": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "volume_percentile_5": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "volume_percentile_samples_5": {
+          "type": "integer"
+        },
+        "volume_state": {
+          "anyOf": [
+            {
+              "enum": [
+                "active",
+                "quiet",
+                "normal"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "vwap": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "vwap_deviation": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "phase",
+        "complete",
+        "samples_1",
+        "samples_5",
+        "volume_percentile_samples_5",
+        "relative_volume_1",
+        "relative_volume_5",
+        "relative_amount_5",
+        "volume_percentile_5",
+        "return_5",
+        "typical_return_5",
+        "volume_state",
+        "direction",
+        "vwap",
+        "vwap_deviation",
+        "range_low",
+        "range_high",
+        "signals"
+      ],
+      "type": "object"
+    },
+    "MinuteVolumePriceRuleRead": {
+      "properties": {
+        "code": {
+          "enum": [
+            "range_breakout",
+            "range_breakdown",
+            "failed_breakdown",
+            "failed_breakout",
+            "vwap_reclaim",
+            "vwap_loss",
+            "breakout_retest",
+            "breakdown_retest"
+          ],
+          "type": "string"
+        },
+        "confirmation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "rule": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "label",
+        "rule"
+      ],
+      "type": "object"
+    },
+    "MinuteVolumePriceRulesRead": {
+      "properties": {
+        "basis": {
+          "type": "string"
+        },
+        "classification": {
+          "type": "string"
+        },
+        "confirmation": {
+          "type": "string"
+        },
+        "dual_basis": {
+          "type": "string"
+        },
+        "local_basis": {
+          "type": "string"
+        },
+        "microstructure": {
+          "type": "string"
+        },
+        "retest": {
+          "type": "string"
+        },
+        "signals": {
+          "items": {
+            "$ref": "#/components/schemas/MinuteVolumePriceRuleRead"
+          },
+          "type": "array"
+        },
+        "vwap": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "basis",
+        "classification",
+        "confirmation",
+        "vwap",
+        "microstructure",
+        "retest",
+        "local_basis",
+        "dual_basis",
+        "signals"
+      ],
+      "type": "object"
+    },
+    "MinuteVolumePriceSignalRead": {
+      "properties": {
+        "code": {
+          "enum": [
+            "range_breakout",
+            "range_breakdown",
+            "failed_breakdown",
+            "failed_breakout",
+            "vwap_reclaim",
+            "vwap_loss",
+            "breakout_retest",
+            "breakdown_retest"
+          ],
+          "type": "string"
+        },
+        "confirmation_price": {
+          "type": "number"
+        },
+        "confirmed_volume_ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "direction": {
+          "enum": [
+            "up",
+            "down"
+          ],
+          "type": "string"
+        },
+        "invalidation_price": {
+          "type": "number"
+        },
+        "label": {
+          "type": "string"
+        },
+        "observed_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "observed_volume_ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "origin_local_volume_ratio_5": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "parent_confirmed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "parent_observed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pulse_confirmation": {
+          "default": false,
+          "type": "boolean"
+        },
+        "resolved_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "watching",
+            "confirmed",
+            "failed",
+            "expired",
+            "interrupted"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "label",
+        "direction",
+        "status",
+        "observed_at",
+        "resolved_at",
+        "confirmation_price",
+        "invalidation_price"
       ],
       "type": "object"
     },
@@ -53865,6 +59184,119 @@
         "action_items",
         "created_at",
         "updated_at"
+      ],
+      "type": "object"
+    },
+    "MovingAveragePatternRead": {
+      "properties": {
+        "code": {
+          "enum": [
+            "golden_cross",
+            "death_cross",
+            "turn_up",
+            "turn_down",
+            "flat",
+            "bullish_alignment",
+            "bearish_alignment",
+            "entangled",
+            "mixed",
+            "bullish_expansion",
+            "bearish_expansion",
+            "convergence",
+            "price_cross_up",
+            "price_cross_down",
+            "support",
+            "resistance",
+            "short_repair",
+            "short_weakening"
+          ],
+          "type": "string"
+        },
+        "confirmed_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "observing",
+            "confirmed"
+          ],
+          "type": "string"
+        },
+        "windows": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "code",
+        "label",
+        "windows",
+        "status",
+        "confirmed_on"
+      ],
+      "type": "object"
+    },
+    "MovingAveragePatternRuleRead": {
+      "properties": {
+        "code": {
+          "enum": [
+            "golden_cross",
+            "death_cross",
+            "turn_up",
+            "turn_down",
+            "flat",
+            "bullish_alignment",
+            "bearish_alignment",
+            "entangled",
+            "mixed",
+            "bullish_expansion",
+            "bearish_expansion",
+            "convergence",
+            "price_cross_up",
+            "price_cross_down",
+            "support",
+            "resistance",
+            "short_repair",
+            "short_weakening"
+          ],
+          "type": "string"
+        },
+        "confirmation_rule": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "rule": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "label",
+        "description",
+        "rule",
+        "confirmation_rule"
       ],
       "type": "object"
     },
@@ -60787,6 +66219,383 @@
         "active_line",
         "next_line",
         "first_trigger"
+      ],
+      "type": "object"
+    },
+    "PriceLevelEventRead": {
+      "properties": {
+        "breakout_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "buffer": {
+          "type": "number"
+        },
+        "code": {
+          "enum": [
+            "breakout",
+            "breakdown",
+            "retest",
+            "throwback"
+          ],
+          "type": "string"
+        },
+        "confirmed_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "level": {
+          "$ref": "#/components/schemas/PriceLevelRead"
+        },
+        "status": {
+          "enum": [
+            "observing",
+            "confirmed"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "level",
+        "status",
+        "confirmed_on",
+        "buffer",
+        "breakout_on"
+      ],
+      "type": "object"
+    },
+    "PriceLevelRead": {
+      "properties": {
+        "kind": {
+          "enum": [
+            "swing_high",
+            "swing_low"
+          ],
+          "type": "string"
+        },
+        "known_on": {
+          "format": "date",
+          "type": "string"
+        },
+        "origin_on": {
+          "format": "date",
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "role_changed_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "price",
+        "kind",
+        "origin_on",
+        "known_on"
+      ],
+      "type": "object"
+    },
+    "PricePhaseEventRead": {
+      "properties": {
+        "code": {
+          "enum": [
+            "base",
+            "shakeout",
+            "advance",
+            "distribution"
+          ],
+          "type": "string"
+        },
+        "confirmation_price": {
+          "type": "number"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/components/schemas/PricePhaseEvidenceRead"
+          },
+          "type": "array"
+        },
+        "invalidation_price": {
+          "type": "number"
+        },
+        "label": {
+          "type": "string"
+        },
+        "origin_on": {
+          "format": "date",
+          "type": "string"
+        },
+        "resolved_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "short_label": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "observing",
+            "confirmed",
+            "failed",
+            "expired",
+            "interrupted"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "label",
+        "short_label",
+        "status",
+        "origin_on",
+        "resolved_on",
+        "confirmation_price",
+        "invalidation_price",
+        "evidence"
+      ],
+      "type": "object"
+    },
+    "PricePhaseEvidenceRead": {
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "unit": {
+          "enum": [
+            "percent",
+            "atr",
+            "ratio",
+            "count",
+            "price"
+          ],
+          "type": "string"
+        },
+        "value": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "label",
+        "value",
+        "unit"
+      ],
+      "type": "object"
+    },
+    "PricePhasePointRead": {
+      "properties": {
+        "active": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/PricePhaseEventRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "events": {
+          "items": {
+            "$ref": "#/components/schemas/PricePhaseEventRead"
+          },
+          "type": "array"
+        },
+        "state": {
+          "enum": [
+            "insufficient",
+            "unclassified",
+            "active",
+            "conflict"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "state",
+        "active",
+        "events"
+      ],
+      "type": "object"
+    },
+    "PricePhaseRuleRead": {
+      "properties": {
+        "code": {
+          "enum": [
+            "base",
+            "shakeout",
+            "advance",
+            "distribution"
+          ],
+          "type": "string"
+        },
+        "confirmation": {
+          "type": "string"
+        },
+        "holding_limit": {
+          "type": "integer"
+        },
+        "label": {
+          "type": "string"
+        },
+        "setup": {
+          "type": "string"
+        },
+        "short_label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "label",
+        "short_label",
+        "setup",
+        "confirmation",
+        "holding_limit"
+      ],
+      "type": "object"
+    },
+    "PriceStructurePointRead": {
+      "properties": {
+        "bias": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": "object"
+        },
+        "bullish_midpoint": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/CandleMidpointRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "events": {
+          "items": {
+            "$ref": "#/components/schemas/PriceLevelEventRead"
+          },
+          "type": "array"
+        },
+        "midpoint": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/CandleMidpointRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "previous_high": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/PriceLevelRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "previous_low": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/PriceLevelRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "resistance": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/PriceLevelRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "support": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/PriceLevelRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "support",
+        "resistance",
+        "previous_high",
+        "previous_low",
+        "midpoint",
+        "bullish_midpoint",
+        "bias",
+        "events"
+      ],
+      "type": "object"
+    },
+    "PriceStructureRuleRead": {
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "rule": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "label",
+        "description",
+        "rule"
       ],
       "type": "object"
     },
@@ -77497,6 +83306,16 @@
     },
     "SectorGroupRead": {
       "properties": {
+        "catalog_complete": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "coverage": {
           "additionalProperties": {
             "$ref": "#/components/schemas/SectorCoverageRead"
@@ -77661,6 +83480,16 @@
     },
     "SectorStructureRead": {
       "properties": {
+        "board_index": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/BoardIndexRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "breadth_weakening": {
           "default": false,
           "type": "boolean"
@@ -77669,6 +83498,16 @@
           "anyOf": [
             {
               "$ref": "#/components/schemas/SectorComparisonRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "index_published": {
+          "anyOf": [
+            {
+              "type": "boolean"
             },
             {
               "type": "null"
@@ -77698,6 +83537,16 @@
         },
         "name": {
           "type": "string"
+        },
+        "parent_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "persistence": {
           "$ref": "#/components/schemas/SectorPersistenceRead"
@@ -82234,12 +88083,862 @@
       ],
       "type": "object"
     },
+    "StockClusterCoverage": {
+      "properties": {
+        "checked_themes": {
+          "type": "integer"
+        },
+        "clustered": {
+          "type": "integer"
+        },
+        "configured_themes": {
+          "type": "integer"
+        },
+        "eligible": {
+          "type": "integer"
+        },
+        "industry_as_of": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "industry_classified": {
+          "type": "integer"
+        },
+        "insufficient": {
+          "type": "integer"
+        },
+        "theme_as_of": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "theme_classified": {
+          "type": "integer"
+        },
+        "theme_complete": {
+          "default": false,
+          "type": "boolean"
+        },
+        "unassigned": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "eligible",
+        "clustered",
+        "insufficient",
+        "unassigned",
+        "industry_classified",
+        "theme_classified",
+        "checked_themes",
+        "configured_themes",
+        "industry_as_of",
+        "theme_as_of"
+      ],
+      "type": "object"
+    },
+    "StockClusterDetail": {
+      "properties": {
+        "added": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "comparison": {
+          "items": {
+            "$ref": "#/components/schemas/StockClusterMemberRead"
+          },
+          "type": "array"
+        },
+        "members": {
+          "items": {
+            "$ref": "#/components/schemas/StockClusterMemberRead"
+          },
+          "type": "array"
+        },
+        "path_dates": {
+          "items": {
+            "format": "date",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "removed": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "summary": {
+          "$ref": "#/components/schemas/StockClusterSummary"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "trade_date": {
+          "format": "date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "summary",
+        "trade_date",
+        "path_dates",
+        "total",
+        "members",
+        "comparison",
+        "added",
+        "removed"
+      ],
+      "type": "object"
+    },
+    "StockClusterLinkMember": {
+      "properties": {
+        "excess_path": {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "level_one": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "level_two": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "symbol": {
+          "type": "string"
+        },
+        "theme_codes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "symbol",
+        "name",
+        "level_one",
+        "level_two",
+        "theme_codes",
+        "excess_path"
+      ],
+      "type": "object"
+    },
+    "StockClusterLinkRead": {
+      "properties": {
+        "correlation": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "earlier_correlation": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "earlier_observations": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "left": {
+          "type": "string"
+        },
+        "prior_correlation": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "prior_observations": {
+          "type": "integer"
+        },
+        "recent_correlation": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recent_observations": {
+          "type": "integer"
+        },
+        "right": {
+          "type": "string"
+        },
+        "stable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "left",
+        "right",
+        "correlation",
+        "recent_correlation",
+        "prior_correlation",
+        "earlier_correlation",
+        "recent_observations",
+        "prior_observations",
+        "earlier_observations",
+        "stable"
+      ],
+      "type": "object"
+    },
+    "StockClusterList": {
+      "properties": {
+        "algorithm_version": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "coverage": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/StockClusterCoverage"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "generated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "industries": {
+          "default": [],
+          "items": {
+            "$ref": "#/components/schemas/StockClusterTag"
+          },
+          "type": "array"
+        },
+        "input_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "items": {
+          "default": [],
+          "items": {
+            "$ref": "#/components/schemas/StockClusterSummary"
+          },
+          "type": "array"
+        },
+        "matches": {
+          "default": [],
+          "items": {
+            "$ref": "#/components/schemas/StockClusterMatch"
+          },
+          "type": "array"
+        },
+        "overview": {
+          "default": [],
+          "items": {
+            "$ref": "#/components/schemas/StockClusterMapPoint"
+          },
+          "type": "array"
+        },
+        "previous_trade_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "waiting",
+            "unavailable",
+            "unconfigured"
+          ],
+          "type": "string"
+        },
+        "themes": {
+          "default": [],
+          "items": {
+            "$ref": "#/components/schemas/StockClusterTag"
+          },
+          "type": "array"
+        },
+        "total": {
+          "default": 0,
+          "type": "integer"
+        },
+        "trade_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "trading_days": {
+          "default": [],
+          "items": {
+            "format": "date",
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "type": "object"
+    },
+    "StockClusterMapPoint": {
+      "properties": {
+        "correlation": {
+          "type": "number"
+        },
+        "excess1": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "excess20": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "excess5": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "member_count": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "strength": {
+          "enum": [
+            "strong",
+            "weak",
+            "rebound",
+            "cooling",
+            "mixed"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "member_count",
+        "correlation",
+        "excess5",
+        "excess20",
+        "strength"
+      ],
+      "type": "object"
+    },
+    "StockClusterMatch": {
+      "properties": {
+        "cluster_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cluster_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "clustered",
+            "unassigned",
+            "insufficient"
+          ],
+          "type": "string"
+        },
+        "symbol": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "symbol",
+        "name",
+        "status"
+      ],
+      "type": "object"
+    },
+    "StockClusterMemberRead": {
+      "properties": {
+        "correlation": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "earlier_correlation": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "excess1": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "excess20": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "excess5": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "excess_path": {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "industry_similarity": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "level_one": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "level_two": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "peer_support": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "price_similarity": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "prior_correlation": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recent_correlation": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "similarity": {
+          "type": "number"
+        },
+        "symbol": {
+          "type": "string"
+        },
+        "theme_similarity": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "themes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "symbol",
+        "name",
+        "level_one",
+        "level_two",
+        "themes",
+        "excess5",
+        "excess20",
+        "price_similarity",
+        "correlation",
+        "theme_similarity",
+        "industry_similarity",
+        "similarity",
+        "excess_path"
+      ],
+      "type": "object"
+    },
+    "StockClusterRelationships": {
+      "properties": {
+        "focus": {
+          "type": "string"
+        },
+        "links": {
+          "items": {
+            "$ref": "#/components/schemas/StockClusterLinkRead"
+          },
+          "type": "array"
+        },
+        "matrix_symbols": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "members": {
+          "items": {
+            "$ref": "#/components/schemas/StockClusterLinkMember"
+          },
+          "type": "array"
+        },
+        "themes": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "focus",
+        "members",
+        "matrix_symbols",
+        "links",
+        "themes"
+      ],
+      "type": "object"
+    },
+    "StockClusterSummary": {
+      "properties": {
+        "added_count": {
+          "type": "integer"
+        },
+        "correlation": {
+          "type": "number"
+        },
+        "excess1": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "excess20": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "excess5": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "industries": {
+          "items": {
+            "$ref": "#/components/schemas/StockClusterTag"
+          },
+          "type": "array"
+        },
+        "member_count": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "previous_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "removed_count": {
+          "type": "integer"
+        },
+        "representative": {
+          "type": "string"
+        },
+        "representative_name": {
+          "type": "string"
+        },
+        "stable_pair_ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "strength": {
+          "enum": [
+            "strong",
+            "weak",
+            "rebound",
+            "cooling",
+            "mixed"
+          ],
+          "type": "string"
+        },
+        "themes": {
+          "items": {
+            "$ref": "#/components/schemas/StockClusterTag"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "member_count",
+        "correlation",
+        "excess5",
+        "excess20",
+        "strength",
+        "representative",
+        "representative_name",
+        "industries",
+        "themes",
+        "previous_id",
+        "added_count",
+        "removed_count"
+      ],
+      "type": "object"
+    },
+    "StockClusterTag": {
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "name",
+        "count"
+      ],
+      "type": "object"
+    },
     "StockGroupMarketRead": {
       "properties": {
         "analytics": {
           "anyOf": [
             {
               "$ref": "#/components/schemas/MarketPriceAnalyticsRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "base_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
             },
             {
               "type": "null"
@@ -82256,9 +88955,47 @@
             }
           ]
         },
+        "member_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "members": {
           "items": {
             "$ref": "#/components/schemas/StockGroupMemberRead"
+          },
+          "type": "array"
+        },
+        "membership_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "next_before": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "price_history": {
+          "items": {
+            "$ref": "#/components/schemas/StrategyHistoryPoint"
           },
           "type": "array"
         },
@@ -82292,6 +89029,14 @@
         "valid_members": {
           "default": 0,
           "type": "integer"
+        },
+        "weighting": {
+          "default": "equal",
+          "enum": [
+            "equal",
+            "price"
+          ],
+          "type": "string"
         }
       },
       "required": [
@@ -82400,6 +89145,187 @@
         "close",
         "return_ratio",
         "constituents"
+      ],
+      "type": "object"
+    },
+    "StockGroupStructureRead": {
+      "properties": {
+        "breadth_history": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            "propertyNames": {
+              "format": "date"
+            },
+            "type": "object"
+          },
+          "type": "object"
+        },
+        "comparison_dates": {
+          "items": {
+            "format": "date",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "group": {
+          "$ref": "#/components/schemas/SectorGroupRead"
+        },
+        "rank_dates": {
+          "items": {
+            "format": "date",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "reference_returns": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": "object"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "incomplete",
+            "empty",
+            "unconfigured",
+            "unavailable"
+          ],
+          "type": "string"
+        },
+        "trade_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "group"
+      ],
+      "type": "object"
+    },
+    "StockIndustryDirectoryRow": {
+      "properties": {
+        "level_one": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "level_two": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "StockIndustryRead": {
+      "properties": {
+        "as_of": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "level_one": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "level_one_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "level_two": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "level_two_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "partial",
+            "loading",
+            "unclassified"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "status"
       ],
       "type": "object"
     },
@@ -82635,6 +89561,77 @@
       },
       "required": [
         "status"
+      ],
+      "type": "object"
+    },
+    "StockThemeMembershipsRead": {
+      "properties": {
+        "as_of": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "checked_themes": {
+          "default": 0,
+          "type": "integer"
+        },
+        "configured_themes": {
+          "default": 0,
+          "type": "integer"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/StockThemeRead"
+          },
+          "type": "array"
+        },
+        "source": {
+          "const": "TuShare",
+          "default": "TuShare",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "loading",
+            "partial",
+            "ok",
+            "unconfigured"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "type": "object"
+    },
+    "StockThemeRead": {
+      "properties": {
+        "member_count": {
+          "type": "integer"
+        },
+        "membership_date": {
+          "format": "date",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "symbol": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "symbol",
+        "name",
+        "membership_date",
+        "member_count"
       ],
       "type": "object"
     },
@@ -89006,6 +96003,183 @@
       ],
       "type": "object"
     },
+    "TrendStageMarkRead": {
+      "properties": {
+        "code": {
+          "enum": [
+            "main_rally",
+            "main_decline",
+            "pullback",
+            "rebound",
+            "reversal",
+            "down_continuation",
+            "second_wave",
+            "slow_decline",
+            "uptrend",
+            "downtrend",
+            "slow_rise",
+            "sharp_rally",
+            "sharp_decline",
+            "sideways",
+            "up_continuation",
+            "high_plateau",
+            "low_plateau",
+            "symmetric_triangle",
+            "ascending_triangle",
+            "descending_triangle",
+            "rising_wedge",
+            "falling_wedge",
+            "bull_flag",
+            "bear_flag",
+            "up_breakout",
+            "down_breakout",
+            "false_up_breakout",
+            "false_down_breakout",
+            "up_retest",
+            "down_retest",
+            "bottoming",
+            "topping",
+            "v_reversal",
+            "double_top",
+            "double_bottom",
+            "triple_top",
+            "triple_bottom",
+            "head_shoulders_top",
+            "head_shoulders_bottom"
+          ],
+          "type": "string"
+        },
+        "confirmed_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "direction": {
+          "enum": [
+            "up",
+            "down",
+            "sideways"
+          ],
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "scope": {
+          "enum": [
+            "standard",
+            "extended"
+          ],
+          "type": "string"
+        },
+        "started_on": {
+          "format": "date",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "observing",
+            "confirmed"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "label",
+        "status",
+        "direction",
+        "scope",
+        "started_on",
+        "confirmed_on"
+      ],
+      "type": "object"
+    },
+    "TrendStageRuleRead": {
+      "properties": {
+        "category": {
+          "enum": [
+            "trend",
+            "consolidation",
+            "breakout",
+            "reversal"
+          ],
+          "type": "string"
+        },
+        "code": {
+          "enum": [
+            "main_rally",
+            "main_decline",
+            "pullback",
+            "rebound",
+            "reversal",
+            "down_continuation",
+            "second_wave",
+            "slow_decline",
+            "uptrend",
+            "downtrend",
+            "slow_rise",
+            "sharp_rally",
+            "sharp_decline",
+            "sideways",
+            "up_continuation",
+            "high_plateau",
+            "low_plateau",
+            "symmetric_triangle",
+            "ascending_triangle",
+            "descending_triangle",
+            "rising_wedge",
+            "falling_wedge",
+            "bull_flag",
+            "bear_flag",
+            "up_breakout",
+            "down_breakout",
+            "false_up_breakout",
+            "false_down_breakout",
+            "up_retest",
+            "down_retest",
+            "bottoming",
+            "topping",
+            "v_reversal",
+            "double_top",
+            "double_bottom",
+            "triple_top",
+            "triple_bottom",
+            "head_shoulders_top",
+            "head_shoulders_bottom"
+          ],
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "rule": {
+          "type": "string"
+        },
+        "scope": {
+          "enum": [
+            "standard",
+            "extended"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "category",
+        "scope",
+        "label",
+        "description",
+        "rule"
+      ],
+      "type": "object"
+    },
     "TriggerRead": {
       "additionalProperties": false,
       "properties": {
@@ -89624,6 +96798,533 @@
       ],
       "type": "object"
     },
+    "VolumeCombinationRuleRead": {
+      "properties": {
+        "code": {
+          "enum": [
+            "gain_up",
+            "dry_up",
+            "gain_down",
+            "dry_down",
+            "gain_flat",
+            "dry_flat"
+          ],
+          "type": "string"
+        },
+        "high": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "low": {
+          "type": "string"
+        },
+        "middle": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "label",
+        "low",
+        "middle",
+        "high"
+      ],
+      "type": "object"
+    },
+    "VolumeContextRead": {
+      "properties": {
+        "amount_agrees": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "combination": {
+          "anyOf": [
+            {
+              "enum": [
+                "gain_up",
+                "dry_up",
+                "gain_down",
+                "dry_down",
+                "gain_flat",
+                "dry_flat"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "combination_label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "efficiency": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "interpretation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "location": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "movement_in_ranges": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "price_return": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "range_high": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "range_low": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "region": {
+          "anyOf": [
+            {
+              "enum": [
+                "low",
+                "middle",
+                "high"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "return_basis": {
+          "anyOf": [
+            {
+              "enum": [
+                "previous_close",
+                "open"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "setups": {
+          "items": {
+            "$ref": "#/components/schemas/VolumeSetupRead"
+          },
+          "type": "array"
+        },
+        "trend": {
+          "anyOf": [
+            {
+              "enum": [
+                "up",
+                "range",
+                "down"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "combination",
+        "combination_label",
+        "price_return",
+        "return_basis",
+        "movement_in_ranges",
+        "region",
+        "location",
+        "range_low",
+        "range_high",
+        "trend",
+        "efficiency",
+        "amount_agrees",
+        "interpretation",
+        "setups"
+      ],
+      "type": "object"
+    },
+    "VolumePriceContextRulesRead": {
+      "properties": {
+        "classification": {
+          "type": "string"
+        },
+        "combinations": {
+          "items": {
+            "$ref": "#/components/schemas/VolumeCombinationRuleRead"
+          },
+          "type": "array"
+        },
+        "position": {
+          "type": "string"
+        },
+        "setups": {
+          "items": {
+            "$ref": "#/components/schemas/VolumeSetupRuleRead"
+          },
+          "type": "array"
+        },
+        "trend": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "classification",
+        "position",
+        "trend",
+        "combinations",
+        "setups"
+      ],
+      "type": "object"
+    },
+    "VolumePriceMarketBackgroundRead": {
+      "properties": {
+        "breadth20": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "market": {
+          "enum": [
+            "M0",
+            "M1",
+            "M2",
+            "M3",
+            "M4",
+            "M5",
+            "M6"
+          ],
+          "type": "string"
+        },
+        "risk": {
+          "enum": [
+            "low",
+            "normal",
+            "high",
+            "veto",
+            "unknown"
+          ],
+          "type": "string"
+        },
+        "trade_date": {
+          "format": "date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "trade_date",
+        "market",
+        "risk",
+        "breadth20"
+      ],
+      "type": "object"
+    },
+    "VolumePricePointRead": {
+      "properties": {
+        "analysis": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/VolumeContextRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "baseline_count": {
+          "type": "integer"
+        },
+        "observing": {
+          "type": "boolean"
+        },
+        "percentile_count": {
+          "type": "integer"
+        },
+        "previous_relative_volume": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "relative_amount": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "relative_volume": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tags": {
+          "items": {
+            "$ref": "#/components/schemas/VolumePriceTagRead"
+          },
+          "type": "array"
+        },
+        "typical_range": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "volume_percentile": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "relative_volume",
+        "relative_amount",
+        "volume_percentile",
+        "previous_relative_volume",
+        "typical_range",
+        "baseline_count",
+        "percentile_count",
+        "observing",
+        "tags"
+      ],
+      "type": "object"
+    },
+    "VolumePriceRuleRead": {
+      "properties": {
+        "code": {
+          "enum": [
+            "expanded",
+            "contracted",
+            "surge",
+            "high_extreme",
+            "low_extreme",
+            "double",
+            "stack",
+            "stall",
+            "up",
+            "down",
+            "rejection",
+            "recovery"
+          ],
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "rule": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "label",
+        "description",
+        "rule"
+      ],
+      "type": "object"
+    },
+    "VolumePriceTagRead": {
+      "properties": {
+        "code": {
+          "enum": [
+            "expanded",
+            "contracted",
+            "surge",
+            "high_extreme",
+            "low_extreme",
+            "double",
+            "stack",
+            "stall",
+            "up",
+            "down",
+            "rejection",
+            "recovery"
+          ],
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "label"
+      ],
+      "type": "object"
+    },
+    "VolumeSetupRead": {
+      "properties": {
+        "code": {
+          "enum": [
+            "cool_revival",
+            "range_breakout",
+            "range_breakdown",
+            "low_recovery",
+            "high_stall"
+          ],
+          "type": "string"
+        },
+        "invalidation_price": {
+          "type": "number"
+        },
+        "label": {
+          "type": "string"
+        },
+        "resolved_after": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "forming",
+            "watching",
+            "confirmed",
+            "failed",
+            "expired",
+            "interrupted"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "label",
+        "status",
+        "invalidation_price",
+        "resolved_after"
+      ],
+      "type": "object"
+    },
+    "VolumeSetupRuleRead": {
+      "properties": {
+        "code": {
+          "enum": [
+            "cool_revival",
+            "range_breakout",
+            "range_breakdown",
+            "low_recovery",
+            "high_stall"
+          ],
+          "type": "string"
+        },
+        "confirmation": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "rule": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "label",
+        "rule",
+        "confirmation"
+      ],
+      "type": "object"
+    },
     "WatchlistCreate": {
       "properties": {
         "name": {
@@ -89713,6 +97414,16 @@
         "created_at": {
           "format": "date-time",
           "type": "string"
+        },
+        "display_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "id": {
           "type": "string"
@@ -89889,6 +97600,17 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "stock_display_names": {
+          "maxProperties": 50,
+          "patternProperties": {
+            "^\\d{6}\\.(SH|SZ|BJ)$": {
+              "maxLength": 160,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "type": "object"
         }
       },
       "type": "object"

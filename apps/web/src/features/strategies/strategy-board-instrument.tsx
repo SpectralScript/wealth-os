@@ -12,6 +12,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { FutuMarketDepthLayout } from "@/features/market/futu-market-depth";
+import { FutuMarketSessionBadge, useFutuMinuteAvailability } from "@/features/market/futu-minute-chart";
 import { InstrumentProfilePanel, marketAmount, useInstrumentMarketDetail, type MarketInstrumentTarget } from "@/features/market/instrument-market-panels";
 import { defaultMarketAdjustment, MarketAdjustmentNotice, MarketChartAdjustmentControl } from "@/features/market/market-chart-adjustment";
 import { readLocalMarketRegime, readMarketHistoryPage, type MarketPriceAdjustment } from "@/features/market/market-monitor-client";
@@ -42,17 +44,24 @@ export function StrategyBoardInstrument({ access, code, target, quote, observati
   const view = strategyPriceViews[code];
   const trends = useMemo(() => strategyTrendSettings(view), [view]);
   const kind = fund ? "fund" : "stock";
+  const [tab, setTab] = useState("chart");
+  const chartActive = live && tab === "chart";
   const [adjustment, setAdjustment] = useState<MarketPriceAdjustment>(() => defaultMarketAdjustment(kind));
   const selectedMarket: MarketInstrumentTarget = { kind, symbol: target.quote_symbol ?? "", name: target.name };
   const trendQuery = trends ? marketTrendQuery(trends) : undefined;
+  const availability = useFutuMinuteAvailability(selectedMarket.symbol, kind, { enabled: chartActive });
+  const [visibleThrough, setVisibleThrough] = useState<string>();
   const history = useMarketChartHistory({
-    queryKey: ["strategy-board-instrument", access.owner, kind, selectedMarket.symbol, trendQuery, adjustment],
+    queryKey: ["strategy-board-instrument", access.owner, kind, selectedMarket.symbol, trendQuery, adjustment, chartActive],
     async fetchPage(before, signal, anchor) {
-      const page = await readMarketHistoryPage(access.token, kind, selectedMarket.symbol, before, signal, trendQuery, "day", { adjustment, anchor });
+      const page = await readMarketHistoryPage(access.token, kind, selectedMarket.symbol, before, signal, trendQuery, "day", {
+        adjustment, anchor, liveDay: chartActive,
+      });
       if (before && ["delayed", "unavailable", "unconfigured"].includes(page.status)) throw new Error("历史行情暂不可用。");
       return page;
     },
-    enabled: live, prefetch: live,
+    enabled: live, prefetch: chartActive, refreshHead: chartActive,
+    visibleThrough, session: availability.data?.session,
   });
   const localStateBoard = code.startsWith("C") || code.startsWith("E");
   const local = useQuery({
@@ -64,24 +73,27 @@ export function StrategyBoardInstrument({ access, code, target, quote, observati
   const profile = useInstrumentMarketDetail(selectedMarket, "profile", showProfile);
   const rows = history.rows;
   const latest = rows.at(-1);
+  const intraday = history.head?.live_daily;
+  const closeRows = intraday && intraday.method !== "futu_daily"
+    ? rows.filter(({ trade_date }) => trade_date < intraday.trade_date) : rows;
   const current = observationQuery.data;
   const observation = current?.observation;
   const comparison = observation ? strategyPriceComparison(view, observation) : [];
   const priceHistory = instrumentHistorySubject(target, kind, "close");
   const chartPricing = { adjustment, adjustmentAnchor: history.head?.adjustment_anchor };
   const chartSubject = priceHistory ? { ...priceHistory, ...chartPricing } : undefined;
-  const latestDay = latest?.trade_date;
+  const referenceDay = closeRows.at(-1)?.trade_date;
   const adjustedReference = useQuery({
-    queryKey: ["strategy-board-adjusted-high", access.owner, chartSubject, latestDay],
-    queryFn: ({ signal }) => readMetricHistoryPage(access.token, chartSubject!, shiftHistoryDate(latestDay!, 1), signal),
-    enabled: Boolean(view.previousHigh && latestDay && chartSubject?.adjustmentAnchor && adjustment !== "raw"),
+    queryKey: ["strategy-board-adjusted-high", access.owner, chartSubject, referenceDay],
+    queryFn: ({ signal }) => readMetricHistoryPage(access.token, chartSubject!, shiftHistoryDate(referenceDay!, 1), signal),
+    enabled: Boolean(view.previousHigh && referenceDay && chartSubject?.adjustmentAnchor && adjustment !== "raw"),
     staleTime: 180_000, retry: false,
   });
   const referencePrice = adjustment === "raw"
-    ? observation && latestDay === observation.trade_date
+    ? observation && referenceDay === observation.trade_date
       ? (view.previousHigh === 5 ? observation.prior_high5 : view.previousHigh === 20 ? observation.prior_high20 : null)
       : null
-    : adjustedReference.data?.points?.find((point) => point.date === latestDay)?.values[`high${view.previousHigh}`];
+    : adjustedReference.data?.points?.find((point) => point.date === referenceDay)?.values[`high${view.previousHigh}`];
   const marketHref = `/market/instruments?kind=${fund ? "fund" : "stock"}&symbol=${encodeURIComponent(selectedMarket.symbol)}`;
   const brokerHref = `/decisions/external-facts?${new URLSearchParams({ market: target.market, symbol: target.symbol })}`;
 
@@ -103,7 +115,7 @@ export function StrategyBoardInstrument({ access, code, target, quote, observati
           {current.status !== "ok" ? ` · ${observationStatus[current.status]}` : ""}</CardDescription> : null}
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        {!live ? <EmptyState title="请先核对证券登记状态" /> : <Tabs defaultValue="chart">
+        {!live ? <EmptyState title="请先核对证券登记状态" /> : <Tabs value={tab} onValueChange={setTab}>
           <TabsList aria-label="查看标的图表或明细">
             <TabsTrigger value="chart">策略图表</TabsTrigger>
             <TabsTrigger value="metrics">指标与行情明细</TabsTrigger>
@@ -111,6 +123,7 @@ export function StrategyBoardInstrument({ access, code, target, quote, observati
           <TabsContent value="chart" className="flex flex-col gap-4 data-[state=inactive]:hidden">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h3 className="text-base font-semibold">{view.title}</h3>
+              <FutuMarketSessionBadge availability={availability} />
               <MarketChartAdjustmentControl value={adjustment} onChange={setAdjustment} />
               {localStateBoard && local.data?.state && local.data.trade_date === observation?.trade_date ?
                 <Badge variant="outline">{local.data.state.labels.map((label) => scopedRegimeLabel(label, "stock")).join("、") || "个股状态待识别"}</Badge> : null}
@@ -135,13 +148,17 @@ export function StrategyBoardInstrument({ access, code, target, quote, observati
               : <>
                 {referencePrice != null ? <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                   <span aria-hidden="true" className="w-6 border-t border-dashed border-primary" />
-                  虚线标出截至 {latest.trade_date} 的此前 {view.previousHigh} 日最高价
+                  虚线标出截至 {referenceDay} 的此前 {view.previousHigh} 日最高价
                   <strong className="font-semibold tabular-nums text-foreground">{referencePrice.toFixed(fund ? 3 : 2)} 元</strong>
                 </p> : null}
+                <FutuMarketDepthLayout symbol={availability.data?.symbol ?? undefined} kind={availability.data?.kind ?? undefined}
+                  active={chartActive} session={availability.data?.session}>
                 <MarketPriceChart key={adjustment} rows={rows} mode="price" priceDecimals={fund ? 3 : 2} volumeUnit={fund ? "份" : "股"}
-                  trendSettings={trends} referencePrice={referencePrice ?? undefined} history={history.controls}
+                  trendSettings={trends} referencePrice={referencePrice ?? undefined} history={history.controls} followLatest={chartActive}
+                  onVisibleDatesChange={({ end }) => setVisibleThrough(end)}
                   source={{ mode: "market", subject: { ...chartPricing, scope: "price", kind, name: target.name, symbol: selectedMarket.symbol,
                     instrumentId: target.instrument_id } }} />
+                </FutuMarketDepthLayout>
               </>}
             <p className="text-sm text-muted-foreground">{strategyObservations[code].inputs}</p>
           </TabsContent>
@@ -163,10 +180,10 @@ export function StrategyBoardInstrument({ access, code, target, quote, observati
             <p className="text-sm text-muted-foreground">
               上方策略指标沿用原始日线口径。相对沪深300采用同一交易日的累计对数收益差。下方行情使用「策略图表」所选复权口径。
             </p>
-            {latest ? <Table aria-label="最近收盘行情">
+            {closeRows.length ? <Table aria-label="最近收盘行情">
               <TableHeader><TableRow><TableHead>交易日</TableHead><TableHead>收盘价</TableHead>
                 <TableHead>最高 / 最低</TableHead><TableHead>成交额</TableHead></TableRow></TableHeader>
-              <TableBody>{rows.slice(-5).reverse().map((row) => <TableRow key={row.trade_date}>
+              <TableBody>{closeRows.slice(-5).reverse().map((row) => <TableRow key={row.trade_date}>
                 <TableCell>{row.trade_date}</TableCell><TableCell className="tabular-nums">
                   <MetricHistoryButton subject={chartSubject} metric={{ key: "close", label: "收盘价", unit: "price" }}>{formatBoardValue(row.close)}</MetricHistoryButton>
                 </TableCell>

@@ -1,10 +1,13 @@
-import { FinancialObjectsWorkspace } from "@/features/market/financial-objects-workspace";
+import { redirect } from "next/navigation";
 
-export const metadata = { title: "证券资料" };
+import { marketWorkspaces } from "@/components/layout/main-navigation";
 
-export default async function FinancialObjectsPage({ searchParams }: {
-  searchParams: Promise<{ q?: string | string[] }>;
+export default async function LegacyInstrumentDirectoryPage({ searchParams }: {
+  searchParams: Promise<{ q?: string | string[]; kind?: string | string[] }>;
 }) {
-  const { q } = await searchParams;
-  return <FinancialObjectsWorkspace initialSearch={typeof q === "string" ? q : ""} />;
+  const { q, kind } = await searchParams;
+  const query = new URLSearchParams();
+  if (kind === "fund" || kind === "etf") query.set("kind", "fund");
+  if (typeof q === "string" && q.trim()) query.set("q", q.trim().slice(0, 64));
+  redirect(`${marketWorkspaces.instruments.href}${query.size ? `?${query}` : ""}`);
 }

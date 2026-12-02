@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  marketCandle, marketChartViewport, marketLine, marketVolume, nearMarketHistoryStart, recentMarketChartRange,
+  marketBarTick, marketCandle, marketChartViewport, marketLine, marketVolume, nearMarketHistoryStart, recentMarketChartRange,
   restoreMarketChartRange, sortMarketChartRows, visibleMarketChartDates,
 } from "./wealth-market-chart-data";
 
@@ -44,5 +44,45 @@ describe("WealthOS 行情图表数据", () => {
     expect(nearMarketHistoryStart(range)).toBe(false);
     expect(nearMarketHistoryStart({ from: 35, to: 105 })).toBe(true);
     expect(nearMarketHistoryStart({ from: 25, to: 35 })).toBe(false);
+  });
+
+  it.each([
+    ["day", "2026-09-02"], ["week", "2025-12-02"], ["month", "2023-12-02"],
+    ["quarter", "2021-12-02"], ["half_year", "2016-12-02"], ["year", "2011-12-02"],
+  ] as const)("%s 按自身周期选取初始跨度", (period, start) => {
+    const rows = [
+      { trade_date: "2010-01-01", close: 10 },
+      { trade_date: start, close: 10 },
+      { trade_date: "2026-12-02", close: 10 },
+    ];
+    expect(visibleMarketChartDates(rows, recentMarketChartRange(rows, period)))
+      .toEqual({ start, end: "2026-12-02" });
+    expect(visibleMarketChartDates(rows.slice(-1), recentMarketChartRange(rows.slice(-1), period)))
+      .toEqual({ start: "2026-12-02", end: "2026-12-02" });
+  });
+
+  it("分钟窗口按当地交易日期区分，并在早盘少于 90 根时从开盘开始", () => {
+    const timeZone = new Intl.DateTimeFormat("sv-SE", {
+      timeZone: "America/Los_Angeles", month: "2-digit", day: "2-digit", year: "numeric",
+    });
+    const rows = Array.from({ length: 121 }, (_, index) => ({
+      trade_date: new Date(Date.UTC(2026, 11, 2, 23, index)).toISOString(), close: 10,
+    }));
+    rows.unshift({ trade_date: "2026-12-01T23:00:00.000Z", close: 10 });
+    const minute = recentMarketChartRange(rows, "minute", timeZone);
+    const intraday = recentMarketChartRange(rows, "intraday", timeZone);
+    expect(visibleMarketChartDates(rows, minute)?.start).toBe(rows[32].trade_date);
+    expect(visibleMarketChartDates(rows, intraday)?.start).toBe(rows[1].trade_date);
+    expect(visibleMarketChartDates(rows.slice(0, 4), recentMarketChartRange(rows.slice(0, 4), "minute", timeZone))?.start)
+      .toBe(rows[1].trade_date);
+  });
+
+  it("用短标签显示日历边界和对应聚合周期", () => {
+    expect(marketBarTick("2026-01-08", "day", "year")).toBe("2026年");
+    expect(marketBarTick("2026-03-12", "week", "day")).toBe("3/12");
+    expect(marketBarTick("2026-03-31", "month", "day")).toBe("3月");
+    expect(marketBarTick("2026-06-30", "quarter", "month")).toBe("2026Q2");
+    expect(marketBarTick("2026-12-02", "half_year", "month")).toBe("2026下");
+    expect(marketBarTick("2026-12-02", "year", "month")).toBe("2026");
   });
 });

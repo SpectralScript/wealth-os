@@ -1,12 +1,12 @@
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 
 import { InstrumentConstituentsPanel, type ConstituentView, type MarketInstrumentTarget } from "./instrument-market-panels";
 
-const { read, snapshot } = vi.hoisted(() => ({ read: vi.fn(), snapshot: vi.fn() }));
+const { read, snapshot, pageQuotes } = vi.hoisted(() => ({ read: vi.fn(), snapshot: vi.fn(), pageQuotes: vi.fn() }));
 vi.mock("@/features/auth/session-context", () => ({
   useSession: () => ({ accessToken: "test", user: { id: "constituents-test" } }),
 }));
@@ -15,10 +15,15 @@ vi.mock("./market-monitor-client", async (load) => ({
   readMarketConstituents: read,
   readMarketEquitySnapshot: snapshot,
 }));
+vi.mock("@/lib/api/core", async (load) => ({
+  ...await load<typeof import("@/lib/api/core")>(),
+  postJson: pageQuotes,
+}));
 
 beforeEach(() => {
   read.mockReset();
   snapshot.mockReset().mockResolvedValue({ quotes_status: "ok", indicators_status: "ok", items: {} });
+  pageQuotes.mockReset().mockResolvedValue({ items: {} });
   const entries = new Map<string, string>();
   Object.defineProperty(window, "localStorage", { configurable: true, value: {
     getItem: (key: string) => entries.get(key) ?? null,
@@ -68,6 +73,25 @@ it("在完整名单中按名称和代码筛选，可翻到末页并打开带名�
   expect(read).toHaveBeenCalledTimes(1);
 });
 
+it("富途快照只发送成分表所显示的证券", async () => {
+  const constituents = Array.from({ length: 52 }, (_, i) => ({
+    symbol: `${600000 + i}.SH`, name: `样本股票 ${i + 1}`, weight: 1 / 52,
+  }));
+  read.mockResolvedValue({ status: "ok", constituent_basis: "weight_snapshot", constituents });
+  mount({ kind: "index", symbol: "000300.SH", name: "沪深300" });
+  await screen.findByRole("table", { name: "成分股名单" });
+  await waitFor(() => expect(pageQuotes).toHaveBeenCalledTimes(1));
+  const [endpoint, first] = pageQuotes.mock.lastCall!;
+  expect(endpoint).toBe("/api/v1/market-monitor/page-quotes");
+  expect(first.targets).toEqual(constituents.slice(0, 25).map(({ symbol }) => ({ symbol, kind: "stock" })));
+
+  fireEvent.click(screen.getByRole("button", { name: "下一页" }));
+  await waitFor(() => expect(pageQuotes).toHaveBeenCalledTimes(2));
+  expect(pageQuotes.mock.lastCall![1].targets).toEqual(
+    constituents.slice(25, 50).map(({ symbol }) => ({ symbol, kind: "stock" })),
+  );
+});
+
 it("行业成员可展示没有发布权重的名称及代码", async () => {
   read.mockResolvedValue({ status: "ok", constituent_basis: "industry_membership", constituents: [
     { symbol: "002241.SZ", name: "歌尔股份", weight: null, listing_board: "main" },
@@ -110,9 +134,9 @@ it("按成分批量读取行情，选择指标后保留排序并保存列偏好"
   fireEvent.click(screen.getByRole("button", { name: "显示列" }));
   const picker = screen.getByRole("dialog", { name: "成分股显示列" });
   fireEvent.click(within(picker).getByRole("checkbox", { name: "市盈率 TTM" }));
-  fireEvent.click(within(picker).getByRole("checkbox", { name: "收盘价" }));
+  fireEvent.click(within(picker).getByRole("checkbox", { name: "最新价" }));
   expect(table.getByText("5.20倍")).toBeInTheDocument();
-  expect(table.queryByRole("columnheader", { name: "收盘价" })).toBeNull();
+  expect(table.queryByRole("columnheader", { name: "最新价" })).toBeNull();
   expect(table.getByRole("columnheader", { name: "换手率" })).toHaveAttribute("aria-sort", "descending");
   expect(window.localStorage.getItem("wealth-os:constituent-columns:index:constituents-test:v1")).toContain("pe_ttm");
 

@@ -11,6 +11,7 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useSession } from "@/features/auth/session-context";
+import { cn } from "@/lib/utils";
 
 import { useInstrumentMarketDialog } from "./instrument-market-dialog";
 import { MarketStockGroupActions } from "./market-add-to-stock-group";
@@ -18,9 +19,9 @@ import {
   searchMarketInstruments,
   type MarketInstrumentMatch, type MarketSearchScope,
 } from "./market-monitor-client";
-import { marketVenueLabel, stockListingLabel } from "./stock-listing";
+import { isBeijingExchangeIndex, isBeijingStock, marketVenueLabel, stockListingLabel } from "./stock-listing";
 
-const scopes = { all: "全部标的", stock: "A 股", index: "指数", fund: "场内基金" } as const;
+const scopes = { all: "全部标的", stock: "沪深 A 股", index: "指数", fund: "场内基金" } as const;
 const exchange = "SH|SS|SZ|BJ|CSI|SI|WI";
 const suffix = new RegExp(`^(\\d{4,8})\\.?(${exchange})$`);
 const prefix = new RegExp(`^(${exchange})\\.?(\\d{4,8})$`);
@@ -33,13 +34,14 @@ function manualSymbol(input: string, scope: MarketSearchScope) {
   const number = direct?.[1] ?? reverse?.[2];
   const venue = direct?.[2] ?? reverse?.[1];
   if (!number || !venue) return undefined;
-  if (scope === "stock" && (number.length !== 6 || !["SH", "SS", "SZ", "BJ"].includes(venue))) return undefined;
+  if (scope === "stock" && (number.length !== 6 || !["SH", "SS", "SZ"].includes(venue))) return undefined;
   if (scope === "fund" && (number.length !== 6 || !["SH", "SS", "SZ"].includes(venue))) return undefined;
-  return `${number}.${venue === "SS" ? "SH" : venue}`;
+  const symbol = `${number}.${venue === "SS" ? "SH" : venue}`;
+  return scope === "index" && isBeijingExchangeIndex(symbol) ? undefined : symbol;
 }
 
 export function MarketInstrumentSearch({ scope, onSelect, label = "搜索标的", descriptionId, initialValue = "",
-  autoFocus = false, keepQuery = false, allowManual = "always", showLabel = false, isOptionDisabled,
+  autoFocus = false, searchOnMount = false, keepQuery = false, allowManual = "always", showLabel = false, isOptionDisabled,
   stockGroupActions = false, onGroupNavigate }: {
   scope: MarketSearchScope;
   onSelect: (item: MarketInstrumentMatch) => void;
@@ -47,6 +49,7 @@ export function MarketInstrumentSearch({ scope, onSelect, label = "搜索标的"
   descriptionId?: string;
   initialValue?: string;
   autoFocus?: boolean;
+  searchOnMount?: boolean;
   keepQuery?: boolean;
   allowManual?: "always" | "unavailable";
   showLabel?: boolean;
@@ -59,7 +62,7 @@ export function MarketInstrumentSearch({ scope, onSelect, label = "搜索标的"
   const inputRef = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLUListElement>(null);
   const [draft, setDraft] = useState<{ initial: string; value: string }>();
-  const [engaged, setEngaged] = useState(false);
+  const [engaged, setEngaged] = useState(searchOnMount);
   const [composing, setComposing] = useState(false);
   const [keyword, setKeyword] = useState("");
   const value = draft?.initial === initialValue ? draft.value : initialValue;
@@ -80,7 +83,9 @@ export function MarketInstrumentSearch({ scope, onSelect, label = "搜索标的"
   });
   const loading = Boolean(queryText && (queryText !== keyword || query.isPending));
   const data = !loading && !composing ? query.data : undefined;
-  const items = data?.items ?? [];
+  const items = data?.items?.filter((item) =>
+    item.kind === "stock" ? !isBeijingStock(item.symbol, item.listing_board)
+      : item.kind !== "index" || !isBeijingExchangeIndex(item.symbol)) ?? [];
   const unavailable = query.isError || data?.status === "unconfigured" || data?.status === "unavailable";
   const code = scope !== "all" && !loading && !composing && !items.length && (allowManual === "always" || unavailable)
     ? manualSymbol(queryText, scope) : undefined;
@@ -119,7 +124,7 @@ export function MarketInstrumentSearch({ scope, onSelect, label = "搜索标的"
       <div className="relative">
         <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input ref={inputRef} id={id} type="search" aria-describedby={descriptionId} autoFocus={autoFocus} autoComplete="off"
-          className="pl-9" maxLength={64} value={value} placeholder="名称、代码或拼音首字母"
+          className="h-10 pl-9" maxLength={64} value={value} placeholder="名称、代码或拼音首字母"
           onChange={(event) => changeValue(event.target.value)}
           onCompositionStart={() => setComposing(true)} onCompositionEnd={() => setComposing(false)}
           onKeyDown={(event) => {
@@ -155,8 +160,9 @@ export function MarketInstrumentSearch({ scope, onSelect, label = "搜索标的"
     </div> : <div onKeyDown={(event) => {
       if (event.key === "Enter" && event.target instanceof HTMLInputElement && !event.nativeEvent.isComposing) event.preventDefault();
     }}>
-      <Command label={label} shouldFilter={false} className="border bg-background">
-        <CommandInput id={id} aria-describedby={descriptionId} autoFocus={autoFocus} autoComplete="off"
+      <Command label={label} shouldFilter={false} className={cn("border border-input bg-background focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/50",
+        !searching && "[&_[cmdk-input-wrapper]]:border-b-0")}>
+        <CommandInput id={id} aria-describedby={descriptionId} autoFocus={autoFocus} autoComplete="off" className="h-[2.375rem]"
           maxLength={64} value={value} placeholder="名称、代码或拼音首字母" onValueChange={changeValue}
           onCompositionStart={() => setComposing(true)} onCompositionEnd={() => setComposing(false)}
           onKeyDown={(event) => {

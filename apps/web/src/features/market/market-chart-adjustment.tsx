@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 import type { MarketPriceAdjustment } from "./market-monitor-client";
@@ -14,13 +15,13 @@ export function defaultMarketAdjustment(kind: string): MarketPriceAdjustment {
   return kind === "stock" || kind === "fund" ? "forward_adjusted" : "raw";
 }
 
-export function MarketChartAdjustmentControl({ value, onChange }: {
-  value: MarketPriceAdjustment; onChange: (value: MarketPriceAdjustment) => void;
+export function MarketChartAdjustmentControl({ value, onChange, compact = false }: {
+  value: MarketPriceAdjustment; onChange: (value: MarketPriceAdjustment) => void; compact?: boolean;
 }) {
   return <Select value={value} onValueChange={(next) => {
     if (next === "raw" || next === "forward_adjusted" || next === "backward_adjusted") onChange(next);
   }}>
-    <SelectTrigger aria-label="价格复权" className="h-8 w-28"><SelectValue /></SelectTrigger>
+    <SelectTrigger aria-label="价格复权" className={cn("h-8 w-28", compact && "h-7 w-[5.5rem] px-2 text-xs")}><SelectValue /></SelectTrigger>
     <SelectContent><SelectGroup>
       <SelectItem value="forward_adjusted">前复权</SelectItem>
       <SelectItem value="backward_adjusted">后复权</SelectItem>

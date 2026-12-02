@@ -54,6 +54,29 @@ it("同一个搜索框可筛选熟悉的指数并直接查询列表以外的完�
   expect(open).toHaveBeenLastCalledWith({ kind: "index", symbol: "000680.SH", name: "000680.SH" });
 });
 
+it("切换列视图时保留当前排序列，改用重点列排序后收起附加列", () => {
+  render(<MarketBenchmarkBoard items={items} pending={false} error={false} retry={vi.fn()} />);
+  const table = within(screen.getByRole("table", { name: "主要指数行情" }));
+  const settings = within(screen.getByRole("group", { name: "表格列视图" }));
+  expect(table.queryByRole("columnheader", { name: "涨跌点数" })).toBeNull();
+  fireEvent.click(settings.getByRole("button", { name: "全部列" }));
+  fireEvent.click(table.getByRole("button", { name: "涨跌点数" }));
+  fireEvent.click(settings.getByRole("button", { name: "重点列" }));
+  expect(table.getByRole("columnheader", { name: "涨跌点数" }).getAttribute("aria-sort")).toBe("descending");
+  expect(table.queryByRole("columnheader", { name: "编制机构 / 定位" })).toBeNull();
+  fireEvent.click(table.getByRole("button", { name: "涨跌幅" }));
+  expect(table.queryByRole("columnheader", { name: "涨跌点数" })).toBeNull();
+});
+
+it("从强弱图返回表格时保留已选的列视图", () => {
+  render(<MarketBenchmarkBoard items={items} pending={false} error={false} retry={vi.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "全部列" }));
+  fireEvent.click(screen.getByRole("button", { name: "强弱图" }));
+  fireEvent.click(screen.getByRole("button", { name: "表格" }));
+  expect(screen.getByRole("button", { name: "全部列" }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByRole("columnheader", { name: "涨跌点数" })).toBeTruthy();
+});
+
 it("表格与强弱图共享筛选结果，图块继续打开同一指数", () => {
   render(<MarketBenchmarkBoard items={items} pending={false} error={false} retry={vi.fn()} />);
   fireEvent.change(screen.getByRole("searchbox", { name: "筛选指数" }), { target: { value: "沪深300" } });
@@ -64,6 +87,16 @@ it("表格与强弱图共享筛选结果，图块继续打开同一指数", () =
   expect(open).toHaveBeenCalledWith({ kind: "index", symbol: "000300.SH", name: "沪深300" });
   fireEvent.click(screen.getByRole("button", { name: "表格" }));
   expect(within(screen.getByRole("table", { name: "主要指数行情" })).getAllByRole("row")).toHaveLength(2);
+});
+
+it("搜索宽基指数时可省略名称里的空格", () => {
+  const benchmark = { ...items[0], symbol: "000903.SH", name: "中证 A100" };
+  render(<MarketBenchmarkBoard items={[...items, benchmark]} pending={false} error={false} retry={vi.fn()} />);
+  fireEvent.change(screen.getByRole("searchbox", { name: "筛选指数" }), { target: { value: "中证A100" } });
+  const table = screen.getByRole("table", { name: "主要指数行情" });
+  expect(within(table).getAllByRole("row")).toHaveLength(2);
+  fireEvent.click(within(table).getByRole("button", { name: /中证 A100/ }));
+  expect(open).toHaveBeenCalledWith({ kind: "index", symbol: benchmark.symbol, name: benchmark.name });
 });
 
 const views = [{ value: "overview", label: "收盘总览" }, { value: "risk", label: "市场风险" }];

@@ -68,7 +68,7 @@ export function TradingEdgeSimulator({ token, owner }: { token: string; owner: s
         <DialogDescription>按输入假设计算，供理解收益与风险。实际策略表现可在回测总览核对。</DialogDescription>
       </DialogHeader>
       <Tabs defaultValue="expectancy">
-        <TabsList aria-label="演示类型" className="h-auto flex-wrap justify-start">
+        <TabsList aria-label="演示类型">
           <TabsTrigger value="expectancy">单笔净期望</TabsTrigger>
           <TabsTrigger value="earnings">股票收益拆解</TabsTrigger>
           <TabsTrigger value="repricing">产业重估情景</TabsTrigger>

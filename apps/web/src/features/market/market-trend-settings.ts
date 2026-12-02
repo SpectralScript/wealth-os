@@ -15,7 +15,7 @@ export type MarketTrendSettings = {
 export const defaultMarketTrend: MarketTrendSettings = {
   ma: [
     { window: 5, visible: true }, { window: 20, visible: true }, { window: 60, visible: true },
-    { window: 10, visible: false }, { window: 120, visible: false }, { window: 250, visible: false },
+    { window: 10, visible: false }, { window: 75, visible: false }, { window: 90, visible: false },
   ],
   slopes: [5, 20, 60],
   showSlopes: true,

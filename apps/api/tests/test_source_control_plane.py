@@ -5,7 +5,10 @@ from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 
+import httpx
 import sqlalchemy as sa
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.serialization import Encoding, NoEncryption, PrivateFormat
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -28,6 +31,7 @@ from app.application.source_control_contracts import (
     SourceCatalogFilter,
 )
 from app.db.base import Base
+from app.infrastructure import managed_futu
 from app.infrastructure.source_credentials import EncryptedSourceCredentialStore
 from app.main import create_app
 from app.models.source_control import (
@@ -100,6 +104,8 @@ def _service(tmp_path: Path) -> tuple[SourceControlService, sessionmaker[Session
             credential_protector=store,
             credential_resolver=CredentialResolverStub(store),
             clock=lambda: datetime(2026, 8, 19, 9, tzinfo=UTC),
+            futu_probe=managed_futu.probe_futu_source,
+            futu_credentials=managed_futu.normalize_futu_credentials,
         ),
         sessions,
     )
@@ -238,3 +244,58 @@ def test_source_control_http_api_uses_new_platform_control_plane(tmp_path: Path)
     checked = client.post(f"/api/v1/data/sources/{source_id}/health-check", json={})
     assert checked.status_code == 200
     assert checked.json()["results"][0]["status"] == "healthy"
+
+
+def test_富途配置加密保存并通过控制面执行有签名的健康检查(tmp_path, monkeypatch):
+    service, sessions = _service(tmp_path)
+    signing_key = Ed25519PrivateKey.generate()
+    pem = signing_key.private_bytes(Encoding.PEM, PrivateFormat.PKCS8, NoEncryption()).decode()
+    requests = []
+
+    def one_quote(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        assert request.headers["X-Api-Key"] == "fixture-key"
+        assert request.headers["Authorization"]
+        assert json.loads(request.content) == {"code_list": ["HK.00700"]}
+        quote = {
+            "code": "HK.00700",
+            "last_price": 420,
+            "data_date": "2026-06-02",
+            "update_time": 1780382399000,
+        }
+        return httpx.Response(200, json={"ret_code": 0, "data": {"snapshot_list": [quote]}})
+
+    monkeypatch.setattr(
+        managed_futu,
+        "_http_client",
+        lambda _: httpx.Client(transport=httpx.MockTransport(one_quote)),
+    )
+    app = create_app()
+    app.dependency_overrides[get_source_control_service] = lambda: service
+    app.dependency_overrides[get_data_platform_principal] = lambda: CatalogPrincipal(
+        "user:admin", frozenset({"admin"})
+    )
+    with TestClient(app) as client:
+        response = client.put(
+            "/api/v1/data/source-connectors/futu_openapi/configuration",
+            json={
+                "connector_revision": 1,
+                "name": "富途验证来源",
+                "environment": "development",
+                "enabled": True,
+                "credentials": {"app_key": "fixture-key", "private_key": pem},
+            },
+        )
+        assert response.status_code == 200, response.json()
+        source = response.json()["source"]
+        assert source["credential_configured"] is True
+        assert "fixture-key" not in response.text and "PRIVATE KEY" not in response.text
+        with sessions() as session:
+            stored = session.get_one(SourceControlConnection, source["id"])
+            assert "fixture-key" not in stored.credential_ref
+            assert "PRIVATE KEY" not in stored.credential_ref
+
+        checked = client.post(f"/api/v1/data/sources/{source['id']}/health-check", json={})
+        assert checked.status_code == 200, checked.json()
+        assert checked.json()["results"][0]["status"] == "healthy"
+        assert len(requests) == 1

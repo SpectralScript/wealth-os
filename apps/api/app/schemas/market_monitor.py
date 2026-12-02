@@ -1,10 +1,16 @@
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, FiniteFloat
+from pydantic import BaseModel, ConfigDict, Field, FiniteFloat
 
 from app.schemas.instrument_market_details import MarketPriceAnalyticsRead
+from app.schemas.market_candle_patterns import CandlePatternTagRead
+from app.schemas.market_price_phases import PricePhasePointRead
+from app.schemas.market_price_structure import PriceStructurePointRead
 from app.schemas.market_trend import MarketTrendPointRead
+from app.schemas.market_trend_stages import TrendStageMarkRead
+from app.schemas.market_turnover import ChartTurnoverAveragesRead
+from app.schemas.market_volume_price import VolumePricePointRead
 
 MarketKind = Literal["index", "stock", "fund"]
 MarketSeriesStatus = Literal["ok", "delayed", "empty", "unavailable", "unconfigured"]
@@ -23,7 +29,58 @@ class MarketMonitorBar(BaseModel):
     previous_close: float | None
     volume: float | None
     amount: float | None = None
+    turnover_averages: ChartTurnoverAveragesRead | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    volume_price: VolumePricePointRead | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    price_phase: PricePhasePointRead | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     trend: MarketTrendPointRead | None = None
+    candle_patterns: tuple[CandlePatternTagRead, ...] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    trend_stages: tuple[TrendStageMarkRead, ...] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    price_structure: PriceStructurePointRead | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+
+
+class MarketLiveDailyRead(BaseModel):
+    trade_date: date
+    previous_trade_date: date | None = None
+    method: Literal["futu_minutes", "futu_current_daily", "futu_daily"]
+    source_id: str
+    source_revision: int
+    observed_at: datetime
+    market_open: bool
+    raw_bar: MarketMonitorBar
+    delayed: bool = False
+    estimated_adjustment: bool = False
+    raw_only: bool = False
+
+
+class MarketLivePeriodRead(BaseModel):
+    trade_date: date
+    period: Literal["week", "month", "quarter", "year"]
+    source_id: str
+    source_revision: int
+    observed_at: datetime
+    market_open: bool
+    delayed: bool = False
+
+
+class MarketVolumeForecastRead(BaseModel):
+    trade_date: date
+    observed_at: datetime
+    closes_at: datetime
+    estimated_close_volume: FiniteFloat
+    expected_progress: FiniteFloat
+    sampled_dates: tuple[date, ...]
 
 
 class MarketMonitorSeries(BaseModel):
@@ -37,6 +94,20 @@ class MarketMonitorSeries(BaseModel):
     adjustment_status: MarketAdjustmentStatus | None = None
     adjustment_anchor: date | None = None
     adjustment_basis: FiniteFloat | None = None
+    adjustment_pending_on: date | None = Field(default=None, exclude_if=lambda value: value is None)
+    live_daily: MarketLiveDailyRead | None = Field(
+        default=None, exclude_if=lambda value: value is None,
+    )
+    live_period: MarketLivePeriodRead | None = Field(
+        default=None, exclude_if=lambda value: value is None,
+    )
+    volume_forecast: MarketVolumeForecastRead | None = Field(
+        default=None, exclude_if=lambda value: value is None,
+    )
+    latest_daily: MarketMonitorBar | None = Field(
+        default=None, exclude_if=lambda value: value is None,
+    )
+    live_refresh_at: datetime | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class MarketHistoryPageRead(MarketMonitorSeries):
@@ -85,11 +156,15 @@ class MarketObservationRead(BaseModel):
     residual: MarketResidualObservationRead | None = None
 
 
+MarketBenchmarkGroup = Literal["market", "size", "style", "exchange"]
+
+
 class MarketBenchmarkRead(BaseModel):
     symbol: str
     name: str
-    group: Literal["market", "size", "style"]
+    group: MarketBenchmarkGroup
     focus: str
+    publisher_type: Literal["exchange_or_index_provider", "third_party"] | None = None
     source: Literal["TuShare", "Wind"]
     status: MarketSeriesStatus
     trade_date: date | None

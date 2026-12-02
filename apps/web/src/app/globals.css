@@ -5,20 +5,20 @@
 @tailwind utilities;
 
 :root {
-  --background: 216 28% 96%;
+  --background: 220 23% 97%;
   --foreground: 222 42% 13%;
   --card: 0 0% 100%;
   --card-foreground: 222 47% 11%;
   --popover: 0 0% 100%;
   --popover-foreground: 222 47% 11%;
-  --muted: 217 27% 94%;
+  --muted: 218 24% 94%;
   --muted-foreground: 216 18% 37%;
   --secondary: 214 26% 93%;
   --secondary-foreground: 222 47% 11%;
-  --accent: 216 45% 94%;
+  --accent: 216 47% 94%;
   --accent-foreground: 222 47% 11%;
   --surface: 0 0% 100%;
-  --border: 216 23% 87%;
+  --border: 216 22% 87%;
   --input: 216 18% 57%;
   --ring: 215 73% 44%;
   --primary: 215 72% 40%;
@@ -34,8 +34,13 @@
   --chart-3: 261 51% 48%;
   --chart-4: 32 77% 36%;
   --chart-5: 217 16% 48%;
-  --radius: 0.75rem;
+  --radius: 0.625rem;
   --workspace-bar-height: 4rem;
+  --workspace-gutter: 1rem;
+  --workspace-gap: 1rem;
+  --panel-inset: 1rem;
+  --panel-inset-compact: 0.75rem;
+  --panel-shadow: 0 1px 2px hsl(var(--foreground) / 0.045);
   --sidebar-background: var(--card);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
@@ -44,6 +49,21 @@
   --sidebar-accent-foreground: var(--primary);
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
+}
+
+@media (min-width: 640px) {
+  :root {
+    --workspace-gutter: 1.5rem;
+    --workspace-gap: 1.25rem;
+    --panel-inset: 1.25rem;
+    --panel-inset-compact: 1rem;
+  }
+}
+
+@media (min-width: 1536px) {
+  :root {
+    --workspace-gutter: 2rem;
+  }
 }
 
 .dark {
@@ -75,12 +95,20 @@ body {
 }
 
 @layer components {
+  :where([data-slot="page-container"]) {
+    padding-inline: var(--workspace-gutter);
+  }
+
+  :where([data-slot="page-stack"], [data-slot="workspace-grid"], [data-workspace-split]) {
+    gap: var(--workspace-gap);
+  }
+
   [data-sidebar="menu-button"][aria-current="page"] {
     box-shadow: inset 2px 0 hsl(var(--sidebar-primary));
   }
 
   [data-slot="dialog-scroll"] {
-    @apply p-4 sm:p-5;
+    padding: var(--panel-inset);
   }
 
   [data-slot="dialog-scroll"]:where(:has(> [data-slot="dialog-header"]:first-child)) {
@@ -88,38 +116,62 @@ body {
   }
 
   :where([data-slot="dialog-scroll"]) > [data-slot="dialog-header"]:first-child {
-    @apply sticky top-0 z-10 -mx-4 border-b bg-background px-4 pb-3 pt-4 sm:-mx-5 sm:px-5 sm:pt-5;
+    @apply sticky top-0 z-10 border-b border-border bg-card pb-3;
+    margin-inline: calc(-1 * var(--panel-inset));
+    padding-inline: var(--panel-inset);
+    padding-top: var(--panel-inset);
   }
 
-  [data-slot="card-header"],
-  [data-slot="card-content"],
-  [data-slot="card-footer"] {
-    @apply p-4 sm:p-5;
+  :where([data-slot="card"]) {
+    --card-inset: var(--panel-inset);
   }
 
-  [data-slot="card-header"] {
-    @apply pb-2 sm:pb-3;
+  :where([data-slot="card"][data-density="compact"]) {
+    --card-inset: var(--panel-inset-compact);
   }
 
-  [data-slot="card-content"]:where([data-slot="card-header"] + *) {
-    @apply pt-3;
+  :where([data-slot="card-header"], [data-slot="card-content"], [data-slot="card-footer"]) {
+    padding: var(--card-inset, var(--panel-inset));
   }
 
-  [data-slot="card-footer"]:where([data-slot="card-content"] + *) {
-    @apply pt-0;
+  :where([data-slot="card-header"]:not([data-layout])) {
+    padding-bottom: 0.75rem;
   }
 
-  :where([data-slot="card"][data-density="compact"]) > :is([data-slot="card-header"], [data-slot="card-content"], [data-slot="card-footer"]) {
-    @apply p-3 sm:p-4;
+  :where([data-slot="card-header"][data-layout]) {
+    padding-block: 0.75rem;
   }
 
-  :where([data-slot="card"][data-density="compact"]) > [data-slot="card-header"]:where(:has(+ [data-slot="card-content"])),
-  :where([data-slot="card"][data-density="compact"]) > [data-slot="card-content"]:where(:has(+ [data-slot="card-footer"])) {
-    @apply pb-2;
+  :where([data-slot="card-header"]:not([data-layout]) + [data-slot="card-content"]) {
+    padding-top: 0;
   }
 
-  :where([data-slot="card"][data-density="flush"]) > :is([data-slot="card-content"], [data-slot="card-footer"]) {
-    @apply p-0;
+  :where([data-slot="card-content"] + [data-slot="card-footer"]) {
+    padding-top: 0;
+  }
+
+  :where([data-slot="card"][data-density="flush"] > :is([data-slot="card-content"], [data-slot="card-footer"])) {
+    padding: 0;
+  }
+
+  :where([data-slot="table-head"], [data-slot="table-cell"]) {
+    @apply px-3;
+  }
+
+  :where([data-slot="table-head"]) {
+    @apply h-10;
+  }
+
+  :where([data-slot="table-cell"]) {
+    @apply py-2.5;
+  }
+
+  :where([data-slot="data-table"][data-density="compact"] > tbody > tr > [data-slot="table-cell"]) {
+    @apply py-2;
+  }
+
+  :where([data-slot="data-table"][data-density="compact"] > thead > tr > [data-slot="table-head"]) {
+    @apply h-9;
   }
 }
 

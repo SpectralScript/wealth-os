@@ -142,10 +142,10 @@ export function StandardDataItemDetailsDialog({
                 <div>
                   <h3 className="mb-2 text-sm font-semibold">调用样例</h3>
                   <Tabs defaultValue="internal">
-                    <TabsList className="grid h-auto w-full grid-cols-3 sm:w-fit">
-                      <TabsTrigger className="text-xs sm:text-sm" value="internal">内部调用</TabsTrigger>
-                      <TabsTrigger className="text-xs sm:text-sm" value="fastapi">FastAPI</TabsTrigger>
-                      <TabsTrigger className="text-xs sm:text-sm" value="strategy">Python 策略</TabsTrigger>
+                    <TabsList aria-label="调用示例" level={1}>
+                      <TabsTrigger value="internal">内部调用</TabsTrigger>
+                      <TabsTrigger value="fastapi">FastAPI</TabsTrigger>
+                      <TabsTrigger value="strategy">Python 策略</TabsTrigger>
                     </TabsList>
                     <TabsContent value="internal">
                       <StandardDataCodeExample code={interfaceGuide.internalExample} label="WealthQuant 内部调用" onCopy={() => copy(interfaceGuide.internalExample, "内部调用")} />

@@ -1,11 +1,22 @@
 import { historyUnits, metricSourceId, type HistoryPoint, type MetricPlotSeries, type MetricSeries } from "@/features/metrics/metric-series";
 
-type AddedPane = { id: string; title: string; unit: string; shortTitle?: string };
+type AddedPane = { id: string; title: string; unit: string; shortTitle?: string; aboveBuiltIns?: boolean };
 export type MarketIndicatorPlot = MetricPlotSeries & {
   pane: AddedPane | null;
   label: string;
+  shortLabel?: string;
   subjectName: string;
   description: string;
+  zeroBaseline?: boolean;
+  lineStyle?: "solid" | "dashed";
+  breakAtMinuteGaps?: boolean;
+  sampleCounts?: ReadonlyMap<string, number>;
+  supplementalReadings?: readonly {
+    label: string;
+    shortLabel: string;
+    unit: MetricPlotSeries["unit"];
+    values: ReadonlyMap<string, number>;
+  }[];
 };
 
 export function alignFactorAvailability(points: readonly HistoryPoint[]) {
@@ -21,7 +32,7 @@ export function isMarketPriceOverlay(item: MetricSeries, priceSourceId: string, 
 export function marketSeriesPlacement(item: MetricSeries, priceSourceId: string, hasTrendSettings: boolean) {
   const id = metricSourceId(item.subject);
   const { key } = item.metric;
-  if (id === priceSourceId && (/^(open|high|low|close|previousClose|volume)$/.test(key)
+  if (id === priceSourceId && (/^(open|high|low|close|previousClose|volume|amount)$/.test(key)
     || (hasTrendSettings && /^(ma\d+|slope\d+|fit\d+|efficiency\d+|acceleration)$/.test(key)))) return "built-in";
   return isMarketPriceOverlay(item, priceSourceId, id) ? "main" : "pane";
 }

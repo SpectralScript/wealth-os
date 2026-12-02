@@ -108,6 +108,10 @@ export function metricSeriesCatalog(subject?: MetricSeries["subject"], includeMa
     add("annual", annual);
     add("quarterly", quarter);
   }
+  if (subject.kind === "stock" || subject.kind === "index") {
+    add("quotes", [{ key: "turnover_rate", label: "日换手率", unit: percent,
+      description: "采用已核验的日线换手率，衡量日成交量相对于参考流通股本的比例。" }]);
+  }
   add("price", quoteHistoryMetrics(subject.kind === "index" ? "index" : "price"));
   return distinctMetricSeries(items);
 }

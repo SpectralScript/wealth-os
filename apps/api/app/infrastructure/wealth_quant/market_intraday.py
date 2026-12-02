@@ -194,7 +194,7 @@ def _capture(
     names: dict[str, str] = {}
     memberships: tuple[IndustryMembership, ...] = ()
     with suppress(TushareProviderError, ValueError, TypeError, KeyError):
-        names = shenwan_catalog(source, day)
+        names = shenwan_catalog(source)
         memberships = shenwan_history(source, day, names)
     point = market_intraday_point(
         observed_at=observed_at,

@@ -50,13 +50,15 @@ def _write_cache(key: str, content: str | bytes, seconds: int) -> None:
 
 
 @contextmanager
-def refresh_lock(key: str, *, timeout: int = 45, wait: int = 14) -> Iterator[bool]:
-    """同一刷新任务只由一个进程执行。Redis 不可用时允许直接读取。"""
+def refresh_lock(
+    key: str, *, timeout: int = 45, wait: int = 14, allow_uncached: bool = True
+) -> Iterator[bool]:
+    """同一刷新任务只由一个进程执行，可控制缓存故障时是否直读。"""
     try:
         lock = Lock(_cache(), f"{key}:refresh", timeout=timeout, blocking_timeout=wait)
         acquired = lock.acquire()
     except RedisError:
-        yield True
+        yield allow_uncached
         return
     try:
         yield acquired

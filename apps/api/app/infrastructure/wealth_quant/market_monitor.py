@@ -22,7 +22,9 @@ from wealth_quant.features.chart_bars import (
     aggregate_chart_bars,
     chart_period_start,
 )
+from wealth_quant.features.chart_live_period import reconcile_live_chart_period
 
+from app.core.canonical import stable_hash
 from app.core.time import now_china
 from app.domain.financial_objects import FinancialMembershipRead
 from app.infrastructure.managed_data import standard_data_admission
@@ -42,23 +44,47 @@ from app.infrastructure.wealth_quant.market_cache import (
 )
 from app.infrastructure.wealth_quant.market_chart import (
     CHART_HISTORY_FIRST,
+    chart_followup_end,
     chart_history_start,
     chart_warmup_start,
-    market_chart_warmup_days,
-    project_market_trends,
+    completed_chart_through,
+    project_candle_pattern_tags,
+    project_chart_trends,
     project_price_analytics,
+    project_price_structure,
+    project_trend_stage_tags,
 )
 from app.infrastructure.wealth_quant.market_chart_adjustment import project_adjusted_market_series
+from app.infrastructure.wealth_quant.market_directory_cache import (
+    DailyDirectory,
+    read_daily_directory,
+)
+from app.infrastructure.wealth_quant.market_live_daily import (
+    NATIVE_LONG_PERIODS,
+    defer_native_reconciliation,
+    intraday_projection_scope,
+    read_closing_volume_forecast,
+    read_current_chart_bars,
+    read_live_daily,
+    resolve_live_chart_window,
+)
+from app.infrastructure.wealth_quant.market_price_phases import project_price_phases
 from app.infrastructure.wealth_quant.market_series_cache import read_daily_series
+from app.infrastructure.wealth_quant.market_turnover import (
+    project_turnover_averages,
+    project_volume_price,
+)
 from app.infrastructure.wealth_quant.source import digest
 from app.infrastructure.wealth_quant.stock_listing import stock_listing_board
 from app.schemas.instrument_market_details import InstrumentMarketDetailRead, MarketDetailSection
 from app.schemas.market_monitor import (
     EqualWeightPointRead,
+    MarketBenchmarkGroup,
     MarketBenchmarkRead,
     MarketEqualWeightRead,
     MarketHistoryPageRead,
     MarketKind,
+    MarketLivePeriodRead,
     MarketMonitorBar,
     MarketMonitorRead,
     MarketMonitorSeries,
@@ -79,18 +105,22 @@ if TYPE_CHECKING:
     )
 
 
+IndexPublisherType = Literal["exchange_or_index_provider", "third_party"]
+
+
 @dataclass(frozen=True, slots=True)
 class Benchmark:
     symbol: str
     name: str
-    group: Literal["market", "size", "style"]
+    group: MarketBenchmarkGroup
     focus: str
+    publisher_type: IndexPublisherType = "exchange_or_index_provider"
 
 
 BENCHMARKS = (
     Benchmark("000001.SH", "上证指数", "market", "沪市整体趋势"),
     Benchmark("399001.SZ", "深证成指", "market", "深市代表性股票"),
-    Benchmark("881001.WI", "万得全 A", "market", "A 股整体趋势"),
+    Benchmark("881001.WI", "万得全 A", "market", "A 股整体趋势", publisher_type="third_party"),
     Benchmark("000985.CSI", "中证全指", "market", "沪深北宽基基准"),
     Benchmark("000300.SH", "沪深 300", "size", "大盘核心资产"),
     Benchmark("000905.SH", "中证 500", "size", "中盘股"),
@@ -102,10 +132,55 @@ BENCHMARKS = (
     Benchmark("000688.SH", "科创 50", "style", "科创板代表性大盘股"),
     Benchmark("000680.SH", "科创综指", "style", "科创板整体表现"),
 )
+
+_OVERVIEW_BENCHMARKS = {item.symbol: item for item in BENCHMARKS}
+
+# 市场板块只列综合指数和发布机构的主要宽基。相同指数的不同发布代码只保留一条。
+BROAD_BENCHMARKS = (
+    _OVERVIEW_BENCHMARKS["000001.SH"],
+    _OVERVIEW_BENCHMARKS["399001.SZ"],
+    Benchmark("399106.SZ", "深证综指", "market", "深市整体表现"),
+    _OVERVIEW_BENCHMARKS["000985.CSI"],
+    Benchmark("930903.CSI", "中证 A 股", "market", "沪深北符合条件的 A 股"),
+    Benchmark("399317.SZ", "国证 A 指", "market", "沪深北 A 股整体表现"),
+    _OVERVIEW_BENCHMARKS["881001.WI"],
+    _OVERVIEW_BENCHMARKS["000300.SH"],
+    _OVERVIEW_BENCHMARKS["000905.SH"],
+    Benchmark("000906.SH", "中证 800", "size", "覆盖沪深 300 与中证 500 的样本"),
+    _OVERVIEW_BENCHMARKS["000852.SH"],
+    _OVERVIEW_BENCHMARKS["932000.CSI"],
+    Benchmark("930050.CSI", "中证 A50", "size", "各行业代表性大盘龙头"),
+    Benchmark("000903.SH", "中证 A100", "size", "行业代表性较强的 100 只核心证券"),
+    _OVERVIEW_BENCHMARKS["000510.SH"],
+    Benchmark("399310.SZ", "国证 A50", "size", "行业代表性大盘股"),
+    Benchmark("399311.SZ", "国证 1000", "size", "跨市场规模宽基"),
+    Benchmark("399303.SZ", "国证 2000", "size", "跨市场小盘股"),
+    Benchmark("000016.SH", "上证 50", "exchange", "沪市大型代表性企业"),
+    Benchmark("000010.SH", "上证 180", "exchange", "沪市大盘宽基"),
+    Benchmark("000009.SH", "上证 380", "exchange", "沪市中盘宽基"),
+    Benchmark("950580.CSI", "上证 580", "exchange", "沪市小盘宽基"),
+    Benchmark("399850.SZ", "深证 50", "exchange", "深市大型代表性企业"),
+    Benchmark("399330.SZ", "深证 100", "exchange", "深市核心宽基"),
+    Benchmark("399750.SZ", "深主板 50", "exchange", "深市主板代表性企业"),
+    Benchmark("000680.SH", "科创综指", "exchange", "科创板整体全收益表现"),
+    replace(_OVERVIEW_BENCHMARKS["000688.SH"], group="exchange"),
+    Benchmark("000698.SH", "科创 100", "exchange", "科创板中等规模证券"),
+    Benchmark("000699.SH", "科创 200", "exchange", "科创板较小规模证券"),
+    Benchmark("399102.SZ", "创业板综", "exchange", "创业板综合价格表现"),
+    Benchmark("399006.SZ", "创业板指", "exchange", "创业板大型代表性企业"),
+    Benchmark("399673.SZ", "创业板 50", "exchange", "创业板高流动性代表性企业"),
+    Benchmark("399019.SZ", "创业 200", "exchange", "创业板中盘宽基"),
+    Benchmark("399012.SZ", "创业 300", "exchange", "覆盖创业板指与创业 200 的样本"),
+    Benchmark("399020.SZ", "创业 500", "exchange", "创业板小盘宽基"),
+)
+_BROAD_CATALOG_KEY = (
+    f"broad-indices:{stable_hash([asdict(item) for item in BROAD_BENCHMARKS]).value[:16]}"
+)
 EQUAL_WEIGHT_START = date(2026, 11, 1)
 _FRESH_SECONDS = 240
 _HISTORY_SECONDS = 86_400 * 400
 _SERIES_CACHE = "wealth-os:market-monitor:v2"
+_MARKET_SERIES = TypeAdapter(MarketMonitorSeries)
 
 
 def _market_series(
@@ -212,7 +287,17 @@ def market_observation(
 
 
 def observation_bars(rows: Sequence[MarketMonitorBar]) -> list[ChartBar]:
-    return [ChartBar(**row.model_dump(exclude={"trend"})) for row in rows]
+    return [
+        ChartBar(
+            **row.model_dump(
+                exclude={
+                    "trend", "candle_patterns", "trend_stages", "price_structure",
+                    "turnover_averages", "volume_price", "price_phase",
+                }
+            )
+        )
+        for row in rows
+    ]
 
 
 def market_listing_date(symbol: str, kind: MarketKind) -> date | None:
@@ -236,41 +321,159 @@ def _chart_series(
     period: ChartBarPeriod = "day",
     adjustment: MarketPriceAdjustment = "raw",
     adjustment_anchor: date | None = None,
+    live_day: bool = False,
+    summary_only: bool = False,
+    include_volume_forecast: bool = False,
 ) -> MarketMonitorSeries:
-    start = (
-        visible_start - timedelta(days=max(152, market_chart_warmup_days(trend)) if trend else 0)
-        if period == "day"
-        else chart_warmup_start(visible_start, period, trend)
+    start = visible_start if summary_only else chart_warmup_start(
+        visible_start, period, trend, chart_annotations=True,
     )
+    if not summary_only and period == "day" and trend:
+        start = max(CHART_HISTORY_FIRST, min(start, visible_start - timedelta(days=152)))
     source = _enabled_source()
-    if symbol == "881001.WI" and kind == "index":
-        result = _wind_series(start, end)
-    else:
-        result = _market_series(symbol, kind, start, end, source)
-    if adjustment != "raw":
-        result = project_adjusted_market_series(
-            result,
-            source,
-            adjustment,
-            adjustment_anchor,
-            listing_date=market_listing_date,
-            visible_start=visible_start,
+
+    def read(first: date, last: date) -> MarketMonitorSeries:
+        if symbol == "881001.WI" and kind == "index":
+            return _wind_series(first, last)
+        return _market_series(symbol, kind, first, last, source)
+
+    official = read(start, end)
+    now = now_china()
+    window = None
+    if live_day and end == now.date() and source is not None and official.source == "TuShare":
+        latest = official.rows[-1].trade_date if official.rows else None
+        window, refresh_at = resolve_live_chart_window(symbol, kind, latest, now)
+        official.live_refresh_at = refresh_at
+
+    current = official
+    if window is not None:
+        daily = read_live_daily(window)
+        if daily.row is not None and daily.observation is not None:
+            earlier = [row for row in official.rows if row.trade_date < daily.row.trade_date]
+            current = official.model_copy(update={
+                "rows": [*earlier, daily.row],
+                "status": "ok" if summary_only or official.status in {"ok", "empty"} else "delayed",
+                "live_daily": daily.observation,
+            })
+    if (live_day or summary_only) and current.rows:
+        current = current.model_copy(update={"latest_daily": current.rows[-1]})
+    if summary_only:
+        if include_volume_forecast and window is not None and current.live_daily is not None:
+            current.volume_forecast = read_closing_volume_forecast(window, current.live_daily)
+        return current.model_copy(update={"rows": current.rows[-1:]})
+
+    def project(result: MarketMonitorSeries) -> MarketMonitorSeries:
+        if adjustment != "raw":
+            return project_adjusted_market_series(
+                result, source, adjustment, adjustment_anchor,
+                listing_date=market_listing_date, visible_start=visible_start,
+                live_day=now.date() if live_day else None,
+            )
+        return result
+
+    result = current
+    period_bars: list[ChartBar] | None = None
+    native_period = NATIVE_LONG_PERIODS.get(period)
+    if window is not None and window.market_open and native_period is not None:
+        basis: Literal["raw", "forward_adjusted"] = (
+            "raw" if adjustment == "raw" or kind == "index" else "forward_adjusted"
         )
-    if not result.rows or (period == "day" and not trend):
+        adjusted = project(official)
+        compatible = adjusted.adjustment_status in {None, "ok", "partial"}
+        if official.status in {"ok", "empty"} and compatible:
+            published = aggregate_chart_bars(observation_bars(adjusted.rows), period)
+            bucket = chart_period_start(window.day, period)
+            historical = [
+                row for row in published if chart_period_start(row.trade_date, period) < bucket
+            ]
+            bypass = (basis != "raw" and not historical) or defer_native_reconciliation(
+                window, native_period, adjustment, adjusted.adjustment_anchor,
+            )
+            native = None if bypass else read_current_chart_bars(window, native_period, basis)
+            if native is not None:
+                snapshot, admission = native
+                native_bar = reconcile_live_chart_period(
+                    [ChartBar(
+                        row.trade_date, row.open, row.high, row.low, row.close,
+                        row.previous_close, row.volume, row.amount,
+                    ) for row in snapshot.bars],
+                    published, window.day, period, rebase=basis != "raw",
+                )
+                if native_bar is None:
+                    if not snapshot.delayed:
+                        defer_native_reconciliation(
+                            window, native_period, adjustment, adjusted.adjustment_anchor,
+                            record=True,
+                        )
+                else:
+                    period_bars = [*historical, native_bar]
+                    result = adjusted.model_copy(update={
+                        "status": "ok",
+                        "latest_daily": current.latest_daily,
+                        "live_daily": current.live_daily,
+                        "live_period": MarketLivePeriodRead(
+                            trade_date=window.day, period=native_period,
+                            source_id=admission.source_id,
+                            source_revision=admission.source_revision,
+                            observed_at=snapshot.observed_at, market_open=window.market_open,
+                            delayed=snapshot.delayed,
+                        ),
+                    })
+    if result is current:
+        result = project(current)
+    if not result.rows and period_bars is None:
         return result
     rows = result.rows
+    bars = observation_bars(rows)
     if period != "day":
         if result.status == "delayed":
             return result.model_copy(update={"rows": [], "status": "unavailable"})
-        aggregated = aggregate_chart_bars(
-            [ChartBar(**row.model_dump(exclude={"trend"})) for row in rows], period
-        )
-        rows = [MarketMonitorBar.model_validate(bar) for bar in aggregated]
+        bars = period_bars if period_bars is not None else aggregate_chart_bars(bars, period)
+        rows = [MarketMonitorBar.model_validate(bar) for bar in bars]
     closes = [bar.close for bar in rows]
-    trends = project_market_trends(closes, trend) if trend else [None] * len(rows)
+    turnover = project_turnover_averages(bars)
+    today = now.date()
+    followup = []
+    context_end = min(today, chart_followup_end(end, period))
+    if end < context_end and result.status == "ok":
+        later = read(end + timedelta(days=1), context_end)
+        if later.status == "ok" and adjustment != "raw":
+            later = project_adjusted_market_series(
+                later, source, adjustment, result.adjustment_anchor,
+                listing_date=market_listing_date, visible_start=end + timedelta(days=1),
+            )
+        if later.status == "ok" and later.adjustment_status in {None, "ok"}:
+            followup_rows = [row for row in later.rows if end < row.trade_date <= context_end]
+            followup = aggregate_chart_bars(observation_bars(followup_rows), period)
+    closed = today if now.hour >= 17 else today - timedelta(days=1)
+    live = result.live_period or result.live_daily
+    if live is not None:
+        closed = min(closed, live.trade_date - timedelta(days=1))
+    complete_through = completed_chart_through(closed, period)
+    context = [*bars, *followup]
+    volume_price = project_volume_price(context, complete_through)
+    trends = (
+        project_chart_trends(context, trend, complete_through=complete_through)
+        if trend else [None] * len(context)
+    )
+    patterns = project_candle_pattern_tags(context, complete_through=complete_through)
+    price_phases = project_price_phases(
+        context, volume_price, patterns, complete_through=complete_through,
+        adjusted_basis=adjustment != "raw" and result.adjustment_status in {"ok", "partial"},
+    ) if kind == "stock" and period == "day" else None
+    stage_tags = project_trend_stage_tags(context, complete_through=complete_through)
+    structures = project_price_structure(
+        context, trends, patterns, complete_through=complete_through
+    )
     visible_rows = [
-        bar.model_copy(update={"trend": indicators})
-        for bar, indicators in zip(rows, trends, strict=True)
+        bar.model_copy(update={
+            "trend": trends[index], "candle_patterns": patterns[index],
+            "trend_stages": stage_tags[index], "price_structure": structures[index],
+            "turnover_averages": turnover[index],
+            "volume_price": volume_price[index],
+            "price_phase": price_phases[index] if price_phases is not None else None,
+        })
+        for index, bar in enumerate(rows)
         if bar.trade_date >= visible_start
     ]
     status = "empty" if not visible_rows and result.status == "ok" else result.status
@@ -294,9 +497,20 @@ def market_history_page(
     period: ChartBarPeriod = "day",
     adjustment: MarketPriceAdjustment = "raw",
     adjustment_anchor: date | None = None,
+    live_day: bool = False,
+    summary_only: bool = False,
+    include_volume_forecast: bool = False,
 ) -> MarketHistoryPageRead:
     """按互不重叠的日期段返回历史行情，每页指标复用标准预热和日线缓存。"""
-    today = now_china().date()
+    now = now_china()
+    today = now.date()
+    if summary_only:
+        summary = _chart_series(
+            symbol, kind, max(CHART_HISTORY_FIRST, today - timedelta(days=31)), today, None,
+            include_analytics=False, live_day=live_day, summary_only=True,
+            include_volume_forecast=include_volume_forecast,
+        )
+        return MarketHistoryPageRead.model_validate(summary, from_attributes=True)
     if before is not None and before <= today and before > CHART_HISTORY_FIRST:
         before = chart_period_start(before, period)
     if before is not None and before <= CHART_HISTORY_FIRST:
@@ -311,17 +525,28 @@ def market_history_page(
         )
     end = min(today, before - timedelta(days=1)) if before is not None else today
     start = chart_history_start(end, period)
-    series = _chart_series(
-        symbol,
-        kind,
-        start,
-        end,
-        trend,
-        include_analytics=before is None and period == "day",
-        period=period,
-        adjustment=adjustment,
-        adjustment_anchor=adjustment_anchor,
-    )
+    live = live_day and before is None
+
+    def calculate() -> MarketMonitorSeries:
+        return _chart_series(
+            symbol, kind, start, end, trend,
+            include_analytics=before is None and period == "day",
+            period=period, adjustment=adjustment, adjustment_anchor=adjustment_anchor,
+            live_day=live,
+        )
+
+    scope = intraday_projection_scope(symbol, kind, now) if live else None
+    source = _enabled_source() if scope is not None else None
+    series = cached_projection(
+        "market-chart-live-head:v6",
+        (
+            source.key, scope, symbol, kind, start, end, now.replace(second=0, microsecond=0),
+            period, adjustment, adjustment_anchor, asdict(trend) if trend else None,
+        ),
+        _MARKET_SERIES,
+        calculate,
+        ttl=90,
+    ) if source is not None else calculate()
     page = MarketHistoryPageRead.model_validate(series, from_attributes=True)
     if (
         start == CHART_HISTORY_FIRST
@@ -340,7 +565,7 @@ def market_history_page(
 
 
 def market_instrument_detail(
-    symbol: str, kind: MarketKind, section: MarketDetailSection
+    symbol: str, kind: MarketKind, section: MarketDetailSection, *, as_of: date | None = None
 ) -> InstrumentMarketDetailRead:
     from wealth_quant.providers.tushare import TushareErrorKind, TushareProviderError
     from wealth_quant.providers.tushare.instrument_details import instrument_details
@@ -353,7 +578,7 @@ def market_instrument_detail(
     if wind_profile and wind_access is None:
         return InstrumentMarketDetailRead(source="Wind", status="unconfigured")
     source = None if wind_profile else _enabled_source()
-    as_of = now_china().date()
+    as_of = as_of or now_china().date()
     listing_board = stock_listing_board(symbol) if kind == "stock" else None
     if wind and (section == "metrics" or (section == "reports" and source is None)):
         return InstrumentMarketDetailRead(source="Wind", status="unsupported")
@@ -370,13 +595,54 @@ def market_instrument_detail(
         cache_version = "detail:stock-profile:v2"
     key = f"{_SERIES_CACHE}:{cache_version}:{scope}:{kind}:{symbol}:{section}:{as_of}"
     schema = TypeAdapter(InstrumentMarketDetailRead)
+
+    def with_classification(result: InstrumentMarketDetailRead) -> InstrumentMarketDetailRead:
+        from app.infrastructure.wealth_quant.market_industry_directory import (
+            read_industry_directory,
+            stock_industry,
+        )
+
+        if source is None:
+            return result
+        if kind == "stock" and section == "profile":
+            from app.infrastructure.wealth_quant.market_stock_themes import (
+                read_stock_theme_directory,
+                stock_theme_memberships,
+            )
+
+            directory = read_industry_directory(source)
+            return result.model_copy(
+                update={
+                    "industry": stock_industry(directory, symbol),
+                    "stock_themes": stock_theme_memberships(
+                        read_stock_theme_directory(source), symbol
+                    ),
+                }
+            )
+        if result.constituent_basis == "industry_membership" and result.observation_date:
+            directory = read_industry_directory(source, result.observation_date)
+            if directory.as_of is not None:
+                return result.model_copy(
+                    update={
+                        "constituents": [
+                            member.model_copy(
+                                update={"industry": stock_industry(directory, member.symbol)}
+                            )
+                            if member.symbol in directory.stocks
+                            else member
+                            for member in result.constituents
+                        ]
+                    }
+                )
+        return result
+
     cached = _read_cache(key, schema)
     if cached is not None:
-        return cached
+        return with_classification(cached)
     with refresh_lock(key) as acquired:
         cached = _read_cache(key, schema)
         if cached is not None:
-            return cached
+            return with_classification(cached)
         if not acquired:
             return InstrumentMarketDetailRead(status="unavailable", listing_board=listing_board)
         block = None
@@ -445,7 +711,7 @@ def market_instrument_detail(
         missing_names = any(member.name is None for member in result.constituents)
         ttl = 21_600 if section in ("profile", "reports") and not missing_names else 900
         _write_cache(key, result.model_dump_json(), ttl if result.status == "ok" else 30)
-        return result
+        return with_classification(result)
 
 
 def _read_sse_b_share_names() -> dict[str, str]:
@@ -513,13 +779,14 @@ def _wind_series(start: date, end: date) -> MarketMonitorSeries:
         return visible(result)
 
 
-def market_overview() -> MarketMonitorRead:
+def market_overview(*, broad_only: bool = False) -> MarketMonitorRead:
     today = now_china().date()
     source = _enabled_source()
     wind_access = standard_data_admission("wind_all_a_daily_bars")
     wind_scope = wind_access.cache_key if wind_access else "wind-unconfigured"
     scope = source.key if source else "unconfigured"
-    key = f"{_SERIES_CACHE}:overview-board:{scope}:{wind_scope}:{today}"
+    catalog = _BROAD_CATALOG_KEY if broad_only else "overview-board"
+    key = f"{_SERIES_CACHE}:{catalog}:{scope}:{wind_scope}:{today}"
     schema = TypeAdapter(MarketMonitorRead)
     cached = _read_cache(key, schema)
     if cached is not None:
@@ -532,8 +799,10 @@ def market_overview() -> MarketMonitorRead:
         cached = _read_cache(key, schema)
         if cached is not None:
             return cached
-        result = _load_market_overview(today, source)
-        complete = all(item.status == "ok" for item in result.items)
+        benchmarks = BROAD_BENCHMARKS if broad_only else BENCHMARKS
+        result = _load_market_overview(today, source, benchmarks)
+        complete_statuses = {"ok", "unconfigured"} if broad_only else {"ok"}
+        complete = all(item.status in complete_statuses for item in result.items)
         _write_cache(key, result.model_dump_json(), _FRESH_SECONDS if complete else 20)
         return result
     finally:
@@ -542,7 +811,9 @@ def market_overview() -> MarketMonitorRead:
                 lock.release()
 
 
-def _load_market_overview(today: date, source: _Source | None) -> MarketMonitorRead:
+def _load_market_overview(
+    today: date, source: _Source | None, benchmarks: tuple[Benchmark, ...],
+) -> MarketMonitorRead:
     start = today - timedelta(days=29)
 
     def load_benchmark(benchmark: Benchmark) -> MarketBenchmarkRead:
@@ -557,6 +828,7 @@ def _load_market_overview(today: date, source: _Source | None) -> MarketMonitorR
             name=benchmark.name,
             group=benchmark.group,
             focus=benchmark.focus,
+            publisher_type=benchmark.publisher_type,
             source=series.source,
             status=series.status,
             trade_date=last.trade_date if last else None,
@@ -566,7 +838,7 @@ def _load_market_overview(today: date, source: _Source | None) -> MarketMonitorR
         )
 
     with ThreadPoolExecutor(max_workers=4) as pool:
-        items = list(pool.map(load_benchmark, BENCHMARKS))
+        items = list(pool.map(load_benchmark, benchmarks))
     resolved_dates = [entry.trade_date for entry in items if entry.trade_date]
     market_date = max(resolved_dates, default=None)
     for entry in items:
@@ -599,24 +871,24 @@ def read_market_calendar(source: _Source, start: date, end: date) -> tuple[date,
     return tuple(days)
 
 
-def read_market_listings(source: _Source) -> tuple[EquityListing, ...]:
+def read_market_listing_directory(
+    source: _Source, *, allow_previous: bool = False
+) -> DailyDirectory[tuple[EquityListing, ...]] | None:
     from wealth_quant.providers.tushare.market_monitor import EquityListing, market_equity_listings
 
-    today = now_china().date()
-    key = f"{_SERIES_CACHE}:equal:{source.key}:listings:v3:{today}"
-    schema = TypeAdapter(tuple[EquityListing, ...])
-    listings = _read_cache(key, schema)
-    if listings is not None:
-        return listings
-    with refresh_lock(key) as acquired:
-        listings = _read_cache(key, schema)
-        if listings is not None:
-            return listings
-        if not acquired:
-            raise ValueError("股票上市及退市清单正在更新，请稍后重试。")
-        listings = market_equity_listings(source.provider())
-        _write_cache(key, schema.dump_json(listings), 86_400)
-        return listings
+    return read_daily_directory(
+        f"{_SERIES_CACHE}:daily-listings:v1:{source.key}",
+        TypeAdapter(tuple[EquityListing, ...]),
+        lambda: market_equity_listings(source.provider()),
+        allow_previous=allow_previous,
+    )
+
+
+def read_market_listings(source: _Source) -> tuple[EquityListing, ...]:
+    directory = read_market_listing_directory(source)
+    if directory is None:
+        raise ValueError("当日股票上市及退市清单暂不可用，请稍后重试。")
+    return directory.value
 
 
 def market_equal_weight_constituents(day: date | None) -> InstrumentMarketDetailRead:

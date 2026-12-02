@@ -69,6 +69,7 @@ class WatchlistItem(Base):
     )
     market: Mapped[str] = mapped_column(String(16), index=True, nullable=False)
     symbol: Mapped[str] = mapped_column(String(40), index=True, nullable=False)
+    display_name: Mapped[str | None] = mapped_column(String(160))
     instrument_id: Mapped[str | None] = mapped_column(
         ForeignKey("instruments.id", name="fk_watchlist_items_instrument")
     )
@@ -85,3 +86,15 @@ class WatchlistItem(Base):
 
     watchlist: Mapped[Watchlist] = relationship(back_populates="items")
     instrument: Mapped["Instrument | None"] = relationship()
+
+
+class MarketFavorite(Base):
+    __tablename__ = "market_favorites"
+
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    kind: Mapped[str] = mapped_column(String(16), primary_key=True)
+    symbol: Mapped[str] = mapped_column(String(40), primary_key=True)
+    name: Mapped[str] = mapped_column(String(160))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)

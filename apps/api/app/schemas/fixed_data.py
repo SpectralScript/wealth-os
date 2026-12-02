@@ -15,7 +15,12 @@ from pydantic import (
 )
 
 from app.schemas.data_platform import DataPlatformReadModel, SourceApiFieldRead
+from app.schemas.market_candle_patterns import CandlePatternTagRead
+from app.schemas.market_price_structure import PriceStructurePointRead
 from app.schemas.market_trend import MarketTrendPointRead
+from app.schemas.market_trend_stages import TrendStageMarkRead
+from app.schemas.market_turnover import ChartTurnoverAveragesRead
+from app.schemas.market_volume_price import VolumePricePointRead
 
 
 class FixedDataReferenceRead(DataPlatformReadModel):
@@ -93,11 +98,26 @@ class MarketChartRowRead(BaseModel):
     close: FiniteFloat | None
     volume: FiniteFloat | None
     amount: FiniteFloat | None
+    turnover_averages: ChartTurnoverAveragesRead | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    volume_price: VolumePricePointRead | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     sma_5: FiniteFloat | None
     sma_20: FiniteFloat | None
     rsi_20: FiniteFloat | None
     price_momentum_5: FiniteFloat | None
     trend: MarketTrendPointRead | None = None
+    candle_patterns: tuple[CandlePatternTagRead, ...] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    trend_stages: tuple[TrendStageMarkRead, ...] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    price_structure: PriceStructurePointRead | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class MarketChartRead(BaseModel):

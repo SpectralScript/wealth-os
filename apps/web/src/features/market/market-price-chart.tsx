@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, type ComponentProps } from "react";
 
 import { Button } from "@/components/ui/button";
 import { LoadingState } from "@/components/ui/feedback-state";
@@ -11,23 +11,23 @@ import { initialIndicatorRange } from "@/features/metrics/indicator-timeline";
 import { MetricChartButton } from "@/features/metrics/metric-history";
 import { metricPoints, trendMetricPoints } from "@/features/metrics/metric-history-data";
 import { metricSeriesCatalog } from "@/features/metrics/metric-series-catalog";
-import { MetricSeriesChooser, MetricSeriesSelection } from "@/features/metrics/metric-series-controls";
+import { marketObservationTrigger, MetricSeriesChooser, MetricSeriesSelection } from "@/features/metrics/metric-series-controls";
 import { metricPlotSeries, metricSourceId, type HistoryDataset, type HistoryMetric, type HistorySubject, type MetricSeries } from "@/features/metrics/metric-series";
 import { useMetricSeries } from "@/features/metrics/use-metric-series";
 import { shiftIsoDateMonths, todayChinaIsoDate } from "@/lib/time";
+import { cn } from "@/lib/utils";
 
 import { alignFactorAvailability, marketIndicatorPlot, marketSeriesPlacement } from "./market-indicator-plot";
+import { MarketQuoteChart } from "./market-quote-chart";
 import type { MarketChartProps } from "./wealth-market-chart";
-import type { MarketChartDates, WealthMarketChartRow } from "./wealth-market-chart-data";
-
-const WealthMarketChart = dynamic(() => import("./wealth-market-chart").then((module) => module.WealthMarketChart), {
-  ssr: false,
-  loading: () => <LoadingState>正在打开 K 线图</LoadingState>,
-});
+import {
+  recentMarketChartRange, visibleMarketChartDates, type MarketChartDates, type WealthMarketChartRow,
+} from "./wealth-market-chart-data";
 
 type PriceSource =
   | { mode: "market"; subject: HistorySubject }
-  | { mode: "version"; id: string; name: string; priceUnit: "price" | "index" };
+  | { mode: "version"; id: string; name: string; priceUnit: "price" | "index" }
+  | { mode: "stock-group"; subject: HistoryDataset };
 
 const SeriesChart = dynamic(() => import("@/features/metrics/metric-series-chart").then((module) => module.MetricSeriesChart), {
   ssr: false, loading: () => <LoadingState>正在打开指标图表</LoadingState>,
@@ -62,21 +62,24 @@ function indicatorWindow({ start, end }: MarketChartDates): ChartDateRange {
   return { start: `${shiftIsoDateMonths(start, -1).slice(0, 7)}-01`, end: shiftIsoDateMonths(`${end.slice(0, 7)}-01`, 2) };
 }
 
-export function MarketPriceChart({ rows, period, history, source, ...chartProps }:
-  Omit<MarketChartProps, "additionalPlots" | "onVisibleDatesChange" | "seriesControls" | "seriesSelection"> & { source: PriceSource }) {
+export function MarketPriceChart({ rows, period, history, source, fitViewport, onVisibleDatesChange, ...chartProps }:
+  Omit<ComponentProps<typeof MarketQuoteChart>, "additionalPlots" | "seriesControls" | "seriesSelection"> & { source: PriceSource }) {
   const { user, accessToken } = useSession();
   const latest = rows.at(-1)?.trade_date ?? todayChinaIsoDate();
-  const [indicatorDates, setIndicatorDates] = useState<ChartDateRange>();
-  const onVisibleDatesChange = useCallback((dates: MarketChartDates) => {
+  const [indicatorDates, setIndicatorDates] = useState<{ period: typeof period; range: ChartDateRange }>();
+  const reportVisibleDates = useCallback((dates: MarketChartDates) => {
     const window = indicatorWindow(dates);
-    setIndicatorDates((previous) => previous?.start === window.start && previous.end === window.end ? previous : window);
-  }, []);
-  const request = indicatorDates ?? indicatorWindow(initialIndicatorRange(latest));
+    setIndicatorDates((previous) => previous && previous.period === period &&
+      previous.range.start === window.start && previous.range.end === window.end ? previous : { period, range: window });
+    onVisibleDatesChange?.(dates);
+  }, [onVisibleDatesChange, period]);
+  const request = indicatorDates && indicatorDates.period === period ? indicatorDates.range
+    : indicatorWindow(visibleMarketChartDates(rows, recentMarketChartRange(rows, period)) ?? initialIndicatorRange(latest));
   const range = { start: request.start, end: request.end < latest ? request.end : latest };
   const [selected, setSelected] = useState<MetricSeries[]>(emptySeries);
   const subject = useMemo(() => source.mode === "version" ? fixedVersionDataset(source, rows) : source.subject, [source, rows]);
   const sourceId = metricSourceId(subject);
-  const choices = useMemo(() => metricSeriesCatalog(subject, source.mode !== "version"), [subject, source.mode]);
+  const choices = useMemo(() => metricSeriesCatalog(subject, source.mode === "market"), [subject, source.mode]);
   const hasTrendSettings = Boolean(chartProps.trendSettings);
   const placement = (item: MetricSeries) => marketSeriesPlacement(item, sourceId, hasTrendSettings);
   const attached = useMemo(() => selected
@@ -89,11 +92,13 @@ export function MarketPriceChart({ rows, period, history, source, ...chartProps 
     const plotted = aligned.points.filter(([date]) => date >= range.start && date <= range.end);
     return marketIndicatorPlot(item, { ...aligned, points: plotted }, sourceId);
   });
-  return <div className="flex min-w-0 flex-col gap-3">
-    <WealthMarketChart {...chartProps} key={period} rows={rows} period={period} history={history}
-      seriesControls={<MetricSeriesChooser choices={choices} selected={attached} onChange={setSelected} placement={placement} hideSelection />}
+  return <div className={cn("flex min-w-0 flex-col gap-2", fitViewport && "flex-1")}>
+    <MarketQuoteChart {...chartProps} fitViewport={fitViewport} key={period} rows={rows} period={period} history={history}
+      volumePriceMarketBackground={source.mode === "market" && /\.(SH|SZ|BJ|CSI|CNI|SI|WI)$/.test(source.subject.symbol)}
+      seriesControls={<MetricSeriesChooser choices={choices} selected={attached} onChange={setSelected} placement={placement} hideSelection
+        triggerClassName={marketObservationTrigger} />}
       seriesSelection={attached.length ? <MetricSeriesSelection selected={attached} onChange={setSelected} placement={placement} /> : null}
-      additionalPlots={plots} onVisibleDatesChange={onVisibleDatesChange} />
+      additionalPlots={plots} onVisibleDatesChange={reportVisibleDates} />
     {sourcesLoaded.map((result, index) => {
       if (plots[index].points.some(([, value]) => value != null) && !result.interrupted && !result.error) return null;
       const label = result.requiresLogin ? "请登录后读取" : result.pending ? "正在读取" : result.error ? "读取失败" : result.interrupted ? "部分历史读取中断"

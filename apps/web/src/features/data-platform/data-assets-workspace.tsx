@@ -155,7 +155,7 @@ export function DataAssetsWorkspace({
       title="标准数据"
     >
       <Card className="overflow-hidden" density={catalogQuery.data ? "flush" : "default"}>
-        <CardHeader className={cn("gap-3 border-b bg-muted/25", showingDetail && "hidden xl:flex")}>
+        <CardHeader layout="section" className={cn(showingDetail && "hidden xl:flex")}>
           <Field className="grid gap-2 xl:grid-cols-[minmax(16rem,32rem)_minmax(0,1fr)] xl:items-center xl:gap-4">
             <div className="relative">
               <Search

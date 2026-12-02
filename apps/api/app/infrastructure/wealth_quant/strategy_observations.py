@@ -27,17 +27,24 @@ from wealth_quant.providers.tushare.strategy_observation import (
 )
 
 from app.core.time import now_china
+from app.domain.financial_objects import is_sh_sz_a_stock
+from app.infrastructure.managed_tushare import ManagedTushareSource as _Source
+from app.infrastructure.managed_tushare import enabled_tushare_source as _enabled_source
 from app.infrastructure.wealth_quant.market_activity import _activity_dates
 from app.infrastructure.wealth_quant.market_breadth import market_data_cutoff
 from app.infrastructure.wealth_quant.market_cache import cached_projection
 from app.infrastructure.wealth_quant.market_monitor import (
-    _enabled_source,
     _market_series,
-    _Source,
     observation_bars,
     read_cached_equity_sessions,
 )
-from app.infrastructure.wealth_quant.market_structure import read_market_structure, theme_members_at
+from app.infrastructure.wealth_quant.market_stock_themes import (
+    build_stock_theme_directory,
+    read_stock_theme_directory,
+    stock_theme_memberships,
+)
+from app.infrastructure.wealth_quant.market_structure import read_market_structure
+from app.infrastructure.wealth_quant.market_theme_indices import read_theme_observations
 from app.infrastructure.wealth_quant.sector_memberships import shenwan_catalog, shenwan_history
 from app.schemas.strategy_observations import (
     AnnualEPSRead,
@@ -151,7 +158,7 @@ def _cohort(
     sector_returns: Callable[[], Mapping[date, float]],
 ) -> _Cohort:
     day = days[-1]
-    active = set(industry_assignments(day, history))
+    active = {symbol for symbol in industry_assignments(day, history) if is_sh_sz_a_stock(symbol)}
     eligible = {
         row.symbol
         for row in history
@@ -209,11 +216,11 @@ def read_peer_board(symbol: str, observed: date | None) -> PeerBoardRead:
     code = industry_assignments(day, history or ()).get(symbol)
     if not code:
         return PeerBoardRead(status="empty" if status == "ok" else status, trade_date=day)
-    names, _ = _read(lambda: shenwan_catalog(source, day))
+    names, _ = _read(lambda: shenwan_catalog(source))
     name = (names or {}).get(code, code)
     cohort, status = _read(
         lambda: cached_projection(
-            "board-peer-residual:v1",
+            "board-peer-residual:v2:sh-sz",
             (source.key, code, days),
             TypeAdapter(_Cohort),
             lambda: _industry_cohort(source, code, name, days),
@@ -267,7 +274,7 @@ def read_peer_observation_history(
     assignments = {
         day: industry_assignments(day, security_history).get(symbol) for day in selected.values()
     }
-    names, _ = _read(lambda: shenwan_catalog(source, end))
+    names, _ = _read(lambda: shenwan_catalog(source))
     membership = {}
     for industry in sorted({code for code in assignments.values() if code}):
         name = (names or {}).get(industry, industry)
@@ -335,20 +342,26 @@ def read_event_board(symbol: str) -> EventBoardRead:
     day = snapshot.trade_date
     if not day or not snapshot.themes.rows:
         return result
-    members, theme_status = _read(lambda: theme_members_at(source, day))
-    if members is None:
-        result.theme_status = theme_status
-        return result
-    asof_members, dates = members
-    result.scanned_themes = len(asof_members)
-    result.configured_themes = len(snapshot.themes.rows)
-    result.themes = [
-        ThemeExpansionRead(theme=row, member_count=len(asof_members[row.symbol]))
+    directory = read_stock_theme_directory(source)
+    if directory.as_of != day:
+        observations = read_theme_observations(
+            source, day, tuple(row.symbol for row in snapshot.themes.rows)
+        )
+        directory = build_stock_theme_directory(day, snapshot.themes, observations)
+    membership = stock_theme_memberships(directory, symbol)
+    rows = {row.symbol: row for row in snapshot.themes.rows}
+    result.scanned_themes = sum(
+        row.symbol in directory.themes
+        and directory.themes[row.symbol].membership_date == row.membership_date
         for row in snapshot.themes.rows
-        if row.symbol in asof_members
-        and symbol in asof_members[row.symbol]
-        and dates.get(row.symbol) == row.membership_date
+    )
+    result.configured_themes = len(rows)
+    result.themes = [
+        ThemeExpansionRead(theme=row, member_count=item.member_count)
+        for item in membership.items
+        if (row := rows.get(item.symbol)) is not None
+        and row.membership_date == item.membership_date
     ]
-    if result.scanned_themes == result.configured_themes:
+    if membership.status == "ok" and result.scanned_themes == result.configured_themes:
         result.theme_status = "ok" if result.themes else "empty"
     return result

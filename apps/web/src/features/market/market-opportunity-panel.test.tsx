@@ -95,6 +95,8 @@ it("只在典型实例标签打开后读取实例，切换时保留候选假设�
   fireEvent.mouseDown(screen.getByRole("tab", { name: "典型实例" }), { button: 0 });
   expect(await screen.findByText("+5.0%")).toBeTruthy();
   expect(screen.getByText("假设数据")).toBeTruthy();
+  expect(screen.getByRole("tablist", { name: "行情研究视图" }).getAttribute("data-tab-level")).toBe("1");
+  expect(screen.getByRole("tablist", { name: "市场实例" }).getAttribute("data-tab-level")).toBe("2");
 
   fireEvent.mouseDown(screen.getByRole("tab", { name: "科技下跌后反弹" }), { button: 0 });
   expect(screen.getByText("25% → 48%")).toBeTruthy();

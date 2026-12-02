@@ -60,7 +60,7 @@ type InstrumentDetailProps = {
   onSymbolApplied?: (newSymbol: string) => void;
   symbol: string;
 };
-import { stockBoardLabel, stockListingLabel } from "./stock-listing";
+import { beijingStockMessage, stockBoardLabel, stockListingLabel } from "./stock-listing";
 
 const fieldLabels = {
   instrument_type: "证券类型",
@@ -478,7 +478,8 @@ export function InstrumentDetail({
             <LoadingState>正在加载标的详情...</LoadingState>
           ) : null}
 
-          {state.status === "error" ? (
+          {state.status === "error" && state.error === beijingStockMessage ? <EmptyState title={beijingStockMessage} />
+            : state.status === "error" ? (
             <EmptyState
               actionItems={[
                 marketCode.toUpperCase() === "CN"

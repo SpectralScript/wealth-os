@@ -172,14 +172,14 @@ export function MainShell({ children }: { children: React.ReactNode }) {
       </Sidebar>
 
       <SidebarInset className="min-w-0">
-        <header aria-label="页面导航" className="sticky top-0 z-10 flex min-h-[var(--workspace-bar-height)] border-b border-border bg-card/95 backdrop-blur">
+        <header aria-label="页面导航" className="sticky top-0 z-10 flex min-h-[var(--workspace-bar-height)] border-b border-border bg-card shadow-panel">
           <PageContainer className="flex items-center gap-2.5 py-2 sm:gap-3">
             <SidebarTrigger aria-label="切换侧边栏" className="size-9 shrink-0 border border-transparent hover:border-border max-sm:size-10" />
             <NavigationBreadcrumb location={location} />
             <PageFinder />
           </PageContainer>
         </header>
-        <PageContainer className="flex items-start gap-4 py-5 has-[[data-market-dock]]:max-w-[100rem] max-xl:flex-col sm:py-7">
+        <PageContainer className="flex items-start gap-[var(--workspace-gap)] py-4 has-[[data-market-dock]]:max-w-[100rem] max-xl:flex-col sm:py-6">
           <div className="w-full min-w-0 flex-1 scroll-mt-20" id="main-content" ref={contentRef} tabIndex={-1}>{children}</div>
           <MarketDock />
         </PageContainer>

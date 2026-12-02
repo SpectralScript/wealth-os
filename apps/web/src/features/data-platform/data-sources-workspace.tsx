@@ -37,6 +37,7 @@ import {
   formatDataPlatformDateTime,
 } from "@/features/data-platform/data-platform-presenters";
 import { DataPlatformWorkspaceFrame } from "@/features/data-platform/data-platform-workspace-frame";
+import { FutuQuotesDialog } from "@/features/data-platform/futu-quotes-dialog";
 import { SourceApiCatalogDialog } from "@/features/data-platform/source-api-catalog-dialog";
 import { useDataPlatformClient } from "@/features/data-platform/use-data-platform-client";
 import { dataPlatformQueryKeys } from "@/lib/data-platform-query-keys";
@@ -159,7 +160,7 @@ export function DataSourcesWorkspace({ initialConnectorCode }: { initialConnecto
       description="管理来源配置，核对连接状态和支持的接口。"
       title="数据源"
     >
-      <Card className="overflow-hidden">
+      <Card className="overflow-hidden" density={!pending && !error && connectors.length > 0 ? "flush" : undefined}>
         {pending ? (
           <CardContent className="flex min-h-80 items-center justify-center p-6">
             <LoadingState>正在加载数据源…</LoadingState>
@@ -328,6 +329,7 @@ function ConnectorDetails({
           ) : null}
         </div>
         <div className="flex flex-wrap gap-2">
+          {connector.code === "futu_openapi" && isEnabled && availability?.code !== "not_integrated" ? <FutuQuotesDialog /> : null}
           {source?.allowed_actions.includes("health_check") ? (
             <Button
               disabled={

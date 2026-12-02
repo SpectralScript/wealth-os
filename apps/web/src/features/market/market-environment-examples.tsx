@@ -90,7 +90,7 @@ export function MarketEnvironmentExamples() {
   }
   return <Tabs defaultValue={query.data[0].id} className="min-w-0">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <TabsList aria-label="市场实例" className="h-auto flex-wrap justify-start">
+      <TabsList aria-label="市场实例">
         {query.data.map((example) => <TabsTrigger value={example.id} key={example.id}>{copy[example.id].option}</TabsTrigger>)}
       </TabsList>
       <span className="text-xs text-muted-foreground">假设数据</span>

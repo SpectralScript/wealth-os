@@ -6,21 +6,23 @@ import Link from "next/link";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { useSession } from "@/features/auth/session-context";
 import { cn } from "@/lib/utils";
 
 import { useInstrumentMarketDialog } from "./instrument-market-dialog";
 import { MarketBenchmarkBoard, SeriesTrend } from "./market-benchmark-board";
-import { formatMarketNumber, formatMarketPercent, marketTone, readMarketEqualWeight, readMarketOverview } from "./market-monitor-client";
+import { MarketBoardHeader } from "./market-board-layout";
+import { formatMarketNumber, formatMarketPercent, marketTone, readMarketBroadIndices, readMarketEqualWeight } from "./market-monitor-client";
+import { isBeijingExchangeIndex } from "./stock-listing";
 
 export function MarketIndexQuotes({ symbol, active }: { symbol: string; active: boolean }) {
   const { accessToken, user } = useSession();
   const details = useInstrumentMarketDialog();
   const enabled = active && Boolean(accessToken);
   const quotes = useQuery({
-    queryKey: ["market-monitor-overview", user?.id],
-    queryFn: ({ signal }) => readMarketOverview(accessToken!, signal),
+    queryKey: ["market-monitor-broad-indices", user?.id],
+    queryFn: ({ signal }) => readMarketBroadIndices(accessToken!, signal),
     enabled, staleTime: 60_000, refetchInterval: 300_000, retry: false,
   });
   const equal = useQuery({
@@ -29,7 +31,7 @@ export function MarketIndexQuotes({ symbol, active }: { symbol: string; active: 
     enabled, staleTime: 20_000, retry: false,
     refetchInterval: (query) => query.state.data?.status === "loading" ? 2_000 : 300_000,
   });
-  const items = quotes.data?.items ?? [];
+  const items = quotes.data?.items.filter((item) => !isBeijingExchangeIndex(item.symbol)) ?? [];
   const sourceMissing = items.length && items.every((item) => item.status === "unconfigured" || item.symbol === "881001.WI");
   const latest = equal.data?.rows.at(-1);
   const status = equal.isPending || equal.data?.status === "loading" ? "正在核验交易日行情" :
@@ -43,16 +45,15 @@ export function MarketIndexQuotes({ symbol, active }: { symbol: string; active: 
         <Button asChild variant="link" size="sm" className="h-auto p-0"><Link href="/data/sources">查看数据源</Link></Button>
       </AlertDescription>
     </Alert> : null}
-    <MarketBenchmarkBoard items={items} pending={quotes.isPending} error={quotes.isError}
+    <MarketBenchmarkBoard items={items} pending={quotes.isPending} error={quotes.isError} live={enabled}
       retry={() => void quotes.refetch()} allowLookup initialSymbol={symbol} />
-    <Card variant="flat">
-      <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 px-4 py-3">
-        <CardTitle asChild className="text-base"><h2>全市场等权指数</h2></CardTitle>
+    <Card>
+      <MarketBoardHeader title="全市场等权指数" meta="系统计算" actions={
         <Button variant="ghost" size="sm" disabled={!details} onClick={() => details?.open({
           kind: "equal-weight", symbol: "CN-A-EW", name: "全市场等权指数",
         })}><ChartCandlestick aria-hidden="true" />查看走势</Button>
-      </CardHeader>
-      <CardContent className="grid items-center gap-4 px-4 pb-4 pt-0 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+      } />
+      <CardContent className="grid items-center gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2 tabular-nums">
           <strong className="text-2xl">{formatMarketNumber(latest?.close ?? null)}</strong>
           <span className={cn("font-semibold", marketTone(latest?.return_ratio ?? null))}>

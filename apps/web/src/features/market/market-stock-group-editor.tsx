@@ -54,8 +54,8 @@ export function MarketStockGroupEditor({ group, token, names, onClose, onCloseAu
   return <Dialog open onOpenChange={(open) => { if (!open && !save.isPending) onClose(); }}>
     <DialogContent layout="custom" size="form" className="flex flex-col gap-0 overflow-hidden p-0" onCloseAutoFocus={onCloseAutoFocus}>
       <DialogHeader className="shrink-0 border-b px-5 py-4 pr-12">
-        <DialogTitle>{group?.is_default ? "编辑自选股" : group ? "编辑股组" : "新建股组"}</DialogTitle>
-        <DialogDescription className="sr-only">管理股组中跟踪的股票。</DialogDescription>
+        <DialogTitle>{group?.is_default ? "编辑自选股" : group ? "编辑股票分组" : "新建股票分组"}</DialogTitle>
+        <DialogDescription className="sr-only">管理股票分组的自定义成分。</DialogDescription>
       </DialogHeader>
       <form className="flex min-h-0 flex-col overflow-hidden" onSubmit={(event) => {
         event.preventDefault();
@@ -64,7 +64,7 @@ export function MarketStockGroupEditor({ group, token, names, onClose, onCloseAu
         <div className="min-h-0 overflow-y-auto px-5 py-4">
           <FieldGroup className="gap-4">
             {group?.is_default ? null : <Field>
-              <FieldLabel htmlFor={nameId}>股组名称</FieldLabel>
+              <FieldLabel htmlFor={nameId}>分组名称</FieldLabel>
               <Input id={nameId} value={name} onChange={(event) => setName(event.target.value)} maxLength={120}
                 placeholder="例如：半导体观察组" required autoComplete="off" />
             </Field>}
@@ -87,7 +87,7 @@ export function MarketStockGroupEditor({ group, token, names, onClose, onCloseAu
         </div>
         <DialogFooter className="shrink-0 border-t px-5 py-3">
           <Button type="button" variant="outline" onClick={onClose} disabled={save.isPending}>取消</Button>
-          <Button type="submit" disabled={!name.trim() || save.isPending}>{save.isPending ? "正在保存…" : "保存股组"}</Button>
+          <Button type="submit" disabled={!name.trim() || save.isPending}>{save.isPending ? "正在保存…" : "保存分组"}</Button>
         </DialogFooter>
       </form>
     </DialogContent>

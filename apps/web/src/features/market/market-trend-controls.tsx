@@ -49,10 +49,11 @@ const maLabels = ["短均线", "中均线", "长均线", "附加均线 1", "附�
 const slopeLabels = ["短斜率", "中斜率", "长斜率"];
 const accLabels = ["ACC 快线", "ACC 基准线"];
 
-export function MarketTrendControls({ settings, onChange, daily = true }: {
+export function MarketTrendControls({ settings, onChange, daily = true, minute = false }: {
   settings: MarketTrendSettings;
   onChange: (settings: MarketTrendSettings) => void;
   daily?: boolean;
+  minute?: boolean;
 }) {
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -62,18 +63,22 @@ export function MarketTrendControls({ settings, onChange, daily = true }: {
   return (
     <Popover open={open} onOpenChange={(value) => { if (value) setDraft(fromSettings(settings)); setOpen(value); }}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm"><SlidersHorizontal aria-hidden="true" /> 图表指标设置</Button>
+        <Button variant="outline" size="sm" className="h-7 gap-1.5 px-2 text-xs max-sm:size-7 max-sm:p-0"
+          aria-label="图表指标设置" title="图表指标设置"><SlidersHorizontal aria-hidden="true" /><span className="hidden sm:inline">图表指标设置</span></Button>
       </PopoverTrigger>
-      <PopoverContent align="end" aria-label="趋势指标设置"
+      <PopoverContent align="end" aria-label={minute ? "均线设置" : "趋势指标设置"}
         className="max-h-[min(72dvh,42rem)] w-[min(92vw,31rem)] overflow-y-auto overscroll-contain">
         <form className="grid gap-4" onSubmit={(event) => {
           event.preventDefault();
           if (candidate) { onChange(candidate); setOpen(false); }
         }}>
-          <p className="text-xs leading-5 text-muted-foreground">调整内置趋势指标的周期和显示。有成交量数据时自动显示成交量副图。</p>
+          {!minute ? <p className="text-xs leading-5 text-muted-foreground">调整内置趋势指标的周期和显示。有成交量数据时自动显示成交量副图。</p> : null}
           <FieldSet className="gap-2">
             <FieldLegend className="mb-1">主图 · 均线 MA</FieldLegend>
-            <FieldDescription className="leading-5">{daily ? "周期按交易日计，短、中、长用于判断排列。" : "周期按所选 K 线的根数计，短、中、长用于判断排列。"}</FieldDescription>
+            <FieldDescription className="leading-5">
+              {minute ? "周期按分钟 K 线根数计。交易时段中断或分钟缺失时重新积累样本。"
+                : `${daily ? "周期按交易日计。" : "周期按所选 K 线的根数计。"}短、中、长三条基准线始终参与形态判断，附加均线在开启显示后参与。`}
+            </FieldDescription>
             <FieldGroup className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {draft.ma.map((item, i) => (
                 <Field key={i} className="gap-1.5">
@@ -91,6 +96,7 @@ export function MarketTrendControls({ settings, onChange, daily = true }: {
               ))}
             </FieldGroup>
           </FieldSet>
+          {!minute ? <>
           <FieldSet className="gap-2 border-t border-border pt-3">
             <FieldLegend className="mb-1">副图 · 回归斜率、加速度与趋势质量</FieldLegend>
             <FieldGroup className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -144,7 +150,7 @@ export function MarketTrendControls({ settings, onChange, daily = true }: {
           </FieldSet>
           <FieldGroup className="grid grid-cols-2 gap-2 border-t border-border pt-3">
             <Field className="gap-1.5">
-              <FieldLabel htmlFor={`${id}-ma-tolerance`}>均线缠绕阈值（%）</FieldLabel>
+              <FieldLabel htmlFor={`${id}-ma-tolerance`}>均线接近阈值（%）</FieldLabel>
               <Input className="h-8" id={`${id}-ma-tolerance`} type="number" min={0} max={20} step="any"
                 value={draft.maTolerancePercent} onChange={(event) => setDraft({ ...draft, maTolerancePercent: event.target.value })} />
             </Field>
@@ -154,15 +160,19 @@ export function MarketTrendControls({ settings, onChange, daily = true }: {
                 aria-describedby={`${id}-zero-tolerance-hint`} value={draft.zeroTolerancePercent}
                 onChange={(event) => setDraft({ ...draft, zeroTolerancePercent: event.target.value })} />
               <FieldDescription id={`${id}-zero-tolerance-hint`} className="text-xs leading-4">
-                斜率按 %／{daily ? "日" : "期"}，ACC 按百分点。
+                均线拐头、走平和斜率按 %／{daily ? "日" : "期"}。均线宽度变化和 ACC 按百分点。
               </FieldDescription>
             </Field>
           </FieldGroup>
+          </> : null}
           {!candidate ? <FieldDescription role="status" className="text-danger">
-            同组周期须互不重复，且为 2 至 250 {daily ? "日" : "期"}。短周期须小于长周期，阈值须在许可范围内。
+            {minute ? "均线周期为 2 至 250 根，已选周期须互不重复，短周期须小于长周期。"
+              : `同组周期须互不重复，且为 2 至 250 ${daily ? "日" : "期"}。短周期须小于长周期，阈值须在许可范围内。`}
           </FieldDescription> : null}
           <div className="flex justify-between gap-2">
-            <Button type="button" variant="ghost" size="sm" onClick={() => setDraft(fromSettings(defaultMarketTrend))}>恢复默认</Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setDraft(fromSettings(
+              minute ? { ...settings, ma: defaultMarketTrend.ma } : defaultMarketTrend,
+            ))}>恢复默认</Button>
             <Button type="submit" size="sm" disabled={!candidate}>应用</Button>
           </div>
         </form>

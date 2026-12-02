@@ -5,26 +5,52 @@ from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Path, Query
 from sqlalchemy.orm import Session
+from wealth_quant.features.market_anomalies import AnomalyCode
 
 from app.api.dependencies.data_platform import get_data_platform_principal
 from app.api.dependencies.data_platform import require_market_viewer as _market_viewer
+from app.api.dependencies.market_stock_scope import (
+    require_supported_market_index,
+    require_supported_market_stock,
+)
 from app.api.dependencies.market_trend import get_market_trend_settings
+from app.api.v1.auth import get_current_user
+from app.api.v1.futu_quotes import router as futu_router
 from app.application.financial_objects import instrument_research_identity
 from app.application.program_runs import ExecutionNotFoundError
 from app.application.source_control_contracts import CatalogPrincipal
 from app.core.time import now_china
 from app.db.session import get_db
-from app.domain.financial_objects import FinancialMembershipRead
+from app.domain.financial_objects import (
+    FinancialMembershipRead,
+    has_only_beijing_stocks,
+    is_beijing_exchange_index,
+    is_beijing_stock,
+)
 from app.domain.risk_execution import content_hash
 from app.infrastructure.managed_data import (
     DataSourceNotAdmittedError,
     record_standard_data_import,
     require_standard_data_admission,
 )
+from app.infrastructure.managed_tushare import enabled_tushare_source
 from app.infrastructure.wealth_quant.global_macro import read_global_macro
 from app.infrastructure.wealth_quant.market_activity import (
     read_market_activity,
     refresh_market_activity,
+)
+from app.infrastructure.wealth_quant.market_anomalies import read_market_anomalies
+from app.infrastructure.wealth_quant.market_board_index import (
+    CalculatedBoardKind,
+    SectorBoardKind,
+    read_calculated_board_index,
+    read_sector_board,
+    sector_board_index,
+)
+from app.infrastructure.wealth_quant.market_board_scope import (
+    beijing_only_boards,
+    beijing_only_industries,
+    beijing_only_themes,
 )
 from app.infrastructure.wealth_quant.market_breadth import (
     market_data_cutoff,
@@ -33,6 +59,11 @@ from app.infrastructure.wealth_quant.market_breadth import (
     refresh_market_breadth,
 )
 from app.infrastructure.wealth_quant.market_chart import (
+    CANDLE_PATTERN_CATALOG,
+    MA_PATTERN_CATALOG,
+    PRICE_STRUCTURE_CATALOG,
+    TREND_STAGE_CATALOG,
+    VOLUME_PRICE_CATALOG,
     ChartBarPeriod,
     project_market_trends,
     project_price_analytics,
@@ -45,10 +76,16 @@ from app.infrastructure.wealth_quant.market_direction import (
 from app.infrastructure.wealth_quant.market_environment import (
     read_market_environment,
     read_market_environment_examples,
+    read_volume_price_market_background,
     refresh_market_environment,
 )
 from app.infrastructure.wealth_quant.market_equity_snapshot import read_equity_snapshot
+from app.infrastructure.wealth_quant.market_industry_directory import (
+    read_market_industry_directory,
+    refresh_market_industry_directory,
+)
 from app.infrastructure.wealth_quant.market_instrument_search import (
+    read_listing_board,
     search_market_instruments,
     search_market_stocks,
 )
@@ -65,42 +102,68 @@ from app.infrastructure.wealth_quant.market_monitor import (
     market_overview,
     market_series,
 )
+from app.infrastructure.wealth_quant.market_page_quotes import read_market_page_quotes
+from app.infrastructure.wealth_quant.market_price_phases import PRICE_PHASE_CATALOG
 from app.infrastructure.wealth_quant.market_risk import read_market_risk, refresh_market_risk
 from app.infrastructure.wealth_quant.market_sentiment import (
     read_market_sentiment,
     refresh_market_sentiment,
 )
 from app.infrastructure.wealth_quant.market_stock_board import read_market_stock_board
+from app.infrastructure.wealth_quant.market_stock_group import (
+    aggregate_stock_group_market,
+    project_stock_group_indicators,
+    project_stock_group_price_history,
+)
+from app.infrastructure.wealth_quant.market_stock_themes import read_market_stock_theme_directory
 from app.infrastructure.wealth_quant.market_structure import (
     _STYLES,
-    _THEMES,
     read_market_structure,
     refresh_market_structure,
 )
+from app.infrastructure.wealth_quant.market_theme_indices import is_theme_index
+from app.infrastructure.wealth_quant.market_turnover import VOLUME_PRICE_CONTEXT_RULES
 from app.infrastructure.wealth_quant.market_validation import (
     market_validation_input_schema,
     run_market_validation,
 )
 from app.infrastructure.wealth_quant.recovery_context import project_recovery_context
+from app.infrastructure.wealth_quant.stock_clustering import (
+    read_stock_cluster,
+    read_stock_cluster_relationships,
+    read_stock_clusters,
+)
 from app.infrastructure.wealth_quant.strategy_history import read_strategy_history
 from app.infrastructure.wealth_quant.strategy_observations import (
     read_earnings_board,
     read_event_board,
     read_peer_board,
 )
+from app.models import User
 from app.schemas.global_macro import GlobalMacroRead, GlobalMacroSection
-from app.schemas.instrument_market_details import InstrumentMarketDetailRead, MarketDetailSection
+from app.schemas.instrument_market_details import (
+    BoardConstituentsRead,
+    InstrumentMarketDetailRead,
+    MarketDetailSection,
+)
 from app.schemas.market_activity import MarketActivityRead
+from app.schemas.market_anomalies import AnomalyScopeFilter, MarketAnomaliesRead
 from app.schemas.market_breadth import (
     BreadthBenchmarkSymbol,
     MarketBreadthHistoryRead,
     MarketBreadthRead,
 )
+from app.schemas.market_candle_patterns import CandlePatternRuleRead
 from app.schemas.market_direction import MarketDirectionRead
 from app.schemas.market_environment import MarketEnvironmentRead
 from app.schemas.market_environment_examples import MarketEnvironmentExampleRead
 from app.schemas.market_equity_snapshot import MarketEquitySnapshotRead, MarketEquitySnapshotRequest
-from app.schemas.market_instrument_search import InstrumentSearchScope, MarketInstrumentSearchRead
+from app.schemas.market_industry_directory import MarketIndustryDirectoryRead
+from app.schemas.market_instrument_search import (
+    InstrumentSearchScope,
+    MarketInstrumentSearchRead,
+    MarketListingBoardRead,
+)
 from app.schemas.market_intraday import MarketIntradayRead
 from app.schemas.market_monitor import (
     MarketEqualWeightRead,
@@ -110,22 +173,122 @@ from app.schemas.market_monitor import (
     MarketObservationRead,
     MarketPriceAdjustment,
 )
+from app.schemas.market_moving_averages import MovingAveragePatternRuleRead
+from app.schemas.market_page_quotes import MarketPageQuotesRead, MarketPageQuotesRequest
+from app.schemas.market_price_phases import PricePhaseRuleRead
+from app.schemas.market_price_structure import PriceStructureRuleRead
 from app.schemas.market_regime_v5 import LocalRegimeKind, LocalRegimeRead
 from app.schemas.market_risk import MarketRiskRead
 from app.schemas.market_sentiment import MarketSentimentRead
 from app.schemas.market_stock_board import MarketStockBoardRead, StockBoardSection
-from app.schemas.market_stock_group import StockSearchRead
-from app.schemas.market_structure import MarketStructureRead
+from app.schemas.market_stock_group import (
+    BoardIndexWeighting,
+    StockGroupMarketRead,
+    StockSearchRead,
+)
+from app.schemas.market_stock_themes import MarketStockThemeDirectoryRead
+from app.schemas.market_structure import MarketStructureRead, SectorGroupRead
 from app.schemas.market_trend import MarketTrendParameters
+from app.schemas.market_trend_stages import TrendStageRuleRead
 from app.schemas.market_validation import MarketValidationRead, MarketValidationRequest
+from app.schemas.market_volume_price import (
+    VolumePriceContextRulesRead,
+    VolumePriceMarketBackgroundRead,
+    VolumePriceRuleRead,
+)
 from app.schemas.recovery_context import RecoveryMarketContextRead
 from app.schemas.recovery_market_events import MarketRecoveryEventsRead
 from app.schemas.recovery_monitor import RecoveryMonitorRead
+from app.schemas.stock_clustering import (
+    ClusterMemberSort,
+    ClusterSort,
+    ClusterSortDirection,
+    ClusterStrength,
+    StockClusterDetail,
+    StockClusterList,
+    StockClusterRelationships,
+)
+from app.schemas.stock_listing import StockListingBoard
 from app.schemas.strategy_history import StrategyHistoryRead, StrategyHistoryScope
 from app.schemas.strategy_observations import StrategyBoardDataRead
 
 router = APIRouter(prefix="/market-monitor", tags=["markets"])
-MarketSymbol = Annotated[str, Path(pattern=r"^[0-9A-Z]{4,8}\.(SH|SZ|BJ|CSI|WI|SI)$")]
+router.include_router(futu_router)
+MarketSymbol = Annotated[str, Path(pattern=r"^[0-9A-Z]{4,8}\.(SH|SZ|BJ|CSI|CNI|WI|SI)$")]
+
+
+@router.get(
+    "/price-phase-rules",
+    dependencies=[Depends(_market_viewer)],
+    summary="查看个股日线四阶段量价结构和收盘验证规则",
+)
+def get_price_phase_rules() -> tuple[PricePhaseRuleRead, ...]:
+    return PRICE_PHASE_CATALOG
+
+
+@router.get(
+    "/volume-price-rules",
+    dependencies=[Depends(_market_viewer)],
+    summary="查看 K 线量价关系的量化判定",
+)
+def get_volume_price_rules() -> tuple[VolumePriceRuleRead, ...]:
+    return VOLUME_PRICE_CATALOG
+
+
+@router.get(
+    "/volume-price-context-rules",
+    dependencies=[Depends(_market_viewer)],
+    summary="查看六种量价组合、价格背景及形态确认规则",
+)
+def get_volume_price_context_rules() -> VolumePriceContextRulesRead:
+    return VOLUME_PRICE_CONTEXT_RULES
+
+
+@router.get(
+    "/volume-price-market-background",
+    dependencies=[Depends(_market_viewer)],
+    summary="查看所选交易日前已收盘的 A 股市场背景",
+)
+def get_volume_price_market_background(before: date) -> VolumePriceMarketBackgroundRead | None:
+    if not date(1990, 1, 1) <= before <= now_china().date():
+        raise HTTPException(422, detail="量价市场背景日期超出范围。")
+    return read_volume_price_market_background(before)
+
+
+@router.get(
+    "/candle-pattern-rules",
+    dependencies=[Depends(_market_viewer)],
+    summary="查看 K 线形态的量化规则",
+)
+def get_candle_pattern_rules() -> tuple[CandlePatternRuleRead, ...]:
+    return CANDLE_PATTERN_CATALOG
+
+
+@router.get(
+    "/trend-stage-rules",
+    dependencies=[Depends(_market_viewer)],
+    summary="查看 K 线趋势阶段的量化判定及确认规则",
+)
+def get_trend_stage_rules() -> tuple[TrendStageRuleRead, ...]:
+    return TREND_STAGE_CATALOG
+
+
+@router.get(
+    "/moving-average-pattern-rules",
+    dependencies=[Depends(_market_viewer)],
+    summary="查看均线形态的量化规则",
+)
+def get_moving_average_pattern_rules() -> tuple[MovingAveragePatternRuleRead, ...]:
+    return MA_PATTERN_CATALOG
+
+
+@router.get(
+    "/price-structure-rules",
+    dependencies=[Depends(_market_viewer)],
+    summary="查看关键价位、半分位与乖离率的量化规则",
+)
+def get_price_structure_rules() -> tuple[PriceStructureRuleRead, ...]:
+    return PRICE_STRUCTURE_CATALOG
 
 
 def _market_researcher(
@@ -186,6 +349,102 @@ def post_market_validation(
 )
 def get_market_overview() -> MarketMonitorRead:
     return market_overview()
+
+
+@router.get(
+    "/broad-indices",
+    response_model=MarketMonitorRead,
+    dependencies=[Depends(_market_viewer)],
+    summary="查看市场板块的 A 股主要宽基指数行情",
+)
+def get_market_broad_indices() -> MarketMonitorRead:
+    return market_overview(broad_only=True)
+
+
+@router.get(
+    "/anomalies",
+    response_model=MarketAnomaliesRead,
+    dependencies=[Depends(_market_viewer)],
+    summary="查看交易日盘后异动及扫描覆盖",
+)
+def get_market_anomalies(
+    user: Annotated[User, Depends(get_current_user)],
+    trade_date: date | None = None,
+    scope: AnomalyScopeFilter | None = None,
+    code: AnomalyCode | None = None,
+    q: Annotated[str | None, Query(max_length=50)] = None,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=100)] = 30,
+) -> MarketAnomaliesRead:
+    return read_market_anomalies(trade_date, scope, code, q, offset, limit, user.id)
+
+
+@router.get(
+    "/stock-clusters",
+    response_model=StockClusterList,
+    dependencies=[Depends(_market_viewer)],
+    summary="查看盘后股票聚类和标的归组",
+)
+def get_stock_clusters(
+    trade_date: date | None = None,
+    industry: Annotated[str | None, Query(max_length=40)] = None,
+    theme: Annotated[str | None, Query(max_length=40)] = None,
+    strength: ClusterStrength | None = None,
+    min_members: Annotated[int, Query(ge=1, le=1000)] = 1,
+    q: Annotated[str | None, Query(max_length=50)] = None,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=60)] = 20,
+    sort_by: ClusterSort | None = None,
+    direction: ClusterSortDirection = "desc",
+    include_overview: bool = False,
+) -> StockClusterList:
+    return read_stock_clusters(
+        trade_date, industry=industry, theme=theme, strength=strength, min_members=min_members,
+        keyword=q, offset=offset, limit=limit, sort_by=sort_by, direction=direction,
+        include_overview=include_overview,
+    )
+
+
+@router.get(
+    "/stock-clusters/{trade_date}/{cluster_id}",
+    response_model=StockClusterDetail,
+    dependencies=[Depends(_market_viewer)],
+    summary="查看股票聚类成员、走势对比和归组依据",
+)
+def get_stock_cluster(
+    trade_date: date,
+    cluster_id: Annotated[str, Path(max_length=50)],
+    focus: Annotated[str | None, Query(max_length=20)] = None,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=60)] = 30,
+    sort_by: ClusterMemberSort | None = None,
+    direction: ClusterSortDirection = "desc",
+) -> StockClusterDetail:
+    result = read_stock_cluster(
+        trade_date, cluster_id, focus, offset, limit, sort_by=sort_by, direction=direction,
+    )
+    if result is None:
+        raise HTTPException(status_code=404, detail="该交易日未找到此聚类。")
+    return result
+
+
+@router.get(
+    "/stock-clusters/{trade_date}/{cluster_id}/relationships",
+    response_model=StockClusterRelationships,
+    dependencies=[Depends(_market_viewer)],
+    summary="查看群组内成员之间的冻结行情联动证据",
+)
+def get_stock_cluster_relationships(
+    trade_date: date,
+    cluster_id: Annotated[str, Path(max_length=50)],
+    focus: Annotated[str | None, Query(max_length=20)] = None,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=32)] = 32,
+) -> StockClusterRelationships:
+    result = read_stock_cluster_relationships(trade_date, cluster_id, focus, offset, limit)
+    if result is None:
+        raise HTTPException(status_code=404, detail="该聚类暂无可复查的联动证据。")
+    return result
 
 
 @router.get(
@@ -258,6 +517,7 @@ def get_local_regime(
 ) -> LocalRegimeRead:
     from app.infrastructure.wealth_quant.market_regime_v5 import read_local_regime
 
+    require_supported_market_stock(kind, symbol)
     snapshot, _ = read_market_environment()
     return read_local_regime(symbol, snapshot.trade_date if snapshot.regime_v5 else None, kind=kind)
 
@@ -308,7 +568,83 @@ def get_market_structure(background_tasks: BackgroundTasks) -> MarketStructureRe
     snapshot, refresh = read_market_structure()
     if refresh:
         background_tasks.add_task(refresh_market_structure)
-    return snapshot
+    source = enabled_tushare_source()
+    excluded = beijing_only_boards(source, snapshot.trade_date) if source else set()
+
+    def bind_indices(
+        group: SectorGroupRead | None, *, defines_membership: bool = False,
+    ) -> SectorGroupRead | None:
+        if group is None:
+            return None
+        rows = [
+            row.model_copy(update={"board_index": sector_board_index(
+                row.symbol, row.name, published=row.index_published is not False,
+                defines_membership=defines_membership,
+            )}) for row in group.rows if row.symbol not in excluded
+        ]
+        dropped = len(group.rows) - len(rows)
+        return group.model_copy(update={
+            "rows": rows,
+            "expected": max(0, group.expected - dropped) if group.expected is not None else None,
+        })
+
+    return snapshot.model_copy(update={
+        "industries": bind_indices(snapshot.industries),
+        "industry_level_two": bind_indices(snapshot.industry_level_two),
+        "themes": bind_indices(snapshot.themes, defines_membership=True),
+    })
+
+
+@router.get(
+    "/industry-directory",
+    response_model=MarketIndustryDirectoryRead,
+    dependencies=[Depends(_market_viewer)],
+    summary="查看申万一级、二级行业目录和 A 股归属",
+)
+def get_market_industry_directory(background_tasks: BackgroundTasks) -> MarketIndustryDirectoryRead:
+    directory = read_market_industry_directory()
+    if directory.status in {"loading", "partial", "unavailable"}:
+        background_tasks.add_task(refresh_market_industry_directory)
+    excluded = beijing_only_industries(directory)
+    return directory.model_copy(
+        update={
+            "stocks": {
+                code: row for code, row in directory.stocks.items() if not is_beijing_stock(code)
+            },
+            "level_one": {
+                code: row for code, row in directory.level_one.items() if code not in excluded
+            },
+            "level_two": {
+                code: row for code, row in directory.level_two.items() if code not in excluded
+            },
+        }
+    )
+
+
+@router.get(
+    "/stock-theme-directory",
+    response_model=MarketStockThemeDirectoryRead,
+    dependencies=[Depends(_market_viewer)],
+    summary="查看 A 股和已核验题材指数的多对多关联",
+)
+def get_market_stock_theme_directory(
+    background_tasks: BackgroundTasks,
+) -> MarketStockThemeDirectoryRead:
+    directory = read_market_stock_theme_directory()
+    if directory.status in {"loading", "partial"}:
+        background_tasks.add_task(refresh_market_structure)
+    excluded = beijing_only_themes(directory)
+    return directory.model_copy(
+        update={
+            "by_stock": {
+                code: topics for code, topics in directory.by_stock.items()
+                if not is_beijing_stock(code)
+            },
+            "themes": {code: row for code, row in directory.themes.items() if code not in excluded},
+            "checked_themes": max(0, directory.checked_themes - len(excluded)),
+            "configured_themes": max(0, directory.configured_themes - len(excluded)),
+        }
+    )
 
 
 @router.get(
@@ -334,6 +670,71 @@ def get_market_stock_board(
     section: StockBoardSection = "quotes", trade_date: date | None = None
 ) -> MarketStockBoardRead:
     return read_market_stock_board(section, trade_date)
+
+
+@router.get(
+    "/listing-boards/{board}",
+    dependencies=[Depends(_market_viewer)],
+    summary="按上市板块列出当前 A 股成分",
+)
+def get_market_listing_board(
+    board: StockListingBoard,
+    q: Annotated[str, Query(max_length=64)] = "",
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> MarketListingBoardRead:
+    if board == StockListingBoard.BEIJING:
+        require_supported_market_index("899050.BJ")
+    return read_listing_board(board, q, limit, offset)
+
+
+@router.get(
+    "/boards/{kind}/{symbol}/constituents",
+    dependencies=[Depends(_market_viewer)],
+    summary="查看行业或题材板块的证券归属与关联指数",
+)
+def get_sector_board_constituents(
+    kind: SectorBoardKind, symbol: MarketSymbol, background_tasks: BackgroundTasks,
+) -> BoardConstituentsRead:
+    _validate_board_symbol(symbol)
+    board = read_sector_board(kind, symbol)
+    if kind == "industry" and board.status == "unavailable":
+        background_tasks.add_task(refresh_market_industry_directory)
+    return _validate_constituents(board)
+
+
+@router.get(
+    "/boards/{kind}/{symbol}/index",
+    dependencies=[Depends(_market_viewer)],
+    summary="查看无对应发布指数的板块自编指数",
+)
+def get_calculated_board_index(
+    kind: CalculatedBoardKind,
+    symbol: Annotated[str, Path(pattern=r"^(main|star|chinext|beijing|[0-9]{6}\.SI)$")],
+    background_tasks: BackgroundTasks,
+    trend: Annotated[MarketTrendParameters | None, Depends(get_market_trend_settings)],
+    period: Annotated[int, Query(ge=1, le=120)] = 120,
+    bar_period: ChartBarPeriod = "day",
+    include_price_history: bool = False,
+    before: date | None = None,
+    as_of: date | None = None,
+    weighting: BoardIndexWeighting = "equal",
+) -> StockGroupMarketRead:
+    _validate_board_symbol("899050.BJ" if symbol == "beijing" else symbol, as_of)
+    if (kind == "industry") != symbol.endswith(".SI"):
+        raise HTTPException(status_code=422, detail="板块类型和代码不匹配。")
+    market = read_calculated_board_index(kind, symbol, as_of, weighting)
+    if market.status in {"incomplete", "unavailable"}:
+        _, refresh = read_market_breadth()
+        if refresh:
+            background_tasks.add_task(refresh_market_breadth)
+        if kind == "industry" and market.membership_date is None:
+            background_tasks.add_task(refresh_market_industry_directory)
+    if bar_period != "day":
+        market = aggregate_stock_group_market(market, bar_period)
+    elif include_price_history:
+        market = project_stock_group_price_history(market)
+    return project_stock_group_indicators(market, trend, period, before=before)
 
 
 @router.get(
@@ -478,9 +879,26 @@ def get_market_history_page(
     period: ChartBarPeriod = "day",
     adjustment: MarketPriceAdjustment = "raw",
     adjustment_anchor: date | None = None,
+    live_day: bool = False,
+    summary_only: bool = False,
+    include_volume_forecast: bool = False,
 ) -> MarketHistoryPageRead:
     _validate_market_symbol(kind, symbol)
     _validate_market_adjustment(kind, adjustment, adjustment_anchor)
+    if include_volume_forecast and (not summary_only or not live_day):
+        raise HTTPException(422, "收盘量估算需要当前动态日行情摘要。")
+    if summary_only:
+        if before is not None or period != "day" or adjustment != "raw":
+            raise HTTPException(422, "报价摘要只支持当前未复权日行情。")
+        return market_history_page(
+            symbol, kind, None, live_day=live_day, summary_only=True,
+            include_volume_forecast=include_volume_forecast,
+        )
+    if live_day and before is None:
+        return market_history_page(
+            symbol, kind, before, trend=trend, period=period, adjustment=adjustment,
+            adjustment_anchor=adjustment_anchor, live_day=True,
+        )
     if adjustment != "raw":
         return market_history_page(
             symbol,
@@ -592,7 +1010,8 @@ def get_strategy_history(
     elif scope == "style":
         valid = any(item[0] == symbol for item in _STYLES)
     elif scope == "theme":
-        valid = symbol in _THEMES
+        _validate_board_symbol(symbol)
+        valid = is_theme_index(symbol, market_data_cutoff())
     elif scope == "market":
         valid = symbol == "all"
     elif scope == "sentiment":
@@ -607,7 +1026,8 @@ def get_strategy_history(
             r"[0-9]{6}\.SI", symbol
         ) is not None
     elif scope in {"price", "quotes"} and kind == "index":
-        valid = re.fullmatch(r"[0-9A-Z]{4,8}\.(SH|SZ|BJ|CSI|WI|SI)", symbol) is not None
+        _validate_board_symbol(symbol)
+        valid = re.fullmatch(r"[0-9A-Z]{4,8}\.(SH|SZ|BJ|CSI|CNI|WI|SI)", symbol) is not None
     else:
         security_kind = kind if scope in {"price", "quotes", "reports"} else "stock"
         _validate_market_symbol(security_kind, symbol)
@@ -642,6 +1062,29 @@ def get_market_equity_snapshot(request: MarketEquitySnapshotRequest) -> MarketEq
     return read_equity_snapshot(request)
 
 
+@router.post(
+    "/page-quotes",
+    response_model=MarketPageQuotesRead,
+    dependencies=[Depends(_market_viewer)],
+    summary="批量读取当前列表页的证券行情",
+)
+def get_market_page_quotes(request: MarketPageQuotesRequest) -> MarketPageQuotesRead:
+    if not any(target.kind == "index" for target in request.targets):
+        return read_market_page_quotes(request)
+    source = enabled_tushare_source()
+    excluded = beijing_only_boards(source) if source else set()
+    targets = [
+        target for target in request.targets
+        if target.kind != "index" or (
+            target.symbol not in excluded and not is_beijing_exchange_index(target.symbol)
+        )
+    ]
+    return (
+        read_market_page_quotes(request.model_copy(update={"targets": targets}))
+        if targets else MarketPageQuotesRead()
+    )
+
+
 @router.get(
     "/constituents/{symbol}",
     response_model=InstrumentMarketDetailRead,
@@ -649,12 +1092,19 @@ def get_market_equity_snapshot(request: MarketEquitySnapshotRequest) -> MarketEq
     summary="查看指数或板块的完整成分名单",
 )
 def get_market_constituents(
-    symbol: Annotated[str, Path(pattern=r"^(CN-A-EW|[0-9A-Z]{4,8}\.(SH|SZ|BJ|CSI|WI|SI))$")],
+    symbol: Annotated[str, Path(pattern=r"^(CN-A-EW|[0-9A-Z]{4,8}\.(SH|SZ|BJ|CSI|CNI|WI|SI))$")],
     trade_date: date | None = None,
 ) -> InstrumentMarketDetailRead:
     if symbol == "CN-A-EW":
         return market_equal_weight_constituents(trade_date)
-    return market_instrument_detail(symbol, "index", "reports")
+    _validate_board_symbol(symbol, trade_date)
+    if trade_date is not None and symbol.endswith(".SI"):
+        if trade_date > market_data_cutoff():
+            raise HTTPException(status_code=422, detail="行业成分日期不可晚于行情截止日。")
+        return _validate_constituents(
+            market_instrument_detail(symbol, "index", "reports", as_of=trade_date)
+        )
+    return _validate_constituents(market_instrument_detail(symbol, "index", "reports"))
 
 
 @router.get(
@@ -669,12 +1119,33 @@ def get_instrument_market_detail(
     section: MarketDetailSection,
 ) -> InstrumentMarketDetailRead:
     _validate_market_symbol(kind, symbol)
-    return market_instrument_detail(symbol, kind, section)
+    result = market_instrument_detail(symbol, kind, section)
+    return _validate_constituents(result) if kind == "index" else result
 
 
 def _validate_market_symbol(kind: str, symbol: str) -> None:
+    require_supported_market_stock(kind, symbol)
+    if kind == "index":
+        _validate_board_symbol(symbol)
     if kind != "index" and (not symbol[:6].isdigit() or symbol[6:] not in (".SZ", ".SH", ".BJ")):
         raise HTTPException(status_code=422, detail="请输入有效的境内证券代码。")
+
+
+def _validate_board_symbol(symbol: str, day: date | None = None) -> None:
+    require_supported_market_index(symbol)
+    source = enabled_tushare_source()
+    if source is not None:
+        require_supported_market_index(symbol, beijing_only_boards(source, day))
+
+
+def _validate_constituents[T: InstrumentMarketDetailRead](result: T) -> T:
+    if (
+        result.status == "ok"
+        and len(result.constituents) == result.constituent_count
+        and has_only_beijing_stocks(row.symbol for row in result.constituents)
+    ):
+        raise HTTPException(status_code=404, detail="该板块或指数暂无可用行情。")
+    return result
 
 
 def _validate_market_adjustment(
