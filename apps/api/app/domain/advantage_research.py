@@ -42,6 +42,7 @@ class AtlasFactorCardRead(FixedFields):
     hypothesis: str
     failure: str
     evidence: dict[str, str]
+    category_code: str | None = None
 
 
 class ResearchFactorRange(FixedFields):

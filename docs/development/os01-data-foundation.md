@@ -373,6 +373,69 @@ TuShare 权限和频率属于当前数据源配置的实际能力：目录存在
 口径原样保留，不用大小单差额重算；`share_float.float_share` 的来源单位已是股，不做万股换算；
 `express.yoy_net_profit` 映射为上年同期修正后净利润，净利润同比使用 `yoy_dedu_np`。
 
+F14 因子准备单独登记了沪深股票的两项研究数据。Wealth OS 沿用 TuShare 来源启用与版本授权，
+仅接收受管原始计划或已发布的精确标准版本。标准化和日内因子计算由 WealthQuant 提供。
+分钟行情和开盘集合竞价使用各自的来源权限，固定版本按北京时间日终可知，保留原始采集时间。
+
+| TuShare 原始接口 | 标准版本 | 原始业务键与固定采集条件 |
+| --- | --- | --- |
+| `stk_mins` | `equity_minute_bars` | `ts_code + trade_time`，固定 1 分钟，按单证券和自然月采集，单次达到 8,000 行时拒绝截断结果 |
+| `stk_auction_o` | `opening_auction_trades` | `ts_code + trade_date`，单证券和自然月采集，只采用开盘集合竞价 |
+
+两个标准版本都保留原始血缘和人民币元、实际股数、元/股的单位约定。分钟数据依证券、交易日期和
+分钟结束时间定位。因子详情可查到各自依赖和缺口。实时买卖盘缓存与历史研究分别使用各自的数据契约。
+
+F15 沿用 `margin_detail` 和股东户数，并允许以下研究标准版本绑定到固定因子输入。持仓按实际可知
+时间进入因子，互联互通按沪股通、深股通分开，2024-08-19 起只接收可核验的季末观测。
+
+| TuShare 原始接口 | 固定标准版本 | 业务时间与采集范围 |
+| --- | --- | --- |
+| `block_trade` | `block_trade_totals` | 沪深单证券和自然月，保留原始明细，标准成交额用元、成交量用股 |
+| `stk_holdertrade` | `shareholder_trade_disclosures` | 沪深单证券和公告月，标准成交净额依赖已完成日期、变动股数及公告均价 |
+| `top10_holders` | `reported_institutional_holdings` | 单证券单报告季，保留披露股东类型及逐股东的股数、比例 |
+| `fund_portfolio` | `reported_fund_holdings` | 单股票单报告季，保留各基金代码、公告日及持有股数 |
+| `hk_hold` | `stock_connect_holdings` | 沪深单证券和自然月，按通道和披露制度保存日频或季末记录 |
+
+上述版本仅供需要固定原料的研究与验证入口使用。请求达到来源返回上限时停止发布，留待缩小范围
+或确认分页能力后补采。真实源权限和特定日期的覆盖由输入准备核验。
+
+F16 使用 `price_limits` 与未复权日线确定收盘涨跌停。封板、龙虎榜、公告和关注度的固定研究
+原料仍由 WealthQuant 从 TuShare 原始归档标准化。Wealth OS 准入固定引用和展示因子口径。
+
+| TuShare 原始接口 | 固定标准版本 | 日期和业务约束 |
+| --- | --- | --- |
+| `limit_list_d` | `limit_board_disclosures` | 沪深单证券自然月，分开采集涨停与炸板，来源不覆盖 ST |
+| `top_list` | `dragon_list_disclosures` | 单证券单交易日，只有确认完整采集才可将空榜单登记为未上榜 |
+| `anns_d` | `announcement_day_observations` | 沪深单证券公告月，保留正文身份、标题和可信时间；休市公告归到下一可用样本 |
+| `ths_hot` | `stock_attention_observations` | 单证券单日热股榜收盘后观测，未上榜不补零 |
+
+新闻业务表中的现有链接用于展示。历史研究仍需要固定、可回放的去重语料、证券归属和覆盖记录。
+公告重要性只提供待验证的规则分数，政策相关度和经济影响依赖独立可核验的研究证据。
+
+F17 继续消费已有日线、复权因子、指数日线、申万成分和每日指标，新增以下固定标准原料。
+
+| TuShare 原始接口 | 固定标准版本 | 范围和可知时间 |
+| --- | --- | --- |
+| `sw_daily` | `shenwan_industry_daily_returns` | 固定沪深北市场范围，逐日采集申万指数，按自然月归档 |
+| `dc_index` | `concept_daily_returns` | 固定市场范围，按日期和来源的板块类型采集，研究只采用概念板块 |
+| `dc_member` | `concept_daily_memberships` | 单证券和自然月，保留逐日成分，按前一交易日已知归属使用 |
+| `stk_ah_comparison` | `ah_daily_comparisons` | 单 A 股和自然月，保留同日报价、H 股代码及已换汇溢价 |
+
+Wealth OS 对两个汇总指数资产仅接受 `CN_A` 市场范围。个股 A/H 及题材成分版本仍按研究配置核对证券。
+行业内排名、龙头和估值差的比较证券来自本次固定股票池，显示的分位和关系随该股票池变化。
+含市场基准的因子通过在 Wealth Quant 显式选定指数、固定指数日线后生成的 Dataset 导入 Wealth OS。
+
+F18 的实体是行业、题材、指数或自定义股票池。四类群组复用 Wealth Quant 的固定版本计算入口，
+Wealth OS 因子目录展示口径、数据依赖和固定群组状态。指数成员取已通过覆盖和权重校验的
+`index_weight_snapshots`，题材成分使用固定日期的 `concept_daily_memberships`。
+成交额占比新增 `market_equity_turnover`，按完整 `CN_A` 范围归档 TuShare `daily`，保留成交额
+和已报价证券数。缺交易所、达到来源行数上限或请求失败的日期不发布分母。群组明细的计算和读取
+使用 Wealth Quant 工作区的 `features.group_dynamics`，现有个股自动评估入口继续按个股粒度工作。
+
+F19 沿用 F18 的群组成分和日线准入。龙头强度另需显式市场基准的 `index_prices`，龙头成交占比依赖
+完整群组成交额及可核验的全日停牌记录。Wealth OS 目录显示固定群组口径和产业扩散的来源缺口。
+市场级强势行业留存、轮动速度和方向一致性只在 `market:industry_rotation` 汇总行发布。
+
 尚未建立无法由两套来源稳定给出的项目，包括逐笔订单簿、完整分析师一致预期历史、可验证的
 公告正文结构化事实和供应链关系；后续不得用估算值或当前网页快照冒充这些原始数据。
 

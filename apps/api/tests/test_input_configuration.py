@@ -95,8 +95,37 @@ def test公共定义与直接Python及固定黄金身份相同且不解析凭证
     features = {item.name: item for item in catalog.items if item.kind == "features"}
     for name in ("sma_20d", "rsi_20d", "adjusted_close_price", "return_on_equity"):
         assert features[name].declaration_reason is None
-    assert features["return_on_equity"].evaluation_reason
-    assert features["announced_holder_contraction"].declaration_reason
+    assert features["return_on_equity"].evaluation_reason is None
+    assert features["conservative_asset_growth"].declaration_reason is None
+    assert features["express_core_profit_growth"].declaration_reason is None
+    assert features["forecast_profit_growth_midpoint"].declaration_reason is None
+    assert all(
+        features[name].declaration_reason is None
+        for name in (
+            "parent_earnings_yield",
+            "nopat_to_average_invested_capital_ttm",
+            "atr_10d",
+        )
+    )
+    for name, assets in (
+        (
+            "net_operating_asset_growth_yoy",
+            {"financial_balance_amounts", "financial_source_fields", "industry_memberships"},
+        ),
+        (
+            "incremental_return_on_invested_capital_ttm",
+            {"financial_income_amounts", "financial_source_fields", "industry_memberships"},
+        ),
+        (
+            "total_research_investment_to_revenue_annual",
+            {"financial_income_amounts", "financial_source_fields"},
+        ),
+    ):
+        assert features[name].declaration_reason is None
+        assert set(features[name].input_assets) == assets
+    assert features["announced_holder_contraction"].declaration_reason is None
+    assert "宿主尚未接入固定来源" in features["text_sentiment_change_5d"].declaration_reason
+    assert "经授权的固定原料" in features["text_sentiment_change_5d"].evaluation_reason
     with open_workspace(WorkspaceConfig(root=tmp_path / "direct-metadata")) as opened:
         for item in catalog.items:
             namespace = getattr(opened, item.kind)

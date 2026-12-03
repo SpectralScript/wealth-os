@@ -21,6 +21,11 @@ def test_catalog_preserves_fixed_products_and_registers_external_sources() -> No
     }
     assert observations["global_market_quotes"].sources[0].connector_code == "sina_finance"
     assert observations["wind_all_a_daily_bars"].storage_strategy is None
+    assert observations["etf_daily_sizes"].sources[0].api_name == "etf_share_size"
+    assert observations["etf_product_snapshots"].sources[0].api_name == "etf_basic"
+    assert observations["etf_iopv_quotes"].sources[0].api_name == "rt_etf_sz_iopv"
+    assert observations["etf_equity_portfolio_snapshots"].sources[0].api_name == "fund_portfolio"
+    assert catalog.get_item("etf_fee_schedules").sources[0].api_name == "etf_fee_evidence"
     assert (
         catalog.get_item("external_news_documents").update_policy.storage_mode
         == "registered_document"

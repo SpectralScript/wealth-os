@@ -11,6 +11,7 @@ from app.application.standard_data_catalog import (
 )
 from app.core.config import get_settings
 from app.db.session import SessionLocal
+from app.domain.data_preparation import RESEARCH_TUSHARE_ASSETS
 from app.models.source_control import SourceControlConnection, StandardDataImportReceipt
 
 
@@ -77,6 +78,8 @@ def require_standard_data_admission(item_code: str, *, db: Session) -> DataReadA
 
 
 def require_registered_endpoint(connector: str, endpoint: str) -> None:
+    if connector == "tushare" and endpoint in RESEARCH_TUSHARE_ASSETS.values():
+        return
     if (connector, endpoint) not in STANDARD_DATA_SOURCE_REFERENCES_BY_API:
         raise DataSourceNotAdmittedError(f"来源接口 {connector}.{endpoint} 尚未绑定标准数据。")
 

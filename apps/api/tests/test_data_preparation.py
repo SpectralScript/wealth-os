@@ -4,6 +4,7 @@ import json
 import shutil
 from datetime import date, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
@@ -18,7 +19,11 @@ from app.api.v1.data_platform import router as data_router
 from app.api.v1.program_runs import router
 from app.application.fixed_data import FixedDataBrowser
 from app.application.program_runs import submit_execution
-from app.application.quant_gateway import QuantDataPreparationRequest, QuantGatewayArtifactError
+from app.application.quant_gateway import (
+    QuantDataPreparationRequest,
+    QuantGatewayArtifactError,
+    QuantGatewayInputError,
+)
 from app.core.time import now_china
 from app.db.session import get_db
 from app.domain.data_preparation import DataPreparationSubmission, freeze_preparation_input
@@ -26,7 +31,7 @@ from app.infrastructure.program_runs.catalog import FixedEnvironmentCatalog
 from app.infrastructure.program_runs.process import validate_record_response
 from app.infrastructure.program_runs.repository import SqlExecutionRepository
 from app.infrastructure.program_runs.worker import execute_run, reap_expired
-from app.infrastructure.wealth_quant.data_preparation import preflight
+from app.infrastructure.wealth_quant.data_preparation import _validate_fixed_benchmark, preflight
 from app.infrastructure.wealth_quant.data_preparation_fixture import create_data_preparation_fixture
 from app.infrastructure.wealth_quant.gateway import WealthQuantGateway
 from app.models import AuditLog, Role, User
@@ -144,6 +149,59 @@ class PublicExecutor:
             ),
             "isolation": {"exit_confirmed": True, "reclaimed": True},
         }
+
+
+def test固定指数行情授权必须来自已发布Dataset中实际消费指数的因子(prepared):
+    from wealth_quant.data import DataVersionId
+
+    _sessions, _root, serialized, _profile, _gateway, ids = prepared
+    scope = json.loads(serialized)
+    plans = {"daily_prices": ids["plan_id"], "trading_calendar": "sha256:" + "a" * 64}
+    index_version_id = "sha256:" + "b" * 64
+    arguments = {
+        "source_id": scope["source_id"],
+        "source_revision": scope["source_revision"],
+        "symbols": tuple(scope["symbols"]),
+        "start": date.fromisoformat(scope["start"]),
+        "end": date.fromisoformat(scope["end"]),
+        "shared": False,
+        "execution_environment_id": scope["execution_environment_id"],
+        "plan_ids": plans,
+        "fixed_versions": {"index_prices": index_version_id},
+    }
+    # 固定历史只允许单股，基准来自 Dataset 的计算参数。
+    arguments["symbols"] = ("000001.SZ",)
+    with pytest.raises(ValueError, match="须绑定已明确基准"):
+        freeze_preparation_input(**arguments, observation_profile="history")
+    fixed_id = "sha256:" + "c" * 64
+    frozen = freeze_preparation_input(
+        **arguments, observation_profile="history", fixed_dataset_id=fixed_id
+    )
+    assert json.loads(frozen)["fixed_dataset_id"] == fixed_id
+    result = SimpleNamespace(
+        version_id="factor-version",
+        upstream_versions={"input_0": DataVersionId(index_version_id)},
+        recipe=SimpleNamespace(
+            parameters={"provenance": {"calculation": {"benchmark": "000300.SH"}}}
+        ),
+    )
+    component = SimpleNamespace(
+        kind="features",
+        parameters={"benchmark": "000300.SH"},
+        provenance={"standard_input_assets": ("daily_prices", "index_prices")},
+        version_ids=(result.version_id,),
+    )
+    dataset = SimpleNamespace(manifest=SimpleNamespace(components=(component,), versions=(result,)))
+    _validate_fixed_benchmark(dataset, index_version_id, {"000300.SH"})
+    with pytest.raises(QuantGatewayInputError, match="实际使用的基准"):
+        _validate_fixed_benchmark(dataset, index_version_id, {"000300.SH", "399001.SZ"})
+    with pytest.raises(QuantGatewayInputError, match="与因子计算记录不同"):
+        _validate_fixed_benchmark(dataset, fixed_id, {"000300.SH"})
+    with pytest.raises(QuantGatewayInputError, match="绑定已有 Dataset"):
+        _validate_fixed_benchmark(None, index_version_id, {"000300.SH"})
+    component.parameters.clear()
+    with pytest.raises(QuantGatewayInputError, match="须记录明确基准"):
+        _validate_fixed_benchmark(dataset, index_version_id, {"000300.SH"})
 
 
 def test公共准备无凭证并冻结计划后可恢复发布(prepared, monkeypatch, tmp_path):

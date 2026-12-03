@@ -25361,6 +25361,16 @@
         "calculation_version": {
           "type": "string"
         },
+        "category_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "code": {
           "type": "string"
         },
@@ -35884,21 +35894,112 @@
       ],
       "type": "object"
     },
+    "FactorCatalogEntryRead": {
+      "properties": {
+        "category": {
+          "$ref": "#/components/schemas/FactorCategoryRead"
+        },
+        "consolidated": {
+          "items": {
+            "$ref": "#/components/schemas/FactorConsolidationRead"
+          },
+          "type": "array"
+        },
+        "coverage": {
+          "$ref": "#/components/schemas/FactorCoverageRead"
+        },
+        "definition": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/FactorSummaryRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "category",
+        "definition",
+        "coverage"
+      ],
+      "type": "object"
+    },
     "FactorCatalogRead": {
       "properties": {
+        "categories": {
+          "items": {
+            "$ref": "#/components/schemas/FactorCategoryRead"
+          },
+          "type": "array"
+        },
+        "entries": {
+          "items": {
+            "$ref": "#/components/schemas/FactorCatalogEntryRead"
+          },
+          "type": "array"
+        },
         "items": {
           "items": {
             "$ref": "#/components/schemas/FactorSummaryRead"
           },
           "type": "array"
         },
+        "quality_factors": {
+          "items": {
+            "$ref": "#/components/schemas/FactorCoverageRead"
+          },
+          "type": "array"
+        },
+        "research_card_counts": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "type": "object"
+        },
         "source_identity": {
           "type": "string"
+        },
+        "valuation_factors": {
+          "items": {
+            "$ref": "#/components/schemas/ValuationFactorRead"
+          },
+          "type": "array"
         }
       },
       "required": [
         "source_identity",
-        "items"
+        "items",
+        "categories",
+        "research_card_counts",
+        "valuation_factors",
+        "quality_factors",
+        "entries"
+      ],
+      "type": "object"
+    },
+    "FactorCategoryRead": {
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "group_code": {
+          "type": "string"
+        },
+        "group_name": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "name",
+        "group_code",
+        "group_name",
+        "description"
       ],
       "type": "object"
     },
@@ -36275,6 +36376,105 @@
       ],
       "type": "object"
     },
+    "FactorConsolidationRead": {
+      "properties": {
+        "preferred": {
+          "type": "string"
+        },
+        "previous": {
+          "type": "string"
+        },
+        "previous_category": {
+          "$ref": "#/components/schemas/FactorCategoryRead"
+        },
+        "previous_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "previous_label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "previous",
+        "preferred",
+        "reason",
+        "previous_category",
+        "previous_code",
+        "previous_label"
+      ],
+      "type": "object"
+    },
+    "FactorCoverageRead": {
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "field": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "formula": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "registered",
+            "fixed_cross_section",
+            "missing_dependencies"
+          ],
+          "type": "string"
+        },
+        "usage_tags": {
+          "items": {
+            "enum": [
+              "predictor",
+              "risk",
+              "control"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "code",
+        "name",
+        "formula",
+        "status",
+        "field",
+        "note"
+      ],
+      "type": "object"
+    },
     "FactorDependencyRead": {
       "properties": {
         "column": {
@@ -36338,6 +36538,19 @@
               "type": "null"
             }
           ]
+        },
+        "consolidation": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/FactorConsolidationRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "coverage": {
+          "$ref": "#/components/schemas/FactorCoverageRead"
         },
         "dependencies": {
           "items": {
@@ -36444,7 +36657,8 @@
         "adjustment",
         "hypothesis",
         "assumptions",
-        "invalidation_conditions"
+        "invalidation_conditions",
+        "coverage"
       ],
       "type": "object"
     },
@@ -36815,8 +37029,21 @@
             }
           ]
         },
+        "category": {
+          "$ref": "#/components/schemas/FactorCategoryRead"
+        },
         "definition_hash": {
           "type": "string"
+        },
+        "meaning": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "name": {
           "type": "string"
@@ -36826,7 +37053,8 @@
         "name",
         "description",
         "definition_hash",
-        "availability_reason"
+        "availability_reason",
+        "category"
       ],
       "type": "object"
     },
@@ -96571,6 +96799,60 @@
       },
       "required": [
         "as_of"
+      ],
+      "type": "object"
+    },
+    "ValuationFactorRead": {
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "field": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "formula": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "registered",
+            "fixed_cross_section",
+            "missing_dependencies"
+          ],
+          "type": "string"
+        },
+        "usage_tags": {
+          "items": {
+            "enum": [
+              "predictor",
+              "risk",
+              "control"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "code",
+        "name",
+        "formula",
+        "status",
+        "field",
+        "note"
       ],
       "type": "object"
     },

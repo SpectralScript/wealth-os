@@ -8,7 +8,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
 from pathlib import Path
-from typing import Protocol
+from typing import Literal, Protocol
 
 from app.domain.adjustment_proposals import AdjustmentInput, AdjustmentResult
 from app.domain.fixed_backtest import (
@@ -110,17 +110,62 @@ class QuantSourceField:
 
 
 @dataclass(frozen=True, slots=True)
+class QuantFactorCategory:
+    code: str
+    name: str
+    group_code: str
+    group_name: str
+    description: str
+
+
+@dataclass(frozen=True, slots=True)
 class QuantFactorSummary:
     name: str
     description: str
     definition_hash: str
     availability_reason: str | None
+    category: QuantFactorCategory
+    meaning: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class QuantFactorCoverage:
+    code: str
+    name: str
+    formula: str
+    status: Literal["registered", "fixed_cross_section", "missing_dependencies"]
+    field: str | None
+    note: str
+    usage_tags: tuple[Literal["predictor", "risk", "control"], ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class QuantFactorConsolidation:
+    previous: str
+    preferred: str
+    reason: str
+    previous_category: QuantFactorCategory
+    previous_code: str | None = None
+    previous_label: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class QuantFactorCatalogEntry:
+    category: QuantFactorCategory
+    definition: QuantFactorSummary | None
+    coverage: QuantFactorCoverage
+    consolidated: tuple[QuantFactorConsolidation, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
 class QuantFactorCatalog:
     source_identity: str
     items: tuple[QuantFactorSummary, ...]
+    categories: tuple[QuantFactorCategory, ...]
+    research_card_counts: Mapping[str, int]
+    valuation_factors: tuple[QuantFactorCoverage, ...] = ()
+    quality_factors: tuple[QuantFactorCoverage, ...] = ()
+    entries: tuple[QuantFactorCatalogEntry, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -154,6 +199,8 @@ class QuantFactorDetail:
     hypothesis: str | None
     assumptions: tuple[str, ...]
     invalidation_conditions: tuple[str, ...]
+    coverage: QuantFactorCoverage
+    consolidation: QuantFactorConsolidation | None = None
 
 
 @dataclass(frozen=True, slots=True)

@@ -28,7 +28,7 @@ export function FactorResearchCards({ initial }: { initial: string }) {
   const query = useQuery({ queryKey: ["factor-research-cards", user?.id],
     queryFn: ({ signal }) => fetchFactorResearchCards(accessToken!, signal), enabled: Boolean(accessToken), retry: false });
   const visible = (query.data ?? []).filter((row) => (role === "all" || row.role === role) &&
-    [row.name, row.code, row.group].some((field) => field.toLowerCase().includes(term.trim().toLowerCase())));
+    [row.name, row.code, row.group, row.category_code ?? ""].some((field) => field.toLowerCase().includes(term.trim().toLowerCase())));
   return <PageStack>
     <PageHeader title="因子研究卡片" actionItems={[
       { href: "/quant/factors", label: "因子计算目录", variant: "outline" },
@@ -68,7 +68,9 @@ function FactorCard({ card }: { card: FactorResearchCard }) {
       <CardTitle asChild><h2>{card.name}</h2></CardTitle>
       <Badge variant="outline">{factorRoles[card.role]}</Badge>
       <Badge variant="secondary">{binding[card.binding]}</Badge>
-    </div><p className="text-sm text-muted-foreground">{card.code} · {card.group} · {card.strategies.map((code) => strategyLabel(code)).join("、")}</p></CardHeader>
+    </div><p className="text-sm text-muted-foreground">
+      {[card.code, card.category_code, card.group, card.strategies.map((code) => strategyLabel(code)).join("、")].filter(Boolean).join(" · ")}
+    </p></CardHeader>
     <CardContent className="flex min-w-0 flex-col gap-2 text-sm">
       <p>{card.hypothesis}</p>
       {card.role === "alpha" ? <p className="text-muted-foreground">待独立验证</p> : null}

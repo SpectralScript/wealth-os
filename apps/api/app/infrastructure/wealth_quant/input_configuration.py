@@ -24,7 +24,7 @@ def definitions(identity: str) -> QuantInputDefinitions:
     providers = {"tushare": TushareConfig().create_provider()}
     with TemporaryDirectory(prefix="wealth-os-definitions-") as root:
         with open_workspace(WorkspaceConfig(root=root), providers=providers) as opened:
-            values = opened.features.availability()
+            values = opened.features.availability(require_fixed_versions=False)
             evaluation = opened.factors.availability()
             result = []
             for kind, names, reasons in (
@@ -36,19 +36,21 @@ def definitions(identity: str) -> QuantInputDefinitions:
                 for name in names:
                     definition = namespace.definition(name)
                     reason = reasons[name]
-                    if kind == "features" and reason is not None:
-                        # 未可装配的定义仍可浏览其声明，避免解析尚不存在的标准装配规则。
-                        assets = tuple(sorted({item.source_asset for item in definition.inputs}))
-                    elif kind == "features":
-                        assets = tuple(
-                            sorted(
-                                {
-                                    asset
-                                    for binding in opened.features.dependencies(name)
-                                    for asset in binding.sources
-                                }
+                    if kind == "features":
+                        try:
+                            assets = tuple(
+                                sorted(
+                                    {
+                                        asset
+                                        for binding in opened.features.dependencies(name)
+                                        for asset in binding.sources
+                                    }
+                                )
                             )
-                        )
+                        except LookupError:
+                            assets = tuple(
+                                sorted({item.source_asset for item in definition.inputs})
+                            )
                     elif kind == "universes":
                         assets = universe_dependencies(name)
                     else:
@@ -56,6 +58,8 @@ def definitions(identity: str) -> QuantInputDefinitions:
                     unprepared = sorted(set(assets) - PREPARATION_ASSETS)
                     if kind == "features" and reason is None and unprepared:
                         reason = "宿主尚未接入固定来源：" + "、".join(unprepared)
+                    elif kind == "features" and reason is None and "index_prices" in assets:
+                        reason = "需使用已在 WealthQuant 选定基准、固定指数日线并生成的 Dataset。"
                     result.append(
                         QuantInputDefinition(
                             kind=kind,

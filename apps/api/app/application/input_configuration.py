@@ -36,6 +36,7 @@ from app.application.source_control_contracts import (
 )
 from app.domain.data_preparation import (
     freeze_preparation_input,
+    prepared_row_limit,
 )
 from app.domain.dataset_readiness import freeze_policy
 from app.domain.factor_observation_scope import observation_limits
@@ -522,7 +523,7 @@ class InputConfigurations:
                 detail.data_name != asset
                 or detail.kind != "standard"
                 or detail.encoded_bytes > 8 * 1024 * 1024
-                or detail.physical_rows > 2000
+                or detail.physical_rows > prepared_row_limit(asset)
             ):
                 raise CatalogValidationError("精确依赖类型或大小超出输入准入范围。")
             bindings.append(

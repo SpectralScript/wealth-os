@@ -27,11 +27,16 @@ ADMIN = CatalogPrincipal("user:alice", frozenset({"admin"}))
 
 
 @pytest.fixture
-def bundled(prepared):
+def bundled(prepared, request):
     import pyarrow as pa
     from wealth_quant import WorkspaceConfig, open_workspace
-    from wealth_quant.data import RawDataRequest
+    from wealth_quant.data import MARKET_SCOPE, RawDataRequest
     from wealth_quant.providers.tushare import TushareProvider, tushare_market_layouts
+    from wealth_quant.providers.tushare.fundamentals import tushare_fundamental_layouts
+    from wealth_quant.providers.tushare.microstructure import tushare_microstructure_layouts
+    from wealth_quant.providers.tushare.positioning import tushare_positioning_layouts
+    from wealth_quant.providers.tushare.relative_sources import tushare_relative_layouts
+    from wealth_quant.providers.tushare.sentiment_events import tushare_sentiment_event_layouts
 
     sessions, root, original, profile, gateway, ids = prepared
 
@@ -41,6 +46,75 @@ def bundled(prepared):
 
     class Transport:
         def call(self, endpoint, parameters, **_kwargs):
+            if endpoint == "fina_indicator":
+                return pa.Table.from_pylist(
+                    [
+                        {
+                            "ts_code": parameters["ts_code"],
+                            "end_date": "20260630",
+                            "ann_date": "20260831",
+                            "roe": 12.0,
+                        }
+                    ]
+                )
+            if endpoint == "stk_mins":
+                assert parameters["freq"] == "1min"
+                tail_times = [f"14:{minute:02d}" for minute in range(46, 60)] + ["15:00"]
+                return pa.Table.from_pylist(
+                    [
+                        {
+                            "ts_code": parameters["ts_code"],
+                            "trade_time": f"2026-09-{day:02d} {clock}:00",
+                            "open": 10.0,
+                            "high": 10.0,
+                            "low": 10.0,
+                            "close": 10.0,
+                            "vol": 1.0,
+                            "amount": 10.0,
+                        }
+                        for day in range(1, 3)
+                        for clock in tail_times
+                    ]
+                )
+            if endpoint == "block_trade":
+                return pa.Table.from_pylist(
+                    [
+                        {
+                            "ts_code": parameters["ts_code"],
+                            "trade_date": f"2026090{day}",
+                            "price": 10.0,
+                            "vol": 2.0,
+                            "amount": 20.0,
+                            "buyer": "甲",
+                            "seller": "乙",
+                        }
+                        for day in (1, 2)
+                    ]
+                )
+            if endpoint == "top_list":
+                if parameters["trade_date"] != "20260901":
+                    return pa.table({field: [] for field in parameters["fields"].split(",")})
+                return pa.Table.from_pylist(
+                    [{
+                        "ts_code": parameters["ts_code"],
+                        "trade_date": "20260901",
+                        "reason": "日换手率达20%",
+                        "net_amount": 1000.0,
+                        "amount": 3000.0,
+                    }]
+                )
+            if endpoint == "stk_ah_comparison":
+                return pa.Table.from_pylist([
+                    {"ts_code": parameters["ts_code"], "trade_date": f"2026090{day}",
+                     "hk_code": "00001.HK", "close": 12.0, "hk_close": 10.0,
+                     "ah_premium": 18.25 + day}
+                    for day in (1, 2)
+                ])
+            if endpoint == "sw_daily":
+                return pa.Table.from_pylist([{
+                    "ts_code": "801010.SI", "trade_date": parameters["trade_date"],
+                    "close": 100.5, "change": 0.5,
+                }])
             assert endpoint == "trade_cal"
             first = datetime.strptime(parameters["start_date"], "%Y%m%d").date()
             last = datetime.strptime(parameters["end_date"], "%Y%m%d").date()
@@ -58,7 +132,14 @@ def bundled(prepared):
 
     provider = TushareProvider(
         token=Token(),
-        layouts=tushare_market_layouts(),
+        layouts=(
+            *tushare_market_layouts(),
+            *tushare_fundamental_layouts(),
+            *tushare_microstructure_layouts(),
+            *tushare_positioning_layouts(),
+            *tushare_sentiment_event_layouts(),
+            *tushare_relative_layouts(),
+        ),
         transport=Transport(),
         clock=lambda: datetime(2026, 10, 20, 8, tzinfo=UTC),
     )
@@ -68,6 +149,46 @@ def bundled(prepared):
         calendar = ws.raw.prepare(
             RawDataRequest("trading_calendar", ("SSE",), date(2026, 9, 1), date(2026, 9, 4))
         )
+        plan_ids = {"daily_prices": ids["plan_id"], "trading_calendar": str(calendar.plan_id)}
+        fixture = getattr(request, "param", False)
+        if fixture == "microstructure":
+            minutes = ws.raw.prepare(
+                RawDataRequest(
+                    "equity_minute_bars", ("000001.SZ", "600000.SH"),
+                    date(2026, 9, 1), date(2026, 9, 4),
+                )
+            )
+            plan_ids["equity_minute_bars"] = str(minutes.plan_id)
+        elif fixture == "positioning":
+            blocks = ws.raw.prepare(
+                RawDataRequest(
+                    "block_trade_totals", ("000001.SZ", "600000.SH"),
+                    date(2026, 9, 1), date(2026, 9, 4),
+                )
+            )
+            plan_ids["block_trade_totals"] = str(blocks.plan_id)
+        elif fixture == "sentiment":
+            dragon = ws.raw.prepare(
+                RawDataRequest(
+                    "dragon_list_disclosures", ("000001.SZ", "600000.SH"),
+                    date(2026, 9, 1), date(2026, 9, 4),
+                )
+            )
+            plan_ids["dragon_list_disclosures"] = str(dragon.plan_id)
+        elif fixture == "relative":
+            for asset, entities in (
+                ("ah_daily_comparisons", ("000001.SZ", "600000.SH")),
+                ("shenwan_industry_daily_returns", (MARKET_SCOPE,)),
+            ):
+                plan = ws.raw.prepare(
+                    RawDataRequest(asset, entities, date(2026, 9, 1), date(2026, 9, 4))
+                )
+                plan_ids[asset] = str(plan.plan_id)
+        fixed_versions = None
+        if fixture is True:
+            ws.data.fundamental_metrics(symbol="000001.SZ")
+            (report,) = ws.data.catalog_versions(data_name="fundamental_metrics")
+            fixed_versions = {"fundamental_metrics": str(report.version_id)}
     values = json.loads(original)
     inputs = freeze_preparation_input(
         source_id=values["source_id"],
@@ -77,7 +198,8 @@ def bundled(prepared):
         end=date.fromisoformat(values["end"]),
         shared=False,
         execution_environment_id=values["execution_environment_id"],
-        plan_ids={"daily_prices": ids["plan_id"], "trading_calendar": str(calendar.plan_id)},
+        plan_ids=plan_ids,
+        fixed_versions=fixed_versions,
     )
     key = json.loads(inputs)["workspace_key"]
     shutil.copytree(ids["root"], root / "preparations" / key)
@@ -173,6 +295,84 @@ def test依赖组冻结到同一Worker且Dataset恢复选择身份不变(bundled
         assert db.get(InputDatasetBinding, frozen["id"]).dataset_id == restored["dataset_id"]
 
 
+@pytest.mark.parametrize("bundled", [True], indirect=True)
+def test固定报告因子从受管原料生成包含决策日取值的Dataset(bundled):
+    sessions, root, gateway, service, identifier = bundled
+    frozen = freeze(service, identifier, features=("return_on_equity",))
+    assert frozen["dataset_status"] == "ready_to_build"
+    assert "fundamental_metrics" in {r["data_name"] for r in frozen["snapshot"]["input_bindings"]}
+    run = service.materialize(ADMIN, frozen["id"])
+    execute_run(
+        sessions, run["run_id"], worker="test-dataset", executor=DatasetExecutor(root, gateway)
+    )
+    restored = service.get(ADMIN, frozen["id"])
+    assert restored["dataset_status"] == "saved"
+    assert [r["return_on_equity"] for r in restored["dataset"]["rows"]] == [0.12, 0.12]
+
+
+@pytest.mark.parametrize("bundled", ["microstructure"], indirect=True)
+def test_F14分钟原始计划通过宿主授权进入固定因子数据集(bundled):
+    sessions, root, gateway, service, identifier = bundled
+    frozen = freeze(service, identifier, features=("tail_turnover_share_15m",))
+    assert frozen["dataset_status"] == "ready_to_build"
+    assert "equity_minute_bars" in {r["data_name"] for r in frozen["snapshot"]["input_bindings"]}
+    run = service.materialize(ADMIN, frozen["id"])
+    execute_run(
+        sessions, run["run_id"], worker="test-dataset", executor=DatasetExecutor(root, gateway)
+    )
+    restored = service.get(ADMIN, frozen["id"])
+    assert restored["dataset_status"] == "saved"
+    assert [r["tail_turnover_share_15m"] for r in restored["dataset"]["rows"]] == [0.05, 0.05]
+
+
+@pytest.mark.parametrize("bundled", ["positioning"], indirect=True)
+def test_F15大宗成交原始计划通过宿主授权进入固定因子数据集(bundled):
+    sessions, root, gateway, service, identifier = bundled
+    name = "block_trade_discount_to_close"
+    frozen = freeze(service, identifier, features=(name,))
+    assert frozen["dataset_status"] == "ready_to_build"
+    assets = {row["data_name"] for row in frozen["snapshot"]["input_bindings"]}
+    assert "block_trade_totals" in assets
+    run = service.materialize(ADMIN, frozen["id"])
+    execute_run(
+        sessions, run["run_id"], worker="test-dataset", executor=DatasetExecutor(root, gateway)
+    )
+    restored = service.get(ADMIN, frozen["id"])
+    assert restored["dataset_status"] == "saved"
+    assert [row[name] for row in restored["dataset"]["rows"]] == pytest.approx(
+        [10 / 11 - 1, 10 / 11.1 - 1]
+    )
+
+
+@pytest.mark.parametrize("bundled", ["sentiment"], indirect=True)
+def test_F16已核验空榜单通过原始准备进入固定因子集(bundled):
+    sessions, root, gateway, service, identifier = bundled
+    frozen = freeze(service, identifier, features=("listed_on_dragon_list",))
+    assert frozen["dataset_status"] == "ready_to_build"
+    run = service.materialize(ADMIN, frozen["id"])
+    execute_run(
+        sessions, run["run_id"], worker="test-dataset", executor=DatasetExecutor(root, gateway)
+    )
+    restored = service.get(ADMIN, frozen["id"])
+    assert restored["dataset_status"] == "saved"
+    assert [row["listed_on_dragon_list"] for row in restored["dataset"]["rows"]] == [1.0, 0.0]
+
+
+@pytest.mark.parametrize("bundled", ["relative"], indirect=True)
+def test_F17市场范围可准入且A股港股溢价进入固定因子集(bundled):
+    sessions, root, gateway, service, identifier = bundled
+    name = "ah_close_premium"
+    frozen = freeze(service, identifier, features=(name,))
+    assert frozen["dataset_status"] == "ready_to_build"
+    run = service.materialize(ADMIN, frozen["id"])
+    execute_run(
+        sessions, run["run_id"], worker="test-dataset", executor=DatasetExecutor(root, gateway)
+    )
+    restored = service.get(ADMIN, frozen["id"])
+    assert restored["dataset_status"] == "saved"
+    assert [row[name] for row in restored["dataset"]["rows"]] == pytest.approx([0.1925, 0.2025])
+
+
 def test固定依赖失权或损坏后撤下成功投影且不改旧绑定(bundled):
     sessions, root, gateway, service, identifier = bundled
     frozen = freeze(service, identifier)
@@ -205,6 +405,25 @@ def test缺少所选特征依赖可冻结但不能派发并保留精确原因(bu
 
     with pytest.raises(InputConfigurationConflictError):
         service.materialize(ADMIN, frozen["id"])
+
+
+@pytest.mark.parametrize(
+    ("feature", "asset"),
+    [
+        ("return_on_equity", "fundamental_metrics"),
+        ("forecast_profit_growth_midpoint", "earnings_forecasts"),
+        ("parent_earnings_yield", "financial_income_amounts"),
+        ("atr_10d", "suspensions"),
+    ],
+)
+def test缺固定数据的因子仍可配置且不会绕过固定依赖(bundled, feature, asset):
+    _, _, _, service, identifier = bundled
+    item = next(d for d in service.options(ADMIN, identifier)["items"] if d["name"] == feature)
+    assert item["declaration_reason"] is None
+    assert asset in item["input_assets"]
+    frozen = freeze(service, identifier, features=(feature,))
+    assert frozen["dataset_status"] == "blocked"
+    assert asset in frozen["snapshot"]["missing_inputs"]
 
 
 @pytest.mark.parametrize("when", ["before", "after"])

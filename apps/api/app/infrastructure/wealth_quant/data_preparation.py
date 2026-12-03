@@ -6,11 +6,13 @@ import json
 import os
 import re
 import stat
+from collections.abc import Mapping
 from datetime import date
 from pathlib import Path
 from typing import Any
 
 from app.application.quant_gateway import QuantGatewayArtifactError, QuantGatewayInputError
+from app.domain.data_preparation import prepared_row_limit
 from app.domain.factor_observation_scope import observation_limits
 from app.domain.risk_execution import canonical
 
@@ -170,9 +172,16 @@ def prepare(root: Path, values: dict[str, Any], identity: str) -> dict[str, obje
 
 
 def prepare_bundle(root: Path, values: dict[str, Any], identity: str) -> dict[str, object]:
-    """从受管目录恢复原始计划和已发布的报告标准事实。"""
+    """从受管目录恢复原始计划和已发布的标准事实。"""
     from wealth_quant import WorkspaceConfig, open_workspace
-    from wealth_quant.data import DataVersionId, Query, RevisionView
+    from wealth_quant.data import (
+        MARKET_SCOPE,
+        MARKET_TURNOVER,
+        MARKET_WIDE_RELATION_ASSETS,
+        DataVersionId,
+        Query,
+        RevisionView,
+    )
 
     from app.infrastructure.wealth_quant.fixed_data import describe
 
@@ -183,6 +192,7 @@ def prepare_bundle(root: Path, values: dict[str, Any], identity: str) -> dict[st
         raise QuantGatewayInputError("固定输入组的完整归档尚未安装。")
     limits = observation_limits(values.get("observation_profile"))
     expanded = values.get("observation_profile") is not None
+    market_assets = MARKET_WIDE_RELATION_ASSETS | {MARKET_TURNOVER}
     preflight(selected, expanded=expanded)
     prepared: dict[str, dict[str, str | None]] = {}
     config = WorkspaceConfig(
@@ -206,8 +216,10 @@ def prepare_bundle(root: Path, values: dict[str, Any], identity: str) -> dict[st
                 or str(plan.plan_id) != identifier
                 or len(plan.slices) > limits.raw_slices
                 or not 0 < (request.end - request.start).days <= limits.preparation_days
-                or (name != "trading_calendar" and set(request.entities) != set(values["symbols"]))
-                or (name == "trading_calendar" and not set(request.entities) <= {"SSE", "SZSE"})
+                or not _matches_preparation_entities(
+                    name, set(request.entities), set(values["symbols"]),
+                    market_assets=market_assets, market_scope=MARKET_SCOPE,
+                )
                 or (
                     name == "daily_prices"
                     and (request.start > output_start or request.end != output_end)
@@ -226,38 +238,44 @@ def prepare_bundle(root: Path, values: dict[str, Any], identity: str) -> dict[st
                 detail.kind != "standard"
                 or detail.data_name != name
                 or detail.encoded_bytes > 8 * 1024 * 1024
-                or detail.physical_rows > 2000
+                or detail.physical_rows > prepared_row_limit(name)
                 or detail.partition_count > limits.partitions
                 or set(detail.source_names) != {"tushare"}
                 or (name == "daily_prices" and detail.physical_rows > limits.price_rows)
             ):
                 raise QuantGatewayArtifactError("输入依赖发布结果超过准入规格或预算。")
             prepared[name] = {"version_id": version_id, "plan_id": identifier}
+        fixed_id = values.get("fixed_dataset_id")
+        fixed = opened.datasets.load(fixed_id) if fixed_id else None
         for name, identifier in values.get("fixed_versions", {}).items():
             detail = describe(opened.data, identifier, identity)
             if (
                 detail.kind != "standard"
                 or detail.data_name != name
                 or detail.encoded_bytes > 8 * 1024 * 1024
-                or detail.physical_rows > 2000
+                or detail.physical_rows > prepared_row_limit(name)
                 or detail.partition_count > limits.partitions
                 or set(detail.source_names) != {"tushare"}
             ):
-                raise QuantGatewayArtifactError("已发布报告与冻结的数据类型、来源或预算不同。")
-            # 扫描整个固定报告的证券，避免先过滤后把其他证券登记进授权组。
+                raise QuantGatewayArtifactError("已发布标准数据与冻结的数据类型、来源或预算不同。")
+            # 扫描完整版本，避免过滤其他证券后将其原始版本登记进授权组。
             query = Query(
                 DataVersionId(identifier),
                 revision_view=RevisionView.PHYSICAL_HISTORY,
                 columns=("symbol",),
-                maximum_rows=2000,
+                maximum_rows=prepared_row_limit(name),
             )
             with opened.data.query(query, maximum_scan_bytes=8 * 1024 * 1024).batches as reader:
                 reported = set(reader.read_all()["symbol"].to_pylist())
-            if not reported or not reported <= set(values["symbols"]):
-                raise QuantGatewayInputError("已发布报告的证券超出冻结授权范围。")
+            if name == "index_prices":
+                _validate_fixed_benchmark(fixed, identifier, reported)
+            elif not reported or not _matches_preparation_entities(
+                name, reported, set(values["symbols"]), market_assets=market_assets,
+                market_scope=MARKET_SCOPE, allow_subset=True,
+            ):
+                raise QuantGatewayInputError("已发布标准数据的证券超出冻结授权范围。")
             prepared[name] = {"version_id": identifier, "plan_id": None}
-        if values.get("fixed_dataset_id"):
-            fixed = opened.datasets.load(values["fixed_dataset_id"])
+        if fixed is not None:
             manifest = fixed.manifest
             if manifest is None:
                 raise QuantGatewayArtifactError("已发布 Dataset 缺少固定快照。")
@@ -288,3 +306,49 @@ def prepare_bundle(root: Path, values: dict[str, Any], identity: str) -> dict[st
         "physical_rows": primary.physical_rows,
         "prepared_inputs": prepared,
     }
+
+
+def _matches_preparation_entities(
+    asset: str,
+    entities: set[str],
+    symbols: set[str],
+    *,
+    market_assets: frozenset[str],
+    market_scope: str,
+    allow_subset: bool = False,
+) -> bool:
+    if asset in market_assets:
+        return entities == {market_scope}
+    if asset == "trading_calendar":
+        return entities <= {"SSE", "SZSE"}
+    return entities <= symbols if allow_subset else entities == symbols
+
+
+def _validate_fixed_benchmark(dataset: Any, version_id: str, reported: set[str]) -> None:
+    """指数授权只覆盖已发布 Dataset 选定并实际用于计算的基准。"""
+    if dataset is None or dataset.manifest is None:
+        raise QuantGatewayInputError("固定指数行情须绑定已有 Dataset。")
+    benchmarks = set()
+    versions = {item.version_id: item for item in dataset.manifest.versions}
+    for item in dataset.manifest.components:
+        if item.kind != "features" or "index_prices" not in item.provenance.get(
+            "standard_input_assets", ()
+        ):
+            continue
+        benchmark = item.parameters.get("benchmark")
+        if not isinstance(benchmark, str) or not benchmark:
+            raise QuantGatewayInputError("Dataset 中使用指数行情的因子须记录明确基准。")
+        for output_id in item.version_ids:
+            output = versions[output_id]
+            provenance = output.recipe.parameters.get("provenance")
+            calculation = provenance.get("calculation") if isinstance(provenance, Mapping) else None
+            upstream = {str(identifier) for identifier in output.upstream_versions.values()}
+            if (
+                version_id not in upstream
+                or not isinstance(calculation, Mapping)
+                or calculation.get("benchmark") != benchmark
+            ):
+                raise QuantGatewayInputError("冻结指数版本或基准与因子计算记录不同。")
+        benchmarks.add(benchmark)
+    if not reported or reported != benchmarks:
+        raise QuantGatewayInputError("固定指数版本的证券须与 Dataset 声明并实际使用的基准一致。")

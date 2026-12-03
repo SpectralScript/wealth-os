@@ -14,7 +14,9 @@ def create_fixed_data_fixture(root: Path) -> dict[str, str]:
         DataKind,
         DataPartitionWrite,
         DataSpec,
-        SourceSnapshot,
+        RevisionMode,
+        SourceArchive,
+        SourceContent,
     )
     from wealth_quant.data.arrow_stream import encode_partition
 
@@ -53,7 +55,6 @@ def create_fixed_data_fixture(root: Path) -> dict[str, str]:
     ]
     rows.append({**rows[1], "known_at": known + timedelta(days=1), "close": 42.5})
     batch = pa.RecordBatch.from_pylist(rows, schema=schema)
-    payload, count = encode_partition([batch], schema=schema, batch_rows=16)
     with open_workspace(WorkspaceConfig(root=root)) as opened:
         implementation = opened.artifacts.put_bytes(
             ArtifactKind.DIAGNOSTICS,
@@ -61,37 +62,21 @@ def create_fixed_data_fixture(root: Path) -> dict[str, str]:
             media_type="application/json",
             created_at=known,
         ).artifact_hash
-        raw_spec = replace(spec, name="os_fixture_raw_prices", kind=DataKind.SOURCE)
-        raw = opened.data.repository.publish(
-            spec=raw_spec,
-            recipe=BuildRecipe(
-                target=raw_spec.name,
-                implementation_hash=implementation,
-                acquisition=True,
-                parameters={"source": "synthetic_local_fixture", "fixture_version": 1},
-            ),
-            partitions=(
-                DataPartitionWrite(
-                    key={"month": "2026-10"},
-                    payload=payload,
-                    row_count=count,
-                    business_time_start=date(2026, 10, 1),
-                    business_time_end=date(2026, 10, 13),
-                ),
+        archive = SourceArchive(opened.data.repository)
+        snapshot = archive.archive(
+            SourceContent(
+                "synthetic_local_fixture",
+                spec.name,
+                schema,
+                (batch,),
+                known + timedelta(days=2),
+                RevisionMode.COMPLETE,
             ),
             environment={"fixture": "os-p02-s02-v1"},
         )
-        snapshot = SourceSnapshot(
-            source_name="synthetic_local_fixture",
-            raw_version_id=raw.version_id,
-            data_name=raw.data_name,
-            retrieved_at=known + timedelta(days=2),
-            content_hash=raw.content_hash,
-            row_count=count,
-            contract_hash=raw_spec.spec_hash,
+        payload, count = encode_partition(
+            archive.read_batches(snapshot.raw_version_id), schema=schema, batch_rows=16
         )
-        assert opened.data.repository.snapshots is not None
-        opened.data.repository.snapshots.publish_snapshot(snapshot)
         assert snapshot.snapshot_id is not None
         versions = {}
         for mode in ("complete", "current_restated"):
@@ -101,7 +86,7 @@ def create_fixed_data_fixture(root: Path) -> dict[str, str]:
                 recipe=BuildRecipe(
                     target=target.name,
                     implementation_hash=implementation,
-                    upstream_versions={"raw": raw.version_id},
+                    upstream_versions={"raw": snapshot.raw_version_id},
                     source_snapshots={"synthetic_local_fixture": snapshot.snapshot_id},
                     parameters={"fixture_version": 1, "history_mode": mode},
                 ),
@@ -119,6 +104,6 @@ def create_fixed_data_fixture(root: Path) -> dict[str, str]:
             versions[mode] = str(version.version_id)
         return {
             **versions,
-            "raw_version": str(raw.version_id),
+            "raw_version": str(snapshot.raw_version_id),
             "snapshot_id": str(snapshot.snapshot_id),
         }

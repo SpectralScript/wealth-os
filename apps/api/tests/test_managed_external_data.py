@@ -146,3 +146,28 @@ def test_标准数据导入回执迁移可往返(database):
             revision["downgrade"]()
             assert not inspect(connection).has_table(table.name)
             revision["upgrade"]()
+
+
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        "stk_mins",
+        "stk_auction_o",
+        "block_trade",
+        "stk_holdertrade",
+        "top10_holders",
+        "fund_portfolio",
+        "etf_basic",
+        "etf_share_size",
+        "rt_etf_sz_iopv",
+        "hk_hold",
+        "index_global",
+        "us_tradecal",
+        "fx_midrate",
+        "repo_daily",
+    ],
+)
+def test_固定研究接口须经TuShare来源授权(endpoint):
+    managed_data.require_registered_endpoint("tushare", endpoint)
+    with pytest.raises(managed_data.DataSourceNotAdmittedError, match="尚未绑定"):
+        managed_data.require_registered_endpoint("futu", endpoint)

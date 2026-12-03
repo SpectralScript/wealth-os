@@ -2,6 +2,7 @@
 
 from dataclasses import asdict
 
+from app.application.quant_gateway import QuantGatewayDependencyError
 from app.domain.advantage_research import (
     AdvantagePlan,
     AdvantageReportRead,
@@ -11,12 +12,25 @@ from app.domain.advantage_research import (
 
 
 def factor_cards() -> list[AtlasFactorCardRead]:
-    from wealth_quant.features.catalog.atlas_cards import atlas_factor_cards
+    try:
+        from wealth_quant.features import factor_research_category
+        from wealth_quant.features.catalog.atlas_cards import atlas_factor_cards
+    except ImportError as error:
+        raise QuantGatewayDependencyError("因子研究卡片的 WealthQuant 依赖不可用。") from error
 
-    return [
-        AtlasFactorCardRead.model_validate({**asdict(card), "evidence": dict(card.evidence)})
-        for card in atlas_factor_cards()
-    ]
+    cards = []
+    for card in atlas_factor_cards():
+        category = factor_research_category(card.code)
+        cards.append(
+            AtlasFactorCardRead.model_validate(
+                {
+                    **asdict(card),
+                    "evidence": dict(card.evidence),
+                    "category_code": category.code if category is not None else None,
+                }
+            )
+        )
+    return cards
 
 
 def native_plan(command: AdvantagePlan):

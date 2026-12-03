@@ -56,7 +56,7 @@ def preparation_source(db: Session, source_id: str) -> SourceControlConnection:
         or not source.enabled
         or source.environment not in {"development", "test"}
     ):
-        raise ValueError("请选择已启用的开发或测试 TuShare 来源；本轮只支持归档日行情的离线准备。")
+        raise ValueError("请选择已启用的开发或测试 TuShare 来源，以便从授权原始归档离线准备。")
     if source.quota_policy or source.compliance_policy:
         raise ValueError("该来源包含尚未接入的配额或使用限制，本轮离线准备不可执行。")
     return source

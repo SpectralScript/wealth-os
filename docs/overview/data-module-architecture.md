@@ -1,13 +1,13 @@
 # 数据模块架构
 
 类型：稳定集成架构
-状态：迁移目标
-最后核验：2026-08-23
-权威范围：WealthOS 数据产品入口、WealthQuant 数据边界、当前过渡实现和迁移约束
+状态：维护中
+最后核验：2026-12-03
+权威范围：WealthOS 数据产品入口与 WealthQuant 四层数据边界
 
 ## 核心结论
 
-量化数据 L1—L4 的核心实现归属独立 WealthQuant。WealthOS 不再拥有第二套数据获取、转换、PIT、物化、质量、Snapshot 或 Dataset 核心；它只通过 WealthQuant adapter 提供“外部数据源”和“标准数据”两个 Web 页面，并负责平台权限、secret、Task/ProgramRun、审计、错误展示和业务对象引用。
+量化数据按用途分为原始数据、标准数据、因子数据和模型特征。WealthQuant 负责采集、历史时点可知性（PIT）、计算、固化与血缘。WealthOS 通过 QuantGateway 展示因子目录和因子值，按需展示来源与标准数据，并负责平台权限、凭证、任务、审计和业务引用。
 
 ```text
 WealthOS /data/sources
@@ -15,11 +15,12 @@ WealthOS /data/sources
   -> QuantGateway
   -> wealth_quant.data source capabilities
 
-WealthOS /data/assets
-  -> standard product projection + Snapshot catalog/read request
-  -> QuantGateway
-  -> wealth_quant.data L1—L4 runtime
-  -> Snapshot / QueryReceipt / quality / artifact reference
+WealthOS /data/assets -> QuantGateway -> 标准数据目录及固定版本
+WealthOS /quant/factors -> QuantGateway -> 公共因子目录及固定因子值
+
+WealthQuant
+  TuShare 等来源 -> 原始归档 -> 标准版本 -> 固定因子值
+  固定因子值 + 历史股票池 + 处理计划 -> 模型特征 -> 训练或预测
 ```
 
 旧 `apps/api/wealth_os` 与 `packages/wealth_quant_data` 已在 M6 移出代码工程。M6.12 又把当前仓库
@@ -29,14 +30,14 @@ WealthOS /data/assets
 
 ## 四层数据归属
 
-| 层 | 定义 | 核心 owner | WealthOS 保存什么 |
+| 层 | 定义 | 核心归属 | WealthOS 用途 |
 |---|---|---|---|
-| L1 来源副本 | 来源 API/文件完成协议解析后的 typed Snapshot | WealthQuant | source key、运行引用、健康与权限投影 |
-| L2 标准数据 | 稳定代码、字段、类型、单位和时间语义 | WealthQuant | 目录/read projection、收藏和业务引用 |
-| L3 派生数据 | PIT、Feature、Label、Universe、State 和指标 | WealthQuant | 量化项目、研究或风险中的 artifact reference |
-| L4 应用数据集 | 训练、验证、回测或推理的不可变样本 | WealthQuant | ProgramRun 关联、使用目的和业务采用记录 |
+| L1 原始数据 | 来源响应及原始字段、采集范围与版本，以 TuShare 为主要来源 | WealthQuant | 来源登记、健康、权限和运行引用 |
+| L2 标准数据 | 清洗并统一证券标识、字段、类型、单位和时间口径的领域事实 | WealthQuant | 按需查看目录、覆盖、质量与版本 |
+| L3 因子数据 | 从固定标准数据计算的因子定义和观测值 | WealthQuant | 按 F01–F23 浏览，查看因子值、依赖、覆盖和评估 |
+| L4 模型特征 | 对固定因子值执行排名、标准化、中性化等处理得到的模型输入字段 | WealthQuant | 通过固定 Dataset 引用供训练或预测消费 |
 
-L1—L4 载荷、manifest、质量和 lineage 不复制到 WealthOS 业务表。WealthOS 可以建立可重建 read model，但不能成为第二个 writer 或改变层级语义。
+四层共用 WealthQuant 的数据版本库。Dataset 固定所选的输入范围、股票池和可选标签，可供规则、研究或模型使用。模型特征的处理口径和版本保存在固定结果的血缘中。WealthOS 保存业务引用和可重建的展示投影。
 
 ## WealthOS 产品面
 
@@ -52,7 +53,12 @@ L1—L4 载荷、manifest、质量和 lineage 不复制到 WealthOS 业务表。
 - 浏览 L2 目录、Schema、主键、时间、来源、覆盖、分区、质量和版本。
 - 只读展示 WealthQuant Snapshot/分区；有界读取和结构化构建分别进入 QuantGateway 与 WealthOS 自有 Data/Quant Worker，二者都在进程内导入量化库。
 - 显示 Snapshot、QueryReceipt、最后成功结果、影响和恢复动作。
-- L3/L4 批量构建和训练/回测数据集从量化项目、Worker 或外部 Python 发起，不恢复独立数据页面。
+- 模型特征可由 WealthQuant Python 入口从固定因子 Dataset 生成。长时间的数据准备、训练和回测在 WealthOS 由既有 Worker 编排。
+
+### 因子目录 `/quant/factors`
+
+- 按 F01–F23 浏览公共计算定义，在详情核对标准数据依赖、固定因子值及覆盖和评估。
+- 模型特征的处理、固定和回读使用 WealthQuant 原生接口。模型输入通过 Dataset 传递。
 
 目标产品不包含数据总览、数据工作流、数据导入、自动化、运行、质量、快照、权限或数据集等其它独立数据页面。账户、交易和持仓文件由各业务 owner 的导入用例处理。
 
@@ -74,8 +80,7 @@ FastAPI router
 
 ## 当前实现
 
-WealthQuant 已通过 WealthOS 自有的唯一 QuantGateway/Quant Worker 接入平台并成为 development 的 L1—L4 唯一
-技术事实源。标准数据页只读其 Snapshot catalog 与 manifest 分区；旧 WealthOS L1/L2 物化和分区
+WealthQuant 通过唯一 QuantGateway/Quant Worker 接入 development。标准数据页读取其固定版本目录和分区，因子目录读取其公共定义和固定因子值。旧 WealthOS L1/L2 物化和分区
 API 已删除。当前只发布 27 项具有 WealthQuant Snapshot/有界读取路径的产品目录投影；这些定义只描述
 业务口径，不意味着 WealthOS 拥有 payload。原 3 个 live 项因没有对应 Snapshot 契约已在 M6.18C 退役，
 来源控制面只做连接探测，不得扩成通用 endpoint/parameters 来源代理。
@@ -103,4 +108,4 @@ API 已删除。当前只发布 27 项具有 WealthQuant Snapshot/有界读取�
 - 旧包、核心代码、API、依赖、表和对象前缀已经按关闭证据完成 development 范围处置；首次非开发部署仍须独立完成备份、回读和环境准入。
 - `/data/sources` 与 `/data/assets` 的正常、空白、部分、失败和恢复状态通过 Chrome 端到端验证。
 
-当前数据开发顺序和双仓 owner 见[WealthOS 开发计划](../project/wealth-os-development-plan.md)，已完成迁移与回滚证据见[迁移关闭记录](../project/wealth-quant-migration-plan.md)，独立数据技术细节以 `../wealth-quant/docs/architecture/data-architecture.md` 为准。
+当前数据开发顺序和双仓分工见[WealthOS 开发计划](../project/wealth-os-development-plan.md)，已完成迁移与回滚证据见[迁移关闭记录](../project/wealth-quant-migration-plan.md)。技术细节见相邻 WealthQuant 仓库的 `docs/reference/data-layer-terminology.md`。

@@ -77,6 +77,7 @@ export type DataTableProps<Row, Id extends string = string> = Omit<ComponentProp
   columns: readonly Column<Row, Id>[];
   children: (rows: readonly Row[], start: number) => ReactNode;
   pageSize?: number;
+  showPagination?: boolean;
   pageSizeOptions?: readonly number[];
   controlledPageSize?: number;
   pageIndex?: number;
@@ -98,7 +99,7 @@ export type DataTableProps<Row, Id extends string = string> = Omit<ComponentProp
 
 export function DataTable<Row, Id extends string = string>({
   rows, columns, children, pageSize, controlledPageSize, pageIndex, onPageChange, onPageSizeChange, initialSort, resetKey,
-  controlledSort, serverPage, pageSizeOptions, headerClassName, headerRowClassName, bodyClassName, ...props
+  controlledSort, serverPage, pageSizeOptions, showPagination, headerClassName, headerRowClassName, bodyClassName, ...props
 }: DataTableProps<Row, Id>) {
   const [localSort, setLocalSort] = useState(initialSort);
   const sort = serverPage ? serverPage.sort : controlledSort ? controlledSort.value : localSort;
@@ -130,7 +131,7 @@ export function DataTable<Row, Id extends string = string>({
       </TableRow></TableHeader>
       <TableBody className={bodyClassName}>{children(!serverPage && size ? ordered.slice(pager.start, pager.start + size) : ordered, pager.start)}</TableBody>
     </Table>
-    {size && pageSize && total > (serverPage ? 0 : Math.min(size, pageSize)) ? <TablePagination label={props["aria-label"]}
+    {size && pageSize && total > (serverPage || showPagination ? 0 : Math.min(size, pageSize)) ? <TablePagination label={props["aria-label"]}
       page={pager.index} pageCount={pager.pages} pageSize={size} total={total} disabled={serverPage?.pending}
       pageSizeOptions={pageSizeOptions}
       onPageChange={pager.setPage} onPageSizeChange={(next) => {

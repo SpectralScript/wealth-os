@@ -13,17 +13,58 @@ from app.domain.risk_execution import canonical, content_hash
 
 OPERATION = "data.prepare"
 ITEM_CODE = "cn_a_daily_bars"
+RESEARCH_TUSHARE_ASSETS = {
+    "equity_minute_bars": "stk_mins",
+    "opening_auction_trades": "stk_auction_o",
+    "block_trade_totals": "block_trade",
+    "shareholder_trade_disclosures": "stk_holdertrade",
+    "reported_institutional_holdings": "top10_holders",
+    "reported_fund_holdings": "fund_portfolio",
+    "stock_connect_holdings": "hk_hold",
+    "limit_board_disclosures": "limit_list_d",
+    "dragon_list_disclosures": "top_list",
+    "announcement_day_observations": "anns_d",
+    "stock_attention_observations": "ths_hot",
+    "shenwan_industry_daily_returns": "sw_daily",
+    "concept_daily_returns": "dc_index",
+    "concept_daily_memberships": "dc_member",
+    "ah_daily_comparisons": "stk_ah_comparison",
+    "market_equity_turnover": "daily",
+}
 PREPARATION_PLAN_ASSETS = frozenset(
-    {"daily_prices", "trading_calendar", "adjustment_factors", "daily_indicators"}
+    {
+        "daily_prices",
+        "trading_calendar",
+        "adjustment_factors",
+        "daily_indicators",
+        "margin_balances",
+        "price_limits",
+    }
+    | RESEARCH_TUSHARE_ASSETS.keys()
 )
 PREPARATION_FIXED_ASSETS = frozenset(
     {
         "fundamental_metrics",
+        "balance_sheets",
+        "earnings_express",
+        "earnings_forecasts",
+        "shareholder_counts",
+        "suspensions",
+        "index_prices",
+        "money_flows",
+        "margin_balances",
+        "price_limits",
         "securities",
         "industry_memberships",
         "financial_income_amounts",
         "financial_balance_amounts",
         "financial_cashflow_amounts",
+        "financial_source_fields",
+        "shareholder_cash_dividend_history",
+        "analyst_annual_forecast_snapshots",
+        "ownership_disclosures",
+        "financial_share_counts",
+        *RESEARCH_TUSHARE_ASSETS,
     }
 )
 PREPARATION_ASSETS = PREPARATION_PLAN_ASSETS | PREPARATION_FIXED_ASSETS
@@ -32,6 +73,11 @@ MAX_PREPARATION_DAYS = 124
 MAX_PREPARATION_SLICES = 12
 MAX_PREPARED_PRICE_ROWS = 2 * MAX_PREPARATION_DAYS
 MAX_PREPARED_PARTITIONS = 4
+
+
+def prepared_row_limit(asset: str) -> int:
+    """按资产粒度限制固定版本，字节与分区上限由准备入口独立检查。"""
+    return {"equity_minute_bars": 40_000, "reported_fund_holdings": 20_000}.get(asset, 2_000)
 
 
 def freeze_preparation_input(
@@ -89,6 +135,8 @@ def freeze_preparation_input(
             raise ValueError("输入准备须明确日行情、交易日历及所选依赖的公共原始计划。")
         scope["plan_ids"] = dict(sorted(plan_ids.items()))
     if fixed_versions:
+        if "index_prices" in fixed_versions and fixed_dataset_id is None:
+            raise ValueError("固定指数行情须绑定已明确基准的 Dataset。")
         if (
             plan_ids is None
             or set(fixed_versions) - PREPARATION_FIXED_ASSETS
@@ -96,7 +144,7 @@ def freeze_preparation_input(
             and set(fixed_versions) - {"fundamental_metrics"}
             or any(not re.fullmatch(r"sha256:[0-9a-f]{64}", v) for v in fixed_versions.values())
         ):
-            raise ValueError("报告期依赖须随准备组指定经过核验的标准版本编号。")
+            raise ValueError("固定依赖须随准备组指定经过核验的标准版本编号。")
         scope["fixed_versions"] = dict(sorted(fixed_versions.items()))
     return canonical({**scope, "workspace_key": content_hash(scope), "shared": shared})
 

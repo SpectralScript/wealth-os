@@ -3,10 +3,10 @@
   "purpose": "仅用于固定数据浏览公共契约验收的独立合成数据，不是投资行情",
   "writer_entry": "app.infrastructure.wealth_quant.fixed_data_fixture:create_fixed_data_fixture",
   "versions": {
-    "complete": "sha256:241f856fc298d4c870f5a2a91ea85b573395a91307ac6b57b1a3e834102b7f75",
-    "current_restated": "sha256:450cc7761ab4fd2df516a0a92f9ffb91e66fa35cd44e3861fcdb9d9baa37bc33",
-    "raw_version": "sha256:480c64ac0a51ced887bc48af01e01ae859fdbbbee4ad6dc28d4f3f8c8435ae2e",
-    "snapshot_id": "sha256:530e9976a6eb832dc662041a192588ce8d08ecf14a39822f195f73d8f0b290a0"
+    "complete": "sha256:445fa7e659727cd7c051fdf18f8664fab02dec41533359224547cfaffcbf7864",
+    "current_restated": "sha256:7138dde34ea998d469eecf28d776ac2d6cbbe6698322d58bf02d1dfacdc0ab78",
+    "raw_version": "sha256:7d6a3cf02522cdd760dd324000a9f420060c3aa76d2165e5cac965d37eb87985",
+    "snapshot_id": "sha256:206fbc2a268f6640b654b35768ae7a2f320367426c34dca70ff6185ea7ffe798"
   },
   "securities": [
     "000001.SZ",
@@ -22,7 +22,7 @@
   "source_name": "synthetic_local_fixture",
   "physical_rows": 25,
   "latest_rows": 24,
-  "latest_query_hash": "sha256:a77588a3aa129ad1fab9fc0b277cf0771a81feadc2ec4703a0403b8d86ec21a3",
+  "latest_query_hash": "sha256:f9a55edb1185b96906262f8f3b726de94a6295ce449e4aac0ad68128a94c47d5",
   "expected_cells": [
     {
       "symbol": "000001.SZ",

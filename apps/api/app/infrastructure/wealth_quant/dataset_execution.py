@@ -153,7 +153,13 @@ def create(root: Path, values: dict[str, Any], identity: str) -> dict[str, Any]:
     bindings = frozen["input_bindings"]
     versions = {v["data_name"]: DataVersionId(v["version_id"]) for v in bindings}
     choice = frozen["selection"]
-    chart_fields = {"adjusted_close_price", "sma_20d", "rsi_20d"} & set(choice["features"])
+    anchored_fields = {
+        "adjusted_close_price",
+        "sma_20d",
+        "rsi_20d",
+        "earnings_yield_percentile_252d",
+        "close_limit_up_streak",
+    } & set(choice["features"])
     with ExitStack() as stack:
         opened = stack.enter_context(
             open_workspace(
@@ -168,13 +174,16 @@ def create(root: Path, values: dict[str, Any], identity: str) -> dict[str, Any]:
                 )
             )
         )
-        if expanded:
-            chart_fields |= {
+        if expanded and not frozen.get("fixed_dataset_id"):
+            anchored_fields |= {
                 name
                 for name in choice["features"]
-                if not frozen.get("fixed_dataset_id")
-                and opened.features.definition(name).adjustment.mode.value
+                if opened.features.definition(name).adjustment.mode.value
                 in {"backward_adjusted", "forward_adjusted", "total_return"}
+                or any(
+                    "daily_prices" in binding.sources
+                    for binding in opened.features.dependencies(name)
+                )
             }
         for item in () if frozen.get("fixed_dataset_id") else frozen["definitions"]:
             definition = getattr(opened, item["kind"]).definition(item["name"])
@@ -193,13 +202,13 @@ def create(root: Path, values: dict[str, Any], identity: str) -> dict[str, Any]:
             origin = sources[key]
             if (
                 binding["data_name"] == "daily_prices"
-                and chart_fields
+                and anchored_fields
                 and not frozen.get("fixed_dataset_id")
             ):
-                # 共用精确行情计划的预热锚点，避免价格和均线分别选择复权基准。
+                # 使用精确行情计划的预热日期，让价格和量额窗口都受同一授权范围约束。
                 history_start = origin.raw.read_plan(binding["plan_id"]).request.start
                 if history_start is None:
-                    raise QuantGatewayInputError("图表行情计划缺少可核验的预热日期。")
+                    raise QuantGatewayInputError("固定行情计划缺少可核验的预热日期。")
             identifier = DataVersionId(binding["version_id"])
             if origin.data.describe(identifier).version.data_name != binding["data_name"]:
                 raise QuantGatewayArtifactError("固定依赖的数据类型与冻结绑定不同。")
@@ -230,7 +239,7 @@ def create(root: Path, values: dict[str, Any], identity: str) -> dict[str, Any]:
                 end=frozen["assembly_end"],
                 features=tuple(
                     DatasetSelection(name, {"history_start": history_start})
-                    if name in chart_fields
+                    if name in anchored_fields
                     else name
                     for name in choice["features"]
                 ),

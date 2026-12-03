@@ -114,7 +114,10 @@ def publish_fixture_version(
         raw = repo.publish(
             spec=raw_spec,
             recipe=BuildRecipe(
-                target=raw_spec.name, implementation_hash=artifact.artifact_hash, acquisition=True
+                target=raw_spec.name,
+                implementation_hash=artifact.artifact_hash,
+                acquisition=True,
+                parameters={"source_name": FIXTURE, "data_name": raw_name},
             ),
             environment={"fixture": FIXTURE},
             partitions=tuple(partitions),

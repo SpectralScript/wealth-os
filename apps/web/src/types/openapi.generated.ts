@@ -734,6 +734,7 @@ export type OpenApiSchemas = {
     binding: "registered" | "library" | "specification" | "research_output";
     calculation: string;
     calculation_version: string;
+    category_code?: string | null;
     code: string;
     data_source: string;
     definition_ids: Array<string>;
@@ -2417,9 +2418,27 @@ export type OpenApiSchemas = {
     row_number: number;
     source_row_hash: string;
   };
+  "FactorCatalogEntryRead": {
+    category: OpenApiSchemas["FactorCategoryRead"];
+    consolidated?: Array<OpenApiSchemas["FactorConsolidationRead"]>;
+    coverage: OpenApiSchemas["FactorCoverageRead"];
+    definition: OpenApiSchemas["FactorSummaryRead"] | null;
+  };
   "FactorCatalogRead": {
+    categories: Array<OpenApiSchemas["FactorCategoryRead"]>;
+    entries: Array<OpenApiSchemas["FactorCatalogEntryRead"]>;
     items: Array<OpenApiSchemas["FactorSummaryRead"]>;
+    quality_factors: Array<OpenApiSchemas["FactorCoverageRead"]>;
+    research_card_counts: Record<string, number>;
     source_identity: string;
+    valuation_factors: Array<OpenApiSchemas["ValuationFactorRead"]>;
+  };
+  "FactorCategoryRead": {
+    code: string;
+    description: string;
+    group_code: string;
+    group_name: string;
+    name: string;
   };
   "FactorCompanionRead": {
     definition_hash: string;
@@ -2484,6 +2503,23 @@ export type OpenApiSchemas = {
     right_run_id: string;
     updated_at: string;
   };
+  "FactorConsolidationRead": {
+    preferred: string;
+    previous: string;
+    previous_category: OpenApiSchemas["FactorCategoryRead"];
+    previous_code: string | null;
+    previous_label: string | null;
+    reason: string;
+  };
+  "FactorCoverageRead": {
+    code: string;
+    field: string | null;
+    formula: string;
+    name: string;
+    note: string;
+    status: "registered" | "fixed_cross_section" | "missing_dependencies";
+    usage_tags?: Array<"predictor" | "risk" | "control">;
+  };
   "FactorDependencyRead": {
     column: string;
     frequency: string | null;
@@ -2495,6 +2531,8 @@ export type OpenApiSchemas = {
     assumptions: Array<string>;
     calculation_id: string;
     calendar_id: string | null;
+    consolidation?: OpenApiSchemas["FactorConsolidationRead"] | null;
+    coverage: OpenApiSchemas["FactorCoverageRead"];
     dependencies: Array<OpenApiSchemas["FactorDependencyRead"]>;
     dependency_reason: string | null;
     eligibility_lag_sessions: number;
@@ -2565,8 +2603,10 @@ export type OpenApiSchemas = {
   };
   "FactorSummaryRead": {
     availability_reason: string | null;
+    category: OpenApiSchemas["FactorCategoryRead"];
     definition_hash: string;
     description: string;
+    meaning?: string | null;
     name: string;
   };
   "FactorValueRowRead": {
@@ -11529,6 +11569,15 @@ export type OpenApiSchemas = {
     currency?: "CNY";
     policy?: "identity";
     rate?: "1";
+  };
+  "ValuationFactorRead": {
+    code: string;
+    field: string | null;
+    formula: string;
+    name: string;
+    note: string;
+    status: "registered" | "fixed_cross_section" | "missing_dependencies";
+    usage_tags?: Array<"predictor" | "risk" | "control">;
   };
   "ValuationHistory": {
     checkpoint: OpenApiSchemas["ValuationCheckpoint"] | null;

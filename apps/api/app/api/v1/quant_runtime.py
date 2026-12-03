@@ -131,7 +131,10 @@ def preview_residual_return(
 
 @router.get("/factor-research-cards", summary="查看统一变量角色及因子研究卡片")
 def list_factor_research_cards(_current_user: CurrentUser) -> list[AtlasFactorCardRead]:
-    return factor_cards()
+    try:
+        return factor_cards()
+    except QuantGatewayDependencyError as error:
+        raise _factor_catalog_error(error) from error
 
 
 @router.get("/factors", response_model=FactorCatalogRead, summary="查看因子目录")

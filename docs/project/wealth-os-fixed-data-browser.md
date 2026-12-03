@@ -51,7 +51,7 @@ HTTP 为 `GET /api/v1/data/versions?item_code=...`、`GET /api/v1/data/versions/
 
 ## 黄金样本与验证
 
-公共 writer 入口为 `apps/api/app/infrastructure/wealth_quant/fixed_data_fixture.py:create_fixed_data_fixture`；冻结规格为 `apps/api/tests/fixtures/wealth_os/fixed_data_browser/expected.json`。样本从独立临时根创建，使用公共 `encode_partition`、`DataRepository.publish` 和 `publish_snapshot`；未复制 IPC/Parquet writer、索引、修订或量化算法。固定 `synthetic_local_fixture` 来源及实际 raw version/SourceSnapshot，不用任意 artifact hash 冒充来源记录。
+公共样本入口为 `apps/api/app/infrastructure/wealth_quant/fixed_data_fixture.py:create_fixed_data_fixture`，冻结规格为 `apps/api/tests/fixtures/wealth_os/fixed_data_browser/expected.json`。样本从独立临时目录创建，先用 WealthQuant 的 `SourceArchive` 以 `synthetic_local_fixture` 归档原始批次，再回读该原始版本生成标准版本。标准版本绑定实际的原始编号和采集回执。
 
 - 完整历史版本：`sha256:241f856fc298d4c870f5a2a91ea85b573395a91307ac6b57b1a3e834102b7f75`。
 - 当前重述版本：`sha256:450cc7761ab4fd2df516a0a92f9ffb91e66fa35cd44e3861fcdb9d9baa37bc33`。

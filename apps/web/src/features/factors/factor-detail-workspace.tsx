@@ -15,20 +15,23 @@ import { ApiClientError } from "@/lib/api/core";
 import { fetchFactorDetail } from "@/lib/api/factor-catalog";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
-import { FactorAvailability } from "./factor-catalog-workspace";
+import { factorCatalogHref, factorDetailHref, factorStatuses } from "./factor-catalog-query";
+import {
+  FactorStatus, FactorUsageTags, factorCategoryLabel, factorCoverageLabel, factorPresentationStatus,
+} from "./factor-presentation";
 import { FactorDatasetWorkspace } from "./factor-dataset-workspace";
 import { FactorReadError } from "./factor-read-error";
 
 const windows: Record<string, string> = {
   trading_sessions: "个交易日", observations: "次观测", calendar_days: "个自然日",
 };
-const frequencies: Record<string, string> = { daily: "日频", report: "报告期" };
+const frequencies: Record<string, string> = { daily: "日频", minute: "分钟", report: "报告期", interval: "有效期间" };
 const adjustments: Record<string, string> = {
   not_applicable: "不适用", raw: "未复权", forward_adjusted: "前复权",
   backward_adjusted: "后复权", total_return: "总收益",
 };
 
-export function FactorDetailWorkspace({ name }: { name: string }) {
+export function FactorDetailWorkspace({ name, catalogQuery }: { name: string; catalogQuery?: string }) {
   const { accessToken, user } = useSession();
   const detail = useQuery({
     queryKey: ["factor-detail", user?.id, name],
@@ -38,14 +41,19 @@ export function FactorDetailWorkspace({ name }: { name: string }) {
   });
   const missing = detail.error instanceof ApiClientError && detail.error.status === 404;
   const factor = detail.data?.factor;
+  const coverage = detail.data?.coverage;
 
   return (
     <PageStack>
       <PageHeader
-        actionItems={[{ href: "/quant/factors", label: "返回因子目录", variant: "outline" }]}
-        aside={factor?.availability_reason === null ? <FactorAvailability supported /> : undefined}
-        description={factor?.description}
-        title={factor?.name ?? name}
+        actionItems={[{
+          href: factorCatalogHref(catalogQuery || (factor ? `category=${factor.category.code}` : "")),
+          label: "返回因子目录",
+          variant: "outline",
+        }]}
+        aside={coverage && factor ? <FactorStatus status={factorPresentationStatus(coverage, factor)} /> : undefined}
+        description={coverage?.formula}
+        title={coverage ? factorCoverageLabel(coverage) : "因子详情"}
       />
       {!accessToken || detail.isPending ? (
         <LoadingState>正在读取因子详情</LoadingState>
@@ -54,22 +62,34 @@ export function FactorDetailWorkspace({ name }: { name: string }) {
       ) : detail.isError ? (
         <FactorReadError error={detail.error} retry={() => void detail.refetch()} />
       ) : (
-        <FactorDefinition detail={detail.data} />
+        <FactorDefinition detail={detail.data} catalogQuery={catalogQuery} />
       )}
     </PageStack>
   );
 }
 
-function FactorDefinition({ detail }: { detail: OpenApiSchemas["FactorDetailRead"] }) {
-  const { factor } = detail;
-  const unit = detail.fields.find(({ name }) => name === detail.output_column)?.unit;
+function FactorDefinition({ detail, catalogQuery }: {
+  detail: OpenApiSchemas["FactorDetailRead"];
+  catalogQuery?: string;
+}) {
+  const { factor, coverage, consolidation } = detail;
+  const output = detail.fields.find(({ name }) => name === detail.output_column);
+  const fields = output ? [output, ...detail.fields.filter((field) => field !== output)] : detail.fields;
   const calendar = detail.calendar_id ?? "库未声明";
   const parameters = Object.entries(detail.parameters);
   return (
     <>
+      {consolidation ? <Alert>
+        <AlertTitle>此口径已归并</AlertTitle>
+        <AlertDescription className="grid gap-2">
+          <p>{consolidation.reason}</p>
+          <Link className="w-fit font-medium text-primary underline-offset-4 hover:underline"
+            href={factorDetailHref(consolidation.preferred, "", catalogQuery ?? "")}>查看首选因子</Link>
+        </AlertDescription>
+      </Alert> : null}
       {factor.availability_reason ? (
         <Alert>
-          <AlertTitle>自动评估受限</AlertTitle>
+          <AlertTitle>{factorStatuses[factorPresentationStatus(coverage, factor)]}</AlertTitle>
           <AlertDescription className="break-words">{factor.availability_reason}</AlertDescription>
         </Alert>
       ) : null}
@@ -84,11 +104,21 @@ function FactorDefinition({ detail }: { detail: OpenApiSchemas["FactorDetailRead
             </CardDescription>
           </CardHeader>
           <CardContent>
+            {coverage.note ? <p className="mb-3 text-sm text-muted-foreground">{coverage.note}</p> : null}
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
+              <Definition label="因子分类" value={`${factor.category.group_name} / ${factorCategoryLabel(factor.category)}`} />
+              {coverage.usage_tags?.length ? (
+                <div>
+                  <dt className="text-muted-foreground">研究用途</dt>
+                  <dd><FactorUsageTags tags={coverage.usage_tags} /></dd>
+                </div>
+              ) : null}
+              <Definition label="英文标识" value={coverage.code} />
+              <Definition label="计算标识" value={factor.name} />
               <Definition label="定义版本" value={String(detail.version)} />
               <Definition label="自动评估频率" value={detail.evaluation_frequency ? "日频" : "未声明"} />
               <Definition label="计算方法" value={detail.calculation_id} />
-              <Definition label="输出单位" value={unit ?? "库未声明"} />
+              <Definition label="输出单位" value={output?.unit ?? "库未声明"} />
               <Definition label="回看窗口" value={`${detail.window_length} ${windows[detail.window_unit] ?? detail.window_unit}`} />
               <Definition label="最低观测数" value={String(detail.minimum_observations)} />
               <Definition label="窗口末端滞后" value={`${detail.window_end_lag} ${windows[detail.window_unit] ?? detail.window_unit}`} />
@@ -122,8 +152,7 @@ function FactorDefinition({ detail }: { detail: OpenApiSchemas["FactorDetailRead
       </div>
       <Card className="min-w-0">
         <CardHeader>
-          <CardTitle>因子值的数据依赖</CardTitle>
-          {detail.dependency_reason ? <CardDescription>{detail.dependency_reason} 以下为定义中的输入，标准数据绑定尚未确认。</CardDescription> : null}
+          <CardTitle>计算所用的标准数据</CardTitle>
         </CardHeader>
         <CardContent>
           {detail.dependencies.length ? (
@@ -147,7 +176,7 @@ function FactorDefinition({ detail }: { detail: OpenApiSchemas["FactorDetailRead
         <CardContent className="flex flex-col gap-4">
           <Table aria-label="因子输出字段">
             <TableHeader><TableRow><TableHead>字段</TableHead><TableHead>类型</TableHead><TableHead>单位</TableHead><TableHead>可为空</TableHead></TableRow></TableHeader>
-            <TableBody>{detail.fields.map((field) => (
+            <TableBody>{fields.map((field) => (
               <TableRow key={field.name}>
                 <TableCell>{field.name}{field.name === detail.output_column ? "（因子值）" : ""}</TableCell>
                 <TableCell>{field.type}</TableCell>
