@@ -118,6 +118,9 @@ class QuantFactorCategory:
     description: str
 
 
+FactorPublicationKind = Literal["study", "comparison", "monitoring"]
+
+
 @dataclass(frozen=True, slots=True)
 class QuantFactorSummary:
     name: str
@@ -149,23 +152,47 @@ class QuantFactorConsolidation:
     previous_label: str | None = None
 
 
+QuantFactorObjectType = Literal[
+    "stock", "etf", "market_board", "industry_board", "theme_board", "custom_board"
+]
+
+
 @dataclass(frozen=True, slots=True)
 class QuantFactorCatalogEntry:
     category: QuantFactorCategory
     definition: QuantFactorSummary | None
     coverage: QuantFactorCoverage
+    object_types: tuple[QuantFactorObjectType, ...]
+    factor_id: str
+    window: str | None
+    value_transform: str | None
+    is_default_definition: bool
     consolidated: tuple[QuantFactorConsolidation, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class QuantFactorWindowVariant:
+    value: str
+    label: str
+    field: str
+    code: str
+    name: str
+
+
+@dataclass(frozen=True, slots=True)
+class QuantFactorWindowTemplate:
+    key: str
+    default_field: str
+    variants: tuple[QuantFactorWindowVariant, ...]
 
 
 @dataclass(frozen=True, slots=True)
 class QuantFactorCatalog:
     source_identity: str
-    items: tuple[QuantFactorSummary, ...]
     categories: tuple[QuantFactorCategory, ...]
     research_card_counts: Mapping[str, int]
-    valuation_factors: tuple[QuantFactorCoverage, ...] = ()
-    quality_factors: tuple[QuantFactorCoverage, ...] = ()
-    entries: tuple[QuantFactorCatalogEntry, ...] = ()
+    entries: tuple[QuantFactorCatalogEntry, ...]
+    window_templates: tuple[QuantFactorWindowTemplate, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -174,6 +201,37 @@ class QuantFactorDependency:
     sources: tuple[str, ...]
     frequency: str | None
     observation_lag_sessions: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class QuantFactorReference:
+    title: str
+    url: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class QuantFactorMetadata:
+    factor_id: str
+    description: str
+    roles: tuple[str, ...]
+    expected_direction: str
+    candidate_horizons: tuple[int, ...]
+    sources: tuple[QuantFactorReference, ...]
+    research_status: str
+    output_frequency: str | None
+    native_frequency: str | None
+    observation_timing: str | None
+    availability_rule: str | None
+    input_missing_policies: tuple[str, ...]
+    requires_history_start: bool
+    warmup_sessions: int | None
+    intermediate_factors: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class QuantFactorParameterOption:
+    definition_id: str
+    label: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -186,8 +244,6 @@ class QuantFactorDetail:
     output_column: str
     fields: tuple[QuantSourceField, ...]
     dependencies: tuple[QuantFactorDependency, ...]
-    dependency_reason: str | None
-    evaluation_frequency: str | None
     window_length: int
     window_unit: str
     minimum_observations: int
@@ -200,7 +256,12 @@ class QuantFactorDetail:
     assumptions: tuple[str, ...]
     invalidation_conditions: tuple[str, ...]
     coverage: QuantFactorCoverage
+    object_types: tuple[QuantFactorObjectType, ...]
+    etf_dependencies: tuple[QuantFactorDependency, ...]
+    metadata: QuantFactorMetadata
     consolidation: QuantFactorConsolidation | None = None
+    window_template: QuantFactorWindowTemplate | None = None
+    parameter_options: tuple[QuantFactorParameterOption, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -220,6 +281,7 @@ class QuantInputDefinitions:
     source_identity: str
     items: tuple[QuantInputDefinition, ...]
     readiness_policies: Mapping[str, Mapping[str, float | int | bool]] = field(default_factory=dict)
+    window_templates: tuple[QuantFactorWindowTemplate, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -346,8 +408,9 @@ class QuantFactorPage:
 class QuantFactorValuesRequest:
     dataset: QuantDatasetInspectionRequest
     factor: str
-    definition_hash: str
+    definition_hash: str | None
     page: QuantFactorPage | None = None
+    transform_json: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -1041,7 +1104,9 @@ class QuantGateway(Protocol):
 
     def list_factors(self) -> QuantFactorCatalog: ...
 
-    def describe_factor(self, name: str) -> QuantFactorDetail | None: ...
+    def describe_factor(
+        self, name: str, *, window: str | None = None, value_transform: str | None = None
+    ) -> QuantFactorDetail | None: ...
 
     def describe_input_definitions(self) -> QuantInputDefinitions: ...
 
@@ -1065,6 +1130,28 @@ class QuantGateway(Protocol):
     def inspect_dataset(self, request: QuantDatasetInspectionRequest) -> Mapping[str, object]: ...
 
     def read_factor_values(self, request: QuantFactorValuesRequest) -> Mapping[str, object]: ...
+
+    def preview_factor(
+        self, name: str, *, workspace_key: str, allowed_versions: tuple[str, ...],
+        bounds: tuple[date, date] | None, authorized_symbols: tuple[str, ...],
+        expanded: bool = False,
+        closed_through: date | None = None,
+        object_type: str | None = None,
+        defer_market: bool = False,
+        quick_market: bool = False,
+        horizon: int | None = None,
+    ) -> Mapping[str, object]: ...
+
+    def factor_input_readiness(
+        self, sources: tuple[tuple[str, tuple[str, ...]], ...],
+    ) -> dict[str, list[str]]: ...
+
+    def factor_publications(
+        self, kind: FactorPublicationKind, *, workspace_key: str,
+        allowed_versions: tuple[str, ...], bounds: tuple[date, date] | None,
+        authorized_symbols: tuple[str, ...], subject: str | None = None,
+        identifier: str | None = None,
+    ) -> Sequence[Mapping[str, object]]: ...
 
     def evaluate_factor(self, request: QuantFactorEvaluationRequest) -> Mapping[str, object]: ...
 

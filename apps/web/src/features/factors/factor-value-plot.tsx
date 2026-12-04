@@ -18,7 +18,7 @@ import type { OpenApiSchemas } from "@/types/openapi.generated";
 registerChartModules([ScatterChart, GridComponent, TooltipComponent, SVGRenderer]);
 
 export type FactorPlotMode = "distribution" | "time";
-type ValueRow = OpenApiSchemas["FactorValueRowRead"];
+type ValueRow = Pick<OpenApiSchemas["FactorValueRowRead"], "sample_date" | "entity_id" | "value">;
 export type FactorPlotLine = { name: string; rows: ValueRow[]; unit?: string | null };
 
 export function FactorValuePlot({ rows, mode, unit, lines, range, history, pointsScale }: {
@@ -58,7 +58,7 @@ function FactorTimeSeries({ rows, unit, lines, range, history, pointsScale }: {
       });
     });
   }, [rows, lines, unit, pointsScale]);
-  return <MetricSeriesChart label="固定因子时间图表" plots={plots} range={range} history={history} />;
+  return <MetricSeriesChart label="因子时间图表" plots={plots} range={range} history={history} />;
 }
 
 function FactorDistribution({ rows, unit }: { rows: ValueRow[]; unit: string | null }) {

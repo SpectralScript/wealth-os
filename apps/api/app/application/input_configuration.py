@@ -5,11 +5,12 @@ from __future__ import annotations
 import json
 from collections.abc import Callable, Sequence
 from dataclasses import asdict
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
+from functools import partial
 from typing import Any
 from uuid import NAMESPACE_URL, uuid5
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
@@ -18,6 +19,7 @@ from app.application.data_preparation import preparation_source
 from app.application.fixed_data import FixedDataCorruptionError
 from app.application.program_runs import ExecutionEnvironmentError, ExecutionForbiddenError
 from app.application.quant_gateway import (
+    FactorPublicationKind,
     QuantFactorPage,
     QuantFactorValuesRequest,
     QuantFixedDataQuery,
@@ -40,16 +42,26 @@ from app.domain.data_preparation import (
 )
 from app.domain.dataset_readiness import freeze_policy
 from app.domain.factor_observation_scope import observation_limits
-from app.domain.input_configuration import InputConfigurationRequest, dataset_blockers
+from app.domain.input_configuration import (
+    InputConfigurationRequest,
+    dataset_blockers,
+    expected_dataset_features,
+)
 from app.domain.program_run import IdempotencyConflictError
 from app.domain.risk_execution import canonical, content_hash
 from app.models import AuditLog, User
+from app.models.factor_close_feed import FactorCloseFeed
 from app.models.fixed_data import FixedDataAccessReference
 from app.models.input_configuration import InputConfiguration, InputDatasetBinding
 from app.models.program_run import ProgramRunRecord
+from app.models.source_control import SourceControlConnection
 
 _WRITE_ROLES = {"admin", "operator", "researcher"}
 _READ_ROLES = _WRITE_ROLES | {"viewer", "trader"}
+type _FactorPublicationSource = tuple[
+    str, tuple[str, ...], tuple[date, date] | None, tuple[str, ...], date | None
+]
+type _FactorInputReadiness = dict[str, list[str]]
 
 
 class InputConfigurationConflictError(ValueError):
@@ -130,6 +142,8 @@ class InputConfigurations:
             if source_binding is None and set(detail.source_names) != {"synthetic_local_fixture"}:
                 raise InputConfigurationConflictError("来源缺少可核对使用限制的宿主运行绑定。")
             bundled = reference.input_versions_json is not None
+            if request.factor_transforms and not bundled:
+                raise CatalogValidationError("因子变换需要含固定交易日历的受管准备组。")
             limits = observation_limits(request.observation_profile)
             maximum_price_rows = limits.price_rows if bundled else 62
             maximum_partitions = limits.partitions if bundled else 2
@@ -233,6 +247,8 @@ class InputConfigurations:
             }
             if request.observation_profile is None:
                 values["selection"].pop("observation_profile")
+            if not request.factor_transforms:
+                values["selection"].pop("factor_transforms")
             if bundled:
                 bindings, missing = self._input_bindings(
                     db,
@@ -241,6 +257,7 @@ class InputConfigurations:
                     selected,
                     request.dependency_references,
                     expanded=expanded,
+                    transforms=values["selection"].get("factor_transforms", ()),
                 )
                 assert prepared_run is not None
                 if request.observation_profile != scope.get("observation_profile"):
@@ -433,6 +450,7 @@ class InputConfigurations:
                     values["definitions"],
                     selection.get("dependency_references", {}),
                     expanded=expanded,
+                    transforms=selection.get("factor_transforms", ()),
                 )
                 if bindings != values["input_bindings"] or missing != values["missing_inputs"]:
                     raise InputConfigurationConflictError(
@@ -495,8 +513,16 @@ class InputConfigurations:
         overrides: dict[str, str],
         *,
         expanded: bool = False,
+        transforms: Sequence[dict[str, Any]] = (),
     ) -> tuple[Sequence[dict[str, Any]], Sequence[str]]:
         required = {"daily_prices", *(asset for d in definitions for asset in d["input_assets"])}
+        needs_industry_history = any(
+            item["method"] in {"IND_RANK", "IND_NEUTRAL"} for item in transforms
+        )
+        if transforms:
+            required.add("trading_calendar")
+        if needs_industry_history:
+            required.add("industry_memberships")
         if set(overrides) - required or "daily_prices" in overrides:
             raise CatalogValidationError(
                 "依赖引用只能覆盖所选定义的非行情资产，主行情由所选版本固定。"
@@ -520,6 +546,12 @@ class InputConfigurations:
 
             detail = self._call(describe_dependency)
             if (
+                needs_industry_history
+                and asset == "industry_memberships"
+                and detail.history_mode != "complete"
+            ):
+                raise CatalogValidationError("行业变换需要有完整披露历史的固定行业成分版本。")
+            if (
                 detail.data_name != asset
                 or detail.kind != "standard"
                 or detail.encoded_bytes > 8 * 1024 * 1024
@@ -538,6 +570,148 @@ class InputConfigurations:
             )
         return bindings, missing
 
+    def preview_factor(
+        self, principal: CatalogPrincipal, name: str, *,
+        expanded: bool = False, object_type: str | None = None, defer_market: bool = False,
+        horizon: int | None = None, quick_market: bool = False,
+    ) -> dict[str, Any]:
+        """将当前授权样本的动态评估交给 Wealth Quant。"""
+        self._require(principal)
+        factor = self._call(lambda: self.gateway.describe_factor(name))
+        if not factor or factor.factor.availability_reason:
+            return {
+                "state": "unsupported", "rows": [],
+                "message": factor.factor.availability_reason if factor else "该因子暂无计算定义。",
+            }
+        fallback: dict[str, Any] | None = None
+        best = (0, "", 0, -999)
+        with self.sessions() as db, db.begin():
+            sources = self._publication_sources(db, principal)
+        candidates = sorted(sources, key=lambda item: (item[4] is None, bool(item[0])))
+        for key, versions, bounds, symbols, confirmed in candidates or [("", (), None, (), None)]:
+            preview: dict[str, Any] = dict(self._call(partial(
+                self.gateway.preview_factor, factor.factor.name, workspace_key=key,
+                allowed_versions=versions, bounds=bounds, authorized_symbols=symbols,
+                expanded=expanded,
+                closed_through=confirmed,
+                **({"object_type": object_type} if object_type else {}),
+                **({"horizon": horizon} if horizon is not None else {}),
+                **({"defer_market": True} if defer_market and confirmed and not symbols else {}),
+                **({"quick_market": True} if quick_market and confirmed and not symbols else {}),
+            )))
+            evaluation = preview.get("evaluation") or {}
+            scope = preview.get("scope") or {}
+            paired = max(
+                evaluation.get("paired_count") or 0,
+                max((item["paired_count"] for item in evaluation.get("horizon_comparison", ())),
+                    default=0),
+            )
+            if confirmed and not symbols and (paired or preview.get("state") == "pending"):
+                return preview
+            missing = min(
+                (len(item["missing_inputs"]) for item in preview.get("sample_gaps", ())),
+                default=0 if scope else 999,
+            )
+            rank = (
+                2 if paired else 1 if preview.get("state") == "pending" else 0,
+                str(scope.get("end") or ""),
+                paired,
+                -missing,
+            )
+            if fallback is None or rank > best:
+                fallback = preview
+                best = rank
+        assert fallback is not None
+        return fallback
+
+    def factor_input_readiness(self, principal: CatalogPrincipal) -> _FactorInputReadiness:
+        self._require(principal)
+        with self.sessions() as db, db.begin():
+            sources = self._publication_sources(db, principal)
+        return self._call(lambda: self.gateway.factor_input_readiness(
+            tuple((key, versions) for key, versions, _, _, _ in sources)
+        ))
+
+    def factor_publications(
+        self, principal: CatalogPrincipal, kind: FactorPublicationKind,
+        *, subject: str | None = None, identifier: str | None = None,
+    ) -> Sequence[dict[str, Any]]:
+        """只读合并当前账号获授权的研究发布范围。"""
+        self._require(principal)
+        publications: dict[str, dict[str, Any]] = {}
+        with self.sessions() as db, db.begin():
+            for key, versions, bounds, symbols, _ in self._publication_sources(db, principal):
+                for report in self._call(partial(
+                    self.gateway.factor_publications, kind, workspace_key=key,
+                    allowed_versions=versions, bounds=bounds, authorized_symbols=symbols,
+                    subject=subject, identifier=identifier,
+                )):
+                    record: dict[str, Any] = dict(report)
+                    publications.setdefault(record["id"], record)
+        return sorted(
+            publications.values(), key=lambda row: (row["created_at"], row["id"]), reverse=True,
+        )[:20]
+
+    def _publication_sources(
+        self, db: Session, principal: CatalogPrincipal,
+    ) -> Sequence[_FactorPublicationSource]:
+        refs = db.scalars(
+            select(FixedDataAccessReference)
+            .where(or_(
+                FixedDataAccessReference.shared.is_(True),
+                FixedDataAccessReference.owner_subject == principal.subject,
+            ))
+            .order_by(
+                FixedDataAccessReference.registered_at.desc(), FixedDataAccessReference.id,
+            )
+        ).all()
+        sources: list[_FactorPublicationSource] = []
+        for ref in refs:
+            if not (ref.workspace_key and ref.input_versions_json and ref.preparation_run_id):
+                continue
+            try:
+                self._source_binding(db, ref)
+            except InputConfigurationConflictError:
+                continue
+            run = db.get(ProgramRunRecord, ref.preparation_run_id)
+            assert run is not None
+            coverage = json.loads(run.input_json)
+            bounds = date.fromisoformat(coverage["start"]), date.fromisoformat(coverage["end"])
+            versions = tuple(
+                item["version_id"] for item in json.loads(ref.input_versions_json).values()
+            )
+            sources.append((ref.workspace_key, versions, bounds, tuple(coverage["symbols"]), None))
+        common = tuple(dict.fromkeys(ref.version_id for ref in refs if not ref.workspace_key))
+        if common:
+            sources.append(("", common, None, (), None))
+        if principal.subject.startswith("user:"):
+            feed = db.scalar(
+                select(FactorCloseFeed)
+                .join(
+                    SourceControlConnection,
+                    FactorCloseFeed.source_id == SourceControlConnection.id,
+                )
+                .where(
+                    FactorCloseFeed.owner_id == principal.subject.removeprefix("user:"),
+                    SourceControlConnection.enabled.is_(True),
+                    SourceControlConnection.lock_version == FactorCloseFeed.source_revision,
+                )
+            )
+            if (
+                feed and feed.workspace_key and feed.sample_start
+                and feed.ready_through and feed.versions
+            ):
+                from wealth_quant.workspace import FACTOR_CLOSE_FUNDS
+
+                sources.append((
+                    feed.workspace_key,
+                    tuple(feed.versions),
+                    (feed.sample_start, feed.ready_through + timedelta(days=1)),
+                    () if feed.market_wide else tuple(feed.symbols) + FACTOR_CLOSE_FUNDS,
+                    feed.ready_through,
+                ))
+        return sources
+
     def factor_values(
         self,
         principal: CatalogPrincipal,
@@ -550,6 +724,7 @@ class InputConfigurations:
 
         frozen = self.get(principal, identifier, include_dataset=False, historical_values=True)
         snapshot = frozen["snapshot"]
+        choice = snapshot["selection"]
         try:
             dataset = inspection_request(frozen)
         except ValueError as error:
@@ -562,19 +737,22 @@ class InputConfigurations:
             ),
             None,
         )
-        if definition is None or factor not in snapshot["selection"]["features"]:
+        transform = next(
+            (item for item in choice.get("factor_transforms", ()) if item["name"] == factor), None
+        )
+        if transform is None and (definition is None or factor not in choice["features"]):
             raise CatalogValidationError("固定 Dataset 未包含当前因子，请选择对应的冻结配置。")
-        expanded = snapshot["selection"].get("observation_profile") is not None
+        expanded = choice.get("observation_profile") is not None
         if page is not None and not expanded:
             raise CatalogValidationError("旧配置只能读取原固定范围，请另冻扩展配置后再筛选。")
         request = QuantFactorValuesRequest(
             dataset,
             factor,
-            definition["definition_hash"],
+            definition["definition_hash"] if definition is not None else None,
             (page or QuantFactorPage()) if expanded else None,
+            canonical(transform) if transform is not None else None,
         )
         report: dict[str, Any] = dict(self._call(lambda: self.gateway.read_factor_values(request)))
-        choice = snapshot["selection"]
         expected_versions = sorted(
             (item["data_name"], item["version_id"]) for item in snapshot["input_bindings"]
         )
@@ -605,13 +783,15 @@ class InputConfigurations:
             report["dataset_id"] != dataset.dataset_id
             or report["source_identity"] != snapshot["source_identity"]
             or canonical(report["policy"]) != dataset.policy_json
-            or any(
-                report[k] != choice[k] for k in ("start", "end", "symbols", "features", "labels")
-            )
+            or report["features"] != expected_dataset_features(choice)
+            or any(report[k] != choice[k] for k in ("start", "end", "symbols", "labels"))
             or sorted((item["data_name"], item["version_id"]) for item in report["standard_inputs"])
             != expected_versions
             or report["factor"] != factor
-            or report["definition_hash"] != definition["definition_hash"]
+            or (
+                definition is not None
+                and report["definition_hash"] != definition["definition_hash"]
+            )
             or (
                 choice["required_history_mode"] == "complete"
                 and report["history_mode"] != "complete"

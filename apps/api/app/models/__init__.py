@@ -23,7 +23,13 @@ from app.models.corporate_action import (
 )
 from app.models.decision_outcome import DecisionOutcome, DecisionOutcomeTrade
 from app.models.external_fact import ExternalFactImport, ExternalLedgerPosting
+from app.models.factor_close_feed import FactorCloseFeed
 from app.models.factor_comparison import FactorComparisonView
+from app.models.factor_lifecycle import (
+    FactorLifecycleEvent,
+    FactorLifecycleRecord,
+    FactorStudyEvidence,
+)
 from app.models.fixed_data import FixedDataAccessReference
 from app.models.futu_minute_session import FutuMinuteSession
 from app.models.fx_conversion import (
@@ -131,6 +137,9 @@ from app.models.workflow import (
 )
 
 __all__ = [
+    "FactorLifecycleEvent",
+    "FactorLifecycleRecord",
+    "FactorStudyEvidence",
     "AdvantageStudy",
     "StrategyCertification",
     "StrategyEvidenceReview",
@@ -157,6 +166,7 @@ __all__ = [
     "ModelExperiment",
     "ExternalFactImport",
     "ExternalLedgerPosting",
+    "FactorCloseFeed",
     "FactorComparisonView",
     "FixedDataAccessReference",
     "ProgramRunRecord",

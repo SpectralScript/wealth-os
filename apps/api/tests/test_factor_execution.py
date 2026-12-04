@@ -119,7 +119,7 @@ def fixed_store(tmp_path_factory):
                 else (FIRST, LAST)
             )
             plan = workspace.raw.prepare(RawDataRequest(name, entities, start, end))
-            version = workspace.raw.publish(plan).version
+            version = workspace.data.publish_raw_plan(plan).version
             bindings.append(
                 {
                     "data_name": name,

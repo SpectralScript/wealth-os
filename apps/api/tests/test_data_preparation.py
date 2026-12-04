@@ -207,6 +207,7 @@ def test固定指数行情授权必须来自已发布Dataset中实际消费指�
 def test公共准备无凭证并冻结计划后可恢复发布(prepared, monkeypatch, tmp_path):
     from wealth_quant import WorkspaceConfig, open_workspace
     from wealth_quant.providers.tushare import TushareConfig
+    from wealth_quant.workspace.data import WorkspaceData
     from wealth_quant.workspace.raw import WorkspaceRawData
 
     _sessions, root, inputs, _profile, gateway, ids = prepared
@@ -216,14 +217,14 @@ def test公共准备无凭证并冻结计划后可恢复发布(prepared, monkeyp
     monkeypatch.setattr(
         TushareConfig, "resolve", Mock(side_effect=AssertionError("离线不得读取凭证"))
     )
-    original = WorkspaceRawData.publish
+    original = WorkspaceData.publish_raw_plan
     monkeypatch.setattr(
-        WorkspaceRawData, "publish", Mock(side_effect=RuntimeError("模拟发布前中断"))
+        WorkspaceData, "publish_raw_plan", Mock(side_effect=RuntimeError("模拟发布前中断"))
     )
     with pytest.raises(QuantGatewayArtifactError):
         gateway.prepare_data(QuantDataPreparationRequest(inputs))
     assert (Path(ids["root"]) / "preparation-plan.json").is_file()
-    monkeypatch.setattr(WorkspaceRawData, "publish", original)
+    monkeypatch.setattr(WorkspaceData, "publish_raw_plan", original)
     monkeypatch.setattr(
         WorkspaceRawData, "prepare", Mock(side_effect=AssertionError("恢复禁止重新选择归档"))
     )
@@ -242,7 +243,7 @@ def test公共准备无凭证并冻结计划后可恢复发布(prepared, monkeyp
             environment={"execution_environment_id": identity},
         )
     ) as workspace:
-        direct = workspace.raw.publish(workspace.raw.read_plan(ids["plan_id"]))
+        direct = workspace.data.publish_raw_plan(workspace.raw.read_plan(ids["plan_id"]))
     assert first == {
         **expected["result"],
         "workspace_key": current["workspace_key"],

@@ -6,6 +6,13 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.data_platform import SourceApiFieldRead
 
+FACTOR_IDENTIFIER_PATTERN = r"^[a-z_][a-z0-9_]*(?:\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)?$"
+FACTOR_WINDOW_PATTERN = r"^[0-9a-z:/]{1,32}$"
+
+FactorObjectType = Literal[
+    "stock", "etf", "market_board", "industry_board", "theme_board", "custom_board"
+]
+
 
 class FactorCategoryRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -40,10 +47,6 @@ class FactorCoverageRead(BaseModel):
     usage_tags: list[Literal["predictor", "risk", "control"]] = Field(default_factory=list)
 
 
-class ValuationFactorRead(FactorCoverageRead):
-    pass
-
-
 class FactorConsolidationRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -61,19 +64,41 @@ class FactorCatalogEntryRead(BaseModel):
     category: FactorCategoryRead
     definition: FactorSummaryRead | None
     coverage: FactorCoverageRead
+    object_types: list[FactorObjectType]
+    factor_id: str
+    window: str | None
+    value_transform: Literal["log", "log1p"] | None
+    is_default_definition: bool
     consolidated: list[FactorConsolidationRead] = Field(default_factory=list)
+
+
+class FactorWindowVariantRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    value: str
+    label: str
+    field: str
+    code: str
+    name: str
+
+
+class FactorWindowTemplateRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    key: str
+    default_field: str
+    variants: list[FactorWindowVariantRead]
 
 
 class FactorCatalogRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     source_identity: str
-    items: list[FactorSummaryRead]
     categories: list[FactorCategoryRead]
     research_card_counts: dict[str, int]
-    valuation_factors: list[ValuationFactorRead]
-    quality_factors: list[FactorCoverageRead]
     entries: list[FactorCatalogEntryRead]
+    window_templates: list[FactorWindowTemplateRead] = Field(default_factory=list)
+    evaluation_missing_inputs: dict[str, list[str]] = Field(default_factory=dict)
 
 
 class FactorDependencyRead(BaseModel):
@@ -83,6 +108,42 @@ class FactorDependencyRead(BaseModel):
     sources: list[str]
     frequency: str | None
     observation_lag_sessions: int | None
+
+
+class FactorReferenceRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    title: str
+    url: str | None
+
+
+class FactorMetadataRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    factor_id: str
+    description: str
+    roles: list[
+        Literal["alpha_candidate", "risk_exposure", "control", "environment", "trend_indicator"]
+    ]
+    expected_direction: Literal["positive", "negative", "conditional", "non_monotonic", "unknown"]
+    candidate_horizons: list[int]
+    sources: list[FactorReferenceRead]
+    research_status: Literal["draft", "evaluated", "approved", "deprecated"]
+    output_frequency: str | None
+    native_frequency: str | None
+    observation_timing: Literal["end_of_day", "market_open"] | None
+    availability_rule: str | None
+    input_missing_policies: list[Literal["error", "drop_output", "propagate", "constant"]]
+    requires_history_start: bool
+    warmup_sessions: int | None
+    intermediate_factors: list[str]
+
+
+class FactorParameterOptionRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    definition_id: str
+    label: str
 
 
 class FactorDetailRead(BaseModel):
@@ -96,8 +157,6 @@ class FactorDetailRead(BaseModel):
     output_column: str
     fields: list[SourceApiFieldRead]
     dependencies: list[FactorDependencyRead]
-    dependency_reason: str | None
-    evaluation_frequency: Literal["daily"] | None
     window_length: int
     window_unit: str
     minimum_observations: int
@@ -110,4 +169,9 @@ class FactorDetailRead(BaseModel):
     assumptions: list[str]
     invalidation_conditions: list[str]
     coverage: FactorCoverageRead
+    object_types: list[FactorObjectType]
+    etf_dependencies: list[FactorDependencyRead]
+    metadata: FactorMetadataRead
     consolidation: FactorConsolidationRead | None = None
+    window_template: FactorWindowTemplateRead | None = None
+    parameter_options: list[FactorParameterOptionRead] = Field(default_factory=list)

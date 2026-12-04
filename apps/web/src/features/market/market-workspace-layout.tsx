@@ -2,22 +2,9 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 
-import type { TabLevel } from "@/components/ui/tab-styles";
-import { TabsList, TabsTrigger } from "@/components/ui/tabs";
+export { WorkspaceViewTabs as MarketWorkspaceTabs } from "@/components/layout/workspace-detail-layout";
 
 type MarketView = { value: string; label: string };
-
-export function MarketWorkspaceTabs({ label, views, pageNavigation = false, level }: {
-  label: string; views: readonly MarketView[]; pageNavigation?: boolean; level?: TabLevel;
-}) {
-  return (
-    <TabsList aria-label={label} level={level} className={pageNavigation ? "xl:sticky xl:top-[var(--workspace-bar-height)] xl:z-[8] xl:bg-background" : undefined}>
-      {views.map(({ value, label }) => (
-        <TabsTrigger key={value} value={value}>{label}</TabsTrigger>
-      ))}
-    </TabsList>
-  );
-}
 
 function subscribeToLocation(notify: () => void) {
   window.addEventListener("hashchange", notify);

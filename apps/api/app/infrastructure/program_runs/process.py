@@ -18,6 +18,7 @@ from app.domain.factor_execution import validate_factor_result
 from app.domain.fixed_backtest import ARTIFACT_KIND as BACKTEST_ARTIFACT_KIND
 from app.domain.fixed_backtest import OPERATION as BACKTEST_OPERATION
 from app.domain.fixed_backtest import FixedBacktestInput, validate_backtest_result
+from app.domain.input_configuration import expected_dataset_features
 from app.domain.model_baseline import OPERATION as BASELINE_OPERATION
 from app.domain.model_baseline import ModelBaselineInput, validate_baseline_result
 from app.domain.model_validation import OPERATION as VALIDATION_OPERATION
@@ -315,9 +316,8 @@ def validate_response(
                 for k in ("workspace_key", "configuration_id", "configuration_hash")
             )
             or result["source_identity"] != config["source_identity"]
-            or any(
-                result[k] != choice[k] for k in ("features", "labels", "symbols", "start", "end")
-            )
+            or result["features"] != expected_dataset_features(choice)
+            or any(result[k] != choice[k] for k in ("labels", "symbols", "start", "end"))
             or not all(
                 isinstance(result[k], str) and re.fullmatch(r"sha256:[0-9a-f]{64}", result[k])
                 for k in ("dataset_id", "snapshot_id")

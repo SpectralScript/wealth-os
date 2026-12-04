@@ -173,11 +173,7 @@ export class DataPlatformClient {
     );
   }
 
-  submitFactorEvaluation(id: string, body: OpenApiSchemas["FactorEvaluationCreate"], key: string) {
-    return this.request<DatasetMaterializationRead>(`/api/v1/data/input-configurations/${encodeURIComponent(id)}/factor-evaluations`, {
-      method: "POST", body, headers: { "Idempotency-Key": key },
-    });
-  }
+
 
   getInputDatasetRun(id: string, signal?: AbortSignal) {
     return this.request<OpenApiSchemas["RiskExecutionRead"]>(`/api/v1/program-runs/${encodeURIComponent(id)}`, { signal });

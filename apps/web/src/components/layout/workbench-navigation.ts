@@ -153,6 +153,7 @@ const detailGroups = [
     [["/research/hypotheses", "研究假设"], "/research/projects"],
     [["/research/events", "研究事件"], "/research/projects"],
     [["/quant/factors/research", "因子研究"], "/quant/factors"],
+    [["/quant/factors/correlations", "因子相关性"], "/quant/factors"],
     [["/quant/factors/compare", "因子比较"], "/quant/factors"],
     [[strategyBacktestPath, "纯量化回测", "样本外 历史回测 规则 成交 仿真"], "/quant/experiments"],
   ] as const).map(([spec, parent]) => ({ ...page(spec), parent })),

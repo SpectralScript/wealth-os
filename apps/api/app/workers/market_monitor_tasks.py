@@ -1,6 +1,11 @@
 """用研究队列刷新盘后市场状态、盘中快照及题材观察。"""
 
 from app.infrastructure.managed_tushare import enabled_tushare_source
+from app.infrastructure.wealth_quant.factor_close_feed import refresh_factor_close_feeds
+from app.infrastructure.wealth_quant.factor_preview_refresh import (
+    prioritize_factor_close_previews,
+    refresh_factor_previews,
+)
 from app.infrastructure.wealth_quant.market_anomalies import refresh_market_anomalies
 from app.infrastructure.wealth_quant.market_environment import refresh_market_environment
 from app.infrastructure.wealth_quant.market_industry_directory import (
@@ -18,6 +23,25 @@ from app.workers.celery_app import celery_app
 )  # type: ignore[untyped-decorator]
 def record_market_close_state() -> None:
     refresh_market_environment(scheduled=True)
+
+
+@celery_app.task(
+    name="wealth_os.market_monitor.refresh_factor_previews",
+    soft_time_limit=420,
+    time_limit=480,
+)  # type: ignore[untyped-decorator]
+def refresh_factor_preview_batch(request_key: str | None = None, *, quick: bool = False) -> None:
+    refresh_factor_previews(request_key, quick=quick)
+
+
+@celery_app.task(
+    name="wealth_os.market_monitor.refresh_factor_close_inputs",
+)  # type: ignore[untyped-decorator]
+def refresh_factor_close_batch() -> None:
+    updates = refresh_factor_close_feeds()
+    if updates:
+        prioritize_factor_close_previews(tuple(subject for subject, _, _ in updates))
+        refresh_factor_preview_batch.apply_async()
 
 
 @celery_app.task(

@@ -24,11 +24,12 @@ import type { FixedDataPreviewCreate, FixedDataVersionRead, StandardDataItemRead
 
 export type StandardDataManagementFeature = "access" | "storage" | "prepare" | "inputs";
 
-export function StandardDataItemManagement({ activeFeature, item, onFeatureChange, returnFocusRef }: {
+export function StandardDataItemManagement({ activeFeature, item, onFeatureChange, returnFocusRef, initialFactors }: {
   activeFeature: StandardDataManagementFeature | null;
   item: StandardDataItemRead;
   onFeatureChange: (feature: StandardDataManagementFeature | null) => void;
   returnFocusRef: RefObject<HTMLElement | null>;
+  initialFactors?: string[];
 }) {
   return (
     <Dialog open={Boolean(activeFeature)} onOpenChange={(open) => { if (!open) onFeatureChange(null); }}>
@@ -38,7 +39,7 @@ export function StandardDataItemManagement({ activeFeature, item, onFeatureChang
         returnFocusRef={returnFocusRef}
         size="wide"
       >
-        {activeFeature === "inputs" ? item.code === "cn_a_daily_bars" ? <InputConfigurationWorkbench onPrepare={() => onFeatureChange("prepare")} onBrowse={() => onFeatureChange("storage")} /> : <EmptyState title="该产品尚未接入输入冻结" action={<Button variant="outline" onClick={() => onFeatureChange("storage")}>查看已有固定版本</Button>}>本轮输入配置只接入已授权的 A 股日行情。</EmptyState> : activeFeature === "prepare" ? item.code === "cn_a_daily_bars" ? <DataPreparationForm onBrowse={() => onFeatureChange("storage")} /> : <EmptyState title="该产品尚未接入数据准备" action={<Button variant="outline" onClick={() => onFeatureChange("storage")}>查看已有固定版本</Button>}>本轮只支持 A 股日行情的有限归档准备。其他类型需先验收对应公共契约。</EmptyState> : <FixedDataBrowser itemCode={item.code} />}
+        {activeFeature === "inputs" ? item.code === "cn_a_daily_bars" ? <InputConfigurationWorkbench initialFactors={initialFactors} onPrepare={() => onFeatureChange("prepare")} onBrowse={() => onFeatureChange("storage")} /> : <EmptyState title="该产品尚未接入输入冻结" action={<Button variant="outline" onClick={() => onFeatureChange("storage")}>查看已有固定版本</Button>}>本轮输入配置只接入已授权的 A 股日行情。</EmptyState> : activeFeature === "prepare" ? item.code === "cn_a_daily_bars" ? <DataPreparationForm onBrowse={() => onFeatureChange("storage")} /> : <EmptyState title="该产品尚未接入数据准备" action={<Button variant="outline" onClick={() => onFeatureChange("storage")}>查看已有固定版本</Button>}>本轮只支持 A 股日行情的有限归档准备。其他类型需先验收对应公共契约。</EmptyState> : <FixedDataBrowser itemCode={item.code} />}
       </StandardDataDialogFrame>
     </Dialog>
   );

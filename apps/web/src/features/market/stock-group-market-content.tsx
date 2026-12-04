@@ -4,15 +4,18 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Minus, Pencil } from "lucide-react";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 
+import {
+  WorkspaceDetailBody, WorkspaceDetailDescription, WorkspaceDetailHeader,
+  WorkspaceDetailIdentity, WorkspaceDetailTabs, WorkspaceDetailTitle,
+} from "@/components/layout/workspace-detail-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
-import { DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { FactGrid } from "@/components/ui/fact-grid";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TableCell, TableRow } from "@/components/ui/table";
-import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { TabsContent } from "@/components/ui/tabs";
 import { useSession } from "@/features/auth/session-context";
 import { DataPlatformErrorState } from "@/features/data-platform/data-platform-presenters";
 import { trendMetricPoints } from "@/features/metrics/metric-history-data";
@@ -36,7 +39,6 @@ import { MarketPriceChart } from "./market-price-chart";
 import { MarketStockGroupEditor } from "./market-stock-group-editor";
 import { cacheStockGroup, useStockGroups } from "./market-stock-group-state";
 import { marketTrendQuery, type MarketTrendSettings } from "./market-trend-settings";
-import { MarketWorkspaceTabs } from "./market-workspace-layout";
 import { useMarketChartHistory } from "./use-market-chart-history";
 import type { MarketChartViewportRef } from "./wealth-market-chart-data";
 
@@ -138,12 +140,12 @@ export function StockGroupMarketContent({ target, period, trend, tab, viewports,
     <Pencil aria-hidden="true" />编辑成分
   </Button>;
   return <>
-    <div className="shrink-0 border-b border-border bg-muted/30 px-3 py-2 sm:px-4">
-      <DialogHeader className={cn("mb-1 flex-row flex-wrap items-center gap-x-3 gap-y-0.5 pr-20", switcher && "sm:pr-52")}>
-        <DialogTitle data-market-window-heading tabIndex={-1} className="text-lg leading-tight sm:text-xl">{title}</DialogTitle>
-        <DialogDescription className="text-xs">
+    <WorkspaceDetailHeader>
+      <WorkspaceDetailIdentity className={cn("mb-1 pr-20", switcher && "sm:pr-52")}>
+        <WorkspaceDetailTitle data-market-window-heading tabIndex={-1}>{title}</WorkspaceDetailTitle>
+        <WorkspaceDetailDescription>
           {calculated ? "行业板块 · 自编指数" : "自定义板块 · 自编指数"}
-        </DialogDescription>
+        </WorkspaceDetailDescription>
         {calculated ? <MarketFavoriteButton target={{ kind: target.board.boardKind, symbol: target.board.symbol, name: title }} />
           : group && !group.is_default ? <MarketFavoriteButton target={{ kind: "stock-group", symbol: target.symbol, name: title }} /> : null}
         {!calculated ? edit : null}
@@ -151,19 +153,16 @@ export function StockGroupMarketContent({ target, period, trend, tab, viewports,
           <SelectTrigger className="h-8 w-auto" aria-label="指数加权方式"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="equal">等权</SelectItem><SelectItem value="price">价格加权</SelectItem></SelectContent>
         </Select> : null}
-      </DialogHeader>
+      </WorkspaceDetailIdentity>
       {switcher ? <div className="mt-2 sm:absolute sm:right-24 sm:top-3 sm:mt-0">{switcher}</div> : null}
       <Button variant="ghost" size="icon" className="absolute right-12 top-2 size-8 sm:top-3" onClick={minimize}
         aria-label="缩小到行情停靠栏" title="缩小到行情停靠栏"><Minus aria-hidden="true" /></Button>
       {tab !== "constituents" ? <InstrumentQuoteSummary target={calculated ? { ...target, kind: "equal-weight" } : target} quote={quote} subject={dataset}
         quoteStatus={latest && dailyHead?.trade_date && latest.trade_date !== dailyHead.trade_date ? "上次可用行情" : null}
         pending={daily.isPending} failed={daily.isError} onRetry={() => void daily.refetch()} /> : null}
-    </div>
-    <Tabs value={tab} onValueChange={(value) => setTab(value as MarketDetailTab)} activationMode="manual"
-      className="flex min-h-0 flex-1 flex-col">
-      <div className="shrink-0 px-3 sm:px-4"><MarketWorkspaceTabs label="标的详情" views={tabs} level={1} /></div>
-      <div key={tab} className={cn("min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-3 sm:px-4",
-        tab === "chart" ? "flex flex-col py-2" : "py-4")}>
+    </WorkspaceDetailHeader>
+    <WorkspaceDetailTabs label="标的详情" views={tabs} value={tab} onValueChange={(value) => setTab(value as MarketDetailTab)}>
+      <WorkspaceDetailBody key={tab} className={cn(tab === "chart" && "flex flex-col py-2")}>
         <TabsContent value="chart" className="mt-0 min-w-0 flex-1 flex-col gap-2 data-[state=active]:flex">
           {!chartRows.length ? <MarketChartPeriodControl value={period} onChange={setPeriod} closeOnly compact /> : null}
           {market.isPending ? <LoadingState>正在计算板块指数…</LoadingState> : null}
@@ -229,8 +228,8 @@ export function StockGroupMarketContent({ target, period, trend, tab, viewports,
         <TabsContent value="factors" className="mt-0">
           <MarketPriceFactorCards quote={latest} analytics={dailyHead?.analytics} loading={daily.isPending} history={dataset} />
         </TabsContent>
-      </div>
-    </Tabs>
+      </WorkspaceDetailBody>
+    </WorkspaceDetailTabs>
     {editing && group && accessToken ? <MarketStockGroupEditor group={group} token={accessToken} names={names}
       onClose={() => setEditing(false)} onCloseAutoFocus={(event) => { event.preventDefault(); editButton.current?.focus(); }}
       onSaved={(saved) => {

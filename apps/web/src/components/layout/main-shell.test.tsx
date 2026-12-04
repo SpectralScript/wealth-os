@@ -94,6 +94,7 @@ describe("WealthOS 任务导航", () => {
     ["/market/indices/groups", "/market/indices", "自定义板块"],
     ["/quant/strategy-boards/D1", "/quant/strategy-boards", "SD-01 · 宽基市场超跌修复"],
     ["/quant/factors/compare", "/quant/factors", "因子比较"],
+    ["/quant/factors/correlations", "/quant/factors", "因子相关性"],
   ])("子页面 %s 回链所属工作区，保持当前位置准确", (pathname, href, label) => {
     path.value = pathname;
     render(<MainShell>{content}</MainShell>);

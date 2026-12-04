@@ -171,13 +171,24 @@ def read(root: Path, request: QuantFactorValuesRequest, identity: str) -> dict[s
             actual.pop("components")
         name = request.factor
         part = dataset.components.get(f"features.{name}")
-        if part is None or _definition_hash(part) != request.definition_hash:
+        if part is None:
             raise QuantGatewayArtifactError("该固定 Dataset 的因子定义与冻结输入不一致。")
+        digest = _definition_hash(part)
+        if request.transform_json is None and digest != request.definition_hash:
+            raise QuantGatewayArtifactError("该固定 Dataset 的因子定义与冻结输入不一致。")
+        if request.transform_json is not None:
+            transform = part.provenance.get("factor_transform")
+            if (
+                part.provenance.get("data_layer") != "model_features"
+                or not isinstance(transform, Mapping)
+                or canonical(dict(transform)) != request.transform_json
+            ):
+                raise QuantGatewayArtifactError("该固定 Dataset 的变换参数与冻结输入不一致。")
 
         binding = {
             "dataset": inspection.dataset_id,
             "factor": name,
-            "definition": request.definition_hash,
+            "definition": digest,
             "policy": policy["policy_hash"],
         }
         page = _read_page(dataset, request, binding, _PAGE_ROWS)
@@ -199,7 +210,7 @@ def read(root: Path, request: QuantFactorValuesRequest, identity: str) -> dict[s
         base = {
             **actual,
             "factor": name,
-            "definition_hash": request.definition_hash,
+            "definition_hash": digest,
             "feature_versions": [str(value) for value in part.version_ids],
             "policy": policy,
             "coverage": [item for item in receipt["coverage"] if item["feature"] == name],

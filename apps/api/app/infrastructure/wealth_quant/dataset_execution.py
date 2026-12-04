@@ -4,7 +4,7 @@ import json
 import re
 from collections.abc import Mapping
 from contextlib import ExitStack
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +14,7 @@ from app.application.quant_gateway import (
     QuantInputDefinition,
     QuantSourceField,
 )
+from app.domain.input_configuration import expected_dataset_features
 from app.infrastructure.wealth_quant.data_preparation import preflight, workspace_root
 from app.infrastructure.wealth_quant.factor_page_state import publish_coverage
 from app.infrastructure.wealth_quant.fixed_data import _scalar
@@ -140,7 +141,7 @@ def cell(value: Any, depth: int = 0) -> Any:
 def create(root: Path, values: dict[str, Any], identity: str) -> dict[str, Any]:
     from wealth_quant import WorkspaceConfig, open_workspace
     from wealth_quant.data import DataVersionId
-    from wealth_quant.datasets import DatasetSelection
+    from wealth_quant.datasets import DatasetSelection, FactorTransform, FactorTransformSpec
 
     frozen = values["configuration"]
     if frozen["source_identity"] != identity:
@@ -248,11 +249,37 @@ def create(root: Path, values: dict[str, Any], identity: str) -> dict[str, Any]:
                 data=("daily_prices",),
                 as_of=datetime.fromisoformat(frozen["dataset_as_of"]),
             )
+        if choices := choice.get("factor_transforms"):
+            transform_input = assembled.select(
+                start=max(assembled.start, date.fromisoformat(frozen["assembly_start"])),
+                end=choice["end"],
+                symbols=choice["symbols"],
+                features=choice["features"],
+                labels=choice["labels"],
+            )
+            assembled = opened.datasets.derive_factor_transforms(
+                transform_input.dataset_id,
+                name=transform_input.name,
+                transforms=tuple(
+                    FactorTransformSpec(
+                        item["name"],
+                        item["factor"],
+                        FactorTransform(item["method"]),
+                        item.get("lookback"),
+                        tuple(item.get("exposures", ())),
+                        item.get("taxonomy_version"),
+                    )
+                    for item in choices
+                ),
+                industry_version=versions.get("industry_memberships"),
+                maximum_scan_bytes=16 * 1024 * 1024,
+                maximum_rows=10_000,
+            )
         selected_data = assembled.select(
             start=choice["start"],
             end=choice["end"],
             symbols=choice["symbols"],
-            features=choice["features"],
+            features=expected_dataset_features(choice),
             labels=choice["labels"],
         )
         restored = opened.datasets.load(str(selected_data.dataset_id))

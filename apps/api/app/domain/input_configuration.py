@@ -1,10 +1,27 @@
 """宿主输入选择与冻结规则；不计算股票池、特征、标签或 Dataset。"""
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime
+from typing import Any
 
 from app.domain.factor_observation_scope import ObservationProfile, validate_observation_scope
+
+
+@dataclass(frozen=True)
+class FactorTransformSelection:
+    name: str
+    factor: str
+    method: str
+    lookback: int | None = None
+    exposures: tuple[str, ...] = ()
+    taxonomy_version: str | None = None
+
+
+def expected_dataset_features(choice: Mapping[str, Any]) -> list[str]:
+    """读取冻结的原因子和追加的模型列，旧配置沿用原字段。"""
+    return [*choice["features"], *(item["name"] for item in choice.get("factor_transforms", ()))]
 
 
 @dataclass(frozen=True)
@@ -23,6 +40,7 @@ class InputConfigurationRequest:
     dependency_references: dict[str, str] = field(default_factory=dict)
     readiness_profile: str = "standard"
     observation_profile: ObservationProfile | None = None
+    factor_transforms: tuple[FactorTransformSelection, ...] = ()
 
     def __post_init__(self) -> None:
         if self.readiness_profile not in {"standard", "complete_history"}:
@@ -41,6 +59,15 @@ class InputConfigurationRequest:
                 or any(not re.fullmatch(r"[a-z][a-z0-9_]{0,99}", n) for n in names)
             ):
                 raise ValueError("特征或标签选择重复、超限或名称无效。")
+        outputs = {item.name for item in self.factor_transforms}
+        inputs = set(self.features)
+        if (
+            len(self.factor_transforms) > 6
+            or len(outputs) != len(self.factor_transforms)
+            or outputs & (inputs | set(self.labels))
+            or any({item.factor, *item.exposures} - inputs for item in self.factor_transforms)
+        ):
+            raise ValueError("请从所选因子指定变换与暴露，模型列名须唯一，最多添加六项变换。")
         if self.required_history_mode not in {"complete", "current_restated"}:
             raise ValueError("历史要求无效。")
         if self.revision_view not in {"latest_within_version", "point_in_time"}:

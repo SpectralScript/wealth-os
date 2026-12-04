@@ -9,6 +9,10 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { createContext, useContext, useRef, useState, type ReactNode } from "react";
 
+import {
+  WorkspaceDetailBody, WorkspaceDetailDescription, WorkspaceDetailDialogContent, WorkspaceDetailHeader,
+  WorkspaceDetailIdentity, WorkspaceDetailTabs, WorkspaceDetailTitle,
+} from "@/components/layout/workspace-detail-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -16,7 +20,7 @@ import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { DataTable } from "@/components/ui/data-table";
 import { TableCell, TableRow } from "@/components/ui/table";
-import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { TabsContent } from "@/components/ui/tabs";
 import { useSession } from "@/features/auth/session-context";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
@@ -32,7 +36,6 @@ import {
   readMarketEqualWeight, readMarketHistoryPage, type BoardIndexWeighting, type MarketKind, type MarketPriceAdjustment,
 } from "./market-monitor-client";
 import { defaultMarketTrend, marketTrendQuery, type MarketTrendSettings } from "./market-trend-settings";
-import { MarketWorkspaceTabs } from "./market-workspace-layout";
 import { MarketPriceChart } from "./market-price-chart";
 import { MarketStockGroupActions } from "./market-add-to-stock-group";
 import { MarketFavoriteButton } from "./market-favorite-action";
@@ -143,7 +146,7 @@ export function InstrumentMarketProvider({ children }: { children: ReactNode }) 
     <MarketWindowsContext.Provider value={{ windows, open, remove, activeKey: current && keyOf(current) }}>
       {children}
       <Dialog open={Boolean(current)} onOpenChange={(isOpen) => !isOpen && setCurrent(undefined)}>
-        <DialogContent layout="custom" size="workspace" className="flex h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-[104rem] min-w-0 flex-col gap-0 overflow-hidden p-0 sm:h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-1.5rem)] sm:w-[calc(100%-1.5rem)]"
+        <WorkspaceDetailDialogContent
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             const dockButton = focusTarget ? document.getElementById(`market-dock-${focusTarget}`) : null;
@@ -168,22 +171,22 @@ export function InstrumentMarketProvider({ children }: { children: ReactNode }) 
               setConstituents={(constituents) => setCurrent({ ...current, constituents })}
               onOpen={open} />
           )) : board ? <>
-            <div className="shrink-0 border-b border-border bg-muted/30 px-3 py-2 sm:px-4">
-              <DialogHeader className="flex-row flex-wrap items-center gap-3 pr-20">
-                <DialogTitle data-market-window-heading tabIndex={-1} className="text-lg leading-tight sm:text-xl">{board.name}</DialogTitle>
-                <DialogDescription className="text-xs">板块行情</DialogDescription>
+            <WorkspaceDetailHeader>
+              <WorkspaceDetailIdentity className="gap-3 pr-20">
+                <WorkspaceDetailTitle data-market-window-heading tabIndex={-1}>{board.name}</WorkspaceDetailTitle>
+                <WorkspaceDetailDescription>板块行情</WorkspaceDetailDescription>
                 {switcher}
-              </DialogHeader>
+              </WorkspaceDetailIdentity>
               <Button variant="ghost" size="icon" className="absolute right-12 top-2 size-8 sm:top-3" onClick={minimize}
                 aria-label="缩小到行情停靠栏" title="缩小到行情停靠栏"><Minus aria-hidden="true" /></Button>
-            </div>
+            </WorkspaceDetailHeader>
             <div className="p-3 sm:p-4">
               {boardDetail.isFetching ? <LoadingState>正在读取板块指数…</LoadingState> : <EmptyState
                 title={boardDetail.data?.status === "unconfigured" ? "TuShare 数据源尚未启用" : "暂时无法读取板块指数"}
                 action={<Button variant="outline" size="sm" onClick={() => void boardDetail.refetch()}>重试</Button>} />}
             </div>
           </> : null}
-        </DialogContent>
+        </WorkspaceDetailDialogContent>
       </Dialog>
       <Dialog open={Boolean(notice)} onOpenChange={(open) => { if (!open) setNotice(undefined); }}>
         {notice ? <DialogContent size="compact" onCloseAutoFocus={(event) => {
@@ -472,12 +475,12 @@ function InstrumentMarketContent({ target, inline = false, showIdentity = true, 
         {expand ? <Button variant="outline" size="sm" className="shrink-0 max-sm:size-8 max-sm:p-0"
           aria-label="弹出详情" onClick={expand}><Maximize2 aria-hidden="true" /><span className="hidden sm:inline">弹出详情</span></Button> : null}
       </>} /> : null}
-      <div className="shrink-0 border-b border-border bg-muted/30 px-3 py-2 sm:px-4">
+      <WorkspaceDetailHeader>
         {!inline ? <>
-          <DialogHeader className={cn("mb-1 flex-row flex-wrap items-center gap-x-3 gap-y-0.5 pr-20", switcher && "sm:pr-52")}>
-            <DialogTitle data-market-window-heading tabIndex={-1} className="text-lg leading-tight sm:text-xl">{title}</DialogTitle>
+          <WorkspaceDetailIdentity className={cn("mb-1 pr-20", switcher && "sm:pr-52")}>
+            <WorkspaceDetailTitle data-market-window-heading tabIndex={-1}>{title}</WorkspaceDetailTitle>
             {showChart ? <FutuMarketSessionBadge availability={futu} /> : null}
-            <DialogDescription className="text-xs max-sm:sr-only">{subtitle}</DialogDescription>
+            <WorkspaceDetailDescription className="max-sm:sr-only">{subtitle}</WorkspaceDetailDescription>
             {target.kind !== "equal-weight" ? <span aria-hidden="true" className="whitespace-nowrap text-xs text-muted-foreground sm:hidden">{target.symbol}</span> : null}
             {quoteHref ? <Button asChild variant="ghost" size="sm" className="h-7 px-2 text-xs max-sm:size-7 max-sm:p-0">
               <Link href={quoteHref} prefetch={false} onNavigate={onNavigate} aria-label="在行情页查看" title="在行情页查看">
@@ -485,7 +488,7 @@ function InstrumentMarketContent({ target, inline = false, showIdentity = true, 
               </Link>
             </Button> : null}
             {addToGroup}
-          </DialogHeader>
+          </WorkspaceDetailIdentity>
           {switcher ? <div className="mt-2 sm:absolute sm:right-24 sm:top-3 sm:mt-0">{switcher}</div> : null}
           <Button variant="ghost" size="icon" className="absolute right-12 top-2 size-8 sm:top-3"
             onClick={minimize} aria-label="缩小到行情停靠栏" title="缩小到行情停靠栏">
@@ -496,15 +499,11 @@ function InstrumentMarketContent({ target, inline = false, showIdentity = true, 
           quoteMethod={liveQuote?.method}
           quoteStatus={quoteStatus ?? null} valuation={valuation.data} pending={valuation.isPending} failed={valuation.isError}
           onRetry={() => void valuation.refetch()} />
-      </div>
-      <Tabs value={target.tab} onValueChange={(tab) => setTab(tab as MarketDetailTab)} activationMode="manual"
-        className="flex min-h-0 flex-1 flex-col">
-        <div className={cn("shrink-0 px-3 sm:px-4", inline && "pt-2.5")}>
-          <MarketWorkspaceTabs label="标的详情" views={hasConstituents ? detailViews : singleInstrumentViews} level={inline ? undefined : 1} />
-        </div>
-        <div key={inline ? undefined : target.tab}
-          className={cn("min-w-0 px-3 sm:px-4", showChart ? "py-2" : "py-4",
-            !inline && "min-h-0 flex-1 overflow-y-auto overscroll-contain", !inline && showChart && "flex flex-col")}>
+      </WorkspaceDetailHeader>
+      <WorkspaceDetailTabs label="标的详情" views={hasConstituents ? detailViews : singleInstrumentViews}
+        value={target.tab} onValueChange={(tab) => setTab(tab as MarketDetailTab)} inline={inline}>
+        <WorkspaceDetailBody key={inline ? undefined : target.tab} inline={inline}
+          className={cn(showChart && "py-2", !inline && showChart && "flex flex-col")}>
           {query.isPlaceholderData ? <p role="status" className="mb-3 border-b pb-2 text-xs text-muted-foreground">
             正在更新图表与指标，暂显示上次读取结果。
           </p> : null}
@@ -608,8 +607,8 @@ function InstrumentMarketContent({ target, inline = false, showIdentity = true, 
           <TabsContent value="factors" className="mt-0">
             <InstrumentFactorPanel target={target} quote={last} analytics={snapshot?.analytics} loading={query.isPending} />
           </TabsContent>
-        </div>
-      </Tabs>
+        </WorkspaceDetailBody>
+      </WorkspaceDetailTabs>
     </>
   );
 }

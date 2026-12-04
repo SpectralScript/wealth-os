@@ -6,18 +6,24 @@ from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import select
 
+from app.api.v1.data_platform import get_data_platform_principal, get_input_configurations
 from app.application.dataset_execution import DatasetExecutions
 from app.application.input_configuration import InputConfigurations
-from app.application.quant_gateway import QuantDataPreparationRequest, QuantDatasetRequest
+from app.application.quant_gateway import (
+    QuantDataPreparationRequest,
+    QuantDatasetRequest,
+)
 from app.application.source_control_contracts import CatalogNotFoundError, CatalogPrincipal
 from app.domain.data_preparation import freeze_preparation_input
-from app.domain.input_configuration import InputConfigurationRequest
+from app.domain.input_configuration import FactorTransformSelection, InputConfigurationRequest
 from app.infrastructure.program_runs.catalog import FixedEnvironmentCatalog
 from app.infrastructure.program_runs.process import validate_record_response
 from app.infrastructure.program_runs.repository import SqlExecutionRepository
 from app.infrastructure.program_runs.worker import execute_run
+from app.main import create_app
 from app.models.fixed_data import FixedDataAccessReference
 from app.models.input_configuration import InputDatasetBinding
 from tests.test_data_preparation import PublicExecutor
@@ -256,6 +262,87 @@ def freeze(service, identifier, **changes):
     return service.freeze(ADMIN, replace(request, **changes))
 
 
+def test因子目录只读发布结果并逐份检查授权(bundled):
+    from wealth_quant import WorkspaceConfig, open_workspace
+    from wealth_quant.data import DataVersionId
+    from wealth_quant.workspace import (
+        FactorCorrelationSelection,
+        FactorObservationScope,
+        publish_factor_comparison,
+    )
+
+    from app.infrastructure.wealth_quant.data_preparation import workspace_root
+
+    sessions, root, _, service, reference = bundled
+    with sessions() as db:
+        ref = db.get(FixedDataAccessReference, reference)
+        assert ref and ref.input_versions_json
+        versions = tuple(
+            DataVersionId(item["version_id"])
+            for item in json.loads(ref.input_versions_json).values()
+        )
+        config = WorkspaceConfig(root=workspace_root(root, ref.workspace_key))
+    with open_workspace(config, allowed_standard_versions=versions) as workspace:
+        publication = publish_factor_comparison(
+            workspace, (
+                FactorCorrelationSelection("log_daily_traded_amount"),
+                FactorCorrelationSelection("security.microstructure.candle_body_ratio"),
+            ),
+            FactorObservationScope(
+                "stock", date(2026, 9, 1), date(2026, 9, 3), ("000001.SZ",),
+            ),
+        )
+    app = create_app()
+    app.dependency_overrides[get_input_configurations] = lambda: service
+    app.dependency_overrides[get_data_platform_principal] = lambda: ADMIN
+    path = "/api/v1/data/factor-publications/comparison"
+    with TestClient(app) as client:
+        listed = client.get(path, params={"subject": "log_daily_traded_amount"})
+        assert listed.status_code == 200, listed.text
+        assert [row["id"] for row in listed.json()] == [publication]
+        assert "upstream" not in listed.json()[0]
+        result = client.get(f"{path}/{publication}")
+        assert result.status_code == 200, result.text
+        columns = result.json()["comparison"]["columns"]
+        assert columns[0]["definition_id"] == "log_daily_traded_amount"
+        assert client.get(path, params={"subject": "unrelated"}).json() == []
+        assert client.post("/api/v1/data/factor-correlations", json={}).status_code == 404
+        assert client.get("/api/v1/data/factor-research/log_daily_traded_amount").status_code == 404
+        preview_url = "/api/v1/data/factor-previews/log_daily_traded_amount"
+        preview = client.post(preview_url)
+        assert preview.status_code == 200, preview.text
+        assert preview.json()["state"] == "available"
+        assert (preview.json()["evaluation"] or {}).get("evaluation_id") is None
+        evaluation = preview.json()["evaluation"]
+        assert evaluation["horizon"] == 20
+        assert [row["horizon"] for row in evaluation["horizon_comparison"]] == [1, 5, 20, 60]
+        assert evaluation["parameter_comparison"] is None
+        views = {item["horizon"]: item for item in preview.json()["horizon_views"]}
+        assert list(views) == [1, 5, 60]
+        selected = client.post(preview_url, json={"horizon": 60})
+        assert selected.status_code == 200, selected.text
+        assert selected.json()["evaluation"] == views[60]
+        assert views[60]["horizon_comparison"] == evaluation["horizon_comparison"]
+        for invalid in (
+            {"horizon": 3},
+            {"horizon": 250},
+            {"parameter_horizons": [20, 60]},
+            {"parameter_definitions": ["candle_body_ratio"]},
+        ):
+            assert client.post(preview_url, json=invalid).status_code == 422
+        assert client.get("/api/v1/data/factor-publications/study").json() == []
+        assert client.post(f"/api/v1/data/input-configurations/{reference}/factor-evaluations",
+                           json={}).status_code == 404
+        app.dependency_overrides[get_data_platform_principal] = lambda: CatalogPrincipal(
+            "user:other", frozenset({"viewer"}),
+        )
+        assert client.get(path).json() == []
+        assert client.get(f"{path}/{publication}").status_code == 404
+        unauthorized = client.post(preview_url, json={"horizon": 1}).json()
+        assert unauthorized["state"] == "no_data" and unauthorized["rows"] == []
+        assert "parameter_choices" not in unauthorized
+
+
 def test依赖组冻结到同一Worker且Dataset恢复选择身份不变(bundled):
     sessions, root, gateway, service, identifier = bundled
     frozen = freeze(service, identifier)
@@ -308,6 +395,31 @@ def test固定报告因子从受管原料生成包含决策日取值的Dataset(b
     restored = service.get(ADMIN, frozen["id"])
     assert restored["dataset_status"] == "saved"
     assert [r["return_on_equity"] for r in restored["dataset"]["rows"]] == [0.12, 0.12]
+
+
+@pytest.mark.parametrize("bundled", [True], indirect=True)
+def test固定原因子变换通过宿主冻结并由Worker发布可读特征(bundled):
+    sessions, root, gateway, service, identifier = bundled
+    raw = "return_on_equity"
+    transform = FactorTransformSelection("roe_lag_1", raw, "LAG", lookback=1)
+    frozen = freeze(service, identifier, features=(raw,), factor_transforms=(transform,))
+    assert frozen["snapshot"]["selection"]["factor_transforms"][0]["lookback"] == 1
+    assert frozen["dataset_status"] == "ready_to_build"
+    run = service.materialize(ADMIN, frozen["id"])
+    execute_run(
+        sessions, run["run_id"], worker="test-dataset", executor=DatasetExecutor(root, gateway)
+    )
+    restored = service.get(ADMIN, frozen["id"])
+    assert restored["dataset_status"] == "saved"
+    assert restored["dataset"]["features"] == [raw, transform.name]
+    assert [row[transform.name] for row in restored["dataset"]["rows"]] == [None, 0.12]
+    report = service.factor_values(ADMIN, frozen["id"], transform.name)
+    assert [row["value"] for row in report["rows"]] == [None, 0.12]
+    assert report["definition_hash"].startswith("sha256:")
+    assert [row["value"] for row in service.factor_values(ADMIN, frozen["id"], raw)["rows"]] == [
+        0.12,
+        0.12,
+    ]
 
 
 @pytest.mark.parametrize("bundled", ["microstructure"], indirect=True)

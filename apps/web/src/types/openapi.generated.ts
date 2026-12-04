@@ -2423,15 +2423,19 @@ export type OpenApiSchemas = {
     consolidated?: Array<OpenApiSchemas["FactorConsolidationRead"]>;
     coverage: OpenApiSchemas["FactorCoverageRead"];
     definition: OpenApiSchemas["FactorSummaryRead"] | null;
+    factor_id: string;
+    is_default_definition: boolean;
+    object_types: Array<"stock" | "etf" | "market_board" | "industry_board" | "theme_board" | "custom_board">;
+    value_transform: "log" | "log1p" | null;
+    window: string | null;
   };
   "FactorCatalogRead": {
     categories: Array<OpenApiSchemas["FactorCategoryRead"]>;
     entries: Array<OpenApiSchemas["FactorCatalogEntryRead"]>;
-    items: Array<OpenApiSchemas["FactorSummaryRead"]>;
-    quality_factors: Array<OpenApiSchemas["FactorCoverageRead"]>;
+    evaluation_missing_inputs?: Record<string, Array<string>>;
     research_card_counts: Record<string, number>;
     source_identity: string;
-    valuation_factors: Array<OpenApiSchemas["ValuationFactorRead"]>;
+    window_templates?: Array<OpenApiSchemas["FactorWindowTemplateRead"]>;
   };
   "FactorCategoryRead": {
     code: string;
@@ -2511,6 +2515,47 @@ export type OpenApiSchemas = {
     previous_label: string | null;
     reason: string;
   };
+  "FactorCorrelationCellRead": {
+    common_count: number;
+    correlation: number | null;
+    section_count: number;
+    status: "available" | "no_overlap" | "insufficient" | "constant";
+    used_count: number;
+  };
+  "FactorCorrelationClusterRead": {
+    members: Array<number>;
+    minimum_absolute_correlation: number;
+  };
+  "FactorCorrelationColumnRead": {
+    definition_id: string | null;
+    eligible_count: number;
+    factor_id: string;
+    message?: string | null;
+    name: string;
+    status: "available" | "no_data" | "unsupported";
+    value_transform?: string | null;
+    window?: string | null;
+  };
+  "FactorCorrelationRead": {
+    as_of?: string | null;
+    clusters?: Array<OpenApiSchemas["FactorCorrelationClusterRead"]>;
+    columns?: Array<OpenApiSchemas["FactorCorrelationColumnRead"]>;
+    increment?: OpenApiSchemas["FactorIncrementRead"] | null;
+    matrix?: Array<Array<OpenApiSchemas["FactorCorrelationCellRead"]>>;
+    message?: string | null;
+    method: "spearman" | "pearson";
+    mode?: "cross_section" | "time_series" | null;
+    scope?: OpenApiSchemas["FactorCorrelationScopeRead"] | null;
+    state: "available" | "no_data" | "unsupported";
+    threshold: number;
+  };
+  "FactorCorrelationScopeRead": {
+    end: string;
+    groups: Array<string>;
+    object_type: "stock" | "etf" | "market_board" | "industry_board" | "theme_board" | "custom_board";
+    start: string;
+    symbols: Array<string>;
+  };
   "FactorCoverageRead": {
     code: string;
     field: string | null;
@@ -2534,27 +2579,100 @@ export type OpenApiSchemas = {
     consolidation?: OpenApiSchemas["FactorConsolidationRead"] | null;
     coverage: OpenApiSchemas["FactorCoverageRead"];
     dependencies: Array<OpenApiSchemas["FactorDependencyRead"]>;
-    dependency_reason: string | null;
     eligibility_lag_sessions: number;
-    evaluation_frequency: "daily" | null;
+    etf_dependencies: Array<OpenApiSchemas["FactorDependencyRead"]>;
     factor: OpenApiSchemas["FactorSummaryRead"];
     fields: Array<OpenApiSchemas["SourceApiFieldRead"]>;
     hypothesis: string | null;
     invalidation_conditions: Array<string>;
     knowledge_time_field: string;
+    metadata: OpenApiSchemas["FactorMetadataRead"];
     minimum_observations: number;
+    object_types: Array<"stock" | "etf" | "market_board" | "industry_board" | "theme_board" | "custom_board">;
     output_column: string;
+    parameter_options?: Array<OpenApiSchemas["FactorParameterOptionRead"]>;
     parameters: Record<string, unknown>;
     source_identity: string;
     version: number;
     window_end_lag: number;
     window_length: number;
+    window_template?: OpenApiSchemas["FactorWindowTemplateRead"] | null;
     window_unit: string;
   };
-  "FactorEvaluationCreate": {
-    direction?: -1 | 1;
-    factor: string;
-    horizon: 1 | 5;
+  "FactorIncrementRead": {
+    baseline_rank_ic?: number | null;
+    baseline_rmse?: number | null;
+    candidate: number;
+    delta_rank_ic?: number | null;
+    evidence_id?: string | null;
+    expanded_rank_ic?: number | null;
+    expanded_rmse?: number | null;
+    holdout_start: string;
+    horizon: number;
+    message?: string | null;
+    scored_days: number;
+    status: "available" | "no_data" | "unsupported";
+    test_days: number;
+    test_rows: number;
+    train_days: number;
+    train_rows: number;
+  };
+  "FactorLifecycleEventRead": {
+    action: string;
+    actor_subject: string;
+    context: Record<string, unknown>;
+    created_at: string;
+    previous_stage: "candidate" | "implemented" | "validated" | "approved" | "monitoring" | "paused" | "deprecated" | null;
+    reason: string;
+    revision: number;
+    stage: "candidate" | "implemented" | "validated" | "approved" | "monitoring" | "paused" | "deprecated";
+  };
+  "FactorLifecycleListRead": {
+    records: Array<OpenApiSchemas["FactorLifecycleRead"]>;
+    studies: Array<OpenApiSchemas["FactorLifecycleStudyRead"]>;
+  };
+  "FactorLifecycleRead": {
+    definition_id: string;
+    events: Array<OpenApiSchemas["FactorLifecycleEventRead"]>;
+    id: string;
+    next_review_at: string | null;
+    policy: OpenApiSchemas["FactorMonitoringPolicy"] | null;
+    revision: number;
+    scope_hash: string;
+    stage: "candidate" | "implemented" | "validated" | "approved" | "monitoring" | "paused" | "deprecated";
+    study: OpenApiSchemas["FactorLifecycleStudyRead"] | null;
+  };
+  "FactorLifecycleStudyRead": {
+    created_at: string;
+    cutoff: string;
+    evaluation_id: string;
+    id: string;
+    metrics: Record<string, number | string | null>;
+    scope: OpenApiSchemas["FactorLifecycleStudyScopeRead"];
+  };
+  "FactorLifecycleStudyScopeRead": {
+    benchmark: string;
+    bucket_count: number;
+    definition_hash: string;
+    definition_id: string;
+    definition_version: number;
+    direction: number;
+    end: string;
+    factor_id: string;
+    group_codes: Array<string>;
+    group_kind: string | null;
+    group_known_at: string | null;
+    holdout_start: string | null;
+    horizon: number;
+    market_environment: string;
+    object_type: string;
+    sample_dates: Array<string>;
+    sample_end: string;
+    sample_start: string;
+    standard_versions: Record<string, string>;
+    start: string;
+    statement_use: string;
+    symbols: Array<string>;
   };
   "FactorLimit-Input": {
     factor_code: string;
@@ -2566,6 +2684,36 @@ export type OpenApiSchemas = {
     maximum?: string | null;
     minimum?: string | null;
   };
+  "FactorMetadataRead": {
+    availability_rule: string | null;
+    candidate_horizons: Array<number>;
+    description: string;
+    expected_direction: "positive" | "negative" | "conditional" | "non_monotonic" | "unknown";
+    factor_id: string;
+    input_missing_policies: Array<"error" | "drop_output" | "propagate" | "constant">;
+    intermediate_factors: Array<string>;
+    native_frequency: string | null;
+    observation_timing: "end_of_day" | "market_open" | null;
+    output_frequency: string | null;
+    requires_history_start: boolean;
+    research_status: "draft" | "evaluated" | "approved" | "deprecated";
+    roles: Array<"alpha_candidate" | "risk_exposure" | "control" | "environment" | "trend_indicator">;
+    sources: Array<OpenApiSchemas["FactorReferenceRead"]>;
+    warmup_sessions: number | null;
+  };
+  "FactorMonitoringPolicy": {
+    interval_days: number;
+    max_coverage_drop: number;
+    max_iqr_shift: number;
+    max_rank_ic_drop: number;
+  };
+  "FactorMonitoringPublicationRead": {
+    alerts: Array<string>;
+    baseline: string;
+    changes: Record<string, number | null>;
+    observation: string;
+    versions_changed: boolean;
+  };
   "FactorPageRead": {
     end: string;
     next_cursor: string | null;
@@ -2574,12 +2722,248 @@ export type OpenApiSchemas = {
     start: string;
     symbols: Array<string>;
   };
+  "FactorParameterComparisonRead": {
+    common_samples: Array<OpenApiSchemas["FactorParameterSamplesRead"]>;
+    horizons: Array<number>;
+    mode: "cross_section" | "time_series";
+    registered_count: number;
+    sample_start?: string | null;
+    selected_definition: string;
+    variants: Array<OpenApiSchemas["FactorParameterVariantRead"]>;
+  };
+  "FactorParameterOptionRead": {
+    definition_id: string;
+    label: string;
+  };
+  "FactorParameterSamplesRead": {
+    horizon: number;
+    paired_count: number;
+  };
+  "FactorParameterVariantRead": {
+    coverage_rate?: number | null;
+    definition_id: string;
+    label: string;
+    message?: string | null;
+    metrics?: Array<OpenApiSchemas["FactorResearchHorizonRead"]>;
+    status: "available" | "no_data" | "no_labels" | "no_variation" | "unsupported";
+  };
+  "FactorPreviewSelectionCreate": {
+    horizon?: 1 | 5 | 20 | 60 | null;
+    object_type?: "stock" | "etf" | "market_board" | "industry_board" | "theme_board" | "custom_board" | null;
+  };
   "FactorPriceOverlayRead": {
     definition_hash: string;
     feature_versions: Array<string>;
     name: string;
     rows: Array<OpenApiSchemas["FactorValueRowRead"]>;
     unit: string;
+  };
+  "FactorPublicationDetail": {
+    comparison?: OpenApiSchemas["FactorCorrelationRead"] | null;
+    created_at: string;
+    id: string;
+    kind: "study" | "comparison" | "monitoring";
+    monitoring?: OpenApiSchemas["FactorMonitoringPublicationRead"] | null;
+    scope: OpenApiSchemas["FactorPublicationScope"];
+    study?: OpenApiSchemas["FactorResearchRead"] | null;
+    subjects: Array<string>;
+  };
+  "FactorPublicationScope": {
+    end: string;
+    group_codes?: Array<string>;
+    groups?: Array<string>;
+    horizon?: number | null;
+    object_type: "stock" | "etf" | "market_board" | "industry_board" | "theme_board" | "custom_board";
+    start: string;
+    symbols: Array<string>;
+  };
+  "FactorPublicationSummary": {
+    created_at: string;
+    id: string;
+    kind: "study" | "comparison" | "monitoring";
+    scope: OpenApiSchemas["FactorPublicationScope"];
+    subjects: Array<string>;
+  };
+  "FactorReferenceRead": {
+    title: string;
+    url: string | null;
+  };
+  "FactorResearchChartsRead": {
+    coverage: Array<OpenApiSchemas["FactorResearchCoveragePointRead"]>;
+    latest_pair_date: string | null;
+    paired_count: number;
+    rank_ic_histogram: Array<OpenApiSchemas["FactorResearchHistogramBinRead"]>;
+    rank_ic_rolling: Array<OpenApiSchemas["FactorResearchRollingPointRead"]>;
+    rolling_sections: number;
+    scatter: Array<OpenApiSchemas["FactorResearchPairRead"]>;
+  };
+  "FactorResearchChecksRead": {
+    market_applicability: "pending";
+    net_of_costs: "pending";
+  };
+  "FactorResearchCoveragePointRead": {
+    date: string;
+    expected_count: number;
+    mature_count: number;
+    valid_count: number;
+  };
+  "FactorResearchCoverageRead": {
+    abnormal_count?: number | null;
+    abnormal_rate?: number | null;
+    coverage_rate: number | null;
+    covered_entity_count?: number | null;
+    decision_timing?: "market_open" | "end_of_day";
+    expected_count: number;
+    late_count: number;
+    missing_count?: number | null;
+    missing_rate?: number | null;
+    missing_timestamp_count: number;
+    timing_status: "passed" | "excluded" | "not_checked";
+    valid_count: number;
+  };
+  "FactorResearchEconomicsRead": {
+    top_bucket_target_turnover?: number | null;
+    turnover_transition_count?: number;
+  };
+  "FactorResearchEvaluationRead": {
+    charts?: OpenApiSchemas["FactorResearchChartsRead"] | null;
+    checks?: OpenApiSchemas["FactorResearchChecksRead"] | null;
+    comparison_sample?: "common" | "per_horizon";
+    coverage?: OpenApiSchemas["FactorResearchCoverageRead"] | null;
+    cutoff?: string | null;
+    economics?: OpenApiSchemas["FactorResearchEconomicsRead"] | null;
+    evaluation_id?: string | null;
+    group_returns?: Array<OpenApiSchemas["FactorResearchGroupRead"]>;
+    holdout_start?: string | null;
+    horizon: number;
+    horizon_comparison?: Array<OpenApiSchemas["FactorResearchHorizonRead"]>;
+    ic?: number | null;
+    ic_positive_ratio?: number | null;
+    ic_section_count?: number;
+    ic_series?: Array<OpenApiSchemas["FactorResearchICRead"]>;
+    independence?: OpenApiSchemas["FactorResearchIndependenceRead"] | null;
+    long_short_return?: number | null;
+    market_conditions?: Array<OpenApiSchemas["FactorResearchMarketConditionRead"]>;
+    market_segments?: Array<OpenApiSchemas["FactorResearchMarketSegmentRead"]>;
+    mode?: "cross_section" | "time_series" | null;
+    monotonicity?: number | null;
+    paired_count: number;
+    parameter_comparison?: OpenApiSchemas["FactorParameterComparisonRead"] | null;
+    parameter_comparison_message?: string | null;
+    pearson_icir?: number | null;
+    rank_ic?: number | null;
+    rank_ic_interval?: Array<number> | null;
+    rank_ic_p_value?: number | null;
+    rank_ic_positive_ratio?: number | null;
+    rank_ic_q_value?: number | null;
+    rank_icir?: number | null;
+    sample_end?: string | null;
+    sample_start?: string | null;
+  };
+  "FactorResearchFeasibilityRead": {
+    elapsed_seconds?: number | null;
+    standard_source_count?: number | null;
+  };
+  "FactorResearchGroupRead": {
+    excess_returns?: Record<string, number> | null;
+    long_short_return?: number | null;
+    returns: Record<string, number>;
+    sample_date: string;
+  };
+  "FactorResearchHistogramBinRead": {
+    count: number;
+    lower: number;
+    upper: number;
+  };
+  "FactorResearchHorizonRead": {
+    horizon: number;
+    ic?: number | null;
+    ic_positive_ratio?: number | null;
+    ic_section_count?: number;
+    long_short_return?: number | null;
+    paired_count: number;
+    pearson_icir?: number | null;
+    rank_ic?: number | null;
+    rank_ic_interval?: Array<number> | null;
+    rank_ic_p_value?: number | null;
+    rank_ic_positive_ratio?: number | null;
+    rank_ic_q_value?: number | null;
+    rank_icir?: number | null;
+  };
+  "FactorResearchICRead": {
+    cross_section: string;
+    ic: number;
+    observation_count: number;
+    rank_ic: number;
+  };
+  "FactorResearchIndependenceRead": {
+    cross_section_count: number;
+    rank_correlation?: number | null;
+    reference_definition: string;
+    residual_variance_share?: number | null;
+  };
+  "FactorResearchMarketConditionRead": {
+    benchmark: string;
+    condition: "up" | "flat" | "down";
+    cross_section_count: number;
+    rank_ic: number;
+  };
+  "FactorResearchMarketSegmentRead": {
+    axis: "industry" | "size";
+    cross_section_count: number;
+    group: string;
+    paired_count: number;
+    rank_ic: number;
+  };
+  "FactorResearchPairRead": {
+    date: string;
+    entity_id: string;
+    forward_return: number;
+    percentile?: number | null;
+    value: number;
+  };
+  "FactorResearchRead": {
+    closed_through?: string | null;
+    definition_hash?: string | null;
+    evaluated_at?: string | null;
+    evaluation?: OpenApiSchemas["FactorResearchEvaluationRead"] | null;
+    evaluation_message?: string | null;
+    feasibility?: OpenApiSchemas["FactorResearchFeasibilityRead"] | null;
+    horizon_views?: Array<OpenApiSchemas["FactorResearchEvaluationRead"]>;
+    message?: string | null;
+    rows: Array<OpenApiSchemas["FactorResearchRowRead"]>;
+    sample_gaps?: Array<OpenApiSchemas["FactorResearchSampleGapRead"]>;
+    sample_profile?: "recent" | "expanded" | "sampled" | null;
+    scope?: OpenApiSchemas["FactorResearchScopeRead"] | null;
+    state: "available" | "no_data" | "unsupported" | "pending";
+    value_rows_total?: number | null;
+  };
+  "FactorResearchRollingPointRead": {
+    date: string;
+    rank_ic: number;
+  };
+  "FactorResearchRowRead": {
+    entity_id: string;
+    sample_date: string;
+    value: number | null;
+  };
+  "FactorResearchSampleGapRead": {
+    message?: string | null;
+    missing_inputs: Array<string>;
+    object_type: "stock" | "etf" | "market_board" | "industry_board" | "theme_board" | "custom_board";
+  };
+  "FactorResearchScopeRead": {
+    benchmark?: string | null;
+    direction?: number;
+    end: string;
+    group_codes?: Array<string>;
+    holdout_start?: string | null;
+    horizon?: number | null;
+    market_environment?: "all" | "benchmark_up" | "benchmark_flat" | "benchmark_down";
+    market_wide?: boolean;
+    object_type: "stock" | "etf" | "market_board" | "industry_board" | "theme_board" | "custom_board";
+    start: string;
+    symbols?: Array<string>;
   };
   "FactorRunSummary": {
     direction: -1 | 1;
@@ -2608,6 +2992,14 @@ export type OpenApiSchemas = {
     description: string;
     meaning?: string | null;
     name: string;
+  };
+  "FactorTransformCreate": {
+    exposures?: Array<string>;
+    factor: string;
+    lookback?: number | null;
+    method: "RAW" | "LOG" | "LAG" | "DELTA" | "CHANGE" | "TS_MEAN" | "TS_STD" | "TS_SLOPE" | "TS_RANK" | "TS_ZSCORE" | "CS_RANK" | "CS_ZSCORE" | "IND_RANK" | "IND_NEUTRAL" | "RESIDUALIZE" | "MISSING_FLAG";
+    name: string;
+    taxonomy_version?: string | null;
   };
   "FactorValueRowRead": {
     dataset_eligible: boolean;
@@ -2641,6 +3033,18 @@ export type OpenApiSchemas = {
     start: string;
     symbols: Array<string>;
     unit: string | null;
+  };
+  "FactorWindowTemplateRead": {
+    default_field: string;
+    key: string;
+    variants: Array<OpenApiSchemas["FactorWindowVariantRead"]>;
+  };
+  "FactorWindowVariantRead": {
+    code: string;
+    field: string;
+    label: string;
+    name: string;
+    value: string;
   };
   "FailureCategory": "INPUT" | "INFRASTRUCTURE" | "TIMEOUT" | "PROGRAM" | "PERMISSION";
   "FinancialMembershipRead": {
@@ -3885,6 +4289,7 @@ export type OpenApiSchemas = {
     as_of?: string | null;
     dependency_references?: Record<string, string>;
     end: string;
+    factor_transforms?: Array<OpenApiSchemas["FactorTransformCreate"]>;
     features?: Array<string>;
     labels?: Array<string>;
     name: string;
@@ -3905,6 +4310,7 @@ export type OpenApiSchemas = {
     observation_profile?: "history" | "cross_section" | null;
     readiness_policies?: Record<string, Record<string, number | boolean>>;
     source_identity: string;
+    window_templates?: Array<OpenApiSchemas["FactorWindowTemplateRead"]>;
   };
   "InputConfigurationPageRead": {
     items: Array<OpenApiSchemas["InputConfigurationSummaryRead"]>;
@@ -11569,15 +11975,6 @@ export type OpenApiSchemas = {
     currency?: "CNY";
     policy?: "identity";
     rate?: "1";
-  };
-  "ValuationFactorRead": {
-    code: string;
-    field: string | null;
-    formula: string;
-    name: string;
-    note: string;
-    status: "registered" | "fixed_cross_section" | "missing_dependencies";
-    usage_tags?: Array<"predictor" | "risk" | "control">;
   };
   "ValuationHistory": {
     checkpoint: OpenApiSchemas["ValuationCheckpoint"] | null;

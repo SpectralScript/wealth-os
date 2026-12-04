@@ -60,6 +60,7 @@ type PickerBaseProps = {
 };
 
 type DatePickerProps = PickerBaseProps & {
+  "aria-describedby"?: string;
   maxDate?: string;
   minDate?: string;
   onChange: (value: string) => void;
@@ -68,6 +69,7 @@ type DatePickerProps = PickerBaseProps & {
 
 function DatePicker({
   "aria-label": ariaLabel,
+  "aria-describedby": ariaDescribedBy,
   className,
   disabled,
   id,
@@ -87,6 +89,7 @@ function DatePicker({
       <PopoverTrigger asChild>
         <Button
           aria-label={ariaLabel}
+          aria-describedby={ariaDescribedBy}
           className={cn("w-full justify-start font-normal", !value && "text-muted-foreground", className)}
           disabled={disabled}
           id={id}

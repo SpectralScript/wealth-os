@@ -37,10 +37,20 @@ beforeEach(() => {
   mocks.list.mockResolvedValue({ items: [], next_cursor: null });
   mocks.freeze.mockResolvedValue(result); mocks.get.mockResolvedValue(result);
 });
-function view() {
-  return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}><InputConfigurationWorkbench onPrepare={onPrepare} onBrowse={onBrowse} /></QueryClientProvider>);
+function view(...initialFactors: string[]) {
+  return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}><InputConfigurationWorkbench onPrepare={onPrepare} onBrowse={onBrowse} initialFactors={initialFactors} /></QueryClientProvider>);
 }
 describe("输入配置与版本锁定", () => {
+  it("保留比较页拟选的可用因子，并逐项说明当前准备组的缺口", async () => {
+    const second = { ...definitions[1], name: "total_return_5d", description: "五日收益" };
+    mocks.options.mockResolvedValue({ source_identity: "sha256:source", items: [...definitions, second], can_freeze: true });
+    view("total_return_1d", "total_return_5d", "missing_factor");
+    await screen.findByText("missing_factor · 暂无可冻结的定义");
+    const first = screen.getByRole("checkbox", { name: "单日总收益" });
+    expect(first.getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("checkbox", { name: /total_return_5d/ }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByText("missing_factor · 暂无可冻结的定义")).toBeTruthy();
+  });
   it("加载定义与来源时不显示可提交表单", async () => {
     mocks.options.mockReturnValue(new Promise(() => {})); view();
     expect(await screen.findByText("正在读取公共定义和授权版本")).toBeTruthy();
@@ -69,10 +79,10 @@ describe("输入配置与版本锁定", () => {
     fireEvent.click(revised);
     await waitFor(() => expect(mocks.detail).toHaveBeenCalledWith("22222222-corrected", expect.any(AbortSignal)));
   });
-  it("按所选授权版本展示均线和可读取但不可自动评价的财报项", async () => {
+  it("按所选授权版本展示均线和财报项的固定评估条件", async () => {
     const added: InputDefinitionRead[] = [
       { kind: "features", name: "sma_20d", description: "二十日均线", definition_hash: "sha256:sma", fields: [], declaration_reason: null, input_assets: ["adjustment_factors", "daily_prices"] },
-      { kind: "features", name: "return_on_equity", description: "报告期归母净资产收益率", definition_hash: "sha256:roe", fields: [], declaration_reason: null, evaluation_reason: "自动日频评价暂不支持报告期", input_assets: ["fundamental_metrics"] },
+      { kind: "features", name: "return_on_equity", description: "报告期归母净资产收益率", definition_hash: "sha256:roe", fields: [], declaration_reason: null, evaluation_reason: "评估需选择含收益标签的固定数据集。", input_assets: ["fundamental_metrics"] },
       { kind: "features", name: "net_money_flow_ratio", description: "资金流", definition_hash: "sha256:flow", fields: [], declaration_reason: "宿主尚未接入固定来源：money_flows", input_assets: ["money_flows"] },
     ];
     mocks.options.mockResolvedValue({ source_identity: "sha256:source", items: [...definitions, ...added], can_freeze: true });
@@ -85,7 +95,7 @@ describe("输入配置与版本锁定", () => {
     fireEvent.change(await screen.findByLabelText("输入证券代码"), { target: { value: "000002.SZ,000423.SZ" } });
     fireEvent.click(screen.getByLabelText("二十日均线（SMA20）"));
     fireEvent.click(screen.getByLabelText("净资产收益率"));
-    expect(screen.getByText("可读取。自动评价受限：自动日频评价暂不支持报告期")).toBeTruthy();
+    expect(screen.getByText("评估需选择含收益标签的固定数据集。")).toBeTruthy();
     expect(screen.queryByRole("checkbox", { name: "net_money_flow_ratio" })).toBeNull();
     expect(screen.getByText("宿主尚未接入固定来源：money_flows")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "保存并锁定配置" }));
@@ -103,6 +113,48 @@ describe("输入配置与版本锁定", () => {
     fireEvent.change(screen.getByLabelText("输入结束日期（不含）"), { target: { value: "2026-10-04" } });
     fireEvent.click(screen.getByRole("button", { name: "保存并锁定配置" }));
     expect(await screen.findByText("请选择左闭右开的有效单月日期范围。")).toBeTruthy(); expect(mocks.freeze).not.toHaveBeenCalled();
+  });
+  it("在既有因子上选择窗口变换并随输入冻结", async () => {
+    mocks.detail.mockResolvedValue({
+      reference: { id: "ref-1", item_code: "cn_a_daily_bars", prepared_assets: ["daily_prices", "adjustment_factors", "trading_calendar"] },
+      data_name: "daily_prices", source_identity: "sha256:source", source_names: ["tushare"],
+      business_time_start: "2026-09-01", business_time_end: "2026-09-04", history_mode: "current_restated",
+    });
+    view("total_return_1d");
+    fireEvent.change(await screen.findByLabelText("输入证券代码"), { target: { value: "000001.SZ" } });
+    fireEvent.click(await screen.findByRole("button", { name: "添加变换" }));
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "变换方式" }), { key: "ArrowDown" });
+    fireEvent.click(await screen.findByRole("option", { name: "滚动均值 · TS_MEAN" }));
+    fireEvent.change(screen.getByRole("spinbutton", { name: "交易日窗口" }), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "保存并锁定配置" }));
+    await waitFor(() => expect(mocks.freeze).toHaveBeenCalledWith(expect.objectContaining({
+      features: ["total_return_1d"], factor_transforms: [expect.objectContaining({
+        factor: "total_return_1d", method: "TS_MEAN", lookback: 2,
+      })],
+    })));
+  });
+  it("为同一模板选择两个时间周期并冻结对应定义", async () => {
+    const variants = [1, 5, 20].map((window) => ({
+      value: `${window}d`, label: `${window} 日`, field: `total_return_${window}d`,
+      code: "MOM_N", name: "多周期动量",
+    }));
+    mocks.options.mockResolvedValue({
+      source_identity: "sha256:source",
+      can_freeze: true,
+      items: [definitions[0], ...variants.map(({ field }) => ({ ...definitions[1], name: field }))],
+      window_templates: [{ key: "momentum", default_field: "total_return_20d", variants }],
+    });
+    view();
+    fireEvent.change(await screen.findByLabelText("输入证券代码"), { target: { value: "000001.SZ" } });
+    for (const label of ["5 日", "20 日"]) {
+      fireEvent.keyDown(await screen.findByRole("combobox", { name: "多周期动量的时间周期" }), { key: "ArrowDown" });
+      fireEvent.click(await screen.findByRole("option", { name: label }));
+      fireEvent.click(screen.getByRole("button", { name: "添加此周期" }));
+    }
+    fireEvent.click(screen.getByRole("button", { name: "保存并锁定配置" }));
+    await waitFor(() => expect(mocks.freeze).toHaveBeenCalledWith(expect.objectContaining({
+      features: ["total_return_5d", "total_return_20d"],
+    })));
   });
   it("保存公共定义选择后回读同一配置并保留Dataset阻断", async () => {
     view(); fireEvent.change(await screen.findByLabelText("输入证券代码"), { target: { value: "000001.SZ" } });

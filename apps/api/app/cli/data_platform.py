@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import date
 from pathlib import Path
 
 from sqlalchemy import select
@@ -33,6 +34,17 @@ def build_parser() -> argparse.ArgumentParser:
     calendar.add_argument("--owner-email", required=True)
     calendar.add_argument("--label", required=True)
     calendar.add_argument("--version-id", required=True)
+    feed = subparsers.add_parser(
+        "configure-factor-close-feed", help="为指定账号登记 TuShare 盘后评估样本"
+    )
+    feed.add_argument("--owner-email")
+    feed.add_argument("--symbols", nargs="+", required=True)
+    feed.add_argument(
+        "--market-wide", action="store_true", help="启用全市场 A 股和 ETF，指定股票用于补充数据"
+    )
+    feed.add_argument("--history-days", type=int, default=540)
+    close = subparsers.add_parser("refresh-factor-close-inputs", help="同步一个已收盘批次")
+    close.add_argument("--through", type=date.fromisoformat)
     return parser
 
 
@@ -87,6 +99,20 @@ def grant_backtest_market(owner_email: str, label: str, source: RealMarketSource
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.command == "configure-factor-close-feed":
+        from app.infrastructure.wealth_quant.factor_close_feed import configure_factor_close_feed
+
+        configure_factor_close_feed(
+            args.owner_email, tuple(args.symbols), args.history_days, market_wide=args.market_wide
+        )
+        print("已登记 TuShare 盘后因子标准数据订阅。")
+        return 0
+    if args.command == "refresh-factor-close-inputs":
+        from app.infrastructure.wealth_quant.factor_close_feed import refresh_factor_close_feeds
+
+        for _, day, count in refresh_factor_close_feeds(args.through):
+            print(f"已发布 {day} 收盘批次，共 {count} 项标准输入。")
+        return 0
     if args.command == "grant-trading-calendar":
         detail = get_quant_gateway().describe_data_version(args.version_id)
         if detail.kind != "standard" or detail.data_name != "trading_calendar":

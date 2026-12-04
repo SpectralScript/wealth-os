@@ -8,6 +8,7 @@ from typing import Annotated
 from fastapi import Depends, HTTPException
 
 from app.api.v1.auth import get_current_user
+from app.application.factor_lifecycle import FactorLifecycles
 from app.application.fixed_data import FixedDataBrowser
 from app.application.input_configuration import InputConfigurations
 from app.application.source_control import SourceControlService
@@ -92,3 +93,9 @@ def get_input_configurations() -> InputConfigurations:
     return InputConfigurations(
         SessionLocal, get_quant_gateway(), materializer.submit, checker.submit
     )
+
+
+def get_factor_lifecycles() -> FactorLifecycles:
+    from app.infrastructure.wealth_quant.factor_research import monitor_factor
+
+    return FactorLifecycles(SessionLocal, monitor_factor)

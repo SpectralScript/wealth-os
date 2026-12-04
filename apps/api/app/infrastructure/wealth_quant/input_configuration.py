@@ -9,6 +9,7 @@ from app.application.quant_gateway import (
     QuantSourceField,
 )
 from app.domain.data_preparation import PREPARATION_ASSETS
+from app.infrastructure.wealth_quant.factor_catalog import window_templates
 
 LABELS = ("forward_adjusted_return_1d", "forward_adjusted_return_5d", "forward_volatility_5d")
 UNIVERSES = ("explicit", "research", "deployable")
@@ -25,7 +26,6 @@ def definitions(identity: str) -> QuantInputDefinitions:
     with TemporaryDirectory(prefix="wealth-os-definitions-") as root:
         with open_workspace(WorkspaceConfig(root=root), providers=providers) as opened:
             values = opened.features.availability(require_fixed_versions=False)
-            evaluation = opened.factors.availability()
             result = []
             for kind, names, reasons in (
                 ("universes", UNIVERSES, opened.universes.availability()),
@@ -77,7 +77,6 @@ def definitions(identity: str) -> QuantInputDefinitions:
                             ),
                             declaration_reason=reason,
                             input_assets=assets,
-                            evaluation_reason=evaluation.get(name) if kind == "features" else None,
                         )
                     )
     return QuantInputDefinitions(
@@ -87,4 +86,5 @@ def definitions(identity: str) -> QuantInputDefinitions:
             "standard": asdict(ReadinessPolicy()),
             "complete_history": asdict(ReadinessPolicy(require_complete_history=True)),
         },
+        window_templates(),
     )

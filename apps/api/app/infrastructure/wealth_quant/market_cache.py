@@ -75,24 +75,36 @@ def cached_projection[T](
     calculate: Callable[[], T],
     *,
     ttl: int = 86_400,
+    lock_timeout: int = 45,
+    when_busy: Callable[[], T] | None = None,
 ) -> T:
-    key = f"wealth-os:projections:{operation}:{stable_hash(inputs)}"
-
-    def read() -> T | None:
-        try:
-            content = cast(bytes | None, _cache().get(key))
-            return schema.validate_json(decompress(content)) if content else None
-        except (RedisError, ValidationError, CompressionError):
-            return None
-
-    cached = read()
+    key = _projection_key(operation, inputs)
+    cached = _read_projection(key, schema)
     if cached is not None:
         return cached
-    with refresh_lock(key) as acquired:
-        cached = read()
+    with refresh_lock(key, timeout=lock_timeout, wait=0 if when_busy else 14) as acquired:
+        cached = _read_projection(key, schema)
         if cached is not None:
             return cached
+        if not acquired and when_busy is not None:
+            return when_busy()
         value = calculate()
         if acquired:
             _write_cache(key, compress(schema.dump_json(value)), ttl)
         return value
+
+
+def read_cached_projection[T](operation: str, inputs: object, schema: TypeAdapter[T]) -> T | None:
+    return _read_projection(_projection_key(operation, inputs), schema)
+
+
+def _projection_key(operation: str, inputs: object) -> str:
+    return f"wealth-os:projections:{operation}:{stable_hash(inputs)}"
+
+
+def _read_projection[T](key: str, schema: TypeAdapter[T]) -> T | None:
+    try:
+        content = cast(bytes | None, _cache().get(key))
+        return schema.validate_json(decompress(content)) if content else None
+    except (RedisError, ValidationError, CompressionError):
+        return None

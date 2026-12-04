@@ -145,7 +145,7 @@ def prepare(root: Path, values: dict[str, Any], identity: str) -> dict[str, obje
         plan = opened.raw.read_plan(plan.plan_id)
         if plan.request != request or len(plan.slices) > 2:
             raise QuantGatewayArtifactError("固定原始计划与准备请求范围不一致或超出预算。")
-        publication = opened.raw.publish(plan)
+        publication = opened.data.publish_raw_plan(plan)
         version_id = str(publication.version.version_id)
         detail = describe(opened.data, version_id, identity)
         if (
@@ -231,7 +231,7 @@ def prepare_bundle(root: Path, values: dict[str, Any], identity: str) -> dict[st
                 )
             ):
                 raise QuantGatewayInputError("固定公共计划与资产、证券或预热范围预算不一致。")
-            published = opened.raw.publish(plan)
+            published = opened.data.publish_raw_plan(plan)
             version_id = str(published.version.version_id)
             detail = describe(opened.data, version_id, identity)
             if (

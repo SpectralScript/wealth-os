@@ -5,11 +5,61 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.api.schemas.factor_catalog import FactorWindowTemplateRead
 from app.domain.factor_observation_scope import ObservationProfile
-from app.domain.input_configuration import InputConfigurationRequest
+from app.domain.input_configuration import FactorTransformSelection, InputConfigurationRequest
 from app.schemas.data_platform import SourceApiFieldRead
+
+
+class FactorTransformCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(pattern=r"^[a-z][a-z0-9_]{0,99}$")
+    factor: str = Field(pattern=r"^[a-z][a-z0-9_]{0,99}$")
+    method: Literal[
+        "RAW",
+        "LOG",
+        "LAG",
+        "DELTA",
+        "CHANGE",
+        "TS_MEAN",
+        "TS_STD",
+        "TS_SLOPE",
+        "TS_RANK",
+        "TS_ZSCORE",
+        "CS_RANK",
+        "CS_ZSCORE",
+        "IND_RANK",
+        "IND_NEUTRAL",
+        "RESIDUALIZE",
+        "MISSING_FLAG",
+    ]
+    lookback: int | None = Field(default=None, ge=1, le=252, strict=True)
+    exposures: list[str] = Field(default_factory=list, max_length=2)
+    taxonomy_version: str | None = Field(default=None, min_length=1, max_length=48)
+
+    @model_validator(mode="after")
+    def validate_parameters(self) -> FactorTransformCreate:
+        needs_window = self.method.startswith("TS_") or self.method in {"LAG", "DELTA", "CHANGE"}
+        if needs_window != (self.lookback is not None) or (
+            self.method in {"TS_STD", "TS_SLOPE", "TS_RANK", "TS_ZSCORE"} and self.lookback == 1
+        ):
+            raise ValueError("请按变换要求配置交易日窗口。")
+        if (self.method == "RESIDUALIZE") != bool(self.exposures) or (
+            len(self.exposures) != len(set(self.exposures)) or self.factor in self.exposures
+        ):
+            raise ValueError("风险残差化需要不同于原因子的独立风险暴露。")
+        if (self.method in {"IND_RANK", "IND_NEUTRAL"}) != (self.taxonomy_version is not None) or (
+            self.taxonomy_version is not None
+            and self.taxonomy_version.strip() != self.taxonomy_version
+        ):
+            raise ValueError("行业排名和中性化需要明确的标准行业分类版本。")
+        return self
+
+    def to_domain(self) -> FactorTransformSelection:
+        return FactorTransformSelection(**{**self.model_dump(), "exposures": tuple(self.exposures)})
 
 
 class InputConfigurationCreate(BaseModel):
@@ -30,6 +80,7 @@ class InputConfigurationCreate(BaseModel):
     readiness_profile: Literal["standard", "complete_history"] = "standard"
 
     observation_profile: ObservationProfile | None = None
+    factor_transforms: list[FactorTransformCreate] = Field(default_factory=list, max_length=6)
 
     def to_domain(self) -> InputConfigurationRequest:
         return InputConfigurationRequest(
@@ -38,6 +89,7 @@ class InputConfigurationCreate(BaseModel):
                 "symbols": tuple(self.symbols),
                 "features": tuple(self.features),
                 "labels": tuple(self.labels),
+                "factor_transforms": tuple(item.to_domain() for item in self.factor_transforms),
             }
         )
 
@@ -67,6 +119,7 @@ class InputConfigurationOptionsRead(BaseModel):
     dataset_status: Literal["conditional"]
     blockers: list[InputBlockerRead]
     readiness_policies: dict[str, dict[str, float | int | bool]] = Field(default_factory=dict)
+    window_templates: list[FactorWindowTemplateRead] = Field(default_factory=list)
 
 
 class InputSourceBindingRead(BaseModel):
@@ -147,18 +200,3 @@ class FixedDatasetRead(BaseModel):
     end: str
     history_mode: str
     rows: list[dict[str, Any]] = Field(default_factory=list, max_length=62)
-
-
-class FactorEvaluationCreate(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    factor: str = Field(max_length=100, pattern=r"^[a-z][a-z0-9_]*$")
-    horizon: Literal[1, 5]
-    direction: Literal[-1, 1] = 1
-
-    @field_validator("horizon", "direction", mode="before")
-    @classmethod
-    def require_integer(cls, value: Any) -> int:
-        if type(value) is not int:
-            raise ValueError("收益周期和因子方向必须使用整数。")
-        return value

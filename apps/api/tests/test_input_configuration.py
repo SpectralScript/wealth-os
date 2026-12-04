@@ -125,7 +125,7 @@ def test公共定义与直接Python及固定黄金身份相同且不解析凭证
         assert set(features[name].input_assets) == assets
     assert features["announced_holder_contraction"].declaration_reason is None
     assert "宿主尚未接入固定来源" in features["text_sentiment_change_5d"].declaration_reason
-    assert "经授权的固定原料" in features["text_sentiment_change_5d"].evaluation_reason
+    assert features["text_sentiment_change_5d"].evaluation_reason is None
     with open_workspace(WorkspaceConfig(root=tmp_path / "direct-metadata")) as opened:
         for item in catalog.items:
             namespace = getattr(opened, item.kind)
@@ -584,14 +584,14 @@ def test存在修订B时固定A的Query与Dataset创建恢复选择保持一致(
         WorkspaceConfig(root=root, raw_maximum_age=None), providers={"tushare": provider}
     ) as opened:
         plan_a = opened.raw.prepare(request)
-        version_a = opened.raw.publish(plan_a).version.version_id
+        version_a = opened.data.publish_raw_plan(plan_a).version.version_id
         calendar = opened.raw.prepare(
             RawDataRequest("trading_calendar", ("SSE",), request.start, request.end)
         )
-        calendar_version = opened.raw.publish(calendar).version.version_id
+        calendar_version = opened.data.publish_raw_plan(calendar).version.version_id
         revision.update(close=22.0, at=datetime(2026, 10, 21, 8, tzinfo=UTC))
         plan_b = opened.raw.prepare(request, mode="refresh")
-        version_b = opened.raw.publish(plan_b).version.version_id
+        version_b = opened.data.publish_raw_plan(plan_b).version.version_id
     assert version_a != version_b and plan_a.plan_id != plan_b.plan_id
 
     gateway = WealthQuantGateway(runtime_root=root)

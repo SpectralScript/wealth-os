@@ -1,13 +1,20 @@
 """WealthQuant 单一量化权威入口。"""
 
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, Response, status
 from sqlalchemy.orm import Session
 
-from app.api.schemas.factor_catalog import FactorCatalogRead, FactorDetailRead
+from app.api.dependencies.data_platform import get_input_configurations
+from app.api.schemas.factor_catalog import (
+    FACTOR_IDENTIFIER_PATTERN,
+    FACTOR_WINDOW_PATTERN,
+    FactorCatalogRead,
+    FactorDetailRead,
+)
 from app.api.v1.auth import get_current_user
+from app.application.input_configuration import InputConfigurations
 from app.application.jobs import QuantJobDispatchError, submit_quant_job_use_case
 from app.application.quant_authority import (
     QuantAuthorityBlockedError,
@@ -24,6 +31,7 @@ from app.application.quant_gateway import (
     QuantGateway,
     QuantGatewayDependencyError,
     QuantGatewayError,
+    QuantGatewayInputError,
     QuantLinearConstraint,
     QuantModelApproval,
     QuantModelTransitionRequest,
@@ -33,6 +41,7 @@ from app.application.quant_gateway import (
     QuantRiskRequest,
     QuantVectorbtScreenRequest,
 )
+from app.application.source_control_contracts import CatalogPrincipal
 from app.core.config import get_settings
 from app.db.session import get_db
 from app.domain.advantage_research import AtlasFactorCardRead
@@ -138,22 +147,39 @@ def list_factor_research_cards(_current_user: CurrentUser) -> list[AtlasFactorCa
 
 
 @router.get("/factors", response_model=FactorCatalogRead, summary="查看因子目录")
-def list_factor_catalog(_current_user: CurrentUser, gateway: Gateway) -> FactorCatalogRead:
+def list_factor_catalog(
+    _current_user: CurrentUser, gateway: Gateway,
+    inputs: Annotated[InputConfigurations, Depends(get_input_configurations)],
+    research_inputs: bool = False,
+) -> FactorCatalogRead:
     try:
         result = gateway.list_factors()
     except QuantGatewayError as error:
         raise _factor_catalog_error(error) from error
-    return FactorCatalogRead.model_validate(result)
+    catalog = FactorCatalogRead.model_validate(result)
+    if research_inputs:
+        principal = CatalogPrincipal(
+            f"user:{_current_user.id}", frozenset(role.code for role in _current_user.roles),
+        )
+        catalog.evaluation_missing_inputs = inputs.factor_input_readiness(principal)
+    return catalog
 
 
 @router.get("/factors/{name}", response_model=FactorDetailRead, summary="查看因子定义与依赖")
 def get_factor_detail(
-    name: Annotated[str, Path(min_length=1, max_length=128, pattern=r"^[a-z_][a-z0-9_]*$")],
+    name: Annotated[str, Path(min_length=1, max_length=128, pattern=FACTOR_IDENTIFIER_PATTERN)],
     _current_user: CurrentUser,
     gateway: Gateway,
+    window: Annotated[str | None, Query(pattern=FACTOR_WINDOW_PATTERN)] = None,
+    value_transform: Annotated[Literal["log", "log1p"] | None, Query()] = None,
 ) -> FactorDetailRead:
     try:
-        result = gateway.describe_factor(name)
+        result = (
+            gateway.describe_factor(name, window=window, value_transform=value_transform)
+            if window or value_transform else gateway.describe_factor(name)
+        )
+    except QuantGatewayInputError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
     except QuantGatewayError as error:
         raise _factor_catalog_error(error) from error
     if result is None:

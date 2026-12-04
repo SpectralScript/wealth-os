@@ -54,6 +54,16 @@ celery_app.conf.beat_schedule = {
         "schedule": crontab(hour="17-18", minute="5,20,35,50", day_of_week="mon-fri"),
         "options": {"queue": settings.celery_research_queue, "expires": 900},
     },
+    "refresh-factor-previews": {
+        "task": "wealth_os.market_monitor.refresh_factor_previews",
+        "schedule": crontab(hour="17-23,0", minute="*/10"),
+        "options": {"queue": settings.celery_research_queue, "expires": 600},
+    },
+    "refresh-factor-close-inputs": {
+        "task": "wealth_os.market_monitor.refresh_factor_close_inputs",
+        "schedule": crontab(hour="17-23,0", minute="*/2"),
+        "options": {"queue": settings.celery_research_queue, "expires": 120},
+    },
     "refresh-market-anomalies": {
         "task": "wealth_os.market_monitor.refresh_anomalies",
         "schedule": crontab(hour="17-23", minute="*", day_of_week="mon-fri"),

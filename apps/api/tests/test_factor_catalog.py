@@ -49,9 +49,11 @@ def test_因子目录与定义一致且不计算或读取市场数据(tmp_path, 
     assert [category.code for category in catalog.categories] == [
         category.code for category in factor_categories()
     ]
-    assert {item.name: item.category.code for item in catalog.items} == {
-        item.name: factor_definition_category(item.name).code for item in catalog.items
-    }
+    definitions = {row.definition.name: row.definition for row in catalog.entries if row.definition}
+    assert all(
+        item.category.code == factor_definition_category(name).code
+        for name, item in definitions.items()
+    )
     with open_workspace(WorkspaceConfig(root=tmp_path / "public")) as workspace:
         availability = workspace.factors.availability()
         for name in availability:
@@ -61,12 +63,15 @@ def test_因子目录与定义一致且不计算或读取市场数据(tmp_path, 
             )
             assert "未声明标准数据" not in (availability[name] or "")
         consolidated = factor_catalog_consolidations()
-        assert {item.name: item.availability_reason for item in catalog.items} == {
-            name: reason for name, reason in availability.items() if name not in consolidated
+        series_fields = {
+            row.definition.name for row in catalog.entries
+            if row.definition is not None and row.coverage.status == "registered"
         }
-        assert {item.name for item in catalog.items if item.availability_reason is None} == (
-            set(workspace.factors.available_factors()) - consolidated.keys()
-        )
+        assert series_fields == availability.keys() - consolidated.keys()
+        assert definitions["book_to_price"].availability_reason is None
+        for name in ("parent_equity_yield", "gross_margin_from_statements_quarter"):
+            assert "逐期财务原值" in definitions[name].availability_reason
+        assert "独立权限" in definitions["tail_return_15m"].availability_reason
         assert {merge.previous for row in catalog.entries for merge in row.consolidated} == set(
             consolidated
         )
@@ -82,7 +87,6 @@ def test_因子目录与定义一致且不计算或读取市场数据(tmp_path, 
             definition = workspace.features.definition(name)
             assert detail.source_identity == catalog.source_identity
             assert detail.factor.definition_hash == str(definition.definition_hash)
-            assert detail.evaluation_frequency == "daily"
             assert detail.window_length == definition.window.length
             assert detail.parameters["required_columns"] == list(
                 definition.calculation.parameters["required_columns"]
@@ -110,8 +114,11 @@ def test_因子目录与定义一致且不计算或读取市场数据(tmp_path, 
             ("text_sentiment_change_5d", "security_sentiment_scores"),
         ):
             detail = gateway.describe_factor(name)
-            assert detail is not None and detail.dependency_reason is None
-            assert detail.factor.availability_reason == availability[name]
+            assert detail is not None
+            if source in {"repurchase_execution_daily", "security_sentiment_scores"}:
+                assert detail.factor.availability_reason
+            else:
+                assert detail.factor.availability_reason is None
             assert any(source in item.sources for item in detail.dependencies)
         for name in ("repurchase_intensity_60d", "text_sentiment_change_5d"):
             assert "经授权的固定原料" in (availability[name] or "")
@@ -121,7 +128,7 @@ def test_因子目录与定义一致且不计算或读取市场数据(tmp_path, 
         assert availability["express_core_profit_growth"] is None
         assert availability["forecast_profit_growth_midpoint"] is None
         annualized = gateway.describe_factor("linear_annualized_return_on_equity")
-        assert annualized is not None and annualized.dependency_reason is None
+        assert annualized is not None
         assert any(
             item.column == "reporting_period_end" and item.sources == ("fundamental_metrics",)
             for item in annualized.dependencies
@@ -144,11 +151,25 @@ def test_目录与详情通过认证并按公开身份读取(tmp_path):
         taxonomy = {category["code"]: category for category in catalog.json()["categories"]}
         assert len(taxonomy) == 23
         assert taxonomy["F23"]["group_name"] == "基金专属特征"
-        valuation = {item["code"]: item for item in catalog.json()["valuation_factors"]}
+        entries = catalog.json()["entries"]
+        codes = _专项口径代码()
+        valuation = {
+            row["coverage"]["code"]: row["coverage"] for row in entries
+            if row["category"]["code"] == "F01" and row["coverage"]["code"] in codes
+        }
         assert len(valuation) == 13
         assert valuation["EP"]["field"] == "parent_earnings_yield"
         assert valuation["VAL_RESIDUAL"]["status"] == "fixed_cross_section"
-        quality = {item["code"]: item for item in catalog.json()["quality_factors"]}
+        ebit = next(row for row in entries if row["coverage"]["code"] == "EBIT_EV")
+        reason = ebit["definition"]["availability_reason"]
+        assert "历史披露核验" in reason and "优先股权益" in reason
+        detail = client.get(f"/api/v1/quant/factors/{ebit['factor_id']}")
+        assert detail.status_code == 200
+        assert detail.json()["factor"]["availability_reason"] == reason
+        quality = {
+            row["coverage"]["code"]: row["coverage"] for row in entries
+            if row["category"]["code"] == "F02" and row["coverage"]["code"] in codes
+        }
         assert set(quality) == {
             "ROE",
             "ROA",
@@ -157,6 +178,9 @@ def test_目录与详情通过认证并按公开身份读取(tmp_path):
             "GPM",
             "NPM",
             "OPM",
+            "GPM_QUARTER",
+            "NPM_QUARTER",
+            "OPM_QUARTER",
             "ATO",
             "CASH_CONVERSION",
             "ACCRUAL",
@@ -166,13 +190,33 @@ def test_目录与详情通过认证并按公开身份读取(tmp_path):
             "ROIC_CHANGE",
         }
         assert all(item["status"] == "registered" for item in quality.values())
-        entries = catalog.json()["entries"]
+        assert {"items", "valuation_factors", "quality_factors"}.isdisjoint(catalog.json())
         from wealth_quant.features import public_factor_catalog
 
         assert {row["coverage"]["code"] for row in entries} == {
             entry.coverage.code for entry in public_factor_catalog()
         }
         by_name = {row["coverage"]["field"]: row for row in entries}
+        assert all(row["object_types"] for row in entries)
+        for name, expected in {
+            "book_to_price": ["stock"],
+            "total_return_20d": ["stock", "etf"],
+            "group_equal_weight_return_1d": [
+                "market_board", "industry_board", "theme_board", "custom_board",
+            ],
+            "industry_rank_jump_5d": ["industry_board"],
+            "bank_net_interest_income_growth_yoy": ["industry_board"],
+            "industry_top_retention_1d": ["market_board"],
+            "etf_equity_weighted_roa_ttm": ["etf"],
+        }.items():
+            response = client.get(f"/api/v1/quant/factors/{name}")
+            assert response.status_code == 200
+            detail = response.json()
+            assert detail["object_types"] == by_name[name]["object_types"] == expected
+            assert {asset for dep in detail["etf_dependencies"] for asset in dep["sources"]} == (
+                {"fund_prices", "fund_adjustment_factors", "trading_calendar"}
+                if expected == ["stock", "etf"] else set()
+            )
         for name in ("book_to_price", "parent_earnings_yield", "fundamental_valuation_residual"):
             response = client.get(f"/api/v1/quant/factors/{name}")
             assert response.status_code == 200
@@ -187,7 +231,10 @@ def test_目录与详情通过认证并按公开身份读取(tmp_path):
             )
         definitions = [item["definition"] for item in entries if item["definition"] is not None]
         names = {item["name"] for item in definitions}
-        native_names = {item["name"] for item in catalog.json()["items"]}
+        native_names = {
+            row["definition"]["name"] for row in entries
+            if row["definition"] is not None and row["coverage"]["status"] == "registered"
+        }
         assert len(definitions) == len(names)
         from wealth_quant.features import (
             etf_structure_factors,
@@ -249,7 +296,6 @@ def test_目录与详情通过认证并按公开身份读取(tmp_path):
             "MKT_CROWDING",
             "CN_INFLATION_EXPECTATION",
             "US_DOLLAR_INDEX",
-            "VIX",
             "SEMICONDUCTOR_INDEX",
             "USDCNY_SPOT",
             "MAJOR_POLICY_EVENT",
@@ -273,6 +319,7 @@ def test_目录与详情通过认证并按公开身份读取(tmp_path):
             "NP_QOQ",
             "REV_ACCEL",
             "NP_ACCEL",
+            "REV_CAGR_1Y",
             "REV_CAGR",
             "REV_CAGR_5Y",
             "RD_GROWTH",
@@ -350,9 +397,7 @@ def test_目录与详情通过认证并按公开身份读取(tmp_path):
             assert row.json()["factor"]["category"]["code"] == "F02"
             assert row.json()["coverage"] == quality[code]
             assert any(source in item["sources"] for item in row.json()["dependencies"])
-            assert row.json()["dependency_reason"] is None
-            assert "精确版本后可评估" in row.json()["factor"]["availability_reason"]
-            assert source in row.json()["factor"]["availability_reason"]
+            assert "逐期财务原值" in row.json()["factor"]["availability_reason"]
         for code, unit in (("ATO", "multiple"), ("ROIC", "ratio"), ("GP_A", "ratio")):
             field = quality[code]["field"]
             detail = client.get(f"/api/v1/quant/factors/{field}")
@@ -365,6 +410,7 @@ def test_目录与详情通过认证并按公开身份读取(tmp_path):
         assert context.status_code == 200
         assert context.json()["factor"]["category"]["code"] == "F01"
         assert context.json()["calculation_id"] == "fixed_f01_valuation"
+        assert {"dependency_reason", "evaluation_frequency"}.isdisjoint(context.json())
         assert context.json()["coverage"] == valuation["VAL_RESIDUAL"]
         assert {
             code for code, item in valuation.items() if item["status"] == "missing_dependencies"
@@ -375,7 +421,7 @@ def test_目录与详情通过认证并按公开身份读取(tmp_path):
         detail = client.get("/api/v1/quant/factors/book_to_price")
         assert detail.status_code == 200
         assert detail.json()["factor"]["category"] == taxonomy["F01"]
-        assert detail.json()["factor"] in catalog.json()["items"]
+        assert detail.json()["factor"] == by_name["book_to_price"]["definition"]
         assert detail.json()["factor"]["meaning"]
         assert detail.json()["factor"]["meaning"] == detail.json()["hypothesis"]
         assert detail.json()["source_identity"] == catalog.json()["source_identity"]
@@ -383,7 +429,7 @@ def test_目录与详情通过认证并按公开身份读取(tmp_path):
         assert cards.status_code == 200
         market_cards = [card for card in cards.json() if card["category_code"] == "F21"]
         assert len(market_cards) == catalog.json()["research_card_counts"]["F21"] > 0
-        assert not any(item["category"]["code"] == "F21" for item in catalog.json()["items"])
+        assert any(row["category"]["code"] == "F21" for row in entries)
         assert client.get("/api/v1/quant/factors/unknown_factor").status_code == 404
         assert client.get("/api/v1/quant/factors/INVALID!").status_code == 422
 
@@ -605,6 +651,17 @@ def test_F09动量趋势统一展示业务代码标准来源和实际复权口�
             unit = next(field["unit"] for field in payload["fields"] if field["name"] == name)
             assert unit == expected_unit
         assert coverage["MA_BIAS"]["definition"]["name"] == "close_to_moving_average_20d"
+        window_template = next(
+            item for item in client.get("/api/v1/quant/factors").json()["window_templates"]
+            if item["key"] == "momentum"
+        )
+        assert window_template["default_field"] == "total_return_20d"
+        assert {v["value"] for v in window_template["variants"]} >= {"2d", "5d", "30d", "250d"}
+        for name in ("total_return_5d", "total_return_30d"):
+            detail = client.get(f"/api/v1/quant/factors/{name}")
+            assert detail.status_code == 200
+            assert detail.json()["window_template"] == window_template
+            assert next(f["unit"] for f in detail.json()["fields"] if f["name"] == name) == "ratio"
 
 
 def test_F10反转与价格位置公开业务覆盖时间单位和标准依赖(tmp_path):
@@ -634,7 +691,6 @@ def test_F10反转与价格位置公开业务覆盖时间单位和标准依赖(t
             assert response.status_code == 200
             detail = response.json()
             assert detail["coverage"] == row["coverage"]
-            assert detail["evaluation_frequency"] == "daily"
             assert detail["adjustment"] == "backward_adjusted"
             assert {src for dep in detail["dependencies"] for src in dep["sources"]} == {
                 "daily_prices", "adjustment_factors",
@@ -681,10 +737,6 @@ def test_F11统一目录区分已登记计算与基准及停牌的固定输入�
                 assert options[name].evaluation_reason is None
             if code in {"ATR", "NATR"}:
                 expected.add("suspensions")
-                assert detail["evaluation_frequency"] is None
-                assert "suspensions" in detail["factor"]["availability_reason"]
-            else:
-                assert detail["evaluation_frequency"] == "daily"
             assert sources == expected
             unit = next(field["unit"] for field in detail["fields"] if field["name"] == name)
             assert unit == {
@@ -732,10 +784,6 @@ def test_F12统一目录区分量额股本时点和历史报价缺口(tmp_path):
                 assert detail["adjustment"] == "not_applicable"
             if code == "ZERO_TRADE":
                 expected.add("suspensions")
-                assert detail["evaluation_frequency"] is None
-                assert "suspensions" in detail["factor"]["availability_reason"]
-            else:
-                assert detail["evaluation_frequency"] == "daily"
             if code == "PRICE_IMPACT":
                 expected.add("money_flows")
                 assert options[name].declaration_reason is None
@@ -773,7 +821,6 @@ def test_F13量价目录展示全部业务代码以及分别使用的复权口�
             assert response.status_code == 200
             detail = response.json()
             assert detail["coverage"] == row["coverage"]
-            assert detail["evaluation_frequency"] == "daily"
             sources = {source for dep in detail["dependencies"] for source in dep["sources"]}
             if code in {"CLV", "CMF", "VWAP_BIAS"}:
                 assert detail["adjustment"] == "raw"
@@ -830,7 +877,6 @@ def test_F14目录显示日内依赖频率和未接入的历史盘口(tmp_path):
             response = client.get(f"/api/v1/quant/factors/{name}")
             assert response.status_code == 200
             detail = response.json()
-            assert detail["dependency_reason"] is None
             assert detail["coverage"]["status"] == "registered"
             dependencies = [dep for dep in detail["dependencies"] if source in dep["sources"]]
             assert dependencies
@@ -839,7 +885,6 @@ def test_F14目录显示日内依赖频率和未接入的历史盘口(tmp_path):
             }
             if source in {"equity_minute_bars", "opening_auction_trades"}:
                 assert source in detail["factor"]["availability_reason"]
-                assert detail["evaluation_frequency"] is None
             unit = next(field["unit"] for field in detail["fields"] if field["name"] == name)
             assert unit == "ratio"
 
@@ -880,7 +925,6 @@ def test_F15目录显示资金持仓口径及卖空成交额度缺口(tmp_path):
             response = client.get(f"/api/v1/quant/factors/{name}")
             assert response.status_code == 200
             detail = response.json()
-            assert detail["dependency_reason"] is None
             actual = {source for dep in detail["dependencies"] for source in dep["sources"]}
             assert actual == sources
             assert options[name].declaration_reason is None
@@ -924,7 +968,9 @@ def test_F16目录保留事件编码和依赖缺口(tmp_path):
             detail = response.json()
             sources = {source for item in detail["dependencies"] for source in item["sources"]}
             assert sources == assets
-            assert detail["dependency_reason"] is None and options[name].declaration_reason is None
+            assert options[name].declaration_reason is None
+            if code == "ANN_EVENT":
+                assert "anns_d" in detail["factor"]["availability_reason"]
             field = next(field for field in detail["fields"] if field["name"] == name)
             assert field["unit"] == unit
         assert "待验证" in coverage["EVENT_IMPORTANCE"]["coverage"]["note"]
@@ -965,7 +1011,6 @@ def test_F17目录展示市场行业题材和A股港股配对的标准依赖(tmp
             assert response.status_code == 200
             detail = response.json()
             assert {asset for dep in detail["dependencies"] for asset in dep["sources"]} == expected
-            assert detail["dependency_reason"] is None
 
 
 def test_F18目录展示十八个固定群组因子及标准成交分母(tmp_path):
@@ -1073,7 +1118,6 @@ def test_F20目录展示标准数据行业扩展包和产业数据缺口(tmp_pat
         assert bank["parameters"]["eligible_group_types"] == ["industry"]
         assert bank["parameters"]["industry_codes"] == ["801780.SI"]
         assert bank["parameters"]["industry_packs"][0]["行业"] == "银行"
-        assert bank["dependency_reason"] is None
 
 
 
@@ -1102,7 +1146,7 @@ def test_F21市场因子目录展示固定指数口径标准依赖及持仓覆�
         assert market["parameters"]["entity_id"] == "__market__"
         assert market["parameters"]["benchmark"] == "000985.CSI"
         assert market["parameters"]["eligible_group_types"] == ["market"]
-        assert "市场级因子" in market["factor"]["availability_reason"]
+        assert market["factor"]["availability_reason"] is None
         assert {source for dep in market["dependencies"] for source in dep["sources"]} == {
             "index_prices", "trading_calendar",
         }
@@ -1129,8 +1173,8 @@ def test_F22目录展示宏观发布证据开盘时点和海外行情缺口(tmp_
         }
         assert {"GDP_YOY", "CREDIT_IMPULSE", "CROSS_MARKET_STOCK_BETA", "VIX",
                 "EQUITY_BOND_YIELD_GAP", "GOLD_RETURN", "SHIBOR_7D"} <= coverage.keys()
-        assert coverage["VIX"]["definition"] is None
-        assert coverage["VIX"]["coverage"]["status"] == "missing_dependencies"
+        assert coverage["VIX"]["definition"]["availability_reason"] is None
+        assert coverage["VIX"]["coverage"]["status"] == "fixed_cross_section"
         gdp = client.get("/api/v1/quant/factors/macro_cn_gdp_real_growth_yoy").json()
         assert gdp["parameters"]["decision_time"] == "09:30 Asia/Shanghai"
         assert {source for item in gdp["dependencies"] for source in item["sources"]} == {
@@ -1180,3 +1224,42 @@ def test_F23目录展示ETF因子来源及同步报价缺口(tmp_path):
         )
         iopv = client.get("/api/v1/quant/factors/etf_iopv_premium").json()
         assert iopv["parameters"]["exchange"] == "SZ"
+
+
+def test回归斜率元数据复用固定定义并分别表达研究状态(tmp_path):
+    app = create_app()
+    gateway = WealthQuantGateway(runtime_root=tmp_path / "read-only")
+    app.dependency_overrides[get_quant_gateway] = lambda: gateway
+    app.dependency_overrides[get_current_user] = lambda: object()
+    with TestClient(app) as client:
+        response = client.get("/api/v1/quant/factors/log_price_slope_20d")
+        assert response.status_code == 200, response.text
+        detail = response.json()
+    metadata = detail["metadata"]
+    assert metadata["factor_id"] == "security.momentum.log_price_slope"
+    assert metadata["candidate_horizons"] == [3, 5, 10, 20]
+    assert metadata["expected_direction"] == "conditional"
+    assert metadata["research_status"] == "draft"
+    assert metadata["input_missing_policies"] == ["propagate"]
+    assert detail["hypothesis"]
+    assert detail["coverage"]["status"] == "registered"
+
+
+def test基础因子ID通过窗口查询固定计算口径(tmp_path):
+    app = create_app()
+    gateway = WealthQuantGateway(runtime_root=tmp_path / "read-only")
+    app.dependency_overrides[get_quant_gateway] = lambda: gateway
+    app.dependency_overrides[get_current_user] = lambda: object()
+    with TestClient(app) as client:
+        response = client.get("/api/v1/quant/factors/security.momentum.return?window=5d")
+        assert response.status_code == 200, response.text
+        detail = response.json()
+        assert detail["metadata"]["factor_id"] == "security.momentum.return"
+        assert detail["factor"]["name"] == "total_return_5d"
+        invalid = client.get("/api/v1/quant/factors/security.momentum.return?window=99d")
+        assert invalid.status_code == 422
+        transformed = client.get(
+            "/api/v1/quant/factors/security.size.market_cap?value_transform=log1p"
+        )
+        assert transformed.status_code == 200
+        assert transformed.json()["factor"]["name"] == "total_market_value__log1p"

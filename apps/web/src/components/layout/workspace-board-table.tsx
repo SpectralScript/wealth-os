@@ -9,6 +9,14 @@ import { cn } from "@/lib/utils";
 import { WorkspaceBoardChoices, WorkspaceBoardResultsBar } from "./workspace-board-controls";
 import styles from "./workspace-board-layout.module.css";
 
+export function WorkspaceBoardDelta({ value, children }: { value?: number | null; children: ReactNode }) {
+  return <span className={cn("inline-block whitespace-nowrap rounded-sm px-1.5 py-0.5 font-medium tabular-nums",
+    value != null && value > 0 ? "bg-market-rise/10 text-market-rise"
+      : value != null && value < 0 ? "bg-market-fall/10 text-market-fall" : "text-muted-foreground")}>
+    {children}
+  </span>;
+}
+
 export type WorkspaceBoardColumn<Row, Id extends string = string> = DataTableProps<Row, Id>["columns"][number] & {
   id: Id;
   detail?: boolean;

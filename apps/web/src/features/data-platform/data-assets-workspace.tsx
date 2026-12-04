@@ -97,9 +97,11 @@ const CATEGORY_ORDER_BY_KEY = new Map<string, number>(
 export function DataAssetsWorkspace({
   initialFeature,
   initialItemCode,
+  initialFactors,
 }: {
   initialFeature?: string;
   initialItemCode?: string;
+  initialFactors?: string[];
 } = {}) {
   const { client, isAuthenticated } = useDataPlatformClient();
   const [query, setQuery] = useState("");
@@ -337,6 +339,7 @@ export function DataAssetsWorkspace({
                       ? normalizeDialogFeature(initialFeature)
                       : null
                   }
+                  initialFactors={selectedItem.code === initialItemCode ? initialFactors : undefined}
                   item={selectedItem}
                   key={selectedItem.code}
                 />
@@ -355,9 +358,11 @@ export function DataAssetsWorkspace({
 
 function StandardDataDetails({
   initialFeature,
+  initialFactors,
   item,
 }: {
   initialFeature: "details" | StandardDataManagementFeature | null;
+  initialFactors?: string[];
   item: StandardDataItemRead;
 }) {
   const [activeFeature, setActiveFeature] = useState<
@@ -463,6 +468,7 @@ function StandardDataDetails({
         <Suspense fallback={<LoadingState>正在打开数据管理…</LoadingState>}>
           <StandardDataItemManagement
             activeFeature={managementFeature}
+            initialFactors={initialFactors}
             item={item}
             onFeatureChange={setActiveFeature}
             returnFocusRef={managementTrigger}

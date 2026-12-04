@@ -135,7 +135,7 @@ function PagedFactorObservations({ token, owner, initial, instrument, availableF
         </Select>
       </Field>
     </FieldGroup> : null}
-    {!valid ? <Alert><AlertTitle>该固定版本没有有效的样本日期</AlertTitle></Alert> :
+    {!valid ? <Alert><AlertTitle>该研究样本没有有效的日期</AlertTitle></Alert> :
       query.isPending ? <LoadingState>正在读取近期固定观测</LoadingState> :
       data ? <FactorObservations key={symbol} data={data} managedRange={{ start: settledWindow?.start ?? range.start, end: latest }}
         history={history} availableFactors={availableFactors} sourceReport={initial} instrument={symbol === "all" ? undefined : symbol} /> : null}
@@ -197,7 +197,6 @@ function FactorObservations({ data, managedRange, history, availableFactors, sou
         <Fact label="固定证券">{data.symbols.join("、")}</Fact>
         <Fact label="因子值单位">{unit}</Fact>
         {data.page ? <Fact label="固定截止时间">{data.page.observed_through}</Fact> : null}
-        {data.page ? <Fact label="来源固定回执">{data.page.source_retrieved_at ?? "该版本无来源回执"}</Fact> : null}
         <Fact label="历史口径">{data.history_mode === "current_restated" ? "当前重述" : data.history_mode === "complete" ? "完整历史" : data.history_mode}</Fact>
       </dl>
 

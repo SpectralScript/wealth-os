@@ -7,36 +7,42 @@ from datetime import date, timedelta
 from typing import Annotated, Any, Never
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, status
-from sqlalchemy.orm import Session
 from starlette.responses import Response
 from wealth_quant.features.chart_bars import chart_period_start
 
 from app.api.dependencies.data_platform import (
     get_data_platform_principal,
+    get_factor_lifecycles,
     get_fixed_data_browser,
     get_input_configurations,
     get_source_control_service,
     get_standard_data_catalog,
 )
 from app.api.dependencies.market_trend import get_market_trend_settings
+from app.api.schemas.factor_catalog import FACTOR_IDENTIFIER_PATTERN
+from app.api.schemas.factor_lifecycle import FactorLifecycleListRead
+from app.api.schemas.factor_publications import FactorPublicationDetail, FactorPublicationSummary
+from app.api.schemas.factor_research import FactorPreviewSelectionCreate, FactorResearchRead
 from app.api.schemas.factor_values import FactorValuesRead
 from app.api.schemas.input_configuration import (
     DatasetMaterializationRead,
-    FactorEvaluationCreate,
     InputConfigurationCreate,
     InputConfigurationOptionsRead,
     InputConfigurationPageRead,
     InputConfigurationRead,
 )
 from app.api.schemas.input_inspection import InputInspectionRead
-from app.application.factor_execution import submit_factor_evaluation
+from app.application.factor_lifecycle import FactorLifecycles
 from app.application.fixed_data import FixedDataBrowser, FixedDataCorruptionError
 from app.application.input_configuration import (
     InputConfigurationConflictError,
     InputConfigurations,
 )
-from app.application.program_runs import ExecutionEnvironmentError
-from app.application.quant_gateway import QuantFactorPage, QuantFixedDataQuery
+from app.application.quant_gateway import (
+    FactorPublicationKind,
+    QuantFactorPage,
+    QuantFixedDataQuery,
+)
 from app.application.source_control import SourceControlConflictError, SourceControlService
 from app.application.source_control_contracts import (
     CatalogCursorError,
@@ -55,10 +61,6 @@ from app.application.standard_data_catalog import (
     StandardDataCatalog,
     StandardDataItemNotFoundError,
 )
-from app.core.config import get_settings
-from app.db.session import get_db
-from app.infrastructure.program_runs.catalog import FixedEnvironmentCatalog
-from app.infrastructure.program_runs.repository import SqlExecutionRepository
 from app.infrastructure.wealth_quant.market_chart import (
     CHART_HISTORY_FIRST,
     ChartBarPeriod,
@@ -163,6 +165,7 @@ def _source_secret_payload(
 
 
 InputService = Annotated[InputConfigurations, Depends(get_input_configurations)]
+LifecycleService = Annotated[FactorLifecycles, Depends(get_factor_lifecycles)]
 InputPrincipal = Annotated[CatalogPrincipal, Depends(get_data_platform_principal)]
 
 
@@ -253,6 +256,97 @@ def materialize_input_configuration(
     return _execute(lambda: service.materialize(principal, configuration_id, key))
 
 
+@router.post(
+    "/factor-previews/{factor}",
+    response_model=FactorResearchRead,
+    responses=_ERROR_RESPONSES,
+    summary="请求 Wealth Quant 动态评估当前授权因子样本",
+)
+def preview_factor(
+    factor: Annotated[str, Path(max_length=128, pattern=FACTOR_IDENTIFIER_PATTERN)],
+    service: InputService,
+    principal: InputPrincipal,
+    selection: FactorPreviewSelectionCreate | None = None,
+) -> object:
+    from app.infrastructure.wealth_quant.factor_preview_refresh import remember_factor_preview
+
+    object_type = selection.object_type if selection else None
+    horizon = selection.horizon if selection else None
+    result = _execute(lambda: service.preview_factor(
+        principal, factor,
+        object_type=object_type,
+        horizon=horizon,
+        defer_market=True,
+    ))
+    if result["state"] != "unsupported":
+        pending = result["state"] == "pending"
+        scheduled = remember_factor_preview(
+            principal, factor, object_type=object_type,
+            schedule=pending or result.get("sample_profile") in {"recent", "sampled"},
+            quick=pending,
+        )
+        if pending and not scheduled:
+            _raise_error(
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+                "service_unavailable",
+                "因子评估暂未完成，请稍后重试。",
+            )
+        if result.get("sample_profile") == "sampled" and not scheduled:
+            result["message"] = "全市场评估暂未完成，当前可查看代表性样本。"
+    return result
+
+
+@router.get(
+    "/factor-publications/{kind}",
+    response_model=list[FactorPublicationSummary],
+    responses=_ERROR_RESPONSES,
+    summary="浏览获授权的 Wealth Quant 因子研究发布",
+)
+def factor_publications(
+    kind: FactorPublicationKind,
+    service: InputService,
+    principal: InputPrincipal,
+    subject: Annotated[str | None, Query(max_length=128, pattern=FACTOR_IDENTIFIER_PATTERN)] = None,
+) -> object:
+    return _execute(lambda: service.factor_publications(principal, kind, subject=subject))
+
+
+@router.get(
+    "/factor-publications/{kind}/{identifier}",
+    response_model=FactorPublicationDetail,
+    responses=_ERROR_RESPONSES,
+    summary="核对已发布的固定因子研究报告",
+)
+def factor_publication(
+    kind: FactorPublicationKind,
+    identifier: Annotated[str, Path(pattern=r"^sha256:[0-9a-f]{64}$")],
+    service: InputService,
+    principal: InputPrincipal,
+) -> object:
+    def respond() -> dict[str, Any]:
+        reports = service.factor_publications(principal, kind, identifier=identifier)
+        if not reports:
+            raise CatalogNotFoundError("未找到当前授权范围内的因子研究报告。")
+        report = reports[0]
+        return {**report, kind: report["result"]}
+
+    return _execute(respond)
+
+
+@router.get(
+    "/factor-lifecycles/{definition_id}",
+    response_model=FactorLifecycleListRead,
+    responses=_ERROR_RESPONSES,
+    summary="查看因子定义的研究范围及阶段历史",
+)
+def factor_lifecycles(
+    definition_id: Annotated[str, Path(pattern=r"^[a-z][a-z0-9_]{0,119}$")],
+    service: LifecycleService,
+    principal: InputPrincipal,
+) -> object:
+    return _execute(lambda: service.list_for_factor(principal, definition_id))
+
+
 @router.get(
     "/input-configurations/{configuration_id}/factor-values/{factor}",
     response_model=FactorValuesRead,
@@ -330,48 +424,6 @@ def check_input_configuration(
     ] = None,
 ) -> object:
     return _execute(lambda: service.check(principal, configuration_id, key))
-
-
-@router.post(
-    "/input-configurations/{configuration_id}/factor-evaluations",
-    response_model=DatasetMaterializationRead,
-    responses=_ERROR_RESPONSES,
-    summary="提交固定 Dataset 的因子评估",
-)
-def create_factor_evaluation(
-    configuration_id: str,
-    payload: FactorEvaluationCreate,
-    service: InputService,
-    principal: InputPrincipal,
-    db: Annotated[Session, Depends(get_db)],
-    key: Annotated[
-        str, Header(alias="Idempotency-Key", pattern=r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
-    ],
-) -> object:
-    def submit() -> object:
-        settings = get_settings()
-        if not settings.program_run_dispatch_enabled:
-            raise CatalogServiceUnavailableError("平台执行派发尚未启用。")
-        catalog = FixedEnvironmentCatalog()
-        try:
-            profiles = catalog.entries()
-        except ExecutionEnvironmentError as error:
-            raise CatalogServiceUnavailableError(str(error)) from error
-        return submit_factor_evaluation(
-            service,
-            principal,
-            configuration_id,
-            **payload.model_dump(),
-            key=key,
-            profiles=profiles,
-            catalog=catalog,
-            repository=SqlExecutionRepository(db),
-            db=db,
-            queue=settings.celery_research_queue,
-            storage_available=settings.program_run_result_root is not None,
-        )
-
-    return _execute(submit)
 
 
 @router.get(

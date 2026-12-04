@@ -3,17 +3,17 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict
 from datetime import date, datetime
 from decimal import Decimal
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from types import MappingProxyType
 from typing import Any, TypeVar
 
 from app.application.quant_gateway import (
+    FactorPublicationKind,
     QuantArtifactManifestResult,
     QuantArtifactReadResult,
     QuantArtifactReference,
@@ -358,14 +358,10 @@ class WealthQuantGateway(QuantGateway):
         self._require_risk_operation()
         return QuantPortfolioValuationResult(state_json, valuation_json)
 
-    def _factor_metadata(self, read: Callable[[Any, str], T]) -> T:
+    def _factor_metadata(self, read: Callable[[str], T]) -> T:
         self._require_risk_operation()
         try:
-            from wealth_quant import WorkspaceConfig, open_workspace
-
-            with TemporaryDirectory(prefix="wealth-os-factors-") as root:
-                with open_workspace(WorkspaceConfig(root=root)) as opened:
-                    result = read(opened, str(self._loaded_environment_id))
+            result = read(str(self._loaded_environment_id))
             self._require_risk_operation()
         except QuantGatewayError:
             raise
@@ -580,11 +576,15 @@ class WealthQuantGateway(QuantGateway):
 
         return self._factor_metadata(list_definitions)
 
-    def describe_factor(self, name: str) -> QuantFactorDetail | None:
+    def describe_factor(
+        self, name: str, *, window: str | None = None, value_transform: str | None = None
+    ) -> QuantFactorDetail | None:
         from app.infrastructure.wealth_quant.factor_catalog import describe_definition
 
         return self._factor_metadata(
-            lambda opened, identity: describe_definition(opened, identity, name)
+            lambda identity: describe_definition(
+                identity, name, window=window, value_transform=value_transform
+            )
         )
 
     def _call_fixed_data(
@@ -903,6 +903,68 @@ class WealthQuantGateway(QuantGateway):
             workspace_key=workspace_key,
             expanded=True,
         )
+
+    def preview_factor(
+        self, name: str, *, workspace_key: str, allowed_versions: tuple[str, ...],
+        bounds: tuple[date, date] | None, authorized_symbols: tuple[str, ...],
+        expanded: bool = False,
+        closed_through: date | None = None,
+        object_type: str | None = None,
+        defer_market: bool = False,
+        quick_market: bool = False,
+        horizon: int | None = None,
+    ) -> Mapping[str, object]:
+        from wealth_quant.workspace import FactorParameterSelectionError
+
+        from app.infrastructure.wealth_quant.factor_publications import preview
+
+        self._require_risk_operation()
+        try:
+            return preview(
+                self._runtime_root, name, workspace_key=workspace_key,
+                allowed_versions=allowed_versions, bounds=bounds,
+                authorized_symbols=authorized_symbols,
+                execution_identity=self._loaded_environment_id,
+                expanded=expanded,
+                closed_through=closed_through,
+                object_type=object_type,
+                defer_market=defer_market,
+                quick_market=quick_market,
+                horizon=horizon,
+            )
+        except FactorParameterSelectionError as error:
+            raise QuantGatewayInputError(str(error)) from error
+        except (OSError, ValueError, RuntimeError, LookupError) as error:
+            raise QuantGatewayArtifactError("因子自动预览未完成，请检查标准数据。") from error
+
+    def factor_input_readiness(
+        self, sources: tuple[tuple[str, tuple[str, ...]], ...],
+    ) -> dict[str, list[str]]:
+        from app.infrastructure.wealth_quant.factor_publications import input_readiness
+
+        self._require_risk_operation()
+        try:
+            return input_readiness(self._runtime_root, sources, self._loaded_environment_id)
+        except (OSError, ValueError, RuntimeError, LookupError) as error:
+            raise QuantGatewayArtifactError("授权标准输入目录暂不可读。") from error
+
+    def factor_publications(
+        self, kind: FactorPublicationKind, *, workspace_key: str,
+        allowed_versions: tuple[str, ...], bounds: tuple[date, date] | None,
+        authorized_symbols: tuple[str, ...], subject: str | None = None,
+        identifier: str | None = None,
+    ) -> Sequence[Mapping[str, object]]:
+        from app.infrastructure.wealth_quant.factor_publications import read
+
+        self._require_risk_operation()
+        try:
+            return read(
+                self._runtime_root, kind, workspace_key=workspace_key,
+                allowed_versions=allowed_versions, bounds=bounds,
+                authorized_symbols=authorized_symbols, subject=subject, identifier=identifier,
+            )
+        except (OSError, ValueError, RuntimeError) as error:
+            raise QuantGatewayArtifactError("因子研究报告读取失败，请核对发布制品。") from error
 
     def read_factor_values(self, request: QuantFactorValuesRequest) -> Mapping[str, object]:
         from app.infrastructure.wealth_quant.factor_values import read

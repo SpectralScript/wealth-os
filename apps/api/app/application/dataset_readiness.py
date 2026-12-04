@@ -21,6 +21,7 @@ from app.domain.dataset_readiness import (
     freeze_check_input,
     require_frozen_policy,
 )
+from app.domain.input_configuration import expected_dataset_features
 from app.domain.risk_execution import canonical
 from app.models import AuditLog, User
 from app.models.input_configuration import InputConfiguration, InputDatasetBinding
@@ -43,7 +44,8 @@ def validate_report(frozen: dict[str, Any], report: dict[str, Any]) -> None:
         report["dataset_id"] != request.dataset_id
         or report["source_identity"] != frozen["snapshot"]["source_identity"]
         or canonical(report["policy"]) != request.policy_json
-        or any(report[k] != choice[k] for k in ("start", "end", "symbols", "features", "labels"))
+        or report["features"] != expected_dataset_features(choice)
+        or any(report[k] != choice[k] for k in ("start", "end", "symbols", "labels"))
     ):
         raise ValueError("Dataset 检查结果与冻结的身份、选择或策略不同。")
     for binding in frozen["snapshot"]["input_bindings"]:

@@ -2563,6 +2563,40 @@ _FUTU_TRADES = (
 _FUTU_CATEGORY = ("行情", "跨市场", "运行观测")
 _MANAGED_ITEMS = (
     _managed_item(
+        "shareholder_counts", "股东户数披露", "tushare", "stk_holdernumber",
+        "每只股票、每个统计日与公告日一条", ("symbol", "reporting_period_end", "announced_on"),
+        (
+            _SYMBOL,
+            _field("reporting_period_end", "统计截止日", "date", "股东户数对应的实际截止日期。"),
+            _field("announced_on", "公告日", "date", "来源披露的公告日期。"),
+            _field(
+                "holder_count", "股东户数", "integer", "披露的股东账户户数。",
+                nullable=True, unit="户",
+            ),
+            _field("known_at", "可知时间", "datetime", "由来源公告和归档时间共同确定。"),
+        ),
+        category=("股票", "公司披露", "股东结构"),
+        documentation_url="https://tushare.pro/document/2?doc_id=166",
+    ),
+    _managed_item(
+        "ownership_disclosures", "股权结构与质押披露", "tushare", "top10_holders",
+        "每只股票、每种披露、每个统计日与可知时点一条",
+        ("symbol", "kind", "reporting_period_end", "known_at"),
+        (
+            _SYMBOL,
+            _field("kind", "披露类型", "string", "前十大股东、董监高持股或股权质押。"),
+            _field("reporting_period_end", "统计截止日", "date", "披露的持有或质押统计日期。"),
+            _field("announced_on", "公告日", "date", "已公布的日期。", nullable=True),
+            _field("known_at", "可知时间", "datetime", "根据公告日或实际采集时点确定。"),
+        ),
+        category=("股票", "公司披露", "股东结构"),
+        documentation_url="https://tushare.pro/document/2?doc_id=61",
+        alternate_endpoints=(
+            ("stk_rewards", "https://tushare.pro/document/2?doc_id=194"),
+            ("pledge_stat", "https://tushare.pro/document/2?doc_id=110"),
+        ),
+    ),
+    _managed_item(
         "cross_market_observations",
         "跨市场交易会话与行情",
         "tushare",
@@ -2591,7 +2625,7 @@ _MANAGED_ITEMS = (
         alternate_endpoints=tuple(
             (endpoint, f"https://tushare.pro/document/2?doc_id={doc}")
             for endpoint, doc in (
-                ("us_tradecal", 253), ("hk_tradecal", 250), ("us_tycr", 219),
+                ("us_tradecal", 253), ("hk_tradecal", 250), ("us_tycr", 219), ("vix_index", 498),
                 ("us_trycr", 220), ("fx_midrate", 517), ("fx_daily", 179),
                 ("shibor", 149), ("repo_daily", 256), ("fut_daily", 138), ("fut_mapping", 189),
             )

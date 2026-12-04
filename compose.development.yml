@@ -23,6 +23,7 @@ services:
 
   api:
     build: *source-build
+    user: "10001:10001"
     command:
       [
         "uv",
@@ -58,14 +59,16 @@ services:
         "uv",
         "run",
         "--no-sync",
-        "celery",
-        "-A",
-        "app.workers.celery_app:celery_app",
-        "worker",
-        "--loglevel=INFO",
-        "--queues=${CELERY_RESEARCH_QUEUE:-research}",
-        "--concurrency=1",
-        "--hostname=research@%h",
+        "watchfiles",
+        "--target-type",
+        "command",
+        "--filter",
+        "python",
+        "--sigint-timeout",
+        "20",
+        "celery -A app.workers.celery_app:celery_app worker --loglevel=INFO --queues=${CELERY_RESEARCH_QUEUE:-research} --concurrency=1 --hostname=research@%h",
+        "/app/apps/api/app",
+        "/wealth-quant/src",
       ]
     volumes:
       - ./apps/api:/app/apps/api

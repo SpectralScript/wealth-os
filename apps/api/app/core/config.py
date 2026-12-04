@@ -59,6 +59,7 @@ class Settings(BaseSettings):
     wealth_quant_cutover_approval_reference: str | None = None
     wealth_quant_cutover_evidence_hash: str | None = None
     wealth_quant_runtime_root: str = "/tmp/wealthquant-runtime"
+    tushare_factor_points: int = Field(default=8_120, ge=0)
     wealth_quant_qlib_provider_uri: str | None = None
     wealth_quant_qlib_region: Literal["cn", "us"] = "cn"
 
