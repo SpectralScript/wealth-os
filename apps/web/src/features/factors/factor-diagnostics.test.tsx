@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
 import { factorResultContract, type FactorICPoint, type SavedResult } from "@/types/program-run";
@@ -56,6 +56,26 @@ it("原样呈现 ICIR 空值与公共条件，切换周期时完整替换图表�
   const drawing = JSON.parse(nextPlot.textContent ?? "");
   expect(drawing.dates).toEqual(["2026-09-15", "2026-09-16", "2026-09-17"]);
   expect(drawing.points).toEqual(saved(5).result.ic_series);
+});
+
+it("选择排除截面时保留完整绘图范围，并在明细中显示原始原因", async () => {
+  render(<FactorDiagnostics saved={saved(5)} />);
+  const chart = await screen.findByLabelText("截面绘图输入");
+  fireEvent.keyDown(screen.getByRole("combobox", { name: "截面日期" }), { key: "ArrowDown" });
+  fireEvent.click(await screen.findByRole("option", { name: "2026-09-17" }));
+  expect(screen.getByRole("heading", { name: "所选截面" })).toBeTruthy();
+  const table = within(screen.getByRole("table", { name: "IC 截面明细" }));
+  expect(table.getAllByRole("row")).toHaveLength(2);
+  expect(table.getByText("因子值恒定。")).toBeTruthy();
+  const previous = screen.getByRole("button", { name: "前一截面" });
+  const next = screen.getByRole("button", { name: "后一截面" }) as HTMLButtonElement;
+  expect(next.disabled).toBe(true);
+  fireEvent.click(previous);
+  expect(table.getByText("2026-09-16")).toBeTruthy();
+  expect(next.disabled).toBe(false);
+  fireEvent.click(next);
+  expect(table.getByText("因子值恒定。")).toBeTruthy();
+  expect(JSON.parse(chart.textContent ?? "").dates).toEqual(["2026-09-15", "2026-09-16", "2026-09-17"]);
 });
 
 it("缺少逐指标原因时如实显示公共空值", () => {

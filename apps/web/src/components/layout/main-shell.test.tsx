@@ -47,7 +47,7 @@ describe("WealthOS 任务导航", () => {
 
   it.each([
     ["市场行情", ["/market/overview", "/market/indices", "/market/instruments", "/market/anomalies", "/market/watchlist"]],
-    ["投资研究", ["/research/daily", "/quant/strategy-boards", "/research/projects", "/quant/routing", "/research/training"]],
+    ["投资研究", ["/research/daily", "/research/predictions", "/quant/strategy-boards", "/research/projects", "/quant/routing", "/research/training"]],
     ["量化验证", ["/quant/factors", "/quant/experiments", "/quant/strategies", "/market/validation"]],
     ["组合与账本", ["/portfolio/accounts", "/portfolio/positions", "/decisions/external-facts", "/decisions/reconciliation", "/portfolio/performance"]],
     ["风险管理", ["/risk/exposures", "/risk/simulations", "/risk/exceptions"]],
@@ -64,6 +64,7 @@ describe("WealthOS 任务导航", () => {
   it.each([
     ["/market/overview", "市场行情", "市场驾驶舱"],
     ["/research/daily", "投资研究", "日常研究"],
+    ["/research/predictions", "投资研究", "研究决策中心"],
     ["/quant/experiments", "量化验证", "实验与回测"],
     ["/portfolio/positions", "组合与账本", "真实持仓"],
     ["/decisions/reconciliation", "组合与账本", "账单核对"],

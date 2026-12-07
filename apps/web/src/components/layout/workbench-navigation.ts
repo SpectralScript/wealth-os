@@ -7,6 +7,7 @@ import { marketIndexSections, marketWatchlistPage, marketWorkspaces } from "@/co
 import { workflowDefinitions } from "@/components/layout/workflow-definitions";
 import { boardPath, boards, strategyCodes, strategyLabel } from "@/features/strategies/strategy-board-config";
 import { strategyBacktestPath, strategyBoardPath } from "@/features/strategies/strategy-workflow-links";
+import { PREDICTION_RESEARCH_PATH } from "@/lib/api/prediction-research";
 
 export type WorkbenchPage = {
   href: string;
@@ -59,6 +60,7 @@ export const workbenchGroups = [
     icon: Search,
     pages: [
       page(["/research/daily", "日常研究", "机会 证据卡 研究工作台"]),
+      page([PREDICTION_RESEARCH_PATH, "研究决策中心", "分层模型 预测融合 组合 人工复核"]),
       page([strategyBoardPath, "策略看板", "跟踪标的 量化 主观 人工决策 A B C D E F"]),
       page("/research/projects"),
       page(["/quant/routing", "策略路由", "策略适配 市场环境 现金观察"]),

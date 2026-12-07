@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from datetime import date, timedelta
-from typing import Annotated, Any, Never
+from typing import Annotated, Any, Literal, Never
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, status
 from starlette.responses import Response
@@ -32,6 +32,17 @@ from app.api.schemas.input_configuration import (
     InputConfigurationRead,
 )
 from app.api.schemas.input_inspection import InputInspectionRead
+from app.api.schemas.prediction_research import (
+    IndustryForecastRead,
+    IndustryRankingRead,
+    MarketDirectionResearchRead,
+    MarketForecastRead,
+    MarketRiskPredictionRead,
+    ModelPublicationRead,
+    StockRankingRead,
+    StockReturnRead,
+    StockRiskRead,
+)
 from app.application.factor_lifecycle import FactorLifecycles
 from app.application.fixed_data import FixedDataBrowser, FixedDataCorruptionError
 from app.application.input_configuration import (
@@ -169,6 +180,168 @@ LifecycleService = Annotated[FactorLifecycles, Depends(get_factor_lifecycles)]
 InputPrincipal = Annotated[CatalogPrincipal, Depends(get_data_platform_principal)]
 
 
+PublishedVersion = Annotated[str | None, Query(pattern=r"^sha256:[0-9a-f]{64}$")]
+
+
+@router.get(
+    "/model-publications", response_model=list[ModelPublicationRead], summary="查看已发布模型版本"
+)
+def model_publications(
+    service: InputService, principal: InputPrincipal, response: Response,
+) -> object:
+    response.headers["Cache-Control"] = "private, no-store"
+    return _execute(lambda: service.model_publications(principal))
+
+
+@router.get(
+    "/industry-forecast",
+    response_model=IndustryForecastRead,
+    summary="查看行业收益及截面排序",
+)
+def industry_forecast(
+    service: InputService, principal: InputPrincipal, response: Response,
+    horizon: int = 20, sample_date: date | None = None,
+    version: PublishedVersion = None,
+) -> object:
+    response.headers["Cache-Control"] = "private, no-store"
+    return _execute(
+        lambda: service.industry_forecast(principal, horizon, sample_date, version=version)
+    )
+
+
+@router.get(
+    "/industry-ranking",
+    response_model=IndustryRankingRead,
+    summary="查看行业横截面排序、样本外对照和模拟组合",
+)
+def industry_ranking(
+    service: InputService, principal: InputPrincipal, response: Response,
+    horizon: int = 10, sample_date: date | None = None,
+    version: PublishedVersion = None,
+    round_trip_cost_bps: Annotated[float, Query(ge=0, le=1000)] = 10.0,
+) -> object:
+    response.headers["Cache-Control"] = "private, no-store"
+    return _execute(lambda: service.industry_ranking(
+        principal, horizon, sample_date, round_trip_cost_bps, version=version,
+    ))
+
+
+@router.get(
+    "/stock-ranking",
+    response_model=StockRankingRead,
+    summary="查看全市场股票超额收益与排序研究",
+)
+def stock_ranking(
+    service: InputService, principal: InputPrincipal, response: Response,
+    horizon: int = 20, sample_date: date | None = None,
+    version: PublishedVersion = None,
+) -> object:
+    response.headers["Cache-Control"] = "private, no-store"
+    return _execute(lambda: service.stock_ranking(
+        principal, horizon, sample_date, version=version,
+    ))
+
+
+@router.get(
+    "/industry-stock-ranking",
+    response_model=StockRankingRead,
+    summary="查看申万一级行业内股票预测及同行排名",
+)
+def industry_stock_ranking(
+    service: InputService, principal: InputPrincipal, response: Response,
+    horizon: int = 20, sample_date: date | None = None,
+    version: PublishedVersion = None,
+    history: Literal["observed", "restated"] = "observed",
+) -> object:
+    response.headers["Cache-Control"] = "private, no-store"
+    return _execute(lambda: service.stock_ranking(
+        principal, horizon, sample_date, industry_history=history, version=version,
+    ))
+
+
+@router.get(
+    "/stock-return-forecast",
+    response_model=StockReturnRead,
+    summary="查看个股直接与三级绝对收益预测及同样本误差",
+)
+def stock_return_forecast(
+    service: InputService, principal: InputPrincipal, response: Response,
+    horizon: int = 20, sample_date: date | None = None,
+    version: PublishedVersion = None,
+    history: Literal["observed", "restated"] = "observed",
+) -> object:
+    response.headers["Cache-Control"] = "private, no-store"
+    return _execute(lambda: service.stock_return_forecast(
+        principal, horizon, sample_date, history=history, version=version,
+    ))
+
+
+@router.get(
+    "/stock-risk-forecast",
+    response_model=StockRiskRead,
+    summary="查看个股下行风险及历史校准",
+)
+def stock_risk_forecast(
+    service: InputService, principal: InputPrincipal, response: Response,
+    horizon: int = 20, sample_date: date | None = None,
+    version: PublishedVersion = None,
+    loss_threshold: Annotated[float | None, Query(gt=-1, lt=0)] = None,
+) -> object:
+    response.headers["Cache-Control"] = "private, no-store"
+    return _execute(lambda: service.stock_risk_forecast(
+        principal, horizon, sample_date, loss_threshold=loss_threshold,
+        version=version,
+    ))
+
+
+@router.get(
+    "/market-forecast",
+    response_model=MarketForecastRead,
+    summary="查看中证全指收益预测及样本外对照",
+)
+def market_forecast(
+    service: InputService, principal: InputPrincipal, response: Response,
+    horizon: int = 20, sample_date: date | None = None,
+    version: PublishedVersion = None,
+) -> object:
+    response.headers["Cache-Control"] = "private, no-store"
+    return _execute(
+        lambda: service.market_forecast(principal, horizon, sample_date, version=version)
+    )
+
+
+@router.get(
+    "/market-direction",
+    response_model=MarketDirectionResearchRead,
+    summary="查看已发布的宽基市场上涨概率及样本外评价",
+)
+def market_direction(
+    service: InputService, principal: InputPrincipal, response: Response,
+    horizon: int = 20, sample_date: date | None = None,
+    version: PublishedVersion = None,
+) -> object:
+    response.headers["Cache-Control"] = "private, no-store"
+    return _execute(
+        lambda: service.market_direction(principal, horizon, sample_date, version=version)
+    )
+
+
+@router.get(
+    "/market-risk",
+    response_model=MarketRiskPredictionRead,
+    summary="查看中证全指收益分布和市场风险预测",
+)
+def market_risk_forecast(
+    service: InputService, principal: InputPrincipal, response: Response,
+    horizon: int = 20, sample_date: date | None = None,
+    version: PublishedVersion = None,
+    loss_threshold: Annotated[float | None, Query(gt=-1, lt=0)] = None,
+) -> object:
+    response.headers["Cache-Control"] = "private, no-store"
+    return _execute(lambda: service.market_risk_forecast(
+        principal, horizon, sample_date, loss_threshold, version=version,
+    ))
+
 @router.get(
     "/input-configurations/options",
     response_model=InputConfigurationOptionsRead,
@@ -293,6 +466,13 @@ def preview_factor(
             )
         if result.get("sample_profile") == "sampled" and not scheduled:
             result["message"] = "全市场评估暂未完成，当前可查看代表性样本。"
+    if selection and selection.view == "report":
+        return {**result, "rows": []}
+    if selection and selection.view == "values":
+        return {
+            key: value for key, value in result.items()
+            if key not in {"evaluation", "horizon_views", "evaluation_message", "feasibility"}
+        }
     return result
 
 

@@ -175,12 +175,3 @@ export function fetchModelValidations(token: string, runId: string, before: stri
     `/api/v1/program-runs/${encodeURIComponent(runId)}/model-validations?${query}`, token, signal,
   );
 }
-
-export function submitModelValidation(token: string, runId: string, artifactHash: string, key: string) {
-  return postJson<ExecutionRead, OpenApiSchemas["ModelValidationCreate"]>(
-    `/api/v1/program-runs/${encodeURIComponent(runId)}/model-validations`,
-    { baseline_artifact_hash: artifactHash },
-    token,
-    { "Idempotency-Key": key },
-  );
-}

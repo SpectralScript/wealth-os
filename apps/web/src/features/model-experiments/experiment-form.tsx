@@ -25,6 +25,8 @@ import {
   type ExperimentPreview,
 } from "@/lib/api/model-experiments";
 
+import { predictionLabelName, type PredictionTask } from "@/lib/api/prediction-research";
+
 import { ExperimentReceipt } from "./experiment-receipt";
 
 const labelCode = "forward_adjusted_return_1d";
@@ -36,10 +38,11 @@ const windows = [
   { name: "embargo_sessions", label: "隔离会话", min: 0, max: 10, initial: 1 },
 ] as const;
 
-export function ExperimentForm({ token, owner, onSaved }: {
+export function ExperimentForm({ token, owner, onSaved, task }: {
   token: string;
   owner: string;
   onSaved: (id: string) => void;
+  task?: PredictionTask;
 }) {
   const id = useId();
   const [cursor, setCursor] = useState("");
@@ -62,7 +65,8 @@ export function ExperimentForm({ token, owner, onSaved }: {
   const busy = preflight.isPending || submission.isPending;
   const items = datasets.data?.items ?? [];
   const available = dataset && !items.some((item) => item.id === dataset.id) ? [dataset, ...items] : items;
-  const supportsLabel = dataset?.labels.includes(labelCode);
+  const labels = (task?.labels ?? [labelCode]).filter((item) => dataset?.labels.includes(item));
+  const horizon = Number(/_(\d+)d$/.exec(label)?.[1] ?? 1);
 
   function resetPreview() {
     preflight.reset();
@@ -71,12 +75,13 @@ export function ExperimentForm({ token, owner, onSaved }: {
 
   function check(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || !dataset || label !== labelCode) return;
+    if (busy || !dataset || !labels.includes(label)) return;
     const values = new FormData(event.currentTarget);
     resetPreview();
     preflight.mutate({
       dataset: { configuration_id: dataset.id, dataset_id: dataset.dataset_id },
       label,
+      ...(task ? { prediction_task_id: task.task_id } : {}),
       algorithm: "ridge",
       name: String(values.get("name")),
       objective: String(values.get("objective")),
@@ -95,7 +100,7 @@ export function ExperimentForm({ token, owner, onSaved }: {
   return (
     <>
       <Card>
-        <CardHeader><CardTitle>新建模型实验</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{task ? `${task.name} · 基线实验` : "新建模型实验"}</CardTitle></CardHeader>
         <CardContent>
           {datasets.isPending ? <LoadingState>正在读取锁定的数据集</LoadingState> : null}
           {datasets.isError ? <ApiErrorAlert error={datasets.error} onRetry={() => void datasets.refetch()} /> : null}
@@ -128,16 +133,16 @@ export function ExperimentForm({ token, owner, onSaved }: {
                   </Field>
                   <Field className="min-w-0">
                     <FieldLabel htmlFor={`${id}-label`}>训练标签</FieldLabel>
-                    <Select value={label} onValueChange={(value) => { setLabel(value); resetPreview(); }} disabled={!supportsLabel || busy}>
+                    <Select value={label} onValueChange={(value) => { setLabel(value); resetPreview(); }} disabled={!labels.length || busy}>
                       <SelectTrigger id={`${id}-label`} className="w-full" aria-describedby={`${id}-label-help`}>
                         <SelectValue placeholder="选择训练标签" />
                       </SelectTrigger>
                       <SelectContent><SelectGroup>
-                        <SelectItem value={labelCode}>未来 1 个交易会话复权收益</SelectItem>
+                        {labels.map((item) => <SelectItem key={item} value={item}>{predictionLabelName(item)}</SelectItem>)}
                       </SelectGroup></SelectContent>
                     </Select>
-                    <FieldDescription id={`${id}-label-help`}>{dataset && !supportsLabel
-                      ? "所选数据集缺少一期复权收益标签，请更换数据集。"
+                    <FieldDescription id={`${id}-label-help`}>{dataset && !labels.length
+                      ? "所选数据集缺少与该任务匹配的标签，请更换数据集。"
                       : "标签来自已锁定的数据集。"}</FieldDescription>
                   </Field>
                   <Field className="sm:col-span-2">
@@ -173,8 +178,11 @@ export function ExperimentForm({ token, owner, onSaved }: {
                       <Field key={window.name}>
                         <FieldLabel htmlFor={`${id}-${window.name}`}>{window.label}</FieldLabel>
                         <Input
-                          id={`${id}-${window.name}`} name={window.name} type="number"
-                          min={window.min} max={window.max} defaultValue={window.initial} required
+                          key={window.name === "training_sessions" ? label : window.name}
+                          id={`${id}-${window.name}`} name={window.name} type="number" min={window.min}
+                          max={task && window.name === "training_sessions" ? 252 : window.max}
+                          defaultValue={task && window.name === "training_sessions" ? Math.max(20, 2 * horizon) : window.initial}
+                          required
                         />
                       </Field>
                     ))}

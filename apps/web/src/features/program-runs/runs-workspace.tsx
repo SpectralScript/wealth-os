@@ -57,15 +57,13 @@ const RunDetailPanel = lazy(() =>
 export function RunsWorkspace() {
   const { accessToken, user } = useSession();
   return accessToken && user ? (
-    <Console key={user.id} token={accessToken} owner={user.id} canValidate={
-      user.roles?.some((role) => ["admin", "operator", "researcher"].includes(role)) ?? false
-    } />
+    <Console key={user.id} token={accessToken} owner={user.id} />
   ) : (
     <LoginRequiredState>登录后查看本人运行并发起计算。</LoginRequiredState>
   );
 }
 
-function Console({ token, owner, canValidate }: { token: string; owner: string; canValidate: boolean }) {
+function Console({ token, owner }: { token: string; owner: string }) {
   const router = useRouter();
   const params = useSearchParams();
   const queryClient = useQueryClient();
@@ -383,7 +381,6 @@ function Console({ token, owner, canValidate }: { token: string; owner: string; 
         {selected ? (
           <Suspense fallback={<LoadingState>正在打开运行详情…</LoadingState>}>
             <RunDetailPanel
-              canValidate={canValidate}
               key={selected}
               token={token}
               owner={owner}

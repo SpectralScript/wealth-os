@@ -3,6 +3,7 @@
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager, suppress
 from functools import lru_cache
+from threading import Event, Thread
 from typing import cast
 from zlib import compress, decompress
 from zlib import error as CompressionError
@@ -51,21 +52,42 @@ def _write_cache(key: str, content: str | bytes, seconds: int) -> None:
 
 @contextmanager
 def refresh_lock(
-    key: str, *, timeout: int = 45, wait: int = 14, allow_uncached: bool = True
+    key: str, *, timeout: int = 45, wait: int = 14, allow_uncached: bool = True,
+    renewable: bool = False,
 ) -> Iterator[bool]:
     """同一刷新任务只由一个进程执行，可控制缓存故障时是否直读。"""
+    lease = min(30, timeout) if renewable else timeout
     try:
-        lock = Lock(_cache(), f"{key}:refresh", timeout=timeout, blocking_timeout=wait)
+        lock = Lock(
+            _cache(), f"{key}:refresh", timeout=lease, blocking_timeout=wait,
+            thread_local=not renewable,
+        )
         acquired = lock.acquire()
     except RedisError:
         yield allow_uncached
         return
+    stop = Event() if acquired and renewable else None
+    heartbeat = None
     try:
+        if stop is not None:
+            heartbeat = Thread(target=_renew_lock, args=(lock, stop, lease / 3), daemon=True)
+            heartbeat.start()
         yield acquired
     finally:
+        if stop is not None and heartbeat is not None:
+            stop.set()
+            if heartbeat.ident is not None:
+                heartbeat.join()
         if acquired:
             with suppress(RedisError):
                 lock.release()
+
+
+def _renew_lock(lock: Lock, stop: Event, interval: float) -> None:
+    # Worker 被强制终止时，续租随进程退出，下一次轮询可等短租约到期后接手。
+    with suppress(RedisError):
+        while not stop.wait(interval):
+            lock.reacquire()
 
 
 def cached_projection[T](
@@ -77,12 +99,15 @@ def cached_projection[T](
     ttl: int = 86_400,
     lock_timeout: int = 45,
     when_busy: Callable[[], T] | None = None,
+    renewable: bool = False,
 ) -> T:
     key = _projection_key(operation, inputs)
     cached = _read_projection(key, schema)
     if cached is not None:
         return cached
-    with refresh_lock(key, timeout=lock_timeout, wait=0 if when_busy else 14) as acquired:
+    with refresh_lock(
+        key, timeout=lock_timeout, wait=0 if when_busy else 14, renewable=renewable,
+    ) as acquired:
         cached = _read_projection(key, schema)
         if cached is not None:
             return cached

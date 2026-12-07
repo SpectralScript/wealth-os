@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -12,18 +12,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Pager } from "@/components/ui/cursor-pager";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { fetchModelValidations, submitModelValidation } from "@/lib/api/program-runs";
+import { fetchModelValidations } from "@/lib/api/program-runs";
 import { formatChinaDateTime } from "@/lib/time";
 
 import { RunPhase } from "./run-presenters";
 
-export function ModelValidationRuns({ token, owner, runId, artifactHash, canValidate, onSelect }: {
+export function ModelValidationRuns({ token, owner, runId }: {
   token: string;
   owner: string;
   runId: string;
-  artifactHash: string;
-  canValidate: boolean;
-  onSelect: (id: string, operation: "model.validate") => void;
 }) {
   const [before, setBefore] = useState("");
   const list = useQuery({
@@ -33,27 +30,12 @@ export function ModelValidationRuns({ token, owner, runId, artifactHash, canVali
     refetchInterval: (query) => query.state.data?.items.some((run) =>
       run.status === "QUEUED" || run.status === "RUNNING") ? 3000 : false,
   });
-  const latest = list.data?.items[0];
-  const canResubmit = latest?.status === "FAILED" && !latest.can_retry;
-  const submit = useMutation({
-    mutationFn: () => {
-      const key = `model-validation-${runId}${canResubmit ? `-${latest.run_id}` : ""}`;
-      return submitModelValidation(token, runId, artifactHash, key);
-    },
-    onSuccess: (result) => onSelect(result.run.run_id, "model.validate"),
-  });
-  const button = canValidate && list.data && !before && (!latest || canResubmit) ? (
-    <Button type="button" disabled={submit.isPending || submit.isSuccess} onClick={() => submit.mutate()}>
-      {submit.isPending ? "正在登记验证…" : canResubmit ? "重新提交开发验证" : "运行开发验证"}
-    </Button>
-  ) : null;
   return (
     <Card>
       <CardHeader><CardTitle>基线验证</CardTitle></CardHeader>
       <CardContent className="flex min-w-0 flex-col gap-3">
         {list.isPending ? <LoadingState>正在读取本基线的验证运行</LoadingState> : null}
         {list.isError ? <ApiErrorAlert error={list.error} onRetry={() => void list.refetch()} /> : null}
-        {submit.isError ? <ApiErrorAlert error={submit.error} onRetry={() => submit.mutate()} /> : null}
         {list.data?.items.length ? (
           <>
             <ul className="divide-y divide-border">
@@ -71,10 +53,9 @@ export function ModelValidationRuns({ token, owner, runId, artifactHash, canVali
                 </li>
               ))}
             </ul>
-            {button ? <div>{button}</div> : null}
           </>
         ) : list.data ? (
-          <EmptyState title="暂无开发验证" action={button}>
+          <EmptyState title="暂无开发验证记录">
             核对已保存预测、标签可知时间以及开发区间的统计证据。
           </EmptyState>
         ) : null}

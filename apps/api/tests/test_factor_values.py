@@ -21,9 +21,8 @@ from app.application.source_control_contracts import CatalogPrincipal, CatalogVa
 from app.domain.dataset_readiness import freeze_policy
 from app.domain.risk_execution import canonical
 from app.infrastructure.wealth_quant import WealthQuantGateway
-from tests.test_factor_execution import FIRST, KNOWN, LAST, SYMBOLS, WORKSPACE_KEY
-
-pytest_plugins = ["tests.test_factor_execution"]
+from tests.fixed_market_fixtures import FIRST, KNOWN, LAST, SYMBOLS, WORKSPACE_KEY
+from tests.fixed_market_fixtures import fixed_store as fixed_store
 
 
 def test固定值按样本日保留空值和可知时间且覆盖原样转发(fixed_store, monkeypatch):

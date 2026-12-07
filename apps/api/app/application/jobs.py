@@ -59,6 +59,8 @@ def submit_quant_job_use_case(
     dispatcher: JobDispatcher,
     quant_gateway: QuantGateway,
 ) -> JobRunRead:
+    if job_type in {JobType.QUANT_MODEL_TRAIN, JobType.QUANT_QLIB_WORKFLOW}:
+        raise ValueError("模型训练由外部研究运行发布。")
     if job_type not in NATIVE_QUANT_JOB_TYPES:
         raise ValueError("只允许提交 WealthQuant 原生任务类型。")
     settings = get_settings()

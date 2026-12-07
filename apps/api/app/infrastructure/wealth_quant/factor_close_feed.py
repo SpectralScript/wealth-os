@@ -72,6 +72,104 @@ def configure_factor_close_feed(
             feed.market_wide = market_wide
 
 
+def refresh_market_return_histories() -> list[tuple[date, int]]:
+    """为 M01 补齐最新已确认收盘日的长历史。"""
+    return _refresh_research_histories(stock_selection=False)
+
+
+def refresh_stock_selection_histories() -> list[tuple[date, int]]:
+    """为 S01 补齐最新已确认收盘日的全市场长历史。"""
+    return _refresh_research_histories(stock_selection=True)
+
+
+def _refresh_research_histories(*, stock_selection: bool) -> list[tuple[date, int]]:
+    from pathlib import Path
+
+    from wealth_quant import WorkspaceConfig, open_workspace
+    from wealth_quant.data import DataVersionId
+    from wealth_quant.data.access.selection import select_standard_inputs
+    from wealth_quant.workspace import (
+        publish_market_return_history,
+        publish_stock_selection_history,
+    )
+    from wealth_quant.workspace.stock_selection_history import stock_selection_history_start
+
+    source = enabled_tushare_source()
+    if source is None:
+        raise ValueError("TuShare 来源尚未启用或缺少准入。")
+    with SessionLocal() as session:
+        feeds = session.scalars(
+            select(FactorCloseFeed)
+            .join(User, User.id == FactorCloseFeed.owner_id)
+            .where(
+                User.is_active.is_(True),
+                FactorCloseFeed.source_id == source.source_id,
+                FactorCloseFeed.market_wide.is_(True),
+                FactorCloseFeed.ready_through.is_not(None),
+            )
+        ).all()
+    updates = []
+    for feed in feeds:
+        if (
+            not feed.workspace_key
+            or not feed.ready_through
+            or feed.source_revision != source.source_revision
+        ):
+            continue
+        key = feed.workspace_key
+        with refresh_lock(
+            f"wealth-os:factor-close:{key}",
+            wait=5,
+            renewable=True,
+            allow_uncached=False,
+        ) as acquired:
+            if not acquired:
+                continue
+            root = workspace_root(Path(get_settings().wealth_quant_runtime_root), key)
+            with open_workspace(
+                WorkspaceConfig(root=root, raw_maximum_age=None),
+                providers={"tushare": source.provider()},
+            ) as workspace:
+                if stock_selection:
+                    inputs = select_standard_inputs(
+                        workspace.data.repository,
+                        {"trading_calendar"},
+                        start=stock_selection_history_start(feed.ready_through),
+                        end=feed.ready_through + timedelta(days=1),
+                        allowed=tuple(DataVersionId(value) for value in feed.versions),
+                    )
+                    calendar = inputs.get("trading_calendar")
+                    if calendar is None:
+                        raise LookupError("S01 长历史补录须先发布长期标准交易日历。")
+                    published = publish_stock_selection_history(
+                        workspace, feed.ready_through, calendar,
+                    )
+                else:
+                    published = publish_market_return_history(workspace, feed.ready_through)
+                replaced = {workspace.data.repository.get(value).data_name for value in published}
+                versions = [
+                    value
+                    for value in feed.versions
+                    if workspace.data.repository.get(DataVersionId(value)).data_name not in replaced
+                ]
+                versions.extend(map(str, published))
+            with SessionLocal.begin() as session:
+                current = session.get(FactorCloseFeed, feed.owner_id, with_for_update=True)
+                bound = current_data_source(session, "tushare")
+                if (
+                    current is None
+                    or bound is None
+                    or (bound.id, bound.lock_version) != (source.source_id, source.source_revision)
+                    or (current.workspace_key, current.ready_through, current.versions)
+                    != (key, feed.ready_through, feed.versions)
+                    or not current.market_wide
+                ):
+                    continue
+                current.versions = versions
+                updates.append((feed.ready_through, len(published)))
+    return updates
+
+
 def refresh_factor_close_feeds(
     through: date | None = None,
     *,
@@ -81,8 +179,9 @@ def refresh_factor_close_feeds(
 
     from wealth_quant import WorkspaceConfig, open_workspace
     from wealth_quant.data import DataVersionId
+    from wealth_quant.modeling.stock_selection_windows import STOCK_SELECTION_RESEARCH_YEARS
     from wealth_quant.providers.tushare import TushareProviderError
-    from wealth_quant.workspace import publish_factor_close_inputs
+    from wealth_quant.workspace import publish_factor_close_inputs, publish_stock_selection_history
 
     source = enabled_tushare_source()
     if source is None:
@@ -130,6 +229,31 @@ def refresh_factor_close_feeds(
                         workspace.data.repository.get(value).data_name for value in batch.versions
                     }
                     missing = {asset for asset, _ in batch.unavailable} - published
+                    if (
+                        feed.market_wide and feed.workspace_key == key
+                        and feed.source_revision == source.source_revision
+                    ):
+                        repository = workspace.data.repository
+                        previous = (repository.get(DataVersionId(value)) for value in feed.versions)
+                        long_history = [
+                            item.version_id for item in previous
+                            if item.recipe.parameters.get("history") == "s01"
+                            and item.recipe.parameters.get("research_years")
+                            == STOCK_SELECTION_RESEARCH_YEARS
+                        ]
+                        calendar = next((
+                            value for value in batch.versions
+                            if repository.get(value).data_name == "trading_calendar"
+                        ), None)
+                        if long_history and calendar is not None:
+                            try:
+                                histories = publish_stock_selection_history(
+                                    workspace, batch.session, calendar,
+                                )
+                            except (LookupError, ValueError, TushareProviderError) as error:
+                                _LOG.info("S01 长历史尚未就绪，保留此前标准批次。%s", error)
+                                histories = tuple(long_history)
+                            versions.extend(map(str, histories))
                     if (
                         missing
                         and feed.workspace_key == key

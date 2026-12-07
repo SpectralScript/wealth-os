@@ -1,5 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { ExperimentPreview } from "@/lib/api/model-experiments";
+import { predictionLabelName } from "@/lib/api/prediction-research";
 
 const partitions = [
   { key: "training", label: "训练", purpose: "拟合模型参数" },
@@ -42,7 +43,7 @@ export function ExperimentReceipt({ snapshot, saved = false }: {
         <dl className="grid min-w-0 gap-3 text-sm sm:grid-cols-2">
           <div><dt className="text-muted-foreground">锁定的数据集</dt><dd className="break-words">{snapshot.dataset_name}</dd></div>
           <div><dt className="text-muted-foreground">特征</dt><dd className="break-words">{receipt.feature_fields.join("、")}</dd></div>
-          <div><dt className="text-muted-foreground">标签</dt><dd className="break-words">未来 1 个交易会话复权收益</dd></div>
+          <div><dt className="text-muted-foreground">标签</dt><dd className="break-words">{predictionLabelName(plan.label)}</dd></div>
           <div><dt className="text-muted-foreground">模型与参数</dt>
             <dd className="break-words">Ridge · α {plan.parameters.alpha} · {plan.parameters.fit_intercept ? "拟合截距" : "固定零截距"} · 种子 {plan.random_seed}</dd>
           </div>

@@ -2,22 +2,24 @@
 
 import { useState } from "react";
 
-import { WorkspaceBoardHeader } from "@/components/layout/workspace-board-layout";
-import { Button } from "@/components/ui/button";
+import { WorkspaceBoardHeader, WorkspaceBoardHighlights } from "@/components/layout/workspace-board-layout";
 import { Card, CardContent } from "@/components/ui/card";
+import { FieldGroup } from "@/components/ui/field";
 import { SelectField } from "@/components/ui/select-field";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
-import { factorHeatColor } from "./factor-presentation";
+import { FactorHeatmapCell, FactorHeatmapLegend, useFactorHeatmapNavigation } from "./factor-heatmap";
+import { factorCorrelationExtent } from "./factor-presentation";
 
 type Comparison = OpenApiSchemas["FactorParameterComparisonRead"];
 type Metric = "rank_ic" | "rank_icir";
 const decimal = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 3, minimumFractionDigits: 2 });
 const percent = new Intl.NumberFormat("zh-CN", { style: "percent", maximumFractionDigits: 1 });
+const count = new Intl.NumberFormat("zh-CN");
 const format = (value?: number | null) => value == null ? "—" : decimal.format(value);
 const rate = (value?: number | null) => value == null ? "—" : percent.format(value);
-const unavailable = {
+const unavailable: Partial<Record<Comparison["variants"][number]["status"], string>> = {
   unsupported: "缺少计算口径", no_variation: "截面不足或数值恒定",
   no_data: "缺少有效数据", no_labels: "缺少标准远期收益",
 };
@@ -35,11 +37,11 @@ export function FactorParameterMatrix({ comparison, activeHorizon }: {
   const horizon = chosen && horizons.includes(chosen.horizon) ? chosen.horizon
     : horizons.includes(activeHorizon) ? activeHorizon : horizons[0];
   const point = selected?.metrics?.find((item) => item.horizon === horizon);
-  const extent = metric === "rank_ic" ? 1 : Math.max(
-    1, ...variants.flatMap((row) => row.metrics?.map((value) => Math.abs(value.rank_icir ?? 0)) ?? []),
-  );
+  const magnitude = Math.max(0, ...variants.flatMap((row) => row.metrics?.map((value) => Math.abs(value[metric] ?? 0)) ?? []));
+  const extent = metric === "rank_ic" ? factorCorrelationExtent(magnitude) : Math.max(1, Math.ceil(magnitude));
   const title = metric === "rank_ic" ? rankLabel : "Rank ICIR";
   const compared = variants.length;
+  const navigation = useFactorHeatmapNavigation(selected ? variants.indexOf(selected) : 0, horizons.indexOf(horizon), variants.length, horizons.length);
   return <Card className="min-w-0">
     <WorkspaceBoardHeader title="多参数评估" headingLevel={3}
       description={`${comparison.sample_start ? `自 ${comparison.sample_start} 起比较。 ` : ""}同一预测周期内，可比较的参数共用有效观测与成熟收益的交集。`}
@@ -49,15 +51,7 @@ export function FactorParameterMatrix({ comparison, activeHorizon }: {
         {crossSection ? <SelectField className="w-48" label="矩阵指标" value={metric}
           options={{ rank_ic: rankLabel, rank_icir: "Rank ICIR（未年化）" }}
           onChange={(value) => setMetric(value as Metric)} /> : <p className="text-sm font-medium">{rankLabel}</p>}
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          {[{ value: -extent, label: "负值" }, { value: 0, label: "接近零" }, { value: extent, label: "正值" }].map(({ value, label }) => (
-            <span key={label} className="inline-flex items-center gap-1">
-              <span className="size-3 rounded-sm border border-border bg-muted" aria-hidden="true"
-                style={{ backgroundColor: factorHeatColor(value, extent) }} />{label}
-            </span>
-          ))}
-          <span>— 暂无可比较结果</span>
-        </div>
+        <FactorHeatmapLegend extent={extent} />
       </div>
       <Table aria-label="参数与预测周期矩阵" scrollLabel="横向滚动查看不同预测周期"
         className="border-separate border-spacing-0">
@@ -65,17 +59,19 @@ export function FactorParameterMatrix({ comparison, activeHorizon }: {
           <TableRow>
             <TableHead scope="col" className="sticky left-0 z-10 min-w-32 bg-muted">因子参数</TableHead>
             <TableHead scope="col" className="min-w-24" numeric>覆盖率</TableHead>
-            {horizons.map((period) => <TableHead key={period} scope="col" className="min-w-24 px-2 text-center">
+            {horizons.map((period) => <TableHead key={period} scope="col" aria-current={period === horizon ? "true" : undefined}
+              className="min-w-24 px-2 py-2 text-center aria-[current=true]:bg-accent aria-[current=true]:text-primary">
               预测 {period} 日
               <span className="block text-xs font-normal text-muted-foreground">
-                {samples.find((sample) => sample.horizon === period)?.paired_count ?? 0} 对
+                {pairCount(samples.find((sample) => sample.horizon === period)?.paired_count)} 对
               </span>
             </TableHead>)}
           </TableRow>
         </TableHeader>
         <TableBody>
-          {variants.map((row) => <TableRow key={row.definition_id}>
-            <TableHead scope="row" className="sticky left-0 z-10 bg-card px-3">
+          {variants.map((row, rowIndex) => <TableRow key={row.definition_id}>
+            <TableHead scope="row" aria-current={row === selected ? "true" : undefined}
+              className="sticky left-0 z-20 bg-card px-3 aria-[current=true]:bg-accent aria-[current=true]:text-primary">
               {row.label}{row.definition_id === comparison.selected_definition
                 ? <span className="ml-2 text-xs font-normal text-primary">当前</span> : null}
               {row.status !== "available" ? <span className="block text-xs font-normal text-muted-foreground">
@@ -83,32 +79,46 @@ export function FactorParameterMatrix({ comparison, activeHorizon }: {
               </span> : null}
             </TableHead>
             <TableCell numeric>{rate(row.coverage_rate)}</TableCell>
-            {horizons.map((period) => {
+            {horizons.map((period, columnIndex) => {
               const value = row.metrics?.find((item) => item.horizon === period)?.[metric];
               const active = selected?.definition_id === row.definition_id && horizon === period;
               return <TableCell key={period} className="p-1">
-                <Button type="button" variant="ghost" className="h-10 w-full border border-transparent aria-pressed:border-primary"
-                  style={{ backgroundColor: factorHeatColor(value, extent) }} aria-pressed={active}
-                  aria-label={`${row.label}，预测 ${period} 日，${title} ${format(value)}`}
-                  onClick={() => setChosen({ definition: row.definition_id, horizon: period })}>{format(value)}</Button>
+                <FactorHeatmapCell row={rowIndex} column={columnIndex} value={value} extent={extent} text={format(value)}
+                  selected={active} navigation={navigation} label={`${row.label}，预测 ${period} 日，${title} ${format(value)}`}
+                  onSelect={() => setChosen({ definition: row.definition_id, horizon: period })} />
               </TableCell>;
             })}
           </TableRow>)}
         </TableBody>
       </Table>
-      {selected ? <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2 rounded-md bg-muted p-3 text-sm" aria-live="polite">
-        <strong>{selected.label} · 预测 {horizon} 日</strong>
-        <span>{rankLabel} {format(point?.rank_ic)}</span>
-        {crossSection ? <>
-          <span>Rank ICIR {format(point?.rank_icir)}</span>
-          <span>Rank IC 正值比例 {rate(point?.rank_ic_positive_ratio)}</span>
-          {point?.rank_ic_interval ? <span>Rank IC 95% 区间 [{point.rank_ic_interval.map(format).join("，")}]</span> : null}
-          <span>有效截面 {point?.ic_section_count ?? 0}</span>
-        </> : null}
-        <span>有效配对 {point?.paired_count ?? 0}</span>
-        <span>参数覆盖率 {rate(selected.coverage_rate)}</span>
-        {!point?.paired_count ? <span className="text-muted-foreground">{selected.message ?? "共同成熟样本不足。"}</span> : null}
-      </div> : null}
+      {selected && horizon != null ? <Card variant="inset" density="flush" className="overflow-hidden" aria-live="polite">
+        <WorkspaceBoardHeader title="所选参数与周期" headingLevel={3} meta={`${selected.label} · 预测 ${horizon} 日`}
+          description={point?.paired_count ? undefined : selected.message ?? unavailable[selected.status]
+            ?? "当前参数和周期没有可用评估。"} />
+        <WorkspaceBoardHighlights className="sm:grid-cols-3" items={[
+          { label: rankLabel, value: format(point?.rank_ic), detail: point?.rank_ic_interval
+            ? `95% 区间 ${point.rank_ic_interval.map(format).join(" 至 ")}` : undefined },
+          ...(crossSection ? [
+            { label: "Rank ICIR", value: format(point?.rank_icir), detail: "未年化" },
+            { label: "Rank IC 正值比例", value: rate(point?.rank_ic_positive_ratio) },
+          ] : []),
+          { label: "有效配对", value: pairCount(point?.paired_count) },
+          { label: "参数覆盖率", value: rate(selected.coverage_rate) },
+          ...(crossSection ? [{ label: "有效截面", value: pairCount(point?.ic_section_count) }] : []),
+        ]} />
+        {variants.length > 1 || horizons.length > 1 ? <CardContent className="px-3 py-3 sm:px-4">
+          <FieldGroup layout="toolbar" className="max-sm:grid max-sm:grid-cols-2">
+            {variants.length > 1 ? <SelectField label="查看参数" className="min-w-0 sm:w-44" value={selected.definition_id}
+              options={variants.map(({ definition_id, label }) => ({ value: definition_id, label }))}
+              onChange={(definition) => setChosen({ definition, horizon })} /> : null}
+            {horizons.length > 1 ? <SelectField label="查看预测周期" className="min-w-0 sm:w-40" value={String(horizon)}
+              options={horizons.map((period) => ({ value: String(period), label: `${period} 日` }))}
+              onChange={(value) => setChosen({ definition: selected.definition_id, horizon: Number(value) })} /> : null}
+          </FieldGroup>
+        </CardContent> : null}
+      </Card> : null}
     </CardContent>
   </Card>;
 }
+
+const pairCount = (value?: number | null) => value == null ? "—" : count.format(value);

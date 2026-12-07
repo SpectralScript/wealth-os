@@ -38,11 +38,21 @@ describe("因子相关性工作区", () => {
     </QueryClientProvider>);
     const table = await screen.findByRole("table", { name: "因子相关性矩阵" });
     expect(screen.getByText(/复核组 1 · 最低绝对相关 0.91/)).toBeTruthy();
-    expect(screen.getByText("共同观测 30 · 计入统计 28 · 有效截面 7")).toBeTruthy();
+    const common = within(screen.getByRole("region", { name: "所选因子对" })).getByText("共同观测");
+    expect(common.nextElementSibling?.textContent).toBe("30");
     const cell = within(table).getByRole("button", { name: "1 · 动量与3 · 盈利收益率，共同样本不足" });
     fireEvent.click(cell);
     expect(cell.getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByText("共同观测 2 · 计入统计 0 · 有效截面 0")).toBeTruthy();
+    expect(common.nextElementSibling?.textContent).toBe("2");
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "第一个因子" }), { key: "ArrowDown" });
+    fireEvent.click(await screen.findByRole("option", { name: "2 · 斜率" }));
+    expect(within(table).getByRole("button", { name: "2 · 斜率与3 · 盈利收益率，共同样本不足" })
+      .getAttribute("aria-pressed")).toBe("true");
+    const direction = screen.getByRole("combobox", { name: "相关方向" });
+    fireEvent.keyDown(direction, { key: "ArrowDown" });
+    fireEvent.click(await screen.findByRole("option", { name: "正相关" }));
+    expect(screen.getByText("没有符合筛选条件的因子对")).toBeTruthy();
+    expect(screen.getByText(/复核组 1 · 最低绝对相关 0.91/)).toBeTruthy();
     expect(mocks.publications).toHaveBeenCalledWith("research-token", "comparison", undefined, expect.any(AbortSignal));
     expect(mocks.publication).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("button", { name: "运行增量检验" })).toBeNull();

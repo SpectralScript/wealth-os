@@ -11,6 +11,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.api.schemas.prediction_research import PredictionReviewCreate, PredictionReviewRead
 from app.api.v1.auth import get_current_user
 from app.application.automation_scheduler import check_automation_retry_slot
 from app.application.data_preparation import (
@@ -58,7 +59,6 @@ from app.domain.fixed_backtest_details import (
 )
 from app.domain.model_baseline import OPERATION as BASELINE_OPERATION
 from app.domain.model_validation import OPERATION as VALIDATION_OPERATION
-from app.domain.model_validation import ModelValidationCreate
 from app.domain.program_run import (
     IdempotencyConflictError,
     ProgramRunConcurrencyError,
@@ -75,7 +75,6 @@ from app.infrastructure.program_runs.fixed_backtest import (
     submit_fixed_backtest,
 )
 from app.infrastructure.program_runs.isolation import IsolationUnavailable
-from app.infrastructure.program_runs.model_validation import submit_model_validation
 from app.infrastructure.program_runs.recovery import restore_projection
 from app.infrastructure.program_runs.repository import SqlExecutionRepository
 from app.infrastructure.program_runs.results import (
@@ -414,6 +413,31 @@ def cancel(
     return response_for(record)
 
 
+@router.post("/prediction-review", summary="复核本人的历史验证预测并模拟组合")
+def prediction_review(
+    payload: PredictionReviewCreate, response: Response, user: CurrentUser, db: DbSession,
+) -> PredictionReviewRead:
+    from app.domain.model_baseline import OPERATION, ModelBaselineInput
+    from app.infrastructure.wealth_quant.prediction_research import review
+
+    sources = []
+    for run_id in payload.run_ids:
+        record, value = read_saved_result(
+            str(run_id), user, db, max_bytes=32768, operation=OPERATION,
+        )
+        sources.append((ModelBaselineInput.from_json(record.input_json), value))
+    try:
+        result = review(
+            sources, sample_date=payload.sample_date,
+            round_trip_cost_bps=payload.round_trip_cost_bps,
+            max_positions=payload.max_positions,
+        )
+    except QuantGatewayInputError as error:
+        raise HTTPException(422, str(error)) from error
+    response.headers["Cache-Control"] = "private, no-store"
+    return PredictionReviewRead.model_validate(result)
+
+
 @router.get("/{run_id}/result", summary="有界读取本人的长期运行结果")
 def result(
     run_id: str,
@@ -562,7 +586,7 @@ def read_saved_result(
 ) -> tuple[ExecutionRecord, dict[str, Any]]:
     def check_access(record: ExecutionRecord) -> None:
         if operation is not None and record.run.runner.name != operation:
-            raise ExecutionNotFoundError("该运行没有固定回测结果。")
+            raise ExecutionNotFoundError("该运行没有所选类型的结果。")
         require_run_result_access(db, record)
 
     try:
@@ -707,48 +731,6 @@ def model_validations(
 
 
 @router.post(
-    "/{run_id}/model-validations",
-    response_model=RiskExecutionRead,
-    status_code=202,
-    summary="从本人已保存基线发起开发验证",
-)
-def create_model_validation(
-    run_id: UUID,
-    payload: ModelValidationCreate,
-    response: Response,
-    user: CurrentUser,
-    db: DbSession,
-    key: Annotated[
-        str,
-        Header(
-            alias="Idempotency-Key",
-            min_length=1,
-            max_length=128,
-            pattern=r"^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
-        ),
-    ],
-) -> RiskExecutionRead:
-    try:
-        source = query_execution(
-            SqlExecutionRepository(db), owner=user.id, active=user.is_active, run_id=str(run_id)
-        )
-        record, reused = submit_model_validation(db, source, payload.baseline_artifact_hash, key)
-    except ExecutionNotFoundError as error:
-        raise HTTPException(404, str(error)) from error
-    except ExecutionForbiddenError as error:
-        raise HTTPException(403, str(error)) from error
-    except (IdempotencyConflictError, ProgramRunTransitionError) as error:
-        db.rollback()
-        raise HTTPException(409, str(error)) from error
-    except ExecutionEnvironmentError as error:
-        raise HTTPException(503, str(error)) from error
-    except ValueError as error:
-        raise HTTPException(422, str(error)) from error
-    response.status_code = 200 if reused else 202
-    return response_for(record, reused)
-
-
-@router.post(
     "/{run_id}/retry",
     response_model=RiskExecutionRead,
     status_code=202,
@@ -774,6 +756,8 @@ def retry(
         parent = query_execution(
             SqlExecutionRepository(db), owner=user.id, active=user.is_active, run_id=run_id
         )
+        if parent.run.runner.name in {BASELINE_OPERATION, VALIDATION_OPERATION}:
+            raise ExecutionForbiddenError("模型训练与开发验证由外部研究运行发布。")
         if parent.run.automation_plan_ref is not None:
             check_automation_retry_slot(db, parent.run.automation_plan_ref, user.id, key)
         require_run_result_access(db, parent)

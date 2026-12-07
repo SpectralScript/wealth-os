@@ -7,6 +7,9 @@ from app.infrastructure.wealth_quant.factor_preview_refresh import (
     refresh_factor_previews,
 )
 from app.infrastructure.wealth_quant.market_anomalies import refresh_market_anomalies
+from app.infrastructure.wealth_quant.market_direction_forward import (
+    refresh_market_direction_forward_feeds,
+)
 from app.infrastructure.wealth_quant.market_environment import refresh_market_environment
 from app.infrastructure.wealth_quant.market_industry_directory import (
     refresh_market_industry_directory,
@@ -42,6 +45,7 @@ def refresh_factor_close_batch() -> None:
     if updates:
         prioritize_factor_close_previews(tuple(subject for subject, _, _ in updates))
         refresh_factor_preview_batch.apply_async()
+    refresh_market_direction_forward_feeds()
 
 
 @celery_app.task(

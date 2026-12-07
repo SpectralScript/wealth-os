@@ -40,7 +40,11 @@ _REQUEST = TypeAdapter(_PreviewRequest)
 
 
 def _job_key(key: str, quick: bool) -> str:
-    return f"{key}:job:{'sample' if quick else 'full'}"
+    return f"{key}:job:v2:{'sample' if quick else 'full'}"
+
+
+def _failure_key(key: str, quick: bool) -> str:
+    return f"{_job_key(key, quick)}:failed"
 
 
 def remember_factor_preview(
@@ -66,18 +70,16 @@ def remember_factor_preview(
             store.execute()
         if not schedule:
             return True
-        if cache.exists(f"{key}:failed"):
+        if cache.exists(_failure_key(key, quick)):
             return False
+        scheduled = _request_refresh(cache, key, quick=quick)
         if quick:
             now = int(now_china().timestamp())
             cache.set(f"{key}:waiting", now, nx=True, ex=600)
             since = cast(bytes | None, cache.get(f"{key}:waiting"))
             if since and now - int(since) >= _MAX_INTERACTIVE_WAIT:
-                cache.delete(f"{key}:waiting")
                 return False
-            if cache.exists(f"{key}:sample-attempted") and cache.exists(_job_key(key, False)):
-                return True
-        return _request_refresh(cache, key, quick=quick)
+        return scheduled
     except RedisError:
         return False
 
@@ -86,13 +88,16 @@ def _request_refresh(cache: Redis, key: str, *, quick: bool = False) -> bool:
     from app.workers.celery_app import celery_app
 
     marker = _job_key(key, quick)
+    expires = 90 if quick else 120
     try:
-        if cache.set(marker, "1", ex=300, nx=True):
+        if cache.exists(f"{marker}:refresh"):
+            return True
+        if cache.set(marker, "1", ex=expires + 15, nx=True):
             try:
                 celery_app.send_task(
                     _TASK,
                     kwargs={"request_key": key, "quick": quick},
-                    expires=240,
+                    expires=expires,
                     priority=0 if quick else 6,
                     retry=False,
                 )
@@ -133,10 +138,13 @@ def refresh_factor_previews(request_key: str | None = None, *, quick: bool = Fal
 
 def _run_preview(cache: Redis, key: str, *, quick: bool) -> None:
     marker = _job_key(key, quick)
+    failure = _failure_key(key, quick)
     try:
-        with refresh_lock(key, timeout=500, wait=0, allow_uncached=False) as run:
+        # 全量任务被中断时，残留锁不能阻塞代表性样本的计算。
+        with refresh_lock(marker, wait=0, allow_uncached=False, renewable=True) as run:
             if not run:
                 return
+            cache.delete(marker)
             payload = cast(bytes | None, cache.get(key))
             if payload is None:
                 cache.zrem(_QUEUE, key)
@@ -154,17 +162,16 @@ def _run_preview(cache: Redis, key: str, *, quick: bool) -> None:
                 principal, request.factor, object_type=request.object_type, expanded=not quick,
                 **({"quick_market": True} if quick else {}),
             )
-            if quick:
-                cache.set(f"{key}:sample-attempted", "1", ex=300)
             if result["state"] != "pending":
-                cache.delete(f"{key}:waiting", f"{key}:failed")
+                cache.delete(f"{key}:waiting", failure)
             if quick and result.get("sample_profile") in {"sampled", "recent"}:
                 if not _request_refresh(cache, key):
-                    cache.set(f"{key}:failed", "1", ex=30)
-            _LOG.info("因子评估已处理 %s %s", request.factor, result["state"])
+                    cache.set(_failure_key(key, False), "1", ex=30)
+            _LOG.info(
+                "因子评估已处理 %s %s %s",
+                request.factor, "样本" if quick else "全量", result["state"],
+            )
     except (ValueError, LookupError, RuntimeError, SoftTimeLimitExceeded):
-        cache.set(f"{key}:failed", "1", ex=30)
+        cache.set(failure, "1", ex=30)
         cache.zadd(_QUEUE, {key: now_china().timestamp() + 60}, xx=True)
         _LOG.warning("因子评估未完成。", exc_info=True)
-    finally:
-        cache.delete(marker)

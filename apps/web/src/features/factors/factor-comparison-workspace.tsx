@@ -5,8 +5,6 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 
-import { PageHeader } from "@/components/layout/page-header";
-import { PageStack } from "@/components/layout/page-layout";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,6 +19,7 @@ import { formatChinaDateTime } from "@/lib/time";
 import type { RunSummary } from "@/types/program-run";
 
 import { comparisonJudgments, FactorComparisonResult } from "./factor-comparison-result";
+import { FactorWorkspaceFrame } from "./factor-workspace-frame";
 
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 
@@ -30,19 +29,17 @@ export function FactorComparisonWorkspace() {
   const left = params.get("left") ?? "";
   const right = params.get("right") ?? "";
   return (
-    <PageStack>
-      <PageHeader
+    <FactorWorkspaceFrame active="/quant/factors/compare"
         title="因子比较与筛选"
         description="解读指标差异前，先核对两次评估的样本范围与收益口径。"
-        actions={<Button asChild variant="outline"><Link href="/tasks/runs?operation=factor.evaluate&status=SUCCEEDED">查看评估运行</Link></Button>}
-      />
+        actions={<Button asChild size="sm" variant="outline"><Link href="/tasks/runs?operation=factor.evaluate&status=SUCCEEDED">查看评估运行</Link></Button>}>
       {user && accessToken ? (
         <>
           <ComparisonPicker key={`${user.id}:${left}:${right}`} token={accessToken} owner={user.id} left={left} right={right} />
           <RecentViews key={user.id} token={accessToken} owner={user.id} />
         </>
       ) : <LoginRequiredState>登录后比较本人固定评估。</LoginRequiredState>}
-    </PageStack>
+    </FactorWorkspaceFrame>
   );
 }
 

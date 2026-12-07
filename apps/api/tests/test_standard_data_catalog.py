@@ -13,7 +13,7 @@ def test_catalog_preserves_fixed_products_and_registers_external_sources() -> No
     catalog = StandardDataCatalog()
     items = catalog.list_items()
 
-    assert sum(item.update_policy.storage_mode == "persisted" for item in items) == 27
+    assert sum(item.update_policy.storage_mode == "persisted" for item in items) == 28
     observations = {
         item.code: item
         for item in items
@@ -30,6 +30,17 @@ def test_catalog_preserves_fixed_products_and_registers_external_sources() -> No
         catalog.get_item("external_news_documents").update_policy.storage_mode
         == "registered_document"
     )
+    margin = catalog.get_item("exchange_margin_balances")
+    assert margin.sources[0].api_name == "margin"
+    assert margin.primary_key == ("exchange", "trade_date", "known_at")
+    assert margin.query_time_field == "trade_date"
+    assert margin.update_policy.object_id_parameter == "exchange_id"
+    terms = catalog.get_item("equity_index_futures_contract_terms")
+    mapping = catalog.get_item("equity_index_futures_active_contracts")
+    assert terms.sources[0].api_name == "fut_basic"
+    assert mapping.sources[0].api_name == "fut_mapping"
+    assert terms.primary_key == ("contract", "known_at")
+    assert mapping.primary_key == ("series", "trade_date", "known_at")
     assert all(not item.code.startswith("live_") for item in items)
     assert {item.code for item in catalog.list_items(search="daily")} >= {
         "cn_a_daily_bars",
@@ -51,7 +62,7 @@ def test_standard_data_http_catalog_has_no_legacy_live_read_surface() -> None:
     assert response.status_code == 200
     items = response.json()["items"]
     assert response.json()["total"] == len(items)
-    assert sum(item["update_policy"]["storage_mode"] == "persisted" for item in items) == 27
+    assert sum(item["update_policy"]["storage_mode"] == "persisted" for item in items) == 28
     assert any(item["code"] == "ecb_reference_fx" for item in items)
 
     paths = set(app.openapi()["paths"])

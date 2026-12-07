@@ -13,6 +13,7 @@ from app.api.schemas.factor_catalog import (
     FactorCatalogRead,
     FactorDetailRead,
 )
+from app.api.schemas.prediction_research import PredictionFamilyRead
 from app.api.v1.auth import get_current_user
 from app.application.input_configuration import InputConfigurations
 from app.application.jobs import QuantJobDispatchError, submit_quant_job_use_case
@@ -142,6 +143,16 @@ def preview_residual_return(
 def list_factor_research_cards(_current_user: CurrentUser) -> list[AtlasFactorCardRead]:
     try:
         return factor_cards()
+    except QuantGatewayDependencyError as error:
+        raise _factor_catalog_error(error) from error
+
+
+@router.get("/prediction-research", summary="查看模型族及研究任务目录")
+def prediction_research(_current_user: CurrentUser) -> list[PredictionFamilyRead]:
+    from app.infrastructure.wealth_quant.prediction_research import catalog
+
+    try:
+        return [PredictionFamilyRead.model_validate(family) for family in catalog()]
     except QuantGatewayDependencyError as error:
         raise _factor_catalog_error(error) from error
 

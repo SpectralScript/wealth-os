@@ -45,6 +45,8 @@ def build_parser() -> argparse.ArgumentParser:
     feed.add_argument("--history-days", type=int, default=540)
     close = subparsers.add_parser("refresh-factor-close-inputs", help="同步一个已收盘批次")
     close.add_argument("--through", type=date.fromisoformat)
+    subparsers.add_parser("refresh-market-return-history", help="为 M01 补齐近十年指数标准数据")
+    subparsers.add_parser("refresh-stock-selection-history", help="为 S01 补齐全市场长历史")
     return parser
 
 
@@ -106,6 +108,22 @@ def main(argv: list[str] | None = None) -> int:
             args.owner_email, tuple(args.symbols), args.history_days, market_wide=args.market_wide
         )
         print("已登记 TuShare 盘后因子标准数据订阅。")
+        return 0
+    if args.command in {"refresh-market-return-history", "refresh-stock-selection-history"}:
+        from app.infrastructure.wealth_quant.factor_close_feed import (
+            refresh_market_return_histories,
+            refresh_stock_selection_histories,
+        )
+
+        batches = (
+            refresh_stock_selection_histories()
+            if args.command == "refresh-stock-selection-history"
+            else refresh_market_return_histories()
+        )
+        if not batches:
+            raise SystemExit("暂无可补齐的全市场盘后授权批次。")
+        for day, count in batches:
+            print(f"已为 {day} 绑定 {count} 项长期市场标准输入。")
         return 0
     if args.command == "refresh-factor-close-inputs":
         from app.infrastructure.wealth_quant.factor_close_feed import refresh_factor_close_feeds

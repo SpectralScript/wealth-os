@@ -101,14 +101,21 @@ export function FactorDetailWorkspace({ name, entry, selection, onClose, onSelec
       event.preventDefault();
       onRestoreFocus();
     }}>
-      <WorkspaceDetailHeader>
-        <WorkspaceDetailIdentity className="mb-1">
-          <WorkspaceDetailTitle>{title}</WorkspaceDetailTitle>
-          <WorkspaceDetailDescription className={category ? undefined : "sr-only"}>{category ? factorCategoryLabel(category) : "因子口径、数据依赖和评估结果"}</WorkspaceDetailDescription>
+      <WorkspaceDetailHeader className="grid gap-1.5">
+        <WorkspaceDetailIdentity className="pr-10">
+          <div className="grid min-w-0 gap-1">
+            <WorkspaceDetailTitle aria-label={title}>{coverage?.name ?? title}</WorkspaceDetailTitle>
+            <WorkspaceDetailDescription className={coverage || category ? "break-words [overflow-wrap:anywhere]" : "sr-only"}>
+              {[coverage?.code, category ? factorCategoryLabel(category) : null].filter(Boolean).join(" · ") || "因子口径、数据依赖和评估结果"}
+            </WorkspaceDetailDescription>
+          </div>
+        </WorkspaceDetailIdentity>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           {coverage ? <FactorStatus status={status} /> : null}
+          {objects.length ? <FactorObjectTags objects={objects} /> : null}
           {parameters.length > 1 ? <Popover open={parametersOpen} onOpenChange={setParametersOpen}>
             <PopoverTrigger asChild>
-              <Button size="sm" variant="outline">
+              <Button size="sm" variant="outline" className="min-h-8">
                 因子参数{activeParameter ? ` · ${activeParameter.label}` : ""}
               </Button>
             </PopoverTrigger>
@@ -121,8 +128,7 @@ export function FactorDetailWorkspace({ name, entry, selection, onClose, onSelec
                 }}>{option.label}</Button>)}
             </PopoverContent>
           </Popover> : null}
-        </WorkspaceDetailIdentity>
-        {objects.length ? <div className="pt-1.5"><FactorObjectTags objects={objects} /></div> : null}
+        </div>
       </WorkspaceDetailHeader>
       <WorkspaceDetailTabs label="因子详情视图" views={views} value={tab} onValueChange={switchView}>
         <WorkspaceDetailBody ref={body}>

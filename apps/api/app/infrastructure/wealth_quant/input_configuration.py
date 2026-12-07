@@ -11,7 +11,9 @@ from app.application.quant_gateway import (
 from app.domain.data_preparation import PREPARATION_ASSETS
 from app.infrastructure.wealth_quant.factor_catalog import window_templates
 
-LABELS = ("forward_adjusted_return_1d", "forward_adjusted_return_5d", "forward_volatility_5d")
+DEFAULT_LABELS = (
+    "forward_adjusted_return_1d", "forward_adjusted_return_5d", "forward_volatility_5d",
+)
 UNIVERSES = ("explicit", "research", "deployable")
 
 
@@ -19,8 +21,14 @@ def definitions(identity: str) -> QuantInputDefinitions:
     from wealth_quant import WorkspaceConfig, open_workspace
     from wealth_quant.datasets import ReadinessPolicy
     from wealth_quant.features.catalog.universe_definitions import universe_dependencies
+    from wealth_quant.modeling import prediction_research_catalog
     from wealth_quant.providers.tushare import TushareConfig
 
+    labels = tuple(dict.fromkeys((
+        *DEFAULT_LABELS,
+        *(label for family in prediction_research_catalog() for task in family.tasks
+          if task.stage == "baseline" for label in task.labels),
+    )))
     # 这里只检查宿主已接入的 TuShare 声明。精确版本及授权在冻结时核验。
     providers = {"tushare": TushareConfig().create_provider()}
     with TemporaryDirectory(prefix="wealth-os-definitions-") as root:
@@ -30,7 +38,7 @@ def definitions(identity: str) -> QuantInputDefinitions:
             for kind, names, reasons in (
                 ("universes", UNIVERSES, opened.universes.availability()),
                 ("features", tuple(sorted(values)), values),
-                ("labels", LABELS, opened.labels.availability()),
+                ("labels", labels, opened.labels.availability()),
             ):
                 namespace = getattr(opened, kind)
                 for name in names:

@@ -43,6 +43,7 @@ def development_project(api: dict[str, Any]) -> str:
         )
 
     extras = dict(api["project"]["optional-dependencies"])
+    extras["quant-lightgbm"] = [f"wealth-quant[lightgbm]=={VERSION}"]
     extras["quant-sources-akshare"] = [f"wealth-quant[sources-akshare]=={VERSION}"]
     return (
         "# 由 scripts/verify_wealth_quant_development.py --write-project 生成；"
@@ -76,7 +77,7 @@ def check_configuration(root: Path = ROOT) -> None:
         raise ValueError("开发锁必须唯一指向 WealthQuant 源码，不能回退到 wheel 或 registry。")
     if lock.get("manifest", {}).get("overrides"):
         raise ValueError("开发装配不得用 override 丢弃 WealthQuant extras。")
-    for extra in ("sources-cn", "sources-akshare", "optimization", "qlib"):
+    for extra in ("sources-cn", "sources-akshare", "optimization", "qlib", "lightgbm"):
         if not quant[0].get("optional-dependencies", {}).get(extra):
             raise ValueError(f"开发锁缺少 WealthQuant {extra} extra 的实际依赖。")
 

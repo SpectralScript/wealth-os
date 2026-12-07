@@ -1,8 +1,7 @@
 "use client";
 
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { ApiErrorAlert } from "@/components/ui/api-error";
@@ -11,21 +10,18 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Pager } from "@/components/ui/cursor-pager";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { RunPhase } from "@/features/program-runs/run-presenters";
-import { fetchBaselineRuns, startModelBaseline } from "@/lib/api/model-experiments";
+import { fetchBaselineRuns } from "@/lib/api/model-experiments";
 import { formatChinaDateTime } from "@/lib/time";
 
 function runHref(id: string) {
   return `/tasks/runs?operation=model.baseline&runId=${encodeURIComponent(id)}#run-detail`;
 }
 
-export function ModelBaselineRuns({ token, owner, experimentId, snapshotHash, canManage }: {
+export function ModelBaselineRuns({ token, owner, experimentId }: {
   token: string;
   owner: string;
   experimentId: string;
-  snapshotHash: string;
-  canManage: boolean;
 }) {
-  const router = useRouter();
   const [before, setBefore] = useState("");
   const list = useQuery({
     queryKey: ["model-baseline-runs", owner, experimentId, before],
@@ -35,18 +31,12 @@ export function ModelBaselineRuns({ token, owner, experimentId, snapshotHash, ca
       (run) => run.status === "QUEUED" || run.status === "RUNNING",
     ) ? 3000 : false,
   });
-  const dispatch = useMutation({
-    mutationFn: () => startModelBaseline(token, experimentId, snapshotHash),
-    onSuccess: (run) => router.push(runHref(run.run_id)),
-  });
-
   return (
     <Card>
       <CardHeader><CardTitle>基线训练与预测</CardTitle></CardHeader>
       <CardContent className="flex min-w-0 flex-col gap-3">
         {list.isPending ? <LoadingState>正在读取基线运行</LoadingState> : null}
         {list.isError ? <ApiErrorAlert error={list.error} onRetry={() => void list.refetch()} /> : null}
-        {dispatch.isError ? <ApiErrorAlert error={dispatch.error} onRetry={() => dispatch.mutate()} /> : null}
         {list.data ? (
           list.data.items.length ? (
             <ul className="divide-y divide-border">
@@ -64,11 +54,7 @@ export function ModelBaselineRuns({ token, owner, experimentId, snapshotHash, ca
                 </li>
               ))}
             </ul>
-          ) : <EmptyState title="暂无基线运行" action={!canManage || before ? undefined : (
-            <Button type="button" onClick={() => dispatch.mutate()} disabled={dispatch.isPending || dispatch.isSuccess}>
-              {dispatch.isPending ? "正在登记…" : "运行基线训练"}
-            </Button>
-          )}>模型使用训练样本拟合，在验证区间生成预测。</EmptyState>
+          ) : <EmptyState title="暂无已保存的基线训练">已发布模型与评估可在研究决策中心查看。</EmptyState>
         ) : null}
         {list.data && (before || list.data.next_cursor) ? (
           <Pager cursor={before} next={list.data.next_cursor} onChange={setBefore} />

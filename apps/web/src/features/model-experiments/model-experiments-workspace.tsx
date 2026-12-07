@@ -1,8 +1,8 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { PageHeader } from "@/components/layout/page-header";
@@ -16,10 +16,10 @@ import { useSession } from "@/features/auth/session-context";
 import { Pager } from "@/components/ui/cursor-pager";
 import { COMPARISONS_PATH } from "@/lib/api/model-comparisons";
 import { EXPERIMENTS_PATH, fetchExperiment, fetchExperiments } from "@/lib/api/model-experiments";
+import { PREDICTION_RESEARCH_PATH } from "@/lib/api/prediction-research";
 import { StrategyBacktestEntries } from "@/features/strategies/strategy-backtest-entries";
 import { factorValidationLink, strategyBacktestPath, strategyBoardPath } from "@/features/strategies/strategy-workflow-links";
 
-import { ExperimentForm } from "./experiment-form";
 import { ExperimentReceipt } from "./experiment-receipt";
 import { ModelComparisonsWorkspace } from "./model-comparisons-workspace";
 import { ModelBaselineRuns } from "./model-baseline-runs";
@@ -45,23 +45,21 @@ export function ModelExperimentsWorkspace() {
     <PageStack>
       <PageHeader
         title="实验与回测"
-        actionItems={[{ href: strategyBacktestPath, label: "纯量化回测" }]}
+        actionItems={[{ href: PREDICTION_RESEARCH_PATH, label: "已发布模型" }, { href: strategyBacktestPath, label: "纯量化回测" }]}
         description={comparing
           ? "核对基线和候选方案使用的数据与评估口径，确认两份结果能否比较。"
-          : "为实验固定数据版本、模型参数与时间切分，便于复现训练和验证。"}
+          : "查看已保存的实验规格、训练记录与历史验证。"}
       />
       {accessToken && user ? (
         comparing
           ? <ModelComparisonsWorkspace key={user.id} token={accessToken} owner={user.id} canManage={canManage} />
-          : <Experiments key={user.id} token={accessToken} owner={user.id} canManage={canManage} />
+          : <Experiments key={user.id} token={accessToken} owner={user.id} />
       ) : <LoginRequiredState>登录后查看本人的模型实验。</LoginRequiredState>}
     </PageStack>
   );
 }
 
-function Experiments({ token, owner, canManage }: { token: string; owner: string; canManage: boolean }) {
-  const router = useRouter();
-  const client = useQueryClient();
+function Experiments({ token, owner }: { token: string; owner: string }) {
   const selected = useSearchParams().get("experimentId") ?? "";
   const [cursor, setCursor] = useState("");
   const listKey = ["model-experiments", owner];
@@ -89,7 +87,6 @@ function Experiments({ token, owner, canManage }: { token: string; owner: string
             <ExperimentReceipt snapshot={detail.data} saved />
             <ModelBaselineRuns
               key={detail.data.id} token={token} owner={owner} experimentId={detail.data.id}
-              snapshotHash={detail.data.snapshot_hash} canManage={canManage}
             />
           </>
         ) : null}
@@ -100,10 +97,6 @@ function Experiments({ token, owner, canManage }: { token: string; owner: string
   return (
     <>
       <Button asChild variant="outline" className="self-start"><Link href={COMPARISONS_PATH}>试验比较</Link></Button>
-      {canManage ? <ExperimentForm token={token} owner={owner} onSaved={(id) => {
-        void client.invalidateQueries({ queryKey: listKey });
-        router.push(`${EXPERIMENTS_PATH}?experimentId=${encodeURIComponent(id)}`);
-      }} /> : null}
       <Card>
         <CardHeader><CardTitle>我的模型实验</CardTitle></CardHeader>
         <CardContent className="flex min-w-0 flex-col gap-3">

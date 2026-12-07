@@ -24,6 +24,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+quant-lightgbm = [
+  "wealth-quant[lightgbm]==0.2.0",
+]
 quant-optimization = [
   "wealth-quant[optimization]==0.2.0",
 ]

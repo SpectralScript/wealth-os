@@ -176,14 +176,16 @@ describe("因子目录和详情", () => {
     const button = await screen.findByRole("button", { name: /因子参数/ });
     expect(mocks.preview).not.toHaveBeenCalled();
     fireEvent.mouseDown(screen.getByRole("tab", { name: "因子评估" }), { button: 0 });
-    await waitFor(() => expect(mocks.preview).toHaveBeenCalledWith("viewer-token", defaultFactor.name, {}));
+    await waitFor(() => expect(mocks.preview).toHaveBeenCalledWith("viewer-token", defaultFactor.name,
+      { view: "report" }, expect.any(AbortSignal)));
     expect(within(screen.getByRole("tabpanel")).queryByRole("button", { name: /因子参数/ })).toBeNull();
     fireEvent.click(button);
     fireEvent.click(await screen.findByRole("button", { name: "5 日", pressed: false }));
     const target = new URLSearchParams(window.location.search);
     expect(target.get("factor")).toBe("security.momentum.return");
     expect(target.get("window")).toBe("5d");
-    await waitFor(() => expect(mocks.preview).toHaveBeenLastCalledWith("viewer-token", short.field, {}));
+    await waitFor(() => expect(mocks.preview).toHaveBeenLastCalledWith("viewer-token", short.field,
+      { view: "report" }, expect.any(AbortSignal)));
     expect(mocks.preview).toHaveBeenCalledTimes(2);
   });
 
@@ -275,13 +277,18 @@ describe("因子目录和详情", () => {
     expect(screen.getByText("有效配对数").nextElementSibling?.textContent).toBe("12");
     expect(screen.getByText("实际覆盖标的数").nextElementSibling?.textContent).toBe("4");
     expect(screen.getByText("75%")).toBeTruthy();
-    expect(screen.getByText("已排除问题样本")).toBeTruthy();
     expect(screen.getByRole("figure", { name: "分组超额收益对比" })).toBeTruthy();
     expect(screen.getByText("+0.7%", { exact: true })).toBeTruthy();
     expect(screen.getByRole("table", { name: "预测周期对比" })).toBeTruthy();
+    const analysisTabs = within(screen.getByRole("tablist", { name: "评估分析视图" }));
+    fireEvent.mouseDown(analysisTabs.getByRole("tab", { name: "逐日截面" }), { button: 0 });
     expect(screen.getByRole("figure", { name: "覆盖与成熟样本" })).toBeTruthy();
+    expect(screen.getByRole("table", { name: "IC 截面明细" })).toBeTruthy();
+    fireEvent.mouseDown(analysisTabs.getByRole("tab", { name: "分布与分层" }), { button: 0 });
     expect(screen.getByRole("figure", { name: "Rank IC 分布" })).toBeTruthy();
     expect(screen.getByRole("figure", { name: "因子与远期收益" })).toBeTruthy();
+    fireEvent.mouseDown(analysisTabs.getByRole("tab", { name: "验证证据" }), { button: 0 });
+    expect(screen.getByText("已排除问题样本")).toBeTruthy();
     expect(screen.getByText(/最近成熟样本 2026-09-01/)).toBeTruthy();
     expect(screen.getByText("查看因子值曲线与明细")).toBeTruthy();
     expect(mocks.preview).toHaveBeenCalledTimes(1);
@@ -334,6 +341,10 @@ describe("因子目录和详情", () => {
     expect(screen.getAllByRole("combobox", { name: /周期/ })).toHaveLength(1);
     const comparison = screen.getByRole("table", { name: "预测周期对比" });
     expect(within(comparison).getAllByRole("row")).toHaveLength(5);
+    const shortHorizon = within(comparison).getByRole("button", { name: "查看 5 日评估" });
+    fireEvent.click(shortHorizon);
+    expect(await within(details).findByText(/5 个交易日远期收益/)).toBeTruthy();
+    expect(shortHorizon.getAttribute("aria-pressed")).toBe("true");
     fireEvent.keyDown(selector, { key: "ArrowDown" });
     expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual(
       ["1 日", "5 日", "20 日", "60 日"],
@@ -342,7 +353,66 @@ describe("因子目录和详情", () => {
     expect(await within(details).findByText(/60 个交易日远期收益/)).toBeTruthy();
     expect(screen.getByRole("table", { name: "预测周期对比" })).toBe(comparison);
     expect(within(details).getByText("有效配对数").nextElementSibling?.textContent).toBe("40");
-    expect(mocks.preview).toHaveBeenCalledExactlyOnceWith("viewer-token", available.name, {});
+    expect(mocks.preview).toHaveBeenCalledExactlyOnceWith("viewer-token", available.name,
+      { view: "report" }, expect.any(AbortSignal));
+  });
+
+  it("先显示完整评估统计，展开后才读取同一报告的因子值", async () => {
+    mocks.detail.mockResolvedValue({ ...detail, factor: available, coverage: bp });
+    const report = {
+      state: "available", rows: [], value_rows_total: 100,
+      evaluated_at: "2026-09-10T06:00:00Z", sample_profile: "expanded",
+    };
+    mocks.preview.mockResolvedValueOnce({ ...report,
+      evaluation: { horizon: 20, paired_count: 100, mode: "cross_section" },
+    }).mockResolvedValueOnce({ ...report,
+      rows: [
+        { sample_date: "2026-09-01", entity_id: "600519.SH", value: 0.1 },
+        { sample_date: "2026-09-02", entity_id: "600519.SH", value: null },
+      ],
+    });
+    detailView(available.name);
+    fireEvent.mouseDown(await screen.findByRole("tab", { name: "因子评估" }), { button: 0 });
+    expect(await screen.findByRole("heading", { name: "动态评估" })).toBeTruthy();
+    expect(mocks.preview).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByText("查看因子值曲线与明细"));
+    const table = await screen.findByRole("table", { name: "因子计算结果" });
+    expect(within(table).getAllByText("600519.SH")).toHaveLength(2);
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "数值图表" }), { key: "ArrowDown" });
+    fireEvent.click(await screen.findByRole("option", { name: "样本分布" }));
+    const chart = within(screen.getByRole("figure", { name: "因子值频数直方图" }));
+    fireEvent.click(chart.getByRole("button", { name: /0\.1 · 1 条观测/ }));
+    expect(within(table).getByText("2026-09-01")).toBeTruthy();
+    expect(within(table).queryByText("2026-09-02")).toBeNull();
+    fireEvent.click(screen.getByRole("checkbox", { name: "仅看无可用值" }));
+    expect(within(table).getByText("2026-09-02")).toBeTruthy();
+    expect(within(table).queryByText("2026-09-01")).toBeNull();
+    expect(mocks.preview).toHaveBeenLastCalledWith("viewer-token", available.name,
+      { view: "values" }, expect.any(AbortSignal));
+    expect(mocks.preview).toHaveBeenCalledTimes(2);
+  });
+
+  it("读取超时保留报告，失去授权后收起报告", async () => {
+    const { ApiClientError } = await import("@/lib/api/core");
+    mocks.detail.mockResolvedValue({ ...detail, factor: available, coverage: bp });
+    mocks.preview.mockResolvedValueOnce({
+      state: "available", rows: [], evaluation: { horizon: 20, paired_count: 123, mode: "cross_section" },
+    }).mockRejectedValueOnce(new DOMException("timeout", "TimeoutError"))
+      .mockRejectedValueOnce(new ApiClientError({
+        category: "authorization", code: "forbidden", diagnostics: {}, message: "当前账号没有权限。",
+        request_id: null, retryable: false, suggestion: "", title: "",
+      }, 403));
+    const client = new QueryClient();
+    render(<QueryClientProvider client={client}><FactorDetailWorkspace name={available.name}
+      onSelect={mocks.select} onClose={vi.fn()} onRestoreFocus={vi.fn()} /></QueryClientProvider>);
+    fireEvent.mouseDown(await screen.findByRole("tab", { name: "因子评估" }), { button: 0 });
+    expect(await screen.findByRole("heading", { name: "动态评估" })).toBeTruthy();
+    await client.invalidateQueries({ queryKey: ["factor-dynamic-evaluation"] });
+    expect(await screen.findByText("读取超时，请稍后重试。")).toBeTruthy();
+    expect(screen.getByText("有效配对数").nextElementSibling?.textContent).toBe("123");
+    fireEvent.click(screen.getByRole("button", { name: "重新读取" }));
+    expect(await screen.findByText("当前账号没有权限。")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "动态评估" })).toBeNull();
   });
 
   it("先展示代表性样本，刷新后自动替换为全市场统计", async () => {

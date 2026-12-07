@@ -50,3 +50,7 @@ export function factorHeatColor(value?: number | null, extent = 1) {
   const intensity = Math.min(1, Math.abs(value) / extent);
   return `hsl(var(${color}) / ${0.07 + 0.28 * intensity})`;
 }
+
+export function factorCorrelationExtent(magnitude: number) {
+  return [0.1, 0.2, 0.3, 0.5, 0.75].find((edge) => edge >= magnitude) ?? 1;
+}

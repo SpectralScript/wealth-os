@@ -937,6 +937,22 @@ class WealthQuantGateway(QuantGateway):
         except (OSError, ValueError, RuntimeError, LookupError) as error:
             raise QuantGatewayArtifactError("因子自动预览未完成，请检查标准数据。") from error
 
+    def model_publications(
+        self, *, workspace_key: str, allowed_versions: tuple[str, ...], through: date,
+        authorization: str, task: str | None = None, horizon: int | None = None,
+        variant: str | None = None, publication_id: str | None = None,
+        include_result: bool = False, limit: int = 100,
+    ) -> list[dict[str, Any]]:
+        from app.infrastructure.wealth_quant.prediction_research import publications
+
+        self._require_risk_operation()
+        return publications(
+            self._runtime_root, workspace_key=workspace_key, allowed_versions=allowed_versions,
+            through=through, authorization=authorization, task=task, horizon=horizon,
+            variant=variant, publication_id=publication_id,
+            include_result=include_result, limit=limit,
+        )
+
     def factor_input_readiness(
         self, sources: tuple[tuple[str, tuple[str, ...]], ...],
     ) -> dict[str, list[str]]:

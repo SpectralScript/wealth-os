@@ -28,11 +28,14 @@ export const fetchFactorPublication = (token: string, kind: PublicationKind, id:
     token, signal,
   );
 
-export const fetchFactorPreview = (token: string, definition: string,
-  selection: OpenApiSchemas["FactorPreviewSelectionCreate"] = {}, signal?: AbortSignal) =>
-  postJson<OpenApiSchemas["FactorResearchRead"], OpenApiSchemas["FactorPreviewSelectionCreate"]>(
-    `/api/v1/data/factor-previews/${encodeURIComponent(definition)}`, selection, token, undefined, signal,
+export function fetchFactorPreview(token: string, definition: string,
+  selection: OpenApiSchemas["FactorPreviewSelectionCreate"] = {}, signal?: AbortSignal) {
+  const timeout = AbortSignal.timeout(15_000);
+  return postJson<OpenApiSchemas["FactorResearchRead"], OpenApiSchemas["FactorPreviewSelectionCreate"]>(
+    `/api/v1/data/factor-previews/${encodeURIComponent(definition)}`, selection, token, undefined,
+    signal ? AbortSignal.any([signal, timeout]) : timeout,
   );
+}
 
 export const fetchFactorLifecycles = (token: string, definition: string, signal?: AbortSignal) =>
   getJson<OpenApiSchemas["FactorLifecycleListRead"]>(

@@ -1,11 +1,18 @@
+"use client";
+
+import { useState } from "react";
+
+import { WorkspaceBoardChoices } from "@/components/layout/workspace-board-controls";
 import { WorkspaceBoardHeader } from "@/components/layout/workspace-board-layout";
 import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 type Report = OpenApiSchemas["FactorResearchEvaluationRead"];
 type Feasibility = OpenApiSchemas["FactorResearchFeasibilityRead"];
 type State = "有结果" | "部分有结果" | "待验证" | "无数据" | "不适用";
+type EvidenceFilter = "all" | "available" | "missing";
 type Dimension = { title: string; state: State; detail: string; values?: string[] };
 const num = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 4 });
 const pct = new Intl.NumberFormat("zh-CN", { style: "percent", maximumFractionDigits: 2 });
@@ -19,6 +26,7 @@ export function FactorEvaluationDimensions({ report, feasibility, supported = tr
   feasibility?: Feasibility | null;
   supported?: boolean;
 }) {
+  const [filter, setFilter] = useState<EvidenceFilter>("all");
   const coverage = report?.coverage;
   const horizons = report?.horizon_comparison ?? [];
   const independence = report?.independence;
@@ -56,7 +64,9 @@ export function FactorEvaluationDimensions({ report, feasibility, supported = tr
     {
       title: "有效周期", state: horizons.some((point) => has(point.long_short_return)) ? "有结果" : horizons.some((point) => has(point.rank_ic)) ? "部分有结果" : "无数据",
       values: horizons.filter((point) => has(point.rank_ic) || has(point.long_short_return)).map((point) => `${point.horizon} 日`),
-      detail: "使用共同成熟样本比较各周期的相关性和高低组收益差。",
+      detail: report?.comparison_sample === "per_horizon"
+        ? "各周期使用各自已成熟的收益样本。"
+        : "各周期使用远期收益均已成熟的共同样本。",
     },
     {
       title: "独立性", state: has(independence?.rank_correlation) ? "部分有结果" : "待验证",
@@ -99,11 +109,20 @@ export function FactorEvaluationDimensions({ report, feasibility, supported = tr
         : "需要足够的有效截面以校正期限族，并用预先登记的独立样本复核。",
     },
   ];
+  const available = rows.filter(({ state }) => state === "有结果" || state === "部分有结果");
+  const missing = rows.filter(({ state }) => state === "待验证" || state === "无数据");
+  const visible = supported && filter !== "all" ? filter === "available" ? available : missing : rows;
   return <Card className="min-w-0">
-    <WorkspaceBoardHeader title="十二维评价" description="查看本次可量化的结果及仍需补充的证据。" />
+    <WorkspaceBoardHeader title="十二维评价" description="查看本次可量化的结果及仍需补充的证据。"
+      actions={supported ? <WorkspaceBoardChoices label="证据状态筛选" value={filter} onChange={setFilter}
+        options={[
+          { value: "all", label: `全部 ${rows.length}` },
+          { value: "available", label: `已有证据 ${available.length}` },
+          { value: "missing", label: `待补证据 ${missing.length}` },
+        ]} /> : undefined} />
     <CardContent>
-      <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {rows.map(({ title, state, detail, values }) => <li key={title}>
+      {visible.length ? <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {visible.map(({ title, state, detail, values }) => <li key={title}>
           <Card variant="inset" className="h-full min-w-0" density="compact">
             <CardContent className="grid content-start gap-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -117,7 +136,7 @@ export function FactorEvaluationDimensions({ report, feasibility, supported = tr
             </CardContent>
           </Card>
         </li>)}
-      </ul>
+      </ul> : <EmptyState title="当前筛选下暂无评价项" />}
     </CardContent>
   </Card>;
 }

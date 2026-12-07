@@ -75,14 +75,17 @@ def execute_run(
     reference = None
     response: dict[str, Any] = {}
     try:
-        if not json.loads(record.environment_json).get("dispatch_enabled"):
+        if record.run.runner.name in {BASELINE_OPERATION, VALIDATION_OPERATION}:
+            response = {
+                "error": "model_execution_external",
+                "isolation": {"exit_confirmed": True},
+            }
+        elif not json.loads(record.environment_json).get("dispatch_enabled"):
             response = {"error": "environment_mismatch"}
         else:
             if record.run.runner.name in {
                 STRATEGY_OPERATION,
                 BACKTEST_OPERATION,
-                BASELINE_OPERATION,
-                VALIDATION_OPERATION,
             }:
                 with sessions() as db:
                     require_run_source_access(db, record, execute=True)
@@ -219,6 +222,7 @@ def execute_run(
                     "data_archive_missing": FailureCategory.INPUT,
                     "source_unavailable": FailureCategory.INPUT,
                     "data_access_conflict": FailureCategory.INPUT,
+                    "model_execution_external": FailureCategory.INPUT,
                     "environment_mismatch": FailureCategory.INFRASTRUCTURE,
                     "execution_timeout": FailureCategory.TIMEOUT,
                     "memory_limit": FailureCategory.INFRASTRUCTURE,

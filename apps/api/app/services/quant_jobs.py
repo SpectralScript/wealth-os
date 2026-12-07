@@ -22,9 +22,7 @@ from app.application.quant_gateway import (
     QuantGatewayError,
     QuantGatewayIncompatibleError,
     QuantMarketBar,
-    QuantModelTrainingRequest,
     QuantOrderIntent,
-    QuantQlibWorkflowRequest,
     QuantSnapshotIdentity,
 )
 from app.jobs.types import NATIVE_QUANT_JOB_TYPES, JobStatus, JobType
@@ -98,17 +96,6 @@ def validate_quant_job_payload(job_type: JobType, payload: Mapping[str, object])
     if job_type is JobType.QUANT_DATA_BUILD:
         _mapping(payload, "snapshot_write")
         return
-    if job_type is JobType.QUANT_MODEL_TRAIN:
-        _mapping(payload, "training")
-        _optional_string(payload, "model_id")
-        _optional_string(payload, "model_version")
-        _boolean(payload, "register_candidate", default=True)
-        return
-    if job_type is JobType.QUANT_QLIB_WORKFLOW:
-        _mapping(payload, "dataset")
-        _mapping(payload, "workflow")
-        _datetime(payload, "created_at")
-        return
     if job_type is JobType.QUANT_BACKTEST:
         _backtest_request(_mapping(payload, "backtest"))
         return
@@ -133,45 +120,6 @@ def _run(
                 "kind": "snapshot_manifest",
                 "identity": identity.snapshot_id,
                 "content_hash": identity.manifest_hash,
-            },
-        )
-    if job_type is JobType.QUANT_MODEL_TRAIN:
-        register_candidate = payload.get("register_candidate", True)
-        if not isinstance(register_candidate, bool):
-            raise TypeError("register_candidate 必须是 bool。")
-        model_result = gateway.train_model(
-            QuantModelTrainingRequest(
-                training=_mapping(payload, "training"),
-                model_id=_optional_string(payload, "model_id"),
-                model_version=_optional_string(payload, "model_version"),
-                register_candidate=register_candidate,
-            )
-        )
-        return (
-            model_result,
-            model_result.run.run_id,
-            {
-                "kind": "research_run",
-                "identity": model_result.run.run_id,
-                "content_hash": model_result.run.run_hash,
-            },
-        )
-    if job_type is JobType.QUANT_QLIB_WORKFLOW:
-        created_at = _datetime(payload, "created_at")
-        qlib_result = gateway.run_qlib_workflow(
-            QuantQlibWorkflowRequest(
-                dataset=_mapping(payload, "dataset"),
-                workflow=_mapping(payload, "workflow"),
-                created_at=created_at,
-            )
-        )
-        return (
-            qlib_result,
-            None,
-            {
-                "kind": "artifact",
-                "identity": qlib_result.artifact.artifact_hash,
-                "content_hash": qlib_result.artifact.manifest_hash,
             },
         )
     if job_type is JobType.QUANT_BACKTEST:
@@ -218,13 +166,6 @@ def _required_string(value: Mapping[str, object], name: str) -> str:
     if item is None:
         raise TypeError(f"{name} 必须是字符串。")
     return item
-
-
-def _datetime(value: Mapping[str, object], name: str) -> datetime:
-    item = value.get(name)
-    if not isinstance(item, str):
-        raise TypeError(f"{name} 必须是 ISO 8601 字符串。")
-    return datetime.fromisoformat(item.replace("Z", "+00:00"))
 
 
 def _date(value: Mapping[str, object], name: str) -> date:

@@ -41,6 +41,7 @@ it("筛选保留原制品的零值，只将显示条件和研究判断绑定到�
   const icir = () => within(table).queryByRole("row", { name: /^ICIR / });
   expect(icir()).toBeTruthy();
   expect(within(table).getByText("0%")).toBeTruthy();
+  expect(within(table).getByText("+1 个百分点")).toBeTruthy();
   fireEvent.click(screen.getByRole("checkbox", { name: "仅显示两侧均有值的指标" }));
   expect(icir()).toBeNull();
   expect(within(table).getByText("0%")).toBeTruthy();

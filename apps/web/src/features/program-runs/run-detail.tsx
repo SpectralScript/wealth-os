@@ -60,13 +60,11 @@ export function RunDetailPanel({
   owner,
   runId,
   onSelect,
-  canValidate,
 }: {
   token: string;
   owner: string;
   runId: string;
   onSelect: (id: string, target?: "backtest.fixed" | "model.validate") => void;
-  canValidate: boolean;
 }) {
   const queryClient = useQueryClient();
   const { notify } = useNotifications();
@@ -225,7 +223,7 @@ export function RunDetailPanel({
                 取消运行
               </Button>
             ) : null}
-            {run.can_retry ? (
+            {run.can_retry && run.operation !== "model.baseline" && run.operation !== "model.validate" ? (
               <Button
                 disabled={command.isPending}
                 onClick={() => command.mutate("retry")}
@@ -281,10 +279,7 @@ export function RunDetailPanel({
         </CardContent>
       </Card>
       {run.operation === "model.baseline" && run.status === "SUCCEEDED" && typeof data.result_reference?.artifact_hash === "string" ? (
-        <ModelValidationRuns
-          token={token} owner={owner} runId={runId} artifactHash={data.result_reference.artifact_hash}
-          canValidate={canValidate} onSelect={onSelect}
-        />
+        <ModelValidationRuns token={token} owner={owner} runId={runId} />
       ) : null}
       {run.operation === "backtest.fixed" ? (
         <>

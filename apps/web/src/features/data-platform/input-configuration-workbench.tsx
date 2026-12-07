@@ -24,6 +24,7 @@ import { FixedDatasetPanel } from "@/features/data-platform/fixed-dataset-panel"
 import { InputInspectionPanel } from "@/features/data-platform/input-inspection-panel";
 import { useDataPlatformClient } from "@/features/data-platform/use-data-platform-client";
 import type { DataPlatformClient } from "@/lib/api/data-platform";
+import { predictionLabelName } from "@/lib/api/prediction-research";
 import type { FixedDataVersionRead, InputConfigurationCreate, InputConfigurationOptionsRead, InputConfigurationRead, InputDefinitionRead } from "@/types/data-platform";
 
 type WindowTemplate = NonNullable<InputConfigurationOptionsRead["window_templates"]>[number];
@@ -182,7 +183,7 @@ function ConfigurationForm({ detail, options: initialOptions, client, cacheScope
         <Field><FieldLabel htmlFor="input-start">输入开始日期（包含）</FieldLabel><DatePicker id="input-start" aria-label="输入开始日期（包含）" value={start} disabled={save.isPending} onChange={setStart} /></Field>
         <Field><FieldLabel htmlFor="input-end">输入结束日期（不含）</FieldLabel><DatePicker id="input-end" aria-label="输入结束日期（不含）" value={end} disabled={save.isPending} onChange={setEnd} /></Field>
         <Field><FieldLabel htmlFor="input-universe">股票池定义</FieldLabel><Select value={universe} disabled={save.isPending} onValueChange={(value) => setUniverse(value as typeof universe)}><SelectTrigger id="input-universe"><SelectValue /></SelectTrigger><SelectContent><SelectGroup>{options.items.filter((item) => item.kind === "universes").map((item) => <SelectItem value={item.name} key={item.name}>{definitionLabels[item.name] ?? item.name}</SelectItem>)}</SelectGroup></SelectContent></Select></Field>
-        <Field><FieldLabel htmlFor="input-label">标签定义</FieldLabel><Select value={label} disabled={save.isPending} onValueChange={setLabel}><SelectTrigger id="input-label"><SelectValue /></SelectTrigger><SelectContent><SelectGroup><SelectItem value="none">无标签</SelectItem>{options.items.filter((item) => item.kind === "labels").map((item) => <SelectItem key={item.name} value={item.name}>{definitionLabels[item.name] ?? item.name}</SelectItem>)}</SelectGroup></SelectContent></Select></Field>
+        <Field><FieldLabel htmlFor="input-label">标签定义</FieldLabel><Select value={label} disabled={save.isPending} onValueChange={setLabel}><SelectTrigger id="input-label"><SelectValue /></SelectTrigger><SelectContent><SelectGroup><SelectItem value="none">无标签</SelectItem>{options.items.filter((item) => item.kind === "labels").map((item) => <SelectItem key={item.name} value={item.name}>{definitionLabels[item.name] ?? predictionLabelName(item.name)}</SelectItem>)}</SelectGroup></SelectContent></Select></Field>
         <FieldSet className="sm:col-span-2">
           <FieldLegend>特征定义（最多三项）</FieldLegend>
           <FieldGroup>

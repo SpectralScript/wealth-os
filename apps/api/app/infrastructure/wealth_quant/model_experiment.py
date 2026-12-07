@@ -43,7 +43,12 @@ def assemble(
     from wealth_quant.datasets import TemporalSplitSpec, build_temporal_split_plan
     from wealth_quant.datasets.splitting import TrainingWindowMode, temporal_sample_metadata
     from wealth_quant.datasets.storage import DatasetRepository
-    from wealth_quant.modeling import BuiltinLinearTrainer, ModelSpec, RidgeTrainer
+    from wealth_quant.modeling import (
+        BuiltinLinearTrainer,
+        ModelSpec,
+        RidgeTrainer,
+        validate_prediction_baseline,
+    )
 
     dataset = workspace.datasets.load(plan.dataset.dataset_id)
     manifest = dataset.manifest
@@ -61,6 +66,8 @@ def assemble(
     if any(component.row_count > MAX_PREFLIGHT_ROWS for component in dataset.components.values()):
         raise QuantGatewayInputError("固定 Dataset 超出同步预检的分区预算，请准备更小的 Dataset。")
     try:
+        if plan.prediction_task_id is not None:
+            validate_prediction_baseline(plan.prediction_task_id, dataset, plan.label)
         sessions = DatasetRepository(workspace.data.repository).sessions(
             manifest, dataset.start, dataset.end, lambda: None
         )
@@ -104,7 +111,7 @@ def assemble(
             "sha256:" + hashlib.sha256(Path(getfile(BuiltinLinearTrainer)).read_bytes()).hexdigest()
         )
         model = ModelSpec(
-            model_id="ridge_baseline",
+            model_id=plan.prediction_task_id or "ridge_baseline",
             algorithm=plan.algorithm,
             feature_fields=dataset.feature_fields,
             label_field=plan.label,

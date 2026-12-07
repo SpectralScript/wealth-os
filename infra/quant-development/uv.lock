@@ -3107,6 +3107,9 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+quant-lightgbm = [
+    { name = "wealth-quant", extra = ["lightgbm"] },
+]
 quant-optimization = [
     { name = "wealth-quant", extra = ["optimization"] },
 ]
@@ -3146,12 +3149,13 @@ requires-dist = [
     { name = "sqlalchemy", specifier = ">=2.0.36" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.32.0" },
     { name = "wealth-quant", editable = "../../../wealth-quant" },
+    { name = "wealth-quant", extras = ["lightgbm"], marker = "extra == 'quant-lightgbm'", editable = "../../../wealth-quant" },
     { name = "wealth-quant", extras = ["optimization"], marker = "extra == 'quant-optimization'", editable = "../../../wealth-quant" },
     { name = "wealth-quant", extras = ["qlib"], marker = "extra == 'quant-qlib'", editable = "../../../wealth-quant" },
     { name = "wealth-quant", extras = ["sources-akshare"], marker = "extra == 'quant-sources-akshare'", editable = "../../../wealth-quant" },
     { name = "wealth-quant", extras = ["sources-cn"], marker = "extra == 'quant-sources-cn'", editable = "../../../wealth-quant" },
 ]
-provides-extras = ["quant-optimization", "quant-qlib", "quant-sources-akshare", "quant-sources-cn"]
+provides-extras = ["quant-lightgbm", "quant-optimization", "quant-qlib", "quant-sources-akshare", "quant-sources-cn"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -3171,6 +3175,9 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+lightgbm = [
+    { name = "lightgbm" },
+]
 optimization = [
     { name = "cvxpy" },
     { name = "numpy" },
@@ -3199,6 +3206,7 @@ requires-dist = [
     { name = "filelock", specifier = ">=3.16.0" },
     { name = "fsspec", marker = "extra == 'object-store'", specifier = ">=2025.3.0" },
     { name = "lightgbm", marker = "extra == 'candidate-models'", specifier = ">=4.5.0" },
+    { name = "lightgbm", marker = "extra == 'lightgbm'", specifier = ">=4.5.0" },
     { name = "mlflow", marker = "extra == 'observability'", specifier = ">=1.27.0,<4.0.0" },
     { name = "numba", marker = "extra == 'research'", specifier = ">=0.61.0" },
     { name = "numpy", marker = "extra == 'multiple-comparison'", specifier = ">=2.0.0" },
@@ -3222,7 +3230,7 @@ requires-dist = [
     { name = "tushare", marker = "extra == 'sources-cn'", specifier = ">=1.4.0" },
     { name = "vectorbt", marker = "extra == 'backtest'", specifier = ">=0.28.0" },
 ]
-provides-extras = ["backtest", "research", "object-store", "optimization", "pandas", "polars", "numpy", "observability", "pytorch", "qlib", "sources-cn", "sources-akshare", "scikit-learn", "candidate-models", "multiple-comparison"]
+provides-extras = ["backtest", "research", "object-store", "optimization", "pandas", "polars", "numpy", "observability", "pytorch", "qlib", "sources-cn", "sources-akshare", "scikit-learn", "lightgbm", "candidate-models", "multiple-comparison"]
 
 [package.metadata.requires-dev]
 dev = [

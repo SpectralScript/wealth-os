@@ -15,6 +15,7 @@ class FactorPreviewSelectionCreate(BaseModel):
 
     object_type: MatrixObject | None = None
     horizon: FactorPredictionHorizon | None = None
+    view: Literal["complete", "report", "values"] = "complete"
 
 
 class FactorResearchScopeRead(BaseModel):

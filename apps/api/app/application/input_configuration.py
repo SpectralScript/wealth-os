@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict
 from datetime import UTC, date, datetime, timedelta
 from functools import partial
-from typing import Any
+from typing import Any, Literal
 from uuid import NAMESPACE_URL, uuid5
 
 from sqlalchemy import func, or_, select
@@ -624,6 +624,187 @@ class InputConfigurations:
         assert fallback is not None
         return fallback
 
+    def industry_forecast(
+        self, principal: CatalogPrincipal, horizon: int, sample_date: date | None,
+        *, version: str | None = None,
+    ) -> Mapping[str, object]:
+        from wealth_quant.modeling.industry_returns import INDUSTRY_RETURN_HORIZONS
+
+        if horizon not in INDUSTRY_RETURN_HORIZONS:
+            raise CatalogValidationError("预测周期须为 1、5、10、20 或 60 个交易日。")
+        return self._published_forecast(principal, "G01", horizon, sample_date, version)
+
+    def industry_ranking(
+        self, principal: CatalogPrincipal, horizon: int, sample_date: date | None,
+        round_trip_cost_bps: float, *, version: str | None = None,
+    ) -> Mapping[str, object]:
+        from wealth_quant.modeling import RETURN_FORECAST_HORIZONS
+
+        if horizon not in RETURN_FORECAST_HORIZONS:
+            raise CatalogValidationError("排序周期须为 5、10、20 或 60 个交易日。")
+        if not 0 <= round_trip_cost_bps <= 1000:
+            raise CatalogValidationError("往返成本须在 0 至 1000 基点之间。")
+        return self._published_forecast(
+            principal, "G02", horizon, sample_date, version,
+            variant=str(float(round_trip_cost_bps or 0)),
+        )
+
+    def stock_ranking(
+        self, principal: CatalogPrincipal, horizon: int, sample_date: date | None,
+        *, industry_history: Literal["observed", "restated"] | None = None,
+        version: str | None = None,
+    ) -> Mapping[str, object]:
+        from wealth_quant.modeling import STOCK_RANKING_HORIZONS
+
+        if horizon not in STOCK_RANKING_HORIZONS:
+            raise CatalogValidationError("选股周期须为 5、20 或 60 个交易日。")
+        return self._published_forecast(
+            principal, "S02" if industry_history else "S01", horizon, sample_date, version,
+            variant=industry_history or "",
+        )
+
+    def stock_return_forecast(
+        self, principal: CatalogPrincipal, horizon: int, sample_date: date | None,
+        *, history: Literal["observed", "restated"] = "observed", version: str | None = None,
+    ) -> Mapping[str, object]:
+        from wealth_quant.modeling import STOCK_RETURN_HORIZONS
+
+        if horizon not in STOCK_RETURN_HORIZONS:
+            raise CatalogValidationError("个股绝对收益预测周期须为 1、5、20 或 60 个交易日。")
+        return self._published_forecast(
+            principal, "S03", horizon, sample_date, version, variant=history,
+        )
+
+    def stock_risk_forecast(
+        self, principal: CatalogPrincipal, horizon: int, sample_date: date | None,
+        *, loss_threshold: float | None = None, version: str | None = None,
+    ) -> Mapping[str, object]:
+        from wealth_quant.modeling import stock_loss_threshold
+
+        try:
+            threshold = stock_loss_threshold(horizon, loss_threshold)
+        except ValueError as error:
+            raise CatalogValidationError(str(error)) from error
+        return self._published_forecast(
+            principal, "R01", horizon, sample_date, version, variant=str(threshold),
+        )
+
+    def market_forecast(
+        self, principal: CatalogPrincipal, horizon: int, sample_date: date | None,
+        *, version: str | None = None,
+    ) -> Mapping[str, object]:
+        from wealth_quant.modeling import MARKET_RETURN_HORIZONS
+
+        if horizon not in MARKET_RETURN_HORIZONS:
+            raise CatalogValidationError("市场预测周期须为 5 或 20 个交易日。")
+        return self._published_forecast(principal, "M01", horizon, sample_date, version)
+
+    def market_direction(
+        self, principal: CatalogPrincipal, horizon: int, sample_date: date | None,
+        *, version: str | None = None,
+    ) -> Mapping[str, object]:
+        from wealth_quant.modeling import MARKET_DIRECTION_HORIZONS
+
+        if horizon not in MARKET_DIRECTION_HORIZONS:
+            raise CatalogValidationError("市场方向预测周期须为 1、5、20 或 60 个交易日。")
+        return self._published_forecast(
+            principal, "M02", horizon, sample_date, version, variant=None,
+        )
+
+    def market_risk_forecast(
+        self, principal: CatalogPrincipal, horizon: int, sample_date: date | None,
+        loss_threshold: float | None, *, version: str | None = None,
+    ) -> Mapping[str, object]:
+        from wealth_quant.modeling import market_loss_threshold
+
+        try:
+            threshold = market_loss_threshold(horizon, loss_threshold)
+        except ValueError as error:
+            raise CatalogValidationError(str(error)) from error
+        return self._published_forecast(
+            principal, "M03", horizon, sample_date, version, variant=str(threshold),
+        )
+
+    @staticmethod
+    def _authorized_close_feed(db: Session, principal: CatalogPrincipal) -> FactorCloseFeed | None:
+        if not principal.subject.startswith("user:"):
+            return None
+        return db.scalar(
+            select(FactorCloseFeed)
+            .join(SourceControlConnection, FactorCloseFeed.source_id == SourceControlConnection.id)
+            .where(
+                FactorCloseFeed.owner_id == principal.subject.removeprefix("user:"),
+                SourceControlConnection.enabled.is_(True),
+                SourceControlConnection.lock_version == FactorCloseFeed.source_revision,
+            )
+        )
+
+    def _model_source(
+        self, principal: CatalogPrincipal,
+    ) -> tuple[str, tuple[str, ...], str, date] | None:
+        self._require(principal)
+        with self.sessions() as db, db.begin():
+            feed = self._authorized_close_feed(db, principal)
+            if (
+                feed and feed.market_wide and feed.workspace_key
+                and feed.ready_through and feed.versions
+            ):
+                return (
+                    feed.workspace_key, tuple(feed.versions),
+                    f"{feed.source_id}:{feed.source_revision}", feed.ready_through,
+                )
+        return None
+
+    def model_publications(self, principal: CatalogPrincipal) -> Sequence[dict[str, Any]]:
+        source = self._model_source(principal)
+        if source is None:
+            return []
+        key, allowed, authorization, confirmed = source
+        return self._call(lambda: self.gateway.model_publications(
+            workspace_key=key, allowed_versions=allowed,
+            authorization=authorization, through=confirmed,
+        ))
+
+    def _published_forecast(
+        self, principal: CatalogPrincipal, task: str, horizon: int, sample_date: date | None,
+        version: str | None, *, variant: str | None = "",
+    ) -> Mapping[str, object]:
+        source = self._model_source(principal)
+        if source is None:
+            return {"state": "no_data", "message": "当前账号没有已授权的全市场模型报告。"}
+        key, allowed, authorization, confirmed = source
+        read = partial(
+            self.gateway.model_publications,
+            workspace_key=key, allowed_versions=allowed, authorization=authorization,
+            task=task, horizon=horizon, variant=variant,
+            through=min(sample_date or confirmed, confirmed),
+        )
+        versions = self._call(partial(read, limit=20))
+        if not versions or (sample_date is not None and sample_date > confirmed):
+            return {"state": "no_data", "message": "所选口径或日期暂无已发布研究结果。"}
+        rows = (
+            self._call(partial(read, variant="default", include_result=True, limit=1))
+            if task == "M02" and version is None
+            else ()
+        )
+        if rows and all(item["id"] != rows[0]["id"] for item in versions):
+            versions = [
+                {k: v for k, v in rows[0].items() if k != "result"},
+                *versions[:19],
+            ]
+        if not rows:
+            rows = self._call(partial(
+                read, publication_id=version or versions[0]["id"], include_result=True, limit=1,
+            ))
+        if not rows:
+            return {
+                "state": "no_data", "message": "所选模型版本在当前范围内不可用。",
+                "versions": versions,
+            }
+        row = rows[0]
+        publication = {field: value for field, value in row.items() if field != "result"}
+        return {**row["result"], "publication": publication, "versions": versions}
+
     def factor_input_readiness(self, principal: CatalogPrincipal) -> _FactorInputReadiness:
         self._require(principal)
         with self.sessions() as db, db.begin():
@@ -684,32 +865,20 @@ class InputConfigurations:
         common = tuple(dict.fromkeys(ref.version_id for ref in refs if not ref.workspace_key))
         if common:
             sources.append(("", common, None, (), None))
-        if principal.subject.startswith("user:"):
-            feed = db.scalar(
-                select(FactorCloseFeed)
-                .join(
-                    SourceControlConnection,
-                    FactorCloseFeed.source_id == SourceControlConnection.id,
-                )
-                .where(
-                    FactorCloseFeed.owner_id == principal.subject.removeprefix("user:"),
-                    SourceControlConnection.enabled.is_(True),
-                    SourceControlConnection.lock_version == FactorCloseFeed.source_revision,
-                )
-            )
-            if (
-                feed and feed.workspace_key and feed.sample_start
-                and feed.ready_through and feed.versions
-            ):
-                from wealth_quant.workspace import FACTOR_CLOSE_FUNDS
+        feed = self._authorized_close_feed(db, principal)
+        if (
+            feed and feed.workspace_key and feed.sample_start
+            and feed.ready_through and feed.versions
+        ):
+            from wealth_quant.workspace import FACTOR_CLOSE_FUNDS
 
-                sources.append((
-                    feed.workspace_key,
-                    tuple(feed.versions),
-                    (feed.sample_start, feed.ready_through + timedelta(days=1)),
-                    () if feed.market_wide else tuple(feed.symbols) + FACTOR_CLOSE_FUNDS,
-                    feed.ready_through,
-                ))
+            sources.append((
+                feed.workspace_key,
+                tuple(feed.versions),
+                (feed.sample_start, feed.ready_through + timedelta(days=1)),
+                () if feed.market_wide else tuple(feed.symbols) + FACTOR_CLOSE_FUNDS,
+                feed.ready_through,
+            ))
         return sources
 
     def factor_values(

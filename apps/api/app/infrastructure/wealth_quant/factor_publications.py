@@ -149,7 +149,7 @@ def preview(
         closed_through or now.date(), closed_through, object_type,
     )
     if market:
-        operation = "factor-study-market-bundle-v3"
+        operation = "factor-study-market-bundle-v4"
 
         def pending() -> dict[str, Any]:
             return {
@@ -157,7 +157,7 @@ def preview(
                 "closed_through": closed_through,
             }
 
-        sample_operation = "factor-study-market-sample-v1"
+        sample_operation = "factor-study-market-sample-v2"
         if defer_market or quick_market:
             bundle = read_cached_projection(operation, inputs, _PREVIEW_SCHEMA)
             if bundle is not None:
@@ -165,7 +165,7 @@ def preview(
             if quick_market:
                 bundle = cached_projection(
                     sample_operation, inputs, _PREVIEW_SCHEMA, lambda: evaluate(quick=True),
-                    ttl=86_400, lock_timeout=110, when_busy=pending,
+                    ttl=86_400, when_busy=pending, renewable=True,
                 )
             else:
                 bundle = read_cached_projection(sample_operation, inputs, _PREVIEW_SCHEMA)
@@ -174,7 +174,7 @@ def preview(
         else:
             bundle = cached_projection(
                 operation, inputs, _PREVIEW_SCHEMA, evaluate,
-                ttl=604_800, lock_timeout=440, when_busy=pending,
+                ttl=604_800, when_busy=pending, renewable=True,
             )
         return _select_horizon(bundle, horizon)
 

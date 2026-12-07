@@ -57,8 +57,9 @@ infra/quant-development/.venv/bin/python scripts/verify_wealth_quant_development
 
 第一次生成开发锁时，以 API 锁作为解析起点，可先执行
 `cp apps/api/uv.lock infra/quant-development/uv.lock`；日常同步使用已跟踪的开发锁，不重建或覆盖已有锁。
-需要来源或优化 extra 时，向 `uv sync` 显式追加 `--extra quant-sources-cn`、
-`--extra quant-sources-akshare` 或 `--extra quant-optimization`；Qlib 仅在支持的目标平台追加 `--extra quant-qlib`。
+需要数据来源、优化或模型依赖时，向 `uv sync` 显式追加 `--extra quant-sources-cn`、
+`--extra quant-sources-akshare`、`--extra quant-optimization` 或 `--extra quant-lightgbm`。
+Qlib 仅在支持的目标平台追加 `--extra quant-qlib`。
 
 核验输出包含实际模块位置、editable 标识、源码 commit、未提交状态、工作树内容摘要、依赖锁摘要和
 公共风险黄金样本。源码路径缺失或导入落到其他位置时失败，不回退旧安装包。工作树可以未提交，
@@ -128,11 +129,11 @@ cd apps/api
 
 ```bash
 ./scripts/wealth-os development exec api uv sync --frozen --dev \
-  --extra quant-sources-cn --extra quant-optimization --inexact
+  --extra quant-sources-cn --extra quant-optimization --extra quant-lightgbm --inexact
 ./scripts/wealth-os development restart
 ```
 
-支持 Qlib 的环境同步时显式追加 `--extra quant-qlib`。不要删除已有开发数据卷来更新 Python 依赖。
+使用 G02 的宿主机环境还需安装 LightGBM 所需的 OpenMP 运行库，开发镜像已自带。支持 Qlib 的环境同步时显式追加 `--extra quant-qlib`。不要删除已有开发数据卷来更新 Python 依赖。
 
 Python 策略、Notebook、训练与回测脚本应在独立项目中直接导入 WealthQuant，开发同样可引用工作树。WealthOS 不再
 接收或执行任意 Python 源码；Web 中的结构化量化请求只通过 QuantGateway/Quant Worker 运行。

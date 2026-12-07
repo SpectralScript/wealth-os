@@ -37,7 +37,7 @@ export function FactorDiagnosticPlot({ plot }: { plot: DiagnosticPlot }) {
       const valueAxis = {
         type: "value", splitLine: { lineStyle: { color: border } }, axisLabel,
       };
-      const grid = { left: 10, right: 20, top: 22, bottom: 12, containLabel: true };
+      const grid = { left: 54, right: 22, top: 22, bottom: 24 };
       const tooltip = { confine: true, renderMode: "richText" };
       if (plot.kind === "scatter") {
         chart.setOption({
@@ -69,7 +69,7 @@ export function FactorDiagnosticPlot({ plot }: { plot: DiagnosticPlot }) {
         };
         chart.setOption({
           animation: false, color: colors,
-          grid: { ...grid, top: legend ? 36 : grid.top, bottom: zoom ? 34 : grid.bottom },
+          grid: { ...grid, left: horizontal ? 75 : grid.left, top: legend ? 36 : grid.top, bottom: zoom ? 39 : grid.bottom },
           legend: legend ? { top: 0, textStyle: { color: muted } } : undefined,
           xAxis: horizontal ? value : category,
           yAxis: horizontal ? category : value,
@@ -78,6 +78,9 @@ export function FactorDiagnosticPlot({ plot }: { plot: DiagnosticPlot }) {
           series: plot.series.map(({ name, values }) => ({
             name, type: time ? "line" : "bar", data: values,
             showSymbol: false, connectNulls: false, barMaxWidth: 19,
+            itemStyle: horizontal && plot.rank ? {
+              color: ({ value }: { value: number }) => value < 0 ? token("--chart-4", "#946400") : colors[0],
+            } : undefined,
           })),
         });
       }

@@ -5,7 +5,7 @@ from contextlib import contextmanager
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.api.dependencies.data_platform import get_data_platform_principal, get_input_configurations
@@ -32,7 +32,7 @@ from app.application.source_control_contracts import (
 )
 from app.core.time import now_china
 from app.db.session import get_db
-from app.domain.model_baseline import OPERATION, ModelBaselineCreate, ModelBaselineDispatchRead
+from app.domain.model_baseline import OPERATION
 from app.domain.model_experiments import (
     ExperimentDatasetPage,
     ModelExperimentCreate,
@@ -43,7 +43,6 @@ from app.domain.model_experiments import (
 )
 from app.domain.program_run import IdempotencyConflictError
 from app.infrastructure.program_runs.console import list_runs
-from app.infrastructure.program_runs.model_baseline import submit_baseline
 from app.infrastructure.wealth_quant.dependencies import get_quant_gateway
 from app.schemas.run_console import RunConsolePage
 
@@ -114,35 +113,6 @@ def list_experiments(service: Experiments, cursor: UUID | None = None) -> ModelE
 def get_experiment(experiment_id: UUID, service: Experiments) -> ModelExperimentRead:
     with experiment_errors():
         return service.get(str(experiment_id))
-
-
-@router.post("/{experiment_id}/runs", status_code=202, summary="派发本人固定基线训练与预测")
-def start_baseline(
-    experiment_id: UUID,
-    request: ModelBaselineCreate,
-    response: Response,
-    service: Experiments,
-    key: Annotated[
-        str,
-        Header(
-            alias="Idempotency-Key",
-            min_length=1,
-            max_length=128,
-            pattern=r"^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
-        ),
-    ],
-) -> ModelBaselineDispatchRead:
-    with experiment_errors():
-        record, reused = submit_baseline(
-            service,
-            str(experiment_id),
-            request.expected_snapshot_hash,
-            key,
-        )
-        response.status_code = 200 if reused else 202
-        return ModelBaselineDispatchRead(
-            run_id=UUID(record.run.run_id), status=record.run.status, reused=reused
-        )
 
 
 @router.get("/{experiment_id}/runs", summary="查看本人的实验基线运行")

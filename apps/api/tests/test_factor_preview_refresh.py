@@ -58,6 +58,7 @@ def test评估按查看对象单独调度且执行前复核账号授权(monkeypa
 
     cache = Cache()
     calls, jobs = [], []
+    held_locks = set()
     accounts = {
         "active": SimpleNamespace(is_active=True, roles=[SimpleNamespace(code="viewer")]),
         "disabled": SimpleNamespace(is_active=False, roles=[SimpleNamespace(code="viewer")]),
@@ -77,7 +78,9 @@ def test评估按查看对象单独调度且执行前复核账号授权(monkeypa
 
     monkeypatch.setattr(celery_app, "send_task", enqueue)
     monkeypatch.setattr(refresh, "_cache", lambda: cache)
-    monkeypatch.setattr(refresh, "refresh_lock", lambda *_, **__: nullcontext(True))
+    monkeypatch.setattr(
+        refresh, "refresh_lock", lambda key, **_: nullcontext(key not in held_locks),
+    )
     monkeypatch.setattr(
         refresh,
         "SessionLocal",
@@ -90,14 +93,24 @@ def test评估按查看对象单独调度且执行前复核账号授权(monkeypa
     started = datetime(2026, 12, 4, 19, tzinfo=CHINA_TZ)
     monkeypatch.setattr(refresh, "now_china", lambda: started)
     active = CatalogPrincipal("user:active", frozenset({"researcher"}))
+    assert refresh.remember_factor_preview(active, "factor", schedule=True)
+    request_key = jobs[0]["request_key"]
+    full_job = refresh._job_key(request_key, False)
+    held_locks.update((request_key, full_job))
+    cache.set(f"{request_key}:sample-attempted", "1")
+    cache.set(f"{full_job}:failed", "1")
+
     for _ in range(3):
         assert refresh.remember_factor_preview(active, "factor", schedule=True, quick=True)
-    assert len(jobs) == 1
-    assert jobs[0]["quick"] is True
-    refresh.refresh_factor_previews(**jobs[0])
     assert len(jobs) == 2
-    assert jobs[1]["request_key"] == jobs[0]["request_key"] and jobs[1]["quick"] is False
+    assert jobs[0]["quick"] is False
+    assert jobs[1] == {"request_key": request_key, "quick": True}
     refresh.refresh_factor_previews(**jobs[1])
+    assert len(calls) == 1
+    assert len(jobs) == 2
+    held_locks.clear()
+    refresh.refresh_factor_previews(**jobs[0])
+    assert not cache.exists(full_job)
     assert calls == [
         (
             (CatalogPrincipal("user:active", frozenset({"viewer"})), "factor"),
@@ -112,8 +125,23 @@ def test评估按查看对象单独调度且执行前复核账号授权(monkeypa
     refresh.refresh_factor_previews(**jobs[-1])
     assert len(calls) == 2
 
+    assert refresh.remember_factor_preview(active, "sample-first", schedule=True, quick=True)
+    sample_job = jobs[-1]
+    refresh.refresh_factor_previews(**sample_job)
+    assert jobs[-1] == {"request_key": sample_job["request_key"], "quick": False}
+    sample_marker = refresh._job_key(sample_job["request_key"], True)
+    assert not cache.exists(sample_marker)
+    cache.set(f"{sample_marker}:refresh", "1")
+    job_count = len(jobs)
+    assert refresh.remember_factor_preview(active, "sample-first", schedule=True, quick=True)
+    assert len(jobs) == job_count
+    cache.delete(f"{sample_marker}:refresh")
+    assert refresh.remember_factor_preview(active, "sample-first", schedule=True, quick=True)
+    assert len(jobs) == job_count + 1 and jobs[-1] == sample_job
+
     assert refresh.remember_factor_preview(active, "waiting", schedule=True, quick=True)
     monkeypatch.setattr(refresh, "now_china", lambda: started + timedelta(minutes=2))
+    assert not refresh.remember_factor_preview(active, "waiting", schedule=True, quick=True)
     assert not refresh.remember_factor_preview(active, "waiting", schedule=True, quick=True)
 
     assert refresh.remember_factor_preview(

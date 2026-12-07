@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useId, useState } from "react";
 
+import { WorkspaceBoardHeader, WorkspaceBoardHighlights } from "@/components/layout/workspace-board-layout";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,8 @@ export const comparisonJudgments = {
 } satisfies Record<Filters["judgment"], string>;
 
 const metricGroups = { all: "全部指标", predictive: "预测有效性", returns: "分组毛收益" };
+const keyMetrics = new Set<MetricKey>(["rank_ic", "rank_icir", "long_short_return"]);
+const signed = new Intl.NumberFormat("zh-CN", { signDisplay: "exceptZero", maximumFractionDigits: 4 });
 
 export function FactorComparisonResult({ token, owner, result, refreshing }: {
   token: string; owner: string; result: FactorComparison; refreshing: boolean;
@@ -39,7 +42,7 @@ export function FactorComparisonResult({ token, owner, result, refreshing }: {
   const pair = `${left.manifest_hash}:${right.manifest_hash}:${result.saved_view?.updated_at ?? ""}`;
   return (
     <Card>
-      <CardHeader><CardTitle>固定结果比较</CardTitle></CardHeader>
+      <WorkspaceBoardHeader title="固定结果比较" />
       <CardContent className="flex min-w-0 flex-col gap-4">
         <div className="grid min-w-0 gap-4 sm:grid-cols-2">
           <RunIdentity label="左侧" run={left} />
@@ -68,14 +71,16 @@ export function FactorComparisonResult({ token, owner, result, refreshing }: {
 
 function RunIdentity({ label, run }: { label: string; run: FactorComparison["left"] }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 text-sm">
-      <p className="break-all font-medium">{label} · {run.factor}</p>
-      <p className="break-words text-muted-foreground">{run.symbols.join("、")} · {run.start} 至 {run.end}（左闭右开）</p>
-      <p className="break-words text-muted-foreground">{run.horizon} 个交易日 · {run.direction === 1 ? "正向" : "反向"} · {run.groups} 组</p>
-      <Link className="w-fit text-primary underline underline-offset-4" href={`/tasks/runs?operation=factor.evaluate&status=SUCCEEDED&runId=${run.run_id}#run-detail`}>
+    <Card variant="inset" density="compact">
+      <CardHeader><CardTitle className="break-all">{label} · {run.factor}</CardTitle></CardHeader>
+      <CardContent className="grid min-w-0 gap-1.5 text-sm">
+      <p className="break-words text-muted-foreground">{run.start} 至 {run.end}（不含） · {run.horizon} 个交易日</p>
+      <p className="break-words text-muted-foreground">{run.symbols.join("、")} · {run.direction === 1 ? "正向" : "反向"} · {run.groups} 组</p>
+      <Link className="w-fit break-all text-primary underline underline-offset-4" href={`/tasks/runs?operation=factor.evaluate&status=SUCCEEDED&runId=${run.run_id}#run-detail`}>
         查看{label}原运行 · {run.run_id.slice(0, 8)}
       </Link>
-    </div>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -97,6 +102,7 @@ function ComparisonForm({ token, owner, result, refreshing }: {
   });
   if (!leftMetrics || !rightMetrics) return null;
   const rows = comparisonRows(result, filters);
+  const highlights = rows.filter(({ key }) => keyMetrics.has(key));
 
   function setFilter<K extends keyof Filters>(field: K, value: Filters[K]) {
     save.reset();
@@ -108,7 +114,7 @@ function ComparisonForm({ token, owner, result, refreshing }: {
       event.preventDefault();
       if (!save.isPending && !refreshing) save.mutate({ ...filters, note: filters.note.trim(), left_manifest_hash: left.manifest_hash, right_manifest_hash: right.manifest_hash });
     }}>
-      <p className="text-sm">已核对固定样本口径。指标来自原评估结果。分组毛收益未计入费用与滑点。</p>
+      <p className="text-sm text-muted-foreground">已核对固定样本口径。差值按右侧减左侧计算，分组毛收益未计入费用与滑点。</p>
       <FieldGroup className="grid items-end gap-4 sm:grid-cols-2">
         <Field>
           <FieldLabel htmlFor={`${id}-metrics`}>指标筛选</FieldLabel>
@@ -124,14 +130,22 @@ function ComparisonForm({ token, owner, result, refreshing }: {
           <FieldLabel htmlFor={`${id}-available`}>仅显示两侧均有值的指标</FieldLabel>
         </Field>
       </FieldGroup>
+      {highlights.length ? <Card variant="flat" density="flush" className="overflow-hidden">
+        <WorkspaceBoardHighlights className="sm:grid-cols-3" items={highlights.map(({ key, label, unit, left, right }) => ({
+          label, value: difference(left, right, unit),
+          detail: `左侧 ${metricValue(key, left)} · 右侧 ${metricValue(key, right)}`,
+        }))} />
+      </Card> : null}
       {rows.length ? (
-        <Table aria-label="可比因子指标">
-          <TableHeader><TableRow><TableHead>指标</TableHead><TableHead>左侧</TableHead><TableHead>右侧</TableHead></TableRow></TableHeader>
-          <TableBody>{rows.map(({ key, label, left: leftValue, right: rightValue }) => (
+        <Table aria-label="可比因子指标" scrollLabel="横向滚动查看全部比较指标">
+          <TableHeader><TableRow><TableHead>指标</TableHead><TableHead numeric>左侧</TableHead>
+            <TableHead numeric>右侧</TableHead><TableHead numeric>差值</TableHead></TableRow></TableHeader>
+          <TableBody>{rows.map(({ key, label, unit, left: leftValue, right: rightValue }) => (
             <TableRow key={key}>
               <TableHead scope="row" className="whitespace-normal">{label}</TableHead>
-              <TableCell className="tabular-nums">{metricValue(key, leftValue)}</TableCell>
-              <TableCell className="tabular-nums">{metricValue(key, rightValue)}</TableCell>
+              <TableCell numeric>{metricValue(key, leftValue)}</TableCell>
+              <TableCell numeric>{metricValue(key, rightValue)}</TableCell>
+              <TableCell numeric className="font-medium">{difference(leftValue, rightValue, unit)}</TableCell>
             </TableRow>
           ))}</TableBody>
         </Table>
@@ -169,4 +183,10 @@ function ComparisonForm({ token, owner, result, refreshing }: {
 function metricValue(key: MetricKey, value: number | null) {
   if (key === "long_short_return") return formatGroupReturn(value);
   return value == null ? "—" : String(value === 0 ? 0 : value);
+}
+
+function difference(left: number | null, right: number | null, unit: ReturnType<typeof comparisonRows>[number]["unit"]) {
+  if (left == null || right == null) return "—";
+  const delta = right - left;
+  return unit === "return_fraction" ? `${signed.format(delta * 100)} 个百分点` : signed.format(delta);
 }

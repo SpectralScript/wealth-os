@@ -54,14 +54,16 @@ export function FactorSavedEvaluations({ token, owner, factor, candidateHorizons
     {runs.hasNextPage ? <Button className="w-fit" size="sm" variant="outline"
       disabled={runs.isFetchingNextPage} onClick={() => void runs.fetchNextPage()}>{runs.isFetchingNextPage ? "正在读取…" : "查找更早的评估"}</Button> : null}
     {saved.isError ? <FactorReadError error={saved.error} retry={() => void saved.refetch()} /> : null}
-    {report ? <FactorResearchEvaluation key={runId}
+    {report ? <FactorResearchEvaluation key={runId} analysisKind="固定评估" excludedSections={report.excluded_sections}
       actions={<JsonDownloadButton label="下载已保存评估" load={async () => ({
         filename: `${factor}-${runId}.json`, payload: report,
       })} />}
       result={{
       ...report.summary, mode: "cross_section", horizon: report.input.parameters.horizon,
       pearson_icir: report.summary.icir, ic_series: report.ic_series,
-      group_returns: report.group_series.map((row) => ({ sample_date: row.cross_section, returns: row.returns_by_group })),
+      group_returns: report.group_series.map((row) => ({
+        sample_date: row.cross_section, returns: row.returns_by_group, long_short_return: row.long_short_return,
+      })),
     }} candidateHorizons={candidateHorizons} scope={report.input.parameters.direction === 1 ? "正向" : "反向"} /> : null}
   </div>;
 }

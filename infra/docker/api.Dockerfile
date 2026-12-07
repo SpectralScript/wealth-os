@@ -30,10 +30,14 @@ COPY --from=wealth_quant src /wealth-quant/src
 ENV UV_PROJECT=/app/infra/quant-development \
     UV_PROJECT_ENVIRONMENT=/app/infra/quant-development/.venv
 
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN case "${TARGETARCH:-amd64}" in \
-      amd64) uv sync --frozen --dev --extra quant-sources-cn --extra quant-sources-akshare --extra quant-optimization --extra quant-qlib ;; \
+      amd64) uv sync --frozen --dev --extra quant-lightgbm --extra quant-sources-cn --extra quant-sources-akshare --extra quant-optimization --extra quant-qlib ;; \
       *) echo "目标 Linux 架构 ${TARGETARCH} 没有 pyqlib 0.9.7 wheel，安装核心开发依赖；Qlib 任务将由具备 WealthQuant qlib extra 的 Worker 执行。" \
-        && uv sync --frozen --dev --extra quant-sources-cn --extra quant-sources-akshare --extra quant-optimization ;; \
+        && uv sync --frozen --dev --extra quant-lightgbm --extra quant-sources-cn --extra quant-sources-akshare --extra quant-optimization ;; \
     esac
 
 RUN chown -R 10001:10001 /app/infra/quant-development/.venv

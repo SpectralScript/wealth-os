@@ -1,20 +1,19 @@
 "use client";
 
-import Link from "next/link";
-
-import { WorkspaceBoardFrame, WorkspaceBoardHeader } from "@/components/layout/workspace-board-layout";
-import { Button } from "@/components/ui/button";
+import { WorkspaceBoardHeader } from "@/components/layout/workspace-board-layout";
 import { Card, CardContent } from "@/components/ui/card";
+import { FactGrid } from "@/components/ui/fact-grid";
 import { JsonDownloadButton } from "@/features/program-runs/json-download-button";
 
 import { factorObjectLabels } from "./factor-catalog-query";
 import { FactorCorrelationMatrix } from "./factor-correlation-matrix";
 import { FactorIncrementReport } from "./factor-increment-workspace";
 import { FactorPublicationView } from "./factor-publication-view";
+import { FactorWorkspaceFrame } from "./factor-workspace-frame";
 
 export function FactorCorrelationWorkspace({ initialFactor }: { initialFactor?: string }) {
-  return <WorkspaceBoardFrame title="因子相关性" description="查看 Wealth Quant 发布的相关性矩阵和样本外增量检验。"
-    actions={<Button asChild size="sm" variant="outline"><Link href="/quant/factors">返回因子目录</Link></Button>}>
+  return <FactorWorkspaceFrame active="/quant/factors/correlations" title="因子相关性"
+    description="核对共同样本、识别高相关组合，并查看已发布的样本外增量检验。">
     <FactorPublicationView key={initialFactor} kind="comparison" definition={initialFactor}
       label="已发布比较" emptyTitle="暂无已发布因子比较">
       {(report) => {
@@ -29,7 +28,11 @@ export function FactorCorrelationWorkspace({ initialFactor }: { initialFactor?: 
                 filename: `factor-comparison-${report.id.slice(-12)}.json`, payload: report,
               })} />} />
             <CardContent className="grid gap-2 text-sm">
-              <p>{factorObjectLabels[scope.object_type]} · {scope.start} 至 {scope.end}（不含）</p>
+              <FactGrid facts={[
+                { label: "评估对象", value: factorObjectLabels[scope.object_type] },
+                { label: "样本区间", value: `${scope.start} 至 ${scope.end}（不含）` },
+                { label: "比较因子数", value: comparison.columns?.length ?? 0 },
+              ]} />
               {entities.length ? <details><summary className="cursor-pointer">{entities.length} 个样本对象</summary>
                 <p className="mt-2 break-words text-muted-foreground">{entities.join("、")}</p></details> : null}
             </CardContent>
@@ -40,5 +43,5 @@ export function FactorCorrelationWorkspace({ initialFactor }: { initialFactor?: 
         </div>;
       }}
     </FactorPublicationView>
-  </WorkspaceBoardFrame>;
+  </FactorWorkspaceFrame>;
 }

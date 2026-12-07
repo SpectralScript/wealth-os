@@ -1170,6 +1170,37 @@ STANDARD_DATA_ITEMS: tuple[StandardDataItem, ...] = (
         converter_ref="cn_a_margin_details_v2",
     ),
     StandardDataItem(
+        code="exchange_margin_balances",
+        name="沪深交易所融资余额",
+        description="保存沪深交易所发布的每日融资余额，用于权益市场方向研究。",
+        category_path=_category("stock.a_share.market"),
+        grain="每个交易所、每个交易日、每个可用时点一行。",
+        primary_key=("exchange", "trade_date", "known_at"),
+        fields=(
+            _field("exchange", "交易所", "string", "上海或深圳证券交易所代码。"),
+            _field("trade_date", "交易日", "date", "余额所属的交易日。"),
+            _field("financing_balance", "融资余额", "decimal", "当日融资余额。", unit="元"),
+            _field("known_at", "数据可用时间", "datetime", "保守采用下一有报告交易日的日终。"),
+        ),
+        sources=(
+            _source(
+                "tushare", "TuShare", "margin", "primary",
+                "提供沪深两市交易所级融资融券汇总。",
+                "https://tushare.pro/document/2?doc_id=58",
+                "exchange", "trade_date", "financing_balance",
+            ),
+        ),
+        update_policy=_stored(
+            "下一交易日",
+            _expire_daily("09:10"),
+            storage_scope="exchange",
+            requires_object_ids=True,
+            object_id_parameter="exchange_id",
+        ),
+        fusion_strategy="按交易所固定来源，金额统一为人民币元，使用下一有报告交易日可用时点。",
+        converter_ref="wealth-quant.exchange-margin/v1",
+    ),
+    StandardDataItem(
         code="cn_a_share_float",
         name="A 股限售股解禁",
         description="保存限售股解禁公告、日期、数量和股东信息，用于流通盘变化与供给冲击特征。",
@@ -1846,6 +1877,21 @@ STANDARD_DATA_ITEMS: tuple[StandardDataItem, ...] = (
                     "提供现金流量表来源字段。",
                     "https://tushare.pro/document/2?doc_id=44",
                 ),
+                (
+                    "income_vip",
+                    "按报告期批量提供利润表来源字段，研究入库须校验报告类型、公告日期与分页。",
+                    "https://tushare.pro/document/2?doc_id=33",
+                ),
+                (
+                    "balancesheet_vip",
+                    "按报告期批量提供资产负债表来源字段，沿用同一标准科目及单位。",
+                    "https://tushare.pro/document/2?doc_id=36",
+                ),
+                (
+                    "cashflow_vip",
+                    "按报告期批量提供现金流量表来源字段，保留公告时点和修订证据。",
+                    "https://tushare.pro/document/2?doc_id=44",
+                ),
             )
         ),
         update_policy=_stored(
@@ -1855,7 +1901,7 @@ STANDARD_DATA_ITEMS: tuple[StandardDataItem, ...] = (
             requires_object_ids=True,
             object_id_parameter="ts_code",
         ),
-        fusion_strategy="三类 API 分别转换为长表，以标准科目名合并；同报告期的修订按公告时间保留。",
+        fusion_strategy="单证券和按报告期批量来源分别标准化，以标准科目名合并并保留公告时间。",
         converter_ref="cn_a_financial_facts_v4",
     ),
     StandardDataItem(
@@ -2632,6 +2678,30 @@ _MANAGED_ITEMS = (
         ),
     ),
     _managed_item(
+        "equity_index_futures_contract_terms", "股指期货实际合约期限", "tushare", "fut_basic",
+        "每一实际合约及可用时点一条记录", ("contract", "known_at"),
+        (
+            _field("contract", "实际合约代码", "string", "中金所股指期货月合约代码。"),
+            _field("listed_on", "上市日", "date", "合约可报价的首日。"),
+            _field("last_trade_date", "最后交易日", "date", "来源公布的最后交易日。"),
+            _field("known_at", "可用时间", "datetime", "采用上市日的中国日终。"),
+        ),
+        category=("期货", "股指期货", "合约信息"),
+        documentation_url="https://tushare.pro/document/2?doc_id=135",
+    ),
+    _managed_item(
+        "equity_index_futures_active_contracts", "股指期货主力合约映射", "tushare", "fut_mapping",
+        "每个品种、交易日与可用时点一条记录", ("series", "trade_date", "known_at"),
+        (
+            _field("series", "期货品种", "string", "中金所主力序列代码。"),
+            _field("trade_date", "交易日", "date", "主力映射所属交易日。"),
+            _field("contract", "实际合约代码", "string", "该日主力映射到的月合约。"),
+            _field("known_at", "可用时间", "datetime", "采用所属交易日的中国日终。"),
+        ),
+        category=("期货", "股指期货", "合约信息"),
+        documentation_url="https://tushare.pro/document/2?doc_id=189",
+    ),
+    _managed_item(
         "macro_release_vintages",
         "宏观发布与修订原值",
         "research_file_import",
@@ -3217,6 +3287,7 @@ STANDARD_DATA_TIME_FIELDS = MappingProxyType(
         "cn_a_price_limits": "trade_date",
         "cn_a_money_flows": "trade_date",
         "cn_a_margin_details": "trade_date",
+        "exchange_margin_balances": "trade_date",
         "cn_a_share_float": "float_date",
         "cn_a_earnings_forecasts": "period_end",
         "cn_a_earnings_express": "period_end",
@@ -3359,6 +3430,16 @@ STANDARD_DATA_STORAGE_STRATEGIES_BY_CODE = MappingProxyType(
             partition_granularity="none",
             coverage_mode="snapshot",
             l1_request_scope="global_snapshot",
+        ),
+        "exchange_margin_balances": _storage_strategy(
+            shape="revisioned_facts",
+            write_mode="append_revision",
+            primary_key_fields=("exchange", "trade_date", "known_at"),
+            entity_key_fields=("exchange",),
+            time_field="trade_date",
+            partition_granularity="year",
+            coverage_mode="partition",
+            l1_request_scope="entity_range",
         ),
         "cn_a_trade_calendar": _storage_strategy(
             shape="append_timeseries",

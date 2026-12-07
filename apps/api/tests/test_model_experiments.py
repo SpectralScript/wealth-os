@@ -28,9 +28,10 @@ from app.infrastructure.wealth_quant.gateway import WealthQuantGateway
 from app.models import AuditLog, ModelExperiment, ProgramRunRecord, User
 from app.models.auth import Role
 from app.models.input_configuration import InputConfiguration, InputDatasetBinding
-from tests.test_factor_execution import FIRST, HASH, KNOWN, LAST, SYMBOLS, WORKSPACE_KEY
+from tests.fixed_market_fixtures import FIRST, HASH, KNOWN, LAST, SYMBOLS, WORKSPACE_KEY
+from tests.fixed_market_fixtures import fixed_store as fixed_store
 
-pytest_plugins = ["tests.test_factor_execution", "tests.test_program_run_execution"]
+pytest_plugins = ["tests.test_program_run_execution"]
 PATH = "/api/v1/model-experiments"
 
 
@@ -252,7 +253,7 @@ def test_公共依赖不可用时不登记(experiment_case, experiment_dataset, 
     assert client.get(PATH).json()["items"] == []
 
 
-def test_基线派发冻结规格并按本人索引(experiment_case, monkeypatch, tmp_path):
+def test_基线运行只读并按本人授权索引(experiment_case, monkeypatch, tmp_path):
     from app.core.config import get_settings
 
     client, actor, _, plan = experiment_case
@@ -265,27 +266,13 @@ def test_基线派发冻结规格并按本人索引(experiment_case, monkeypatch
         PATH, json={"plan": plan, "expected_snapshot_hash": preview["snapshot_hash"]}
     ).json()
     route = PATH + "/" + saved["id"] + "/runs"
-    header = {"Idempotency-Key": "baseline-spec"}
-    command = {"expected_snapshot_hash": saved["snapshot_hash"]}
     assert client.get(route).json()["items"] == []
-    assert (
-        client.post(
-            route, headers=header, json={"expected_snapshot_hash": "sha256:" + "a" * 64}
-        ).status_code
-        == 409
-    )
-    accepted = client.post(route, headers=header, json=command)
-    assert accepted.status_code == 202, accepted.json()
-    run = accepted.json()
-    again = client.post(route, headers=header, json=command)
-    assert again.status_code == 200
-    assert again.json() == {**run, "reused": True}
-    assert [item["run_id"] for item in client.get(route).json()["items"]] == [run["run_id"]]
-    actor(role="viewer")
-    assert client.post(route, headers=header, json=command).status_code == 403
+    assert client.post(
+        route, json={"expected_snapshot_hash": saved["snapshot_hash"]}
+    ).status_code == 405
+    assert client.get(route).json()["items"] == []
     actor("bob")
     assert client.get(route).status_code == 404
-    assert client.post(route, headers=header, json=command).status_code == 404
 
 
 def test_拟合与预测样本隔离且保存结果可供原Runner消费(
@@ -467,3 +454,59 @@ def test_同值与一条配对明确缺统计而非零():
         (actual(1, -1.0), actual(2, 1.0)),
     )
     assert constant.rank_ic is None and constant.unavailable_reason == "constant_values"
+
+
+def test_分层任务复用基线训练且综合复核验真同一验证截面(
+    experiment_case, experiment_dataset, fixed_store, tmp_path,
+):
+    from wealth_quant.modeling import validate_prediction_baseline
+
+    from app.application.quant_gateway import QuantGatewayInputError
+    from app.domain.model_baseline import ModelBaselineInput, validate_baseline_result
+    from app.infrastructure.wealth_quant.prediction_research import review
+
+    client, actor, _, plan = experiment_case
+    gateway, *_ = experiment_dataset
+    actor()
+    label = "forward_maximum_drawdown_5d"
+    definitions = gateway.describe_input_definitions()
+    assert any(item.kind == "labels" and item.name == label for item in definitions.items)
+    _, selected, bindings = fixed_store
+    with open_workspace(WorkspaceConfig(
+        root=selected,
+        data_versions={item["data_name"]: DataVersionId(item["version_id"]) for item in bindings},
+    )) as workspace:
+        downside = workspace.datasets.create(
+            "stock_downside", symbols=SYMBOLS, start=FIRST, end=LAST, universe="explicit",
+            features=("book_to_price",), labels=(label,), as_of=KNOWN,
+        )
+        validate_prediction_baseline("opportunity.downside", downside, label)
+
+    plan["prediction_task_id"] = "security.stock.return"
+    results = []
+    for alpha in (1.0, 2.0):
+        payload = {**plan, "parameters": {"alpha": alpha, "fit_intercept": True}}
+        response = client.post(PATH + "/preflight", json=payload)
+        assert response.status_code == 200, response.json()
+        frozen = ModelBaselineInput(
+            experiment_id=uuid4(), experiment=response.json(), workspace_key=WORKSPACE_KEY,
+        )
+        result = dict(gateway.run_model_baseline(frozen, scratch=tmp_path))
+        validate_baseline_result(result, frozen)
+        assert result["model"]["spec"]["model_id"] == "security.stock.return"
+        results.append((frozen, result))
+
+    review_date = FIRST + timedelta(days=5)
+    review_options = {"sample_date": review_date, "round_trip_cost_bps": 10, "max_positions": 2}
+    summary = review(results, **review_options)
+    assert summary["horizon"] == 1
+    assert len(summary["rows"]) == len(SYMBOLS)
+    assert len(summary["prediction_hashes"]) == 2
+    assert all(row["net_return"] == pytest.approx(row["gross_return"] - 0.001)
+               for row in summary["rows"])
+    with pytest.raises(QuantGatewayInputError, match="不同模型"):
+        review((results[0], results[0]), **review_options)
+    mismatch = client.post(
+        PATH + "/preflight", json={**plan, "prediction_task_id": "opportunity.downside"}
+    )
+    assert mismatch.status_code == 422

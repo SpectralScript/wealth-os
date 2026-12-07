@@ -317,6 +317,12 @@ def test因子目录只读发布结果并逐份检查授权(bundled):
         assert evaluation["horizon"] == 20
         assert [row["horizon"] for row in evaluation["horizon_comparison"]] == [1, 5, 20, 60]
         assert evaluation["parameter_comparison"] is None
+        summary = client.post(preview_url, json={"view": "report"}).json()
+        assert summary["rows"] == [] and summary["evaluation"] == evaluation
+        assert summary["value_rows_total"] == preview.json()["value_rows_total"]
+        values = client.post(preview_url, json={"view": "values"}).json()
+        assert values["rows"] == preview.json()["rows"] and values["rows"]
+        assert values["evaluation"] is None and values["horizon_views"] == []
         views = {item["horizon"]: item for item in preview.json()["horizon_views"]}
         assert list(views) == [1, 5, 60]
         selected = client.post(preview_url, json={"horizon": 60})

@@ -4,13 +4,14 @@ from datetime import date, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.domain.risk_execution import content_hash
 from app.domain.strategy_applications import DatasetChoice, Seed, Timestamp
 from app.domain.strategy_versions import Hash
 
 TRAINING_LABEL = "forward_adjusted_return_1d"
+TrainingSessionCount = Annotated[int, Field(strict=True, ge=1, le=252)]
 SessionCount = Annotated[int, Field(strict=True, ge=1, le=31)]
 GapCount = Annotated[int, Field(strict=True, ge=0, le=10)]
 
@@ -20,7 +21,7 @@ class ExperimentFields(BaseModel):
 
 
 class ExperimentWindows(ExperimentFields):
-    training_sessions: SessionCount
+    training_sessions: TrainingSessionCount
     validation_sessions: SessionCount
     test_sessions: SessionCount
     purge_sessions: GapCount
@@ -38,11 +39,25 @@ class ModelExperimentPlan(ExperimentFields):
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)
     ]
     dataset: DatasetChoice
-    label: Literal["forward_adjusted_return_1d"]
+    label: Annotated[str, StringConstraints(
+        pattern=r"^forward_(adjusted_return|maximum_drawdown)_(1|5|20|60)d$",
+    )]
+    prediction_task_id: Annotated[str, StringConstraints(
+        max_length=80, pattern=r"^[a-z]+(?:\.[a-z]+)+$",
+    )] | None = Field(default=None, exclude_if=lambda value: value is None)
     algorithm: Literal["ridge"]
     parameters: RidgeParameters
     random_seed: Seed
     windows: ExperimentWindows
+
+    @model_validator(mode="after")
+    def require_task_for_extended_labels(self) -> "ModelExperimentPlan":
+        if self.prediction_task_id is None:
+            if self.label != TRAINING_LABEL:
+                raise ValueError("请先选择支持该预测标签的分层任务。")
+            if self.windows.training_sessions > 31:
+                raise ValueError("通用一期基线最多使用 31 个训练会话。")
+        return self
 
 
 class ExperimentPartition(ExperimentFields):

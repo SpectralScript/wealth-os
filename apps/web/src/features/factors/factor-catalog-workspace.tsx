@@ -5,7 +5,7 @@ import Link from "next/link";
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 
 import { WorkspaceBoardControls, WorkspaceBoardInfo } from "@/components/layout/workspace-board-controls";
-import { WorkspaceBoardFrame, WorkspaceBoardHeader, WorkspaceBoardName } from "@/components/layout/workspace-board-layout";
+import { WorkspaceBoardHeader, WorkspaceBoardName } from "@/components/layout/workspace-board-layout";
 import { type WorkspaceBoardColumn, WorkspaceBoardTable } from "@/components/layout/workspace-board-table";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -48,6 +48,7 @@ import {
   factorUsageLabels,
 } from "./factor-presentation";
 import { FactorReadError } from "./factor-read-error";
+import { FactorWorkspaceFrame } from "./factor-workspace-frame";
 
 type Catalog = OpenApiSchemas["FactorCatalogRead"];
 type Entry = OpenApiSchemas["FactorCatalogEntryRead"];
@@ -62,11 +63,7 @@ const catalogDescription = "查找因子并查看计算口径、研究含义和�
 const defaultFilters = { group: ALL_FACTORS, category: ALL_FACTORS, status: ALL_FACTORS, object: ALL_FACTORS } as const;
 
 function CatalogActions() {
-  return <>
-    <MetricChartButton title="因子与指标图表">指标图表</MetricChartButton>
-    <Button asChild size="sm" variant="outline"><Link href="/quant/factors/research">因子研究卡片</Link></Button>
-    <Button asChild size="sm" variant="outline"><Link href="/quant/factors/correlations">已发布相关性</Link></Button>
-  </>;
+  return <MetricChartButton title="因子与指标图表">指标图表</MetricChartButton>;
 }
 
 export function FactorCatalogWorkspace({ initialQuery = initialView, initialFactor = null, initialParameters }: CatalogProps) {
@@ -82,12 +79,12 @@ export function FactorCatalogWorkspace({ initialQuery = initialView, initialFact
     return <CatalogResults key={JSON.stringify([user?.id, initialQuery, initialFactor, initialParameters])}
       catalog={catalog.data} initialQuery={initialQuery} initialFactor={initialFactor} initialParameters={initialParameters} />;
   }
-  return <WorkspaceBoardFrame title="因子目录" description={catalogDescription} actions={<CatalogActions />}>
+  return <FactorWorkspaceFrame active={FACTOR_CATALOG_PATH} title="因子目录" description={catalogDescription} actions={<CatalogActions />}>
     <Card><CardContent>
       {catalog.isError ? <FactorReadError error={catalog.error} retry={() => void catalog.refetch()} />
         : <LoadingState>正在读取因子目录</LoadingState>}
     </CardContent></Card>
-  </WorkspaceBoardFrame>;
+  </FactorWorkspaceFrame>;
 }
 
 function normalizeSearch(value: string) {
@@ -178,8 +175,9 @@ function CatalogResults({ catalog, initialQuery, initialFactor, initialParameter
     return (!activeParameters.window || entry.window === activeParameters.window)
       && (!activeParameters.valueTransform || entry.value_transform === activeParameters.valueTransform);
   }) : undefined;
-  const { rows, counts } = useMemo(() => {
+  const { rows, counts, availability } = useMemo(() => {
     const counts = new Map<string, number>();
+    const availability = { supported: 0, waiting: 0, unsupported: 0 };
     const byField = new Map(entries.map((entry) => [entry.definition?.name, entry]));
     const templateByField = new Map((templates ?? []).flatMap((template) =>
       template.variants.map(({ field }) => [field, template] as const)));
@@ -193,9 +191,11 @@ function CatalogResults({ catalog, initialQuery, initialFactor, initialParameter
         return sibling && sibling !== entry ? [sibling] : [];
       }) ?? [];
       counts.set(entry.category.code, (counts.get(entry.category.code) ?? 0) + 1);
-      return [catalogRow(entry, template, related, periodFields, missingInputs?.[field])];
+      const row = catalogRow(entry, template, related, periodFields, missingInputs?.[field]);
+      availability[row.status] += 1;
+      return [row];
     });
-    return { rows, counts };
+    return { rows, counts, availability };
   }, [entries, templates, missingInputs]);
   const groups = new Map(categories.map(({ group_code, group_name }) => [group_code, group_name]));
   const selectedGroup = groups.get(view.group);
@@ -281,7 +281,21 @@ function CatalogResults({ catalog, initialQuery, initialFactor, initialParameter
       ? [{ id: "object", label: objectOptions[view.object], remove: () => update({ object: ALL_FACTORS }) }] : []),
   ];
 
-  return <WorkspaceBoardFrame title="因子目录" description={catalogDescription} actions={<CatalogActions />}>
+  return <FactorWorkspaceFrame active={FACTOR_CATALOG_PATH} title="因子目录" description={catalogDescription} actions={<CatalogActions />}>
+    {rows.length ? <Card variant="flat" density="compact">
+      <CardContent className="grid grid-cols-2 gap-1 sm:grid-cols-4 sm:gap-2" role="group" aria-label="全目录因子状态筛选">
+        {([ALL_FACTORS, "supported", "waiting", "unsupported"] as const).map((status) => (
+          <Button key={status} type="button" variant={view.status === status ? "secondary" : "ghost"}
+            aria-pressed={view.status === status} onClick={() => update({ status })}
+            className="h-auto min-h-16 min-w-0 flex-col items-start gap-1 whitespace-normal rounded-md px-3 py-2 text-left">
+            <span className="text-xl font-semibold leading-none tabular-nums">
+              {status === ALL_FACTORS ? rows.length : availability[status]}
+            </span>
+            {status === ALL_FACTORS ? <span className="text-xs">全部因子</span> : <FactorStatus status={status} />}
+          </Button>
+        ))}
+      </CardContent>
+    </Card> : null}
     <Card className="overflow-hidden">
       <WorkspaceBoardHeader title="因子列表" id="factor-list-title" description={selected?.description}
         actions={selected && researchCount > 0 ? <Button asChild size="sm" variant="outline">
@@ -348,7 +362,7 @@ function CatalogResults({ catalog, initialQuery, initialFactor, initialParameter
         if (trigger.current?.isConnected) trigger.current.focus();
         else searchInput.current?.focus();
       }} /> : null}
-  </WorkspaceBoardFrame>;
+  </FactorWorkspaceFrame>;
 }
 
 function catalogColumns(catalogQuery: string, openFactor: (event: MouseEvent<HTMLAnchorElement>, name: string, parameters?: FactorParameters) => void): WorkspaceBoardColumn<CatalogRow, SortColumn | "object" | "window" | "calculation" | "meaning">[] {

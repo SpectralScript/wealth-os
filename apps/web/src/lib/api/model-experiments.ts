@@ -40,12 +40,3 @@ export function fetchBaselineRuns(token: string, experimentId: string, before: s
     signal,
   );
 }
-
-export function startModelBaseline(token: string, experimentId: string, snapshotHash: string) {
-  return postJson<OpenApiSchemas["ModelBaselineDispatchRead"], OpenApiSchemas["ModelBaselineCreate"]>(
-    `/api/v1/model-experiments/${encodeURIComponent(experimentId)}/runs`,
-    { expected_snapshot_hash: snapshotHash },
-    token,
-    { "Idempotency-Key": `model-baseline-${experimentId}` },
-  );
-}
