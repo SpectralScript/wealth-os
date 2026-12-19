@@ -4,14 +4,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
+import { TextareaField } from "@/components/ui/input-field";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Pager } from "@/components/ui/cursor-pager";
+import { Card, CardContent, CardDescription, CardHeading } from "@/components/ui/card";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { FieldGroup } from "@/components/ui/field";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
 import { familyLabels } from "@/features/strategies/strategy-evidence-labels";
 import { marketV5Label } from "@/features/market/market-mechanisms";
 import { createRequestId } from "@/lib/api/core";
@@ -39,7 +39,7 @@ export function ResearchRoutine({ desk, access }: { desk: ResearchDesk; access: 
   const [tab, setTab] = useState<RoutinePhase>("post_close");
   const routine = desk.routine.find((row) => row.phase === tab);
   return <Card>
-    <CardHeader><CardTitle asChild><h2>研究节奏</h2></CardTitle></CardHeader>
+    <CardHeading level={2} title="研究节奏" />
     <CardContent>
       <Tabs value={tab} onValueChange={(value) => setTab(value as RoutinePhase)}>
         <TabsList aria-label="研究阶段">
@@ -64,7 +64,7 @@ function RoutineNotes({ phase, access, routine }: {
   const [note, setNote] = useState("");
   const [requestId, setRequestId] = useState(createRequestId);
   const [history, setHistory] = useState(false);
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const key = ["research-routine", access.owner, phase];
   const results = useQuery({
     queryKey: [...key, cursor],
@@ -87,11 +87,8 @@ function RoutineNotes({ phase, access, routine }: {
       event.preventDefault();
       if (note.trim() && !mutation.isPending) mutation.mutate();
     }}>
-      <FieldGroup><Field>
-        <FieldLabel htmlFor={`research-routine-${phase}`}>本阶段记录</FieldLabel>
-        <Textarea id={`research-routine-${phase}`} value={note} rows={2} maxLength={1000}
-          disabled={mutation.isPending} onChange={(event) => { setNote(event.target.value); setRequestId(createRequestId()); }} />
-      </Field></FieldGroup>
+      <FieldGroup><TextareaField label="本阶段记录" id={`research-routine-${phase}`} value={note} rows={2} maxLength={1000}
+        disabled={mutation.isPending} onChange={(event) => { setNote(event.target.value); setRequestId(createRequestId()); }} /></FieldGroup>
       <div><Button type="submit" size="sm" disabled={!note.trim() || mutation.isPending}>
         {mutation.isPending ? "正在保存…" : "记录当时结论"}
       </Button></div>
@@ -108,7 +105,7 @@ function RoutineNotes({ phase, access, routine }: {
           <RoutineEntry item={item} />
         </li>)}
       </ul>}
-      {results.data && (cursor || results.data.next_cursor) && <Pager cursor={cursor}
+      {results.data && (cursor || results.data.next_cursor) && <Pager label="日常研究记录" path={cursorPath}
         next={results.data.next_cursor ?? null} onChange={setCursor} disabled={results.isFetching} />}
     </>}
   </div>;
@@ -119,7 +116,7 @@ function RoutineEntry({ item }: { item: NonNullable<ResearchDesk["routine"][numb
     <p className="text-muted-foreground">{formatChinaDateTime(item.recorded_at)} · {item.decision === "cash" ? "现金观察" : "继续研究"}</p>
     <p className="whitespace-pre-wrap break-words">{item.note}</p>
     <details>
-      <summary className="w-fit cursor-pointer text-muted-foreground">当时的市场依据</summary>
+      <summary className="w-fit cursor-pointer">当时的市场依据</summary>
       <p className="mt-1 text-muted-foreground">{item.market.trade_date ?? "待取得行情"} · {
         marketV5Label(item.market.environment)
       }</p>

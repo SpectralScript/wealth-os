@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.api.v1.auth import get_current_user
+from app.application.method_allocations import AllocationCommand, AllocationView, allocation
 from app.application.portfolio_opening import (
     OpeningConflict,
     OpeningForbidden,
@@ -285,3 +286,27 @@ def confirm_opening_fact(
 ) -> OpeningFactRead:
     with opening_errors():
         return opening.confirm(portfolio_id, account_id, payload, key)
+
+
+@router.get(
+    "/{portfolio_id}/actual-accounts/{account_id}/methods", summary="按投资方法核对现金和成本批次"
+)
+def get_methods(
+    portfolio_id: str, account_id: str, opening: Opening, version: int | None = None
+) -> AllocationView:
+    with opening_errors():
+        return allocation(opening, portfolio_id, account_id, version=version)
+
+
+@router.post(
+    "/{portfolio_id}/actual-accounts/{account_id}/methods", summary="确认当前账本的投资方法归属"
+)
+def save_methods(
+    portfolio_id: str,
+    account_id: str,
+    opening: Opening,
+    payload: AllocationCommand,
+    key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=128)],
+) -> AllocationView:
+    with opening_errors():
+        return allocation(opening, portfolio_id, account_id, payload, key)

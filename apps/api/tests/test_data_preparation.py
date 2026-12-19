@@ -120,7 +120,7 @@ def submit(prepared, key="prepare-1", **changes):
                 execution_environment_id=values["execution_environment_id"],
             )
         )
-    from app.domain.risk_execution import canonical
+    from app.domain.execution_identity import canonical
 
     with sessions() as db:
         record, _ = submit_execution(

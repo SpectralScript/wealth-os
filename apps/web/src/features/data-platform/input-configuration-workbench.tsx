@@ -1,20 +1,25 @@
 "use client";
 
+import { useStockLabel } from "@/features/market/stock-label";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
+import { DatePickerField } from "@/components/ui/date-picker-field";
+import { InputField } from "@/components/ui/input-field";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { FactGrid } from "@/components/ui/fact-grid";
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { DatePicker } from "@/components/ui/date-picker";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SelectField } from "@/components/ui/select-field";
 import { Separator } from "@/components/ui/separator";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableColumns, TableRow } from "@/components/ui/table";
 import { useSession } from "@/features/auth/session-context";
 import { maximumInputFactors } from "@/features/factors/factor-catalog-query";
 import { FactorTransformFields, freezeFactorTransforms, transformNames, type TransformDraft } from "@/features/factors/factor-transform-fields";
@@ -53,11 +58,11 @@ function Workbench({ client, cacheScope, onPrepare, onBrowse, initialFactors }: 
   const [selected, setSelected] = useState("");
   const [busy, setBusy] = useState(false);
   const [configurationId, setConfigurationId] = useState("");
-  const [versionCursors, setVersionCursors] = useState<(string | null)[]>([null]);
-  const [savedCursors, setSavedCursors] = useState<(string | null)[]>([null]);
+  const [versionCursor, setVersionCursor, versionCursorPath] = useCursorPager<string | null>(null);
+  const [savedCursor, setSavedCursor, savedCursorPath] = useCursorPager<string | null>(null);
   const options = useQuery({ queryKey: ["input-options", cacheScope], queryFn: ({ signal }) => client.getInputConfigurationOptions(signal), staleTime: 0 });
-  const versions = useQuery({ queryKey: ["input-versions", cacheScope, versionCursors.at(-1)], queryFn: ({ signal }) => client.listFixedDataVersions("cn_a_daily_bars", versionCursors.at(-1), signal), staleTime: 0 });
-  const saved = useQuery({ queryKey: ["input-configurations", cacheScope, savedCursors.at(-1)], queryFn: ({ signal }) => client.listInputConfigurations(savedCursors.at(-1), signal), staleTime: 0 });
+  const versions = useQuery({ queryKey: ["input-versions", cacheScope, versionCursor], queryFn: ({ signal }) => client.listFixedDataVersions("cn_a_daily_bars", versionCursor, signal), staleTime: 0 });
+  const saved = useQuery({ queryKey: ["input-configurations", cacheScope, savedCursor], queryFn: ({ signal }) => client.listInputConfigurations(savedCursor, signal), staleTime: 0 });
   const referenceId = selected || versions.data?.items[0]?.id;
   const version = useQuery({ queryKey: ["input-version", cacheScope, referenceId], queryFn: ({ signal }) => client.getFixedDataVersion(referenceId!, signal), enabled: Boolean(referenceId && options.data?.can_freeze), staleTime: 0 });
   const frozen = useQuery({ queryKey: ["frozen-input", cacheScope, configurationId], queryFn: ({ signal }) => client.getInputConfiguration(configurationId, signal), enabled: Boolean(configurationId), staleTime: 0, retry: false });
@@ -69,13 +74,13 @@ function Workbench({ client, cacheScope, onPrepare, onBrowse, initialFactors }: 
       <h3 className="font-semibold">我的输入配置</h3>
       {saved.isPending ? <LoadingState>正在读取已冻结配置</LoadingState> : saved.isError ? <DataPlatformErrorState error={saved.error} onRetry={() => void saved.refetch()} /> : saved.data.items.length ? <>
         <Field><FieldLabel htmlFor="input-saved">选择已有配置</FieldLabel><Select value={configurationId} disabled={busy} onValueChange={setConfigurationId}><SelectTrigger id="input-saved"><SelectValue placeholder="选择已冻结配置" /></SelectTrigger><SelectContent><SelectGroup>{saved.data.items.map((item) => <SelectItem value={item.id} key={item.id}>{item.name} · {item.configuration_hash.slice(0, 19)}</SelectItem>)}</SelectGroup></SelectContent></Select></Field>
-        <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={savedCursors.length === 1} onClick={() => setSavedCursors(savedCursors.slice(0, -1))}>上一组配置</Button><Button variant="outline" disabled={!saved.data.next_cursor} onClick={() => setSavedCursors([...savedCursors, saved.data.next_cursor])}>下一组配置</Button></div>
+        <Pager label="已保存配置" path={savedCursorPath} next={saved.data.next_cursor} onChange={setSavedCursor} disabled={saved.isFetching} />
       </> : <EmptyState title="暂无已保存的输入配置">选择有权使用的数据版本、范围和字段定义后，即可保存仅自己可见的配置。</EmptyState>}
     </section>
     {configurationId ? <section className="flex min-w-0 flex-col gap-4" aria-label="查看已锁定的输入">
       {frozen.isFetching ? <LoadingState>正在核对冻结输入</LoadingState> : null}
       {frozen.isError ? <DataPlatformErrorState error={frozen.error} onRetry={() => void frozen.refetch()} /> : frozen.data ? <FrozenConfiguration canBuild={options.data.can_freeze} key={frozen.data.id} result={frozen.data} onBrowse={onBrowse} client={client} cacheScope={cacheScope} onPrepare={onPrepare} onFreeze={() => setConfigurationId("")} onSelect={setConfigurationId} /> : null}
-      <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={frozen.isFetching} onClick={() => void frozen.refetch()}>重新读取配置</Button>{options.data.can_freeze ? <Button onClick={() => setConfigurationId("")}>新建配置</Button> : null}</div>
+      <InlineGroup align="stretch"><Button variant="outline" disabled={frozen.isFetching} onClick={() => void frozen.refetch()}>重新读取配置</Button>{options.data.can_freeze ? <Button onClick={() => setConfigurationId("")}>新建配置</Button> : null}</InlineGroup>
     </section> : options.data.can_freeze ? <section className="flex min-w-0 flex-col gap-4" aria-label="新输入配置">
       <Separator />
       {!versions.data.items.length ? <EmptyState title="暂无可配置的授权版本" action={<Button onClick={onPrepare}>准备日行情</Button>}>请先准备数据或登记可信来源，再锁定所需版本。</EmptyState> : <>
@@ -88,7 +93,8 @@ function Workbench({ client, cacheScope, onPrepare, onBrowse, initialFactors }: 
             ))}</SelectGroup></SelectContent>
           </Select>
         </Field>
-        <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy || versionCursors.length === 1} onClick={() => { setSelected(""); setVersionCursors(versionCursors.slice(0, -1)); }}>上一组来源</Button><Button variant="outline" disabled={busy || !versions.data.next_cursor} onClick={() => { setSelected(""); setVersionCursors([...versionCursors, versions.data.next_cursor]); }}>下一组来源</Button><Button variant="ghost" disabled={busy} onClick={() => { void versions.refetch(); void version.refetch(); }}>刷新来源</Button></div>
+        <InlineGroup align="stretch"><Pager label="配置来源" path={versionCursorPath} next={versions.data.next_cursor}
+          disabled={busy || versions.isFetching} onChange={(value) => { setSelected(""); setVersionCursor(value); }} /><Button variant="ghost" disabled={busy} onClick={() => { void versions.refetch(); void version.refetch(); }}>刷新来源</Button></InlineGroup>
         {version.isPending ? <LoadingState>正在核对固定来源</LoadingState> : version.isError ? <DataPlatformErrorState error={version.error} onRetry={() => void version.refetch()} /> : <ConfigurationForm key={referenceId} detail={version.data} options={options.data} client={client} cacheScope={cacheScope} initialFactors={initialFactors} onBusy={setBusy} onFrozen={(result) => { void queryClient.invalidateQueries({ queryKey: ["input-configurations", cacheScope] }); setConfigurationId(result.id); }} />}
       </>}
     </section> : <EmptyState title="当前账号只能查看自己的配置">冻结操作需要研究员、操作员或管理员角色。来源授权不会自动转为配置共享。</EmptyState>}
@@ -167,7 +173,7 @@ function ConfigurationForm({ detail, options: initialOptions, client, cacheScope
         setValidation(error instanceof Error ? error.message : "请检查因子变换参数。");
       }
     }}>
-      <FieldGroup className="grid gap-4 sm:grid-cols-2">
+      <FieldGroup layout="pair">
         <Field><FieldLabel htmlFor="input-name">配置名称</FieldLabel><Input id="input-name" value={name} disabled={save.isPending} onChange={(event) => setName(event.target.value)} /><FieldDescription>小写字母开头，可含数字、下划线和短横线；最多 64 字符。</FieldDescription></Field>
         {assets ? <Field>
           <FieldLabel htmlFor="input-observation-profile">固定观测范围</FieldLabel>
@@ -179,9 +185,9 @@ function ConfigurationForm({ detail, options: initialOptions, client, cacheScope
             <SelectItem value="cross_section">单日截面（最多 20 只）</SelectItem>
           </SelectGroup></SelectContent></Select>
         </Field> : null}
-        <Field><FieldLabel htmlFor="input-symbols">输入证券代码</FieldLabel><Input id="input-symbols" value={symbols} disabled={save.isPending} placeholder="000001.SZ,600000.SH" onChange={(event) => setSymbols(event.target.value)} /></Field>
-        <Field><FieldLabel htmlFor="input-start">输入开始日期（包含）</FieldLabel><DatePicker id="input-start" aria-label="输入开始日期（包含）" value={start} disabled={save.isPending} onChange={setStart} /></Field>
-        <Field><FieldLabel htmlFor="input-end">输入结束日期（不含）</FieldLabel><DatePicker id="input-end" aria-label="输入结束日期（不含）" value={end} disabled={save.isPending} onChange={setEnd} /></Field>
+        <InputField label="输入证券代码" id="input-symbols" value={symbols} disabled={save.isPending} placeholder="000001.SZ,600000.SH" onChange={(event) => setSymbols(event.target.value)} />
+        <DatePickerField label="输入开始日期（包含）" id="input-start" aria-label="输入开始日期（包含）" value={start} disabled={save.isPending} onChange={setStart} />
+        <DatePickerField label="输入结束日期（不含）" id="input-end" aria-label="输入结束日期（不含）" value={end} disabled={save.isPending} onChange={setEnd} />
         <Field><FieldLabel htmlFor="input-universe">股票池定义</FieldLabel><Select value={universe} disabled={save.isPending} onValueChange={(value) => setUniverse(value as typeof universe)}><SelectTrigger id="input-universe"><SelectValue /></SelectTrigger><SelectContent><SelectGroup>{options.items.filter((item) => item.kind === "universes").map((item) => <SelectItem value={item.name} key={item.name}>{definitionLabels[item.name] ?? item.name}</SelectItem>)}</SelectGroup></SelectContent></Select></Field>
         <Field><FieldLabel htmlFor="input-label">标签定义</FieldLabel><Select value={label} disabled={save.isPending} onValueChange={setLabel}><SelectTrigger id="input-label"><SelectValue /></SelectTrigger><SelectContent><SelectGroup><SelectItem value="none">无标签</SelectItem>{options.items.filter((item) => item.kind === "labels").map((item) => <SelectItem key={item.name} value={item.name}>{definitionLabels[item.name] ?? predictionLabelName(item.name)}</SelectItem>)}</SelectGroup></SelectContent></Select></Field>
         <FieldSet className="sm:col-span-2">
@@ -225,6 +231,7 @@ function ConfigurationForm({ detail, options: initialOptions, client, cacheScope
 }
 
 function FrozenConfiguration({ canBuild, result, onBrowse, client, cacheScope, onPrepare, onFreeze, onSelect }: { canBuild: boolean; result: InputConfigurationRead; onBrowse: () => void; client: DataPlatformClient; cacheScope: string; onPrepare: () => void; onFreeze: () => void; onSelect: (id: string) => void }) {
+  const stockLabel = useStockLabel();
   const { snapshot } = result;
   const transforms = snapshot.selection.factor_transforms ?? [];
   const fields = [...(snapshot.selection.features ?? []), ...transforms.map(({ name }) => name)];
@@ -234,8 +241,8 @@ function FrozenConfiguration({ canBuild, result, onBrowse, client, cacheScope, o
   ]));
   const [inspect, setInspect] = useState(false);
   return <div className="flex min-w-0 flex-col gap-4" aria-live="polite">
-    <div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">输入配置已锁定 · {result.name}</h3><Badge variant="secondary">仅本人可见</Badge><Badge variant="outline">{result.dataset_status === "saved" ? "数据集已保存" : result.dataset_status === "ready_to_build" ? "依赖已绑定" : "所需数据未齐全"}</Badge></div>
-    <dl className="grid min-w-0 gap-3 text-sm sm:grid-cols-2"><div><dt className="text-muted-foreground">证券范围</dt><dd>{snapshot.selection.symbols.join("、")}</dd></div><div><dt className="text-muted-foreground">日期范围（左闭右开）</dt><dd>{snapshot.selection.start} 至 {snapshot.selection.end}</dd></div><div><dt className="text-muted-foreground">历史模式</dt><dd>{snapshot.history_mode}</dd></div><div><dt className="text-muted-foreground">公共数据规格</dt><dd>{snapshot.data_name}</dd></div></dl>
+    <InlineGroup><h3 className="font-semibold">输入配置已锁定 · {result.name}</h3><Badge variant="secondary">仅本人可见</Badge><Badge variant="outline">{result.dataset_status === "saved" ? "数据集已保存" : result.dataset_status === "ready_to_build" ? "依赖已绑定" : "所需数据未齐全"}</Badge></InlineGroup>
+    <FactGrid columns={2} className="gap-3 text-sm"><div><dt className="text-muted-foreground">证券范围</dt><dd>{snapshot.selection.symbols.map((code) => stockLabel(code)).join("、")}</dd></div><div><dt className="text-muted-foreground">日期范围（左闭右开）</dt><dd>{snapshot.selection.start} 至 {snapshot.selection.end}</dd></div><div><dt className="text-muted-foreground">历史模式</dt><dd>{snapshot.history_mode}</dd></div><div><dt className="text-muted-foreground">公共数据规格</dt><dd>{snapshot.data_name}</dd></div></FactGrid>
     <p className="break-all font-mono text-xs">配置身份：{result.configuration_hash}</p><p className="break-all font-mono text-xs">来源版本：{snapshot.version_id}</p>
     {result.blockers.length ? <Alert><AlertTitle>当前使用边界</AlertTitle><AlertDescription><ul className="flex list-disc flex-col gap-2 pl-4">{result.blockers.map((blocker) => <li key={blocker.code}>{blocker.message}（{blocker.owner} · {blocker.code}）</li>)}</ul></AlertDescription></Alert> : null}
     <DefinitionDetails definitions={snapshot.definitions} />
@@ -320,5 +327,5 @@ function FeatureChoice({ item, features, pending, onChange }: {
 }
 
 function DefinitionDetails({ definitions }: { definitions: InputDefinitionRead[] }) {
-  return <details className="min-w-0 text-sm"><summary className="cursor-pointer">所选公共定义与字段单位</summary><div className="mt-3 flex min-w-0 flex-col gap-4">{definitions.map((item) => <div key={`${item.kind}:${item.name}`} className="min-w-0"><p className="font-medium">{definitionLabels[item.name] ?? item.name}</p><p className="break-words text-muted-foreground">{item.description}</p><p className="break-all font-mono text-xs">{item.name} · {item.definition_hash}</p><p className="break-words text-xs">输入资产：{item.input_assets.join("、") || "未声明"}</p><p className="text-xs text-muted-foreground">来源声明：{item.declaration_reason ?? "默认来源声明支持；实际数据、授权与执行准入另验"}</p><div className="mt-2 overflow-x-auto"><Table><TableHeader><TableRow><TableHead>公共字段</TableHead><TableHead>类型</TableHead><TableHead>单位</TableHead></TableRow></TableHeader><TableBody>{item.fields.map((field) => <TableRow key={field.name}><TableCell className="font-mono text-xs">{field.name}</TableCell><TableCell>{field.type}</TableCell><TableCell>{field.unit ?? "未声明"}</TableCell></TableRow>)}</TableBody></Table></div></div>)}</div></details>;
+  return <details className="min-w-0 text-sm"><summary className="cursor-pointer">所选公共定义与字段单位</summary><div className="mt-3 flex min-w-0 flex-col gap-4">{definitions.map((item) => <div key={`${item.kind}:${item.name}`} className="min-w-0"><p className="font-medium">{definitionLabels[item.name] ?? item.name}</p><p className="break-words text-muted-foreground">{item.description}</p><p className="break-all font-mono text-xs">{item.name} · {item.definition_hash}</p><p className="break-words text-xs">输入资产：{item.input_assets.join("、") || "未声明"}</p><p className="text-xs text-muted-foreground">来源声明：{item.declaration_reason ?? "默认来源声明支持；实际数据、授权与执行准入另验"}</p><div className="mt-2 overflow-x-auto"><Table><TableColumns columns={["公共字段", "类型", "单位"]} /><TableBody>{item.fields.map((field) => <TableRow key={field.name}><TableCell className="font-mono text-xs">{field.name}</TableCell><TableCell>{field.type}</TableCell><TableCell>{field.unit ?? "未声明"}</TableCell></TableRow>)}</TableBody></Table></div></div>)}</div></details>;
 }

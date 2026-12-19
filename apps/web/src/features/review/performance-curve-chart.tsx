@@ -30,7 +30,7 @@ export function PerformanceCurveChart({ points, benchmarkLabel }: {
   const drawdown = rows.map((row): [string, number] => [row.performance_date, Number(row.drawdown)]);
   plots.push({
     id: "drawdown", name: "水下回撤", chart: "area", unit: "percent", unitLabel: "回撤", color: "--danger",
-    bounds: [drawdown.reduce((min, [, value]) => Math.min(min, value), -0.01), 0], points: drawdown,
+    underwater: true, points: drawdown,
   });
   const label = benchmarkLabel
     ? `组合 TWR、${benchmarkLabel}与水下回撤时间序列` : "组合 TWR 与水下回撤时间序列";

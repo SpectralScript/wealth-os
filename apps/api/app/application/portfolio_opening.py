@@ -12,6 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.time import CHINA_TZ, ensure_china_timezone, now_china
+from app.domain.execution_identity import content_hash
 from app.domain.portfolio_opening import (
     MONEY_STEP,
     UNIT_COST_STEP,
@@ -22,7 +23,6 @@ from app.domain.portfolio_opening import (
     OpeningHistory,
     OpeningHoldingRead,
 )
-from app.domain.risk_execution import content_hash
 from app.models import Account, CashMovement, Order, Portfolio, Position, PositionLot, Trade
 from app.models.portfolio import EXTERNAL_FACT_ACCOUNT_TYPE
 from app.models.portfolio_opening import PortfolioOpeningFact

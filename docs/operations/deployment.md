@@ -44,6 +44,8 @@ production API 使用 UID 10001，Web 使用 node/UID 1000；两者根文件系�
 
 API production 镜像直接执行冻结环境中的 `.venv/bin/uvicorn`；不要改回 `uv run`，否则 `uv` 会尝试在只读 home 创建缓存，导致 `read_only: true` 容器启动失败。
 
+`signal-worker` 与研究调度器使用同一部署配置组 `research-execution`，仅消费 `CELERY_RESEARCH_QUEUE` 加 `.signals` 后缀的队列。`CELERY_SIGNAL_CONCURRENCY` 默认 2。先启动专用 Worker 并检查队列订阅，再重启调度器使新路由生效，避免重复运行 Beat。盘前核验、盘后实盘更新、红利周目标和 DDR 特征计算使用该队列。历史回放、因子和其他研究计算继续走研究队列。
+
 `research-scheduler` 负责每日绩效重建和每分钟检查陈旧 Quant Worker heartbeat：未达到最大尝试次数的原生量化任务回到 `queued` 并重新投递，耗尽尝试次数的任务进入 `timed_out`。它不负责正式数据维护，因此停用兼容命名的 `research-execution` profile 不会中断官方汇率更新。
 
 `data-worker` 只消费 `data` 核心队列；`data-scheduler` 默认每周二 08:30（Asia/Shanghai）投递 Federal Reserve H.10 FX 增量同步，在工作日 08:45、09:20、12:50 投递 A 股停复牌同步，在每日 07:30 投递策略健康扫描，并每 5 分钟唤醒一次到期告警重试。原文归档默认关闭；启用 `DOCUMENT_ARCHIVE_ENABLED` 后同样每 5 分钟投递一次公告 PDF 扫描。FX 回看 45 天，停复牌回看 7 天；对应开关和窗口为 `FX_AUTO_SYNC_*`、`TRADING_STATUS_AUTO_SYNC_*`、`STRATEGY_HEALTH_SCAN_*` 与 `DOCUMENT_ARCHIVE_*`。两者是始终运行的核心服务，不依赖 `research-execution` profile。Data Worker 仅接收数据库、Redis、数据源凭证、策略健康 webhook secret、归档对象存储凭证和核心任务配置，不接收 JWT 或券商密钥；Data Scheduler 不接收 TuShare token、webhook secret 或对象存储凭证，只接收归档开关和主机白名单以完成配置校验。任务、不可变数据、质量问题、血缘、策略健康批次、告警投递和原文归档状态以 PostgreSQL 为事实来源，发布健康检查会定向 ping `data-worker`。
@@ -215,6 +217,7 @@ API 健康检查会实时验证 PostgreSQL、Redis 和制品存储。数据库�
 ./scripts/wealth-os <environment> logs data-worker
 ./scripts/wealth-os <environment> logs data-scheduler
 ./scripts/wealth-os <environment> logs research-worker
+./scripts/wealth-os <environment> logs signal-worker
 ./scripts/wealth-os <environment> logs research-scheduler
 ./scripts/wealth-os <environment> logs api
 ./scripts/wealth-os <environment> ps

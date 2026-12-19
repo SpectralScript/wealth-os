@@ -1,7 +1,9 @@
+import { LoadMore } from "@/components/ui/table-pagination";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useId, useState } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { SelectControl } from "@/components/ui/select-field";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
@@ -121,7 +123,7 @@ export function StrategyEvidenceForm({ token, owner, id, current, allowedSources
         ...(edgeComplete && revenue ? { edge_hypothesis: { revenue_source: revenue, conditions, benchmark, checks: layerChecks } } : {}),
       });
     }}>
-      <FieldGroup className="grid gap-4 sm:grid-cols-2">
+      <FieldGroup layout="pair">
         <Field>
           <FieldLabel htmlFor={`${field}-family`}>策略类型</FieldLabel>
           <SelectControl id={`${field}-family`} value={family} placeholder="选择策略类型" disabled={busy} autoFocus
@@ -161,7 +163,7 @@ export function StrategyEvidenceForm({ token, owner, id, current, allowedSources
         {subStrategy ? <FieldSet className="gap-2">
           <FieldLegend variant="label">适用市场状态</FieldLegend>
           <FieldDescription>按研究方案至少勾选一种状态。市场风险独立核验。</FieldDescription>
-          <FieldGroup className="grid gap-2 sm:grid-cols-2">
+          <FieldGroup layout="pair" className="gap-2">
             {routingMarkets.map((market) => <Field key={market} orientation="horizontal" className="items-center gap-2">
               <Checkbox id={`${field}-${market}`} checked={markets.includes(market)} disabled={busy}
                 onCheckedChange={(checked) => {
@@ -175,21 +177,19 @@ export function StrategyEvidenceForm({ token, owner, id, current, allowedSources
       </FieldGroup> : null}
       {projects.isPending ? <LoadingState>正在读取研究项目</LoadingState> : null}
       {projects.isError ? <ApiErrorAlert error={projects.error} onRetry={() => void projects.refetch()} /> : null}
-      {projects.hasNextPage ? <Button type="button" variant="outline" size="sm" className="w-fit"
-        disabled={projects.isFetching || busy} onClick={() => void projects.fetchNextPage()}>加载更多项目</Button> : null}
+      <LoadMore query={projects} label="加载更多项目" disabled={busy} />
       {!project && projects.data && !projectOptions.length ? (
-        <Button asChild variant="link" className="w-fit px-0"><Link href="/research/projects">前往研究项目</Link></Button>
+        <Button asChild variant="outline" size="sm" className="w-fit"><Link href="/research/projects">前往研究项目</Link></Button>
       ) : null}
       {project ? <>
         {conclusions.isPending ? <LoadingState>正在读取研究结论</LoadingState> : null}
         {conclusions.isError ? <ApiErrorAlert error={conclusions.error} onRetry={() => void conclusions.refetch()} /> : null}
-        <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="link" className="h-auto px-0">
+        <InlineGroup>
+          <Button asChild variant="outline" size="sm" className="h-auto min-h-9 max-w-full whitespace-normal">
             <Link href={`/research/projects/${project}#conclusions`}>查看项目结论</Link>
           </Button>
-          {conclusions.hasNextPage ? <Button type="button" variant="outline" size="sm"
-            disabled={conclusions.isFetching || busy} onClick={() => void conclusions.fetchNextPage()}>加载更多结论</Button> : null}
-        </div>
+          <LoadMore query={conclusions} label="加载更多结论" disabled={busy} />
+        </InlineGroup>
         <FieldGroup className="gap-4">
           {stages.map((stage) => {
             const check = checks.find((item) => item.stage === stage);
@@ -223,7 +223,7 @@ export function StrategyEvidenceForm({ token, owner, id, current, allowedSources
               )).map((source) => <SelectItem key={source} value={source}>{revenueLabels[source]}</SelectItem>)}
             </SelectControl>
           </Field>
-          <FieldGroup className="grid gap-3 sm:grid-cols-2">
+          <FieldGroup layout="pair">
             {conditionFields.map((name) => <Field key={name}>
               <FieldLabel htmlFor={`${field}-${name}`}>{edgeConditionLabels[name]}</FieldLabel>
               <Textarea id={`${field}-${name}`} value={conditions[name]} rows={2} maxLength={1000} disabled={busy}
@@ -290,7 +290,7 @@ export function StrategyEvidenceForm({ token, owner, id, current, allowedSources
         </Field>
       </FieldGroup>
       {save.isError ? <ApiErrorAlert error={save.error} /> : null}
-      <div className="flex flex-wrap gap-2">
+      <InlineGroup align="stretch">
         <Button type="submit" disabled={!canSave || busy}>{busy ? "正在保存" : "保存复核"}</Button>
         <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>取消编辑</Button>
         {save.error instanceof ApiClientError && save.error.status === 409 ? (
@@ -299,7 +299,7 @@ export function StrategyEvidenceForm({ token, owner, id, current, allowedSources
             void client.invalidateQueries({ queryKey });
           }}>返回并刷新复核</Button>
         ) : null}
-      </div>
+      </InlineGroup>
     </form>
   );
 }

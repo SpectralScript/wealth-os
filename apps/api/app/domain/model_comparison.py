@@ -6,9 +6,9 @@ from uuid import UUID
 
 from pydantic import model_validator
 
+from app.domain.execution_identity import content_hash
 from app.domain.model_experiments import ExperimentFields, ModelExperimentReceipt, RidgeParameters
 from app.domain.model_validation import ModelDevelopmentValidation
-from app.domain.risk_execution import content_hash
 from app.domain.strategy_versions import Hash
 
 ComparisonDifference = Literal[

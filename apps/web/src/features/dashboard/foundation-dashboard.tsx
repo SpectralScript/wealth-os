@@ -1,10 +1,11 @@
 "use client";
 
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useEffect, useMemo, useState } from "react";
 
 import { AppShell } from "@/components/layout/app-shell";
-import { PageHeader } from "@/components/layout/page-header";
-import { PageStack, WorkspaceSplit } from "@/components/layout/page-layout";
+import { WorkspacePage } from "@/components/layout/workspace-page";
+import { WorkspaceSplit } from "@/components/layout/page-layout";
 import { PublicMarketPanel } from "@/features/market/public-market-panel";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -71,7 +72,7 @@ function formatCheckedAt(value: string) {
 
 function ServiceOverview({ health, serviceStatus }: { health: HealthState; serviceStatus: { label: string; tone: StatusTone } }) {
   return (
-    <Card className="bg-card/90 shadow-panel">
+    <Card>
       <CardHeader className="flex flex-row items-start justify-between gap-4">
         <div>
           <CardTitle asChild className="text-lg">
@@ -80,18 +81,18 @@ function ServiceOverview({ health, serviceStatus }: { health: HealthState; servi
         </div>
         <StatusPill tone={serviceStatus.tone}>{serviceStatus.label}</StatusPill>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent layout="stack">
         {health.status === "ready" ? (
           <>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <ContentLayout layout="pair" spacing="compact">
               <MetricBlock label="服务" value={health.data.service} />
               <MetricBlock label="版本" value={health.data.version} />
-            </div>
+            </ContentLayout>
             <p className="text-sm text-muted-foreground">
               最近检查：{formatCheckedAt(health.data.checked_at)}
             </p>
             <Separator />
-            <div className="flex flex-col gap-3">
+            <ContentLayout spacing="compact">
               {health.data.components.slice(0, 4).map((component) => (
                 <div className="flex items-start justify-between gap-4" key={component.name}>
                   <div className="min-w-0">
@@ -105,14 +106,14 @@ function ServiceOverview({ health, serviceStatus }: { health: HealthState; servi
                   <StatusPill tone={toneForStatus(component.status)}>{component.status_text}</StatusPill>
                 </div>
               ))}
-            </div>
+            </ContentLayout>
           </>
         ) : health.status === "loading" ? (
-          <div className="flex flex-col gap-3">
+          <ContentLayout spacing="compact">
             <Skeleton className="h-14 rounded-lg" />
             <Skeleton className="h-14 rounded-lg" />
             <Skeleton className="h-14 rounded-lg" />
-          </div>
+          </ContentLayout>
         ) : (
           <Alert variant="destructive">
             <AlertDescription>{health.error}</AlertDescription>
@@ -172,13 +173,12 @@ export function FoundationDashboard() {
 
   return (
     <AppShell>
-      <PageStack>
-        <PageHeader title="投资工作台" description="面向个人投资研究、组合管理与决策复盘。" />
+      <WorkspacePage title="投资工作台" description="面向个人投资研究、组合管理与决策复盘。">
         <WorkspaceSplit className="gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
           <PublicMarketPanel />
           <ServiceOverview health={health} serviceStatus={serviceStatus} />
         </WorkspaceSplit>
-      </PageStack>
+      </WorkspacePage>
     </AppShell>
   );
 }

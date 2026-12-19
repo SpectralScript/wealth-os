@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -140,15 +141,15 @@ export function MarketRegimeDecision({ data, tradeDate, status, triggers = [] }:
   return <Card asChild variant="flat">
     <section id="market-global-regime" aria-labelledby="market-global-title" className="scroll-mt-24">
       <CardHeader className={cn("border-b", veto ? "bg-danger/5" : "bg-muted/30")}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <InlineGroup justify="between">
           <CardTitle asChild><h3 id="market-global-title">全市场状态</h3></CardTitle>
           {tradeDate ? <time dateTime={tradeDate} className="text-xs tabular-nums text-muted-foreground">{tradeDate} 收盘</time> : null}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+        </InlineGroup>
+        <InlineGroup>
           <p className="text-xl font-semibold">{current}</p>
           <StatusPill tone={veto ? "failed" : confirming || pending ? "degraded" : "neutral"}>{transitions[data.transition]}</StatusPill>
           {!live || status === "incomplete" ? <Badge variant="outline">{!live ? "收盘快照待更新" : "部分收盘证据未齐"}</Badge> : null}
-        </div>
+        </InlineGroup>
         {pending && data.market !== "M0" ? <CardDescription>最近已确认 {marketV5Label(data.market)}</CardDescription> : null}
         {confirming && data.market !== "M0" ? <CardDescription>候选确认期间沿用最近的已确认状态。</CardDescription> : null}
         {data.labels.some((code) => code !== data.market) ? <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -156,7 +157,7 @@ export function MarketRegimeDecision({ data, tradeDate, status, triggers = [] }:
           {data.labels.filter((code) => code !== data.market).map((code) => <Badge key={code} variant="outline">{marketV5Label(code)}</Badge>)}
         </div> : null}
       </CardHeader>
-      <CardContent className="grid min-w-0 gap-4">
+      <CardContent layout="grid">
         <dl className="grid gap-3 border-b border-border pb-3 text-sm md:grid-cols-3">
           <div><dt className="text-xs text-muted-foreground">当日候选与跨日确认</dt>
             <dd className="mt-1 grid gap-1">

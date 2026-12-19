@@ -1,10 +1,13 @@
 "use client";
 
+import { PagedItems } from "@/components/ui/paged-items";
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, ExternalLink, Search } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 import type { RefObject } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { dataLayerLabels } from "./data-layer-labels";
 import { Badge } from "@/components/ui/badge";
@@ -19,14 +22,7 @@ import {
 } from "@/components/ui/dialog";
 import { LoadingState } from "@/components/ui/feedback-state";
 import { Input } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableColumns, TableRow } from "@/components/ui/table";
 import { DataPlatformErrorState } from "@/features/data-platform/data-platform-presenters";
 import { useDataPlatformClient } from "@/features/data-platform/use-data-platform-client";
 import { dataPlatformQueryKeys } from "@/lib/data-platform-query-keys";
@@ -128,9 +124,9 @@ export function SourceApiCatalogDialog({
                   接口权限和数据就绪情况须另行核验。
                 </DialogDescription>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <InlineGroup>
                 <Badge variant="secondary">{connector.version_label}</Badge>
-              </div>
+              </InlineGroup>
             </div>
             <div className="relative max-w-xl">
               <Search
@@ -348,41 +344,41 @@ function CategoryTreeItem({
 
 function ApiDetails({ api }: { api: ApiItem }) {
   return (
-    <div className="flex min-w-0 flex-col gap-5">
-      <div className="flex flex-col gap-2">
+    <ContentLayout spacing="roomy">
+      <ContentLayout spacing="tight">
         <p className="break-words text-xs text-muted-foreground">
           {[api.groupTitle, ...api.category_path].join(" / ")}
         </p>
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <InlineGroup align="start" justify="between" spacing="default">
           <div className="min-w-0">
             <h3 className="break-words text-lg font-semibold">{api.display_name}</h3>
             <p className="mt-1 break-all font-mono text-sm text-muted-foreground">
               {api.api_name}
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <InlineGroup align="stretch">
             <Badge variant="secondary">{api.schema_hash ? "库标准定义" : "原始只读接口"}</Badge>
             {api.source_replica_asset_keys.length > 0 ? (
               <Badge variant="outline">已建立 {dataLayerLabels.source_replica}</Badge>
             ) : null}
-          </div>
-        </div>
-      </div>
+          </InlineGroup>
+        </InlineGroup>
+      </ContentLayout>
 
       {api.source_replica_asset_keys.length > 0 ? (
-        <div className="flex flex-col gap-2">
+        <ContentLayout spacing="tight">
           <h4 className="text-sm font-medium">{dataLayerLabels.source_replica}</h4>
-          <div className="flex flex-wrap gap-2">
+          <InlineGroup align="stretch">
             {api.source_replica_asset_keys.map((assetKey) => (
               <Badge className="font-mono font-normal" key={assetKey} variant="outline">
                 {assetKey}
               </Badge>
             ))}
-          </div>
-        </div>
+          </InlineGroup>
+        </ContentLayout>
       ) : null}
 
-      {api.referenced_by.length > 0 ? <div className="flex flex-col gap-2">
+      {api.referenced_by.length > 0 ? <ContentLayout spacing="tight">
         <h4 className="text-sm font-medium">引用此 API 的标准数据</h4>
         <ul className="divide-y rounded-md border">
           {api.referenced_by.map((reference) => (
@@ -397,25 +393,22 @@ function ApiDetails({ api }: { api: ApiItem }) {
             </li>
           ))}
         </ul>
-      </div> : null}
+      </ContentLayout> : null}
 
-      <div className="flex flex-col gap-2">
+      <ContentLayout spacing="tight">
         <h4 className="text-sm font-medium">接口用途</h4>
         <p className="break-words text-sm leading-6 text-muted-foreground">
           {api.description}
         </p>
-      </div>
+      </ContentLayout>
 
-      <div className="flex min-w-0 flex-col gap-2">
+      <ContentLayout spacing="tight">
         <h4 className="text-sm font-medium">标准字段与单位</h4>
         {api.schema_hash ? <p className="break-all font-mono text-xs text-muted-foreground">{api.schema_hash}</p> : null}
         {api.history_mode ? <p className="text-xs text-muted-foreground">修订口径：{api.history_mode}</p> : null}
         {(api.data_fields?.length ?? 0) > 0 ? (
           <Table>
-            <TableHeader><TableRow>
-              <TableHead>字段</TableHead><TableHead>类型</TableHead>
-              <TableHead>可空</TableHead><TableHead>单位</TableHead>
-            </TableRow></TableHeader>
+            <TableColumns columns={["字段", "类型", "可空", "单位"]} />
             <TableBody>{(api.data_fields ?? []).map((field) => (
               <TableRow key={field.name}>
                 <TableCell className="break-all font-mono text-xs">{field.name}</TableCell>
@@ -426,39 +419,35 @@ function ApiDetails({ api }: { api: ApiItem }) {
             ))}</TableBody>
           </Table>
         ) : <p className="text-sm text-muted-foreground">公共目录未声明字段与单位，不能据此推断原始响应结构。</p>}
-      </div>
+      </ContentLayout>
 
-      <div className="flex flex-col gap-2">
+      <ContentLayout spacing="tight">
         <h4 className="text-sm font-medium">输入参数</h4>
         {api.parameters.length > 0 ? (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>参数</TableHead>
-                <TableHead>类型</TableHead>
-                <TableHead>说明</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {api.parameters.map((parameter) => (
-                <TableRow key={`${api.api_name}:${parameter.name}`}>
-                  <TableCell className="whitespace-nowrap font-mono text-xs">
-                    {parameter.name}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-xs">
-                    {parameter.type}
-                  </TableCell>
-                  <TableCell className="min-w-48 text-sm text-muted-foreground">
-                    {parameter.description}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <PagedItems items={api.parameters} label="接口参数">{(visible) => (
+            <Table>
+              <TableColumns columns={["参数", "类型", "说明"]} />
+              <TableBody>
+                {visible.map((parameter) => (
+                  <TableRow key={`${api.api_name}:${parameter.name}`}>
+                    <TableCell className="whitespace-nowrap font-mono text-xs">
+                      {parameter.name}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-xs">
+                      {parameter.type}
+                    </TableCell>
+                    <TableCell className="min-w-48 text-sm text-muted-foreground">
+                      {parameter.description}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}</PagedItems>
         ) : (
           <p className="text-sm text-muted-foreground">公共目录未声明输入参数，请以对应调用契约为准。</p>
         )}
-      </div>
+      </ContentLayout>
 
       {api.documentation_url ? (
         <div>
@@ -470,7 +459,7 @@ function ApiDetails({ api }: { api: ApiItem }) {
           </Button>
         </div>
       ) : null}
-    </div>
+    </ContentLayout>
   );
 }
 

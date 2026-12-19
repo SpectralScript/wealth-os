@@ -127,7 +127,7 @@ services:
       retries: 5
       start_period: 20s
 
-  research-worker:
+  research-worker: &research-worker
     image: ${API_IMAGE}
     build:
       context: .
@@ -200,6 +200,23 @@ services:
     volumes:
       - artifact_data:/var/lib/wealthquant/artifacts
       - wealth_quant_runtime_data:/var/lib/wealthquant/runtime
+
+  signal-worker:
+    <<: *research-worker
+    command:
+      [
+        "uv",
+        "run",
+        "--no-dev",
+        "celery",
+        "-A",
+        "app.workers.celery_app:celery_app",
+        "worker",
+        "--loglevel=INFO",
+        "--queues=${CELERY_RESEARCH_QUEUE:-research}.signals",
+        "--concurrency=${CELERY_SIGNAL_CONCURRENCY:-2}",
+        "--hostname=signals@%h",
+      ]
 
   research-scheduler:
     image: ${API_IMAGE}

@@ -14,6 +14,7 @@ from redis.exceptions import RedisError
 from redis.lock import Lock
 
 from app.core.time import now_china
+from app.infrastructure.managed_tushare import enabled_tushare_source as _enabled_source
 from app.infrastructure.wealth_quant.market_cache import (
     _cache,
     _read_cache,
@@ -22,7 +23,6 @@ from app.infrastructure.wealth_quant.market_cache import (
 )
 from app.infrastructure.wealth_quant.market_monitor import (
     _SERIES_CACHE,
-    _enabled_source,
     _market_series,
     decode_equity_session,
     equity_session_key,
@@ -43,7 +43,7 @@ from app.schemas.market_breadth import (
 if TYPE_CHECKING:
     from wealth_quant.providers.tushare.market_monitor import EqualWeightSample, EquityMarketSession
 
-    from app.infrastructure.wealth_quant.market_monitor import _Source
+    from app.infrastructure.managed_tushare import ManagedTushareSource as _Source
 
 _VISIBLE_SESSIONS = 20
 _CHART_SESSIONS = 60

@@ -21,8 +21,8 @@ from app.domain.dataset_readiness import (
     freeze_check_input,
     require_frozen_policy,
 )
+from app.domain.execution_identity import canonical
 from app.domain.input_configuration import expected_dataset_features
-from app.domain.risk_execution import canonical
 from app.models import AuditLog, User
 from app.models.input_configuration import InputConfiguration, InputDatasetBinding
 from app.models.program_run import ProgramRunRecord

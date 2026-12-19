@@ -8,8 +8,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
 
+from app.domain.execution_identity import canonical, content_hash, execution_request_hash
 from app.domain.factor_observation_scope import ObservationProfile, validate_observation_scope
-from app.domain.risk_execution import canonical, content_hash
 
 OPERATION = "data.prepare"
 ITEM_CODE = "cn_a_daily_bars"
@@ -44,6 +44,7 @@ PREPARATION_PLAN_ASSETS = frozenset(
 )
 PREPARATION_FIXED_ASSETS = frozenset(
     {
+        "etf_equity_portfolio_snapshots",
         "fundamental_metrics",
         "balance_sheets",
         "earnings_express",
@@ -184,10 +185,4 @@ class DataPreparationSubmission:
 
     @property
     def request_hash(self) -> str:
-        return content_hash(
-            {
-                "operation": OPERATION,
-                "input": json.loads(self.input_json),
-                "environment_profile_id": self.environment_profile_id,
-            }
-        )
+        return execution_request_hash(OPERATION, self.input_json, self.environment_profile_id)

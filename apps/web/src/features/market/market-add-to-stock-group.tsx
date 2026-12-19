@@ -1,8 +1,8 @@
 "use client";
 
+import { ActionLink } from "@/components/layout/action-link";
 import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, FolderPlus, LoaderCircle, Plus, Star } from "lucide-react";
-import Link from "next/link";
 import { useId, useState } from "react";
 
 import { marketIndexSections } from "@/components/layout/main-navigation";
@@ -173,14 +173,14 @@ export function MarketStockGroupActions({ symbol: rawSymbol, name, iconOnly = fa
         {save.isError ? <DataPlatformErrorState error={save.error} /> : null}
         {save.data && groupHref ? <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-1 border-t pt-2 text-xs">
           <span role="status" className="min-w-0 break-words">已加入「{save.data.name}」</span>
-          <Link className="text-primary underline-offset-2 hover:underline" href={groupHref} prefetch={false}
+          <ActionLink href={groupHref} prefetch={false}
             onNavigate={closeForNavigation} onClick={(event) => {
               if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.defaultPrevented) return;
               if (openMarketViewInCurrentPage(groupHref)) {
                 event.preventDefault();
                 closeForNavigation();
               }
-            }}>查看股票分组</Link>
+            }}>查看股票分组</ActionLink>
         </div> : null}
       </PopoverContent>
     </Popover>

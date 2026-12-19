@@ -1,9 +1,10 @@
 "use client";
 
+import { LoadMore } from "@/components/ui/table-pagination";
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { SelectField } from "@/components/ui/select-field";
 import { JsonDownloadButton } from "@/features/program-runs/json-download-button";
@@ -43,7 +44,7 @@ export function FactorSavedEvaluations({ token, owner, factor, candidateHorizons
     },
   });
   const report = saved.data;
-  return <div className="grid gap-3">
+  return <ContentLayout layout="grid" spacing="compact">
     {runs.isPending || (runId && saved.isPending) ? <LoadingState>正在读取已保存评估</LoadingState> : null}
     {runs.isError ? <FactorReadError error={runs.error} retry={() => void runs.refetch()} /> : null}
     {matches.length ? <SelectField className="max-w-sm" label="已保存评估" value={runId ?? ""} onChange={setSelection}
@@ -51,8 +52,7 @@ export function FactorSavedEvaluations({ token, owner, factor, candidateHorizons
     {!matches.length && runs.isSuccess ? <EmptyState title={runs.hasNextPage ? "本页暂无该因子的评估" : "暂无因子研究报告"}>
       {candidateHorizons.length ? `候选预测周期为 ${candidateHorizons.join("、")} 个交易日。` : null}
     </EmptyState> : null}
-    {runs.hasNextPage ? <Button className="w-fit" size="sm" variant="outline"
-      disabled={runs.isFetchingNextPage} onClick={() => void runs.fetchNextPage()}>{runs.isFetchingNextPage ? "正在读取…" : "查找更早的评估"}</Button> : null}
+    <LoadMore query={runs} label="查找更早的评估" />
     {saved.isError ? <FactorReadError error={saved.error} retry={() => void saved.refetch()} /> : null}
     {report ? <FactorResearchEvaluation key={runId} analysisKind="固定评估" excludedSections={report.excluded_sections}
       actions={<JsonDownloadButton label="下载已保存评估" load={async () => ({
@@ -65,5 +65,5 @@ export function FactorSavedEvaluations({ token, owner, factor, candidateHorizons
         sample_date: row.cross_section, returns: row.returns_by_group, long_short_return: row.long_short_return,
       })),
     }} candidateHorizons={candidateHorizons} scope={report.input.parameters.direction === 1 ? "正向" : "反向"} /> : null}
-  </div>;
+  </ContentLayout>;
 }

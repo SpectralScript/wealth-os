@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { WorkspaceBoardTable } from "@/components/layout/workspace-board-table";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { SelectField } from "@/components/ui/select-field";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 import { ModelMetricBars } from "./model-metric-bars";
@@ -44,13 +44,9 @@ export function MarketDirectionExperiments({ report, benchmarkName }: {
 
   return (
     <Card variant="inset" density="compact">
-      <CardHeader>
-        <CardTitle asChild><h3>M02 特征优化对照</h3></CardTitle>
-        <CardDescription>
-          {report.test_from} 至 {report.test_through} 的历史回放。候选与冻结版使用相同样本，两者均按 {rate(report.threshold)} 门槛判定方向。当前发布预测沿用冻结版。
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-4">
+      <CardHeading title="M02 特征优化对照"
+        description={<>{report.test_from} 至 {report.test_through} 的历史回放。候选与冻结版使用相同样本，两者均按 {rate(report.threshold)} 门槛判定方向。当前发布预测沿用冻结版。</>} />
+      <CardContent layout="grid">
         <SelectField label="实验样本范围" value={scope} onChange={setScope} options={scopeOptions} />
         {scope === "validation" ? <p className="text-sm text-muted-foreground">
           {report.validation_from} 至 {report.validation_through}

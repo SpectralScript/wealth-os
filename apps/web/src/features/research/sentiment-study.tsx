@@ -2,11 +2,12 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Pager } from "@/components/ui/cursor-pager";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { LoadingState } from "@/components/ui/feedback-state";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -30,24 +31,24 @@ export function SentimentStudy({ access, versionId, review }: { access: Judgment
   const unavailable = current.state === "source_unavailable" || review.state === "source_unavailable";
   const detail = query.data;
   return <section aria-label="短线情绪研究" className="flex min-w-0 flex-col gap-3 border-t border-border pt-3 text-sm">
-    <div className="flex flex-wrap items-center gap-2">
+    <InlineGroup>
       <h4 className="font-semibold">{strategyDisplayCode(current.scope)} · {sentimentNames[current.scope]}</h4>
       <Badge variant={unavailable ? "destructive" : "outline"}>{unavailable ? reviewStates.source_unavailable : reviewStates[current.state]}</Badge>
       <span className="text-muted-foreground">{current.formed_on} · {current.cycle_state ? sentimentCycleLabel(current.cycle_state) : current.phase ? phases[current.phase] : "阶段待齐"}
         {current.cycle_score != null ? ` · SES ${current.cycle_score.toFixed(1)}` : ""} · {unavailable ? 0 : current.candidate_count} 个候选</span>
-    </div>
+    </InlineGroup>
     {current.module_counts && !unavailable ? <ul className="flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground">
       {(Object.keys(current.module_counts) as (keyof typeof sentimentModules)[]).map((code) =>
         <li key={code}>{strategyDisplayCode(code)} · {sentimentModules[code]} {current.module_counts?.[code]} 只</li>)}
     </ul> : null}
-    <div className="flex flex-wrap gap-2">
+    <InlineGroup align="stretch">
       <Button type="button" size="sm" variant="outline" aria-expanded={open} onClick={() => setOpen((previous) => !previous)}>
         {open ? "收起短线研究" : "查看短线研究"}
       </Button>
       <Button asChild size="sm" variant="outline"><Link href={`/research/projects/${access.id}?evidence=${current.evidence_id}#evidence`}>核对历史截面</Link></Button>
       {open && detail ? <Button type="button" size="sm" variant="outline" onClick={() =>
         downloadResearchJson(`短线截面-${strategyDisplayCode(current.scope)}-${current.formed_on}.json`, detail)}>下载冻结截面</Button> : null}
-    </div>
+    </InlineGroup>
     {open ? <>
       {query.isPending ? <LoadingState>正在读取冻结的情绪研究</LoadingState> : null}
       {query.isError ? <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} /> : null}
@@ -79,7 +80,7 @@ function readReplay(value: string): SentimentReplayInput | undefined {
 function SentimentReplay({ access, versionId, detail }: { access: JudgmentAccess; versionId: string; detail: SentimentStudyDetail }) {
   const id = useId();
   const [opened, setOpened] = useState(false);
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const [sourceId, setSourceId] = useState(detail.plan.evidence_id);
   const evidence = useQuery({
     queryKey: [...evidenceKey(access), "page", cursor],
@@ -117,7 +118,7 @@ function SentimentReplay({ access, versionId, detail }: { access: JudgmentAccess
             {eligible.map((item) => <SelectItem key={item.id} value={item.id}>{item.title}</SelectItem>)}
           </SelectGroup></SelectContent>
         </Select>
-        {evidence.data && (cursor || evidence.data.next_cursor) ? <Pager cursor={cursor} next={evidence.data.next_cursor}
+        {evidence.data && (cursor || evidence.data.next_cursor) ? <Pager label="研究证据" path={cursorPath} next={evidence.data.next_cursor}
           onChange={(value) => { setSourceId(detail.plan.evidence_id); setCursor(value); }} disabled={evidence.isFetching || command.isPending} /> : null}
         {evidence.isError ? <ApiErrorAlert error={evidence.error} onRetry={() => void evidence.refetch()} /> : null}
       </Field>
@@ -125,7 +126,7 @@ function SentimentReplay({ access, versionId, detail }: { access: JudgmentAccess
         onChange={patch} onError={setError} help={core
           ? `次交易日 ${confirmationTime} 确认，下一分钟按当时的盘口、价格笼子、权益状态及历史交易制度模拟。逐日收盘资料用于后续跟踪与退出。`
           : "模拟在次交易日 09:31 查找已知盘口。提供逐日原价结算及历史交易制度，限价排队另附下单后的同价成交与撤单记录。"} />
-      <div className="flex flex-wrap gap-2">
+      <InlineGroup align="stretch">
         <Button type="button" size="sm" variant="outline" disabled={Boolean(value) || command.isPending} onClick={() => patch(JSON.stringify({
           as_of: "",
           sessions: detail.plan.snapshot.calendar.filter((day) => day > detail.result.formed_on),
@@ -142,11 +143,11 @@ function SentimentReplay({ access, versionId, detail }: { access: JudgmentAccess
             stop: "", target: "", risk_veto: null, source_version: "" }] } : {}),
         }, null, 2))}>填入字段模板</Button>
         <Button type="submit" size="sm" disabled={!value.trim() || command.isPending}>{command.isPending ? "正在回放" : "运行回放"}</Button>
-      </div>
+      </InlineGroup>
     </form>
     {command.isError ? <ApiErrorAlert error={command.error} /> : null}
     {command.data ? <div className="mt-4 flex min-w-0 flex-col gap-3" aria-live="polite">
-      <FieldGroup className="grid gap-3 sm:grid-cols-2">
+      <FieldGroup layout="pair">
         <Field><FieldLabel htmlFor={`${id}-horizon`}>持有窗口</FieldLabel>
           <Select value={horizon} onValueChange={setHorizon}><SelectTrigger id={`${id}-horizon`} className="w-full"><SelectValue /></SelectTrigger>
             <SelectContent><SelectGroup>{detail.result.holding_windows.map((days) =>

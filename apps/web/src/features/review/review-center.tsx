@@ -3,8 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { startOfYear, subMonths, subYears } from "date-fns";
 
-import { PageHeader } from "@/components/layout/page-header";
-import { PageStack } from "@/components/layout/page-layout";
+import { WorkspacePage } from "@/components/layout/workspace-page";
 import {
   getWorkflowWorkspaceDefinition,
   workflowDefinitions,
@@ -548,7 +547,7 @@ export function ReviewCenter({
   if (!accessToken) {
     return (
       <Card>
-        <CardContent className="p-6">
+        <CardContent>
           <LoginRequiredState>请先登录后查看复盘。</LoginRequiredState>
         </CardContent>
       </Card>
@@ -558,19 +557,16 @@ export function ReviewCenter({
   const isReady = state.status === "ready";
 
   return (
-    <PageStack>
-      {showIntro ? (
-        <PageHeader
-          actionItems={[
-            { href: "/reviews/periodic", label: "进入每日复盘" },
-            { href: "/reviews/decisions", label: "查看交易复盘" },
-            { href: "/reviews/attribution", label: "查看绩效分析" },
-          ]}
-          actionsLabel="复盘快捷入口"
-          description={workflowDefinitions.reviews.description}
-          title={workflowDefinitions.reviews.title}
-        />
-      ) : null}
+    <WorkspacePage embedded={!showIntro}
+      actionItems={[
+        { href: "/reviews/periodic", label: "进入每日复盘" },
+        { href: "/reviews/decisions", label: "查看交易复盘" },
+        { href: "/reviews/attribution", label: "查看绩效分析" },
+      ]}
+      actionsLabel="复盘快捷入口"
+      description={workflowDefinitions.reviews.description}
+      title={workflowDefinitions.reviews.title}
+    >
 
       {state.status === "loading" ? (
         <LoadingState>正在加载复盘数据...</LoadingState>
@@ -673,7 +669,7 @@ export function ReviewCenter({
           />
         </ReviewWorkspaceFrame>
       ) : null}
-    </PageStack>
+    </WorkspacePage>
   );
 }
 

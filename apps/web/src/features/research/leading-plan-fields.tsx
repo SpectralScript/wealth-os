@@ -1,5 +1,6 @@
 import { useId, type Dispatch, type SetStateAction } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { SelectField } from "@/components/ui/select-field";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -100,12 +101,12 @@ export function LeadingPlanFields({ draft, onChange, evidence, disabled, onLoad,
           {draft.profile === "c_core" ? " 每只候选须有可证明的 180 个上市交易日、至少 10 只有效同行以及已核查的重大事件状态。模拟形态入场须提供同日原价收盘，用于换算突破位。" : ""}
         </FieldDescription>
         {invalid ? <FieldError>{draft.packet.startsWith("冻结截面文件") || draft.packet.startsWith("无法读取") ? draft.packet : "请提供包含交易日历、市场、行业和个股序列的 JSON。"}</FieldError> : null}
-        <div className="flex flex-wrap gap-2">
+        <InlineGroup align="stretch">
           <Button type="button" size="sm" variant="outline" disabled={disabled || Boolean(draft.packet)} onClick={() => patch({ packet: JSON.stringify(templateFor(draft.profile), null, 2) })}>填入字段模板</Button>
           <Button type="button" size="sm" variant="outline" disabled={disabled}
             onClick={() => downloadResearchJson(`leading-momentum-${draft.profile}.json`, templateFor(draft.profile))}>下载截面模板</Button>
           {onLoad ? <Button type="button" size="sm" variant="outline" disabled={disabled || loading || Boolean(draft.packet)} onClick={onLoad}>{loading ? "正在读取上一版" : "载入上一版资料"}</Button> : null}
-        </div>
+        </InlineGroup>
       </Field>
     </> : null}
   </FieldGroup>;

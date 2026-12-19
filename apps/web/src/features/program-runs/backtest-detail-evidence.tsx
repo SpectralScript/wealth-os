@@ -1,5 +1,6 @@
 "use client";
 
+import { instrumentLink } from "@/features/market/instrument-link";
 import Link from "next/link";
 
 import { Fact } from "@/components/ui/fact-grid";
@@ -82,7 +83,7 @@ export function BacktestDetailEvidence({ row, data, href }: {
                 <Fact label="期末持仓市值">{formatBacktestMoney(row.market_value)} 元</Fact>
                 <Fact label="期末权益">{formatBacktestMoney(row.total_equity)} 元</Fact>
                 <Fact label="收盘持仓估值">{row.positions.length ? row.positions.map((position) => (
-                  <span key={position.asset_id} className="block">{position.asset_id} · {position.quantity} 股 · {formatBacktestMoney(position.closing_price)} 元/股</span>
+                  <span key={position.asset_id} className="block">{instrumentLink(position.asset_id)} · {position.quantity} 股 · {formatBacktestMoney(position.closing_price)} 元/股</span>
                 )) : "空仓"}</Fact>
                 <Fact label="逐日核对摘要">{row.reconciliation_hash}</Fact>
                 <Fact label="当日账本摘要">{row.ledger_entry_hash}</Fact>

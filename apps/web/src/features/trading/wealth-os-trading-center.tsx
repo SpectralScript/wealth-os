@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import { PageHeader } from "@/components/layout/page-header";
-import { PageStack } from "@/components/layout/page-layout";
+import { WorkspacePage } from "@/components/layout/workspace-page";
 import {
   getWorkflowWorkspaceDefinition,
   workflowDefinitions,
@@ -87,7 +86,7 @@ export function WealthOsTradingCenter({
   if (!accessToken) {
     return (
       <Card>
-        <CardContent className="p-6">
+        <CardContent>
           <LoginRequiredState>请先登录后查看组合与风险。</LoginRequiredState>
         </CardContent>
       </Card>
@@ -103,27 +102,24 @@ export function WealthOsTradingCenter({
     : false;
 
   return (
-    <PageStack>
-      {showIntro ? (
-        <PageHeader
-          actionItems={[
-            { href: "/decisions/proposals", label: "审阅再平衡建议" },
-            { href: "/risk/issues", label: "检查组合风险" },
-            { href: "/decisions/external-facts", label: "核对外部事实" },
-          ]}
-          actionsLabel="组合快捷入口"
-          aside={overview ? (
-            <div className="flex flex-col items-start gap-2 lg:items-end">
-              <StatusPill tone={activeSafetySwitch ? "failed" : "ok"}>
-                {activeSafetySwitch ? "历史安全门存在阻断" : "组合事实可用"}
-              </StatusPill>
-              <StatusPill tone="neutral">外部执行已关闭</StatusPill>
-            </div>
-          ) : null}
-          description={workflowDefinitions.trading.description}
-          title={workflowDefinitions.trading.title}
-        />
+    <WorkspacePage embedded={!showIntro}
+      actionItems={[
+        { href: "/decisions/proposals", label: "审阅再平衡建议" },
+        { href: "/risk/issues", label: "检查组合风险" },
+        { href: "/decisions/external-facts", label: "核对外部事实" },
+      ]}
+      actionsLabel="组合快捷入口"
+      aside={overview ? (
+        <div className="flex flex-col items-start gap-2 lg:items-end">
+          <StatusPill tone={activeSafetySwitch ? "failed" : "ok"}>
+            {activeSafetySwitch ? "历史安全门存在阻断" : "组合事实可用"}
+          </StatusPill>
+          <StatusPill tone="neutral">外部执行已关闭</StatusPill>
+        </div>
       ) : null}
+      description={workflowDefinitions.trading.description}
+      title={workflowDefinitions.trading.title}
+    >
 
       {state.status === "loading" ? <LoadingState>正在加载组合数据...</LoadingState> : null}
       {state.status === "error" ? (
@@ -176,6 +172,6 @@ export function WealthOsTradingCenter({
           ) : null}
         </TradingWorkspaceFrame>
       ) : null}
-    </PageStack>
+    </WorkspacePage>
   );
 }

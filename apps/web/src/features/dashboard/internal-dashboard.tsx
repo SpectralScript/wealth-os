@@ -1,5 +1,7 @@
 "use client";
 
+import { useStockLabel } from "@/features/market/stock-label";
+import { ContentLayout } from "@/components/ui/content-layout";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -11,31 +13,19 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { ActionList } from "@/components/layout/action-list";
-import { CardGrid, PageStack } from "@/components/layout/page-layout";
-import { PageHeader } from "@/components/layout/page-header";
+import { CardGrid } from "@/components/layout/page-layout";
+import { WorkspacePage } from "@/components/layout/workspace-page";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardHeading, CardTitle } from "@/components/ui/card";
 import { EmptyActionGroup, EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableColumns, TableRow } from "@/components/ui/table";
 import { useSession } from "@/features/auth/session-context";
 import { timelineItemTypeText, timelineStatusText } from "@/features/trading/trading-format";
 import { fetchDashboardOverview } from "@/lib/api/dashboard";
@@ -176,19 +166,20 @@ export function InternalDashboard() {
 
   if (state.status === "error") {
     return (
-      <PageStack>
-        <PageHeader
-          description="今日决策工作流暂时无法读取，请恢复后端投影后再继续处理组合事项。"
-          title="工作台"
-        />
+      <WorkspacePage
+        description="今日决策工作流暂时无法读取，请恢复后端投影后再继续处理组合事项。"
+        title="工作台"
+      >
         <Alert variant="destructive">
-          <AlertDescription>{state.message}</AlertDescription>
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+            {state.message}
+            <Button onClick={handleRefresh} type="button" variant="outline">
+              <RefreshCcw data-icon="inline-start" />
+              重新加载
+            </Button>
+          </AlertDescription>
         </Alert>
-        <Button className="self-start" onClick={handleRefresh} type="button" variant="outline">
-          <RefreshCcw data-icon="inline-start" />
-          重新加载
-        </Button>
-      </PageStack>
+      </WorkspacePage>
     );
   }
 
@@ -205,25 +196,24 @@ export function InternalDashboard() {
   const workflow = toDashboardWorkflow(projection.workflow);
 
   return (
-    <PageStack>
-      <PageHeader
-        actionItems={[
-          { href: "/decisions/proposals", label: "查看再平衡建议" },
-          { href: "/data/sources", label: "同步数据" },
-          { href: "/reviews/periodic", label: "打开复盘" },
-        ]}
-        actionsLabel="工作台快捷入口"
-        aside={(
-          <div className="flex flex-col gap-2 lg:items-end">
-            <StatusPill tone={verdict.tone}>{verdict.label}</StatusPill>
-            <p className="max-w-sm text-sm leading-6 text-muted-foreground lg:text-right">
-              {verdict.description}
-            </p>
-          </div>
-        )}
-        description={`${user?.display_name ?? "投资者"}，这里先呈现阻断、人工确认与唯一下一步，再汇总数据、研究、组合、风险和复盘。`}
-        title="工作台"
-      />
+    <WorkspacePage
+      actionItems={[
+        { href: "/decisions/proposals", label: "查看再平衡建议" },
+        { href: "/data/sources", label: "同步数据" },
+        { href: "/reviews/periodic", label: "打开复盘" },
+      ]}
+      actionsLabel="工作台快捷入口"
+      aside={(
+        <div className="flex flex-col gap-2 lg:items-end">
+          <StatusPill tone={verdict.tone}>{verdict.label}</StatusPill>
+          <p className="max-w-sm text-sm leading-6 text-muted-foreground lg:text-right">
+            {verdict.description}
+          </p>
+        </div>
+      )}
+      description={`${user?.display_name ?? "投资者"}，这里先呈现阻断、人工确认与唯一下一步，再汇总数据、研究、组合、风险和复盘。`}
+      title="工作台"
+    >
 
       {projection.findings.length > 0 ? (
         <Alert variant="destructive">
@@ -237,14 +227,44 @@ export function InternalDashboard() {
         workflow={workflow}
       />
 
-      <CardGrid className="sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
+      <section>
+        <Card className="bg-card/90 shadow-panel">
+          <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <CardTitle asChild className="text-lg"><h2>优先处理队列</h2></CardTitle>
+              <CardDescription>
+                按安全、数据、研究、风控和复盘顺序聚合今天最该先处理的事项。
+              </CardDescription>
+            </div>
+            <Button disabled={isRefreshing} onClick={handleRefresh} size="sm" type="button" variant="outline">
+              <RefreshCcw data-icon="inline-start" />
+              {isRefreshing ? "刷新中" : "刷新数据"}
+            </Button>
+          </CardHeader>
+          <CardContent>
+            <ActionList
+              emptyActionItems={[
+                { href: "/data/assets", label: "检查数据" },
+                { href: "/quant/projects", label: "复查信号", variant: "outline" },
+                { href: "/reviews/periodic", label: "记录复盘", variant: "outline" },
+              ]}
+              emptyActionsLabel="今日待办巡检路径"
+              emptyDescription="风控、数据、系统和复盘均无必须立即处理的事项。"
+              emptyTitle="暂无今日待办"
+              items={priorityItems}
+            />
+          </CardContent>
+        </Card>
+      </section>
+
+      <CardGrid aria-label="组合与工作进度" layout="metrics">
         <MetricCard
           icon={Wallet}
           label="总权益"
           value={formatMoney(trading.portfolio_summary?.total_equity)}
           description={`可用现金 ${formatMoney(trading.portfolio_summary?.available_cash)}`}
           actionLabel="去查看账户与持仓"
-          href="/portfolio/positions"
+          href="/portfolio/accounts"
         />
         <MetricCard
           icon={ListChecks}
@@ -280,64 +300,34 @@ export function InternalDashboard() {
         />
       </CardGrid>
 
-      <section>
-        <Card className="bg-card/90 shadow-panel">
-          <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <CardTitle className="text-lg">优先处理队列</CardTitle>
-              <CardDescription>
-                按安全、数据、研究、风控和复盘顺序聚合今天最该先处理的事项。
-              </CardDescription>
-            </div>
-            <Button disabled={isRefreshing} onClick={handleRefresh} size="sm" type="button" variant="outline">
-              <RefreshCcw data-icon="inline-start" />
-              {isRefreshing ? "刷新中" : "刷新数据"}
-            </Button>
-          </CardHeader>
-          <CardContent>
-            <ActionList
-              emptyActionItems={[
-                { href: "/data/assets", label: "检查数据" },
-                { href: "/quant/projects", label: "复查信号", variant: "outline" },
-                { href: "/reviews/periodic", label: "记录复盘", variant: "outline" },
-              ]}
-              emptyActionsLabel="今日待办巡检路径"
-              emptyDescription="风控、数据、系统和复盘均无必须立即处理的事项。"
-              emptyTitle="暂无今日待办"
-              items={priorityItems}
-            />
-          </CardContent>
-        </Card>
-      </section>
-
-      <CardGrid className="gap-6 xl:grid-cols-3">
+      <CardGrid aria-label="风险、数据与复盘" layout="triple">
         <TradingRiskCard trading={trading} settings={settings} />
         <DataReadinessCard data={data} />
         <ReviewCard review={review} trading={trading} />
       </CardGrid>
 
-      <CardGrid className="gap-6 xl:grid-cols-[0.9fr_1.1fr]">
+      <CardGrid aria-label="持仓与组合动态" layout="pair">
         <PositionCard trading={trading} />
         <TimelineCard items={latestTimeline} />
       </CardGrid>
-    </PageStack>
+    </WorkspacePage>
   );
 }
 
 function DashboardSkeleton() {
   return (
-    <PageStack>
+    <WorkspacePage title="工作台">
       <LoadingState>正在汇总工作台...</LoadingState>
-      <CardGrid className="sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
+      <CardGrid aria-label="组合与工作进度" layout="metrics">
         {[0, 1, 2, 3, 4].map((item) => (
           <Skeleton className="h-32 rounded-lg" key={item} />
         ))}
       </CardGrid>
-      <CardGrid className="gap-6 xl:grid-cols-[1.25fr_0.75fr]">
+      <CardGrid aria-label="持仓与组合动态" layout="pair">
         <Skeleton className="h-80 rounded-lg" />
         <Skeleton className="h-80 rounded-lg" />
       </CardGrid>
-    </PageStack>
+    </WorkspacePage>
   );
 }
 
@@ -357,17 +347,17 @@ function MetricCard({
   href: string;
 }) {
   return (
-    <Card className="min-w-0 bg-card/90 shadow-panel transition hover:-translate-y-0.5 hover:border-primary/40">
-      <CardHeader className="p-5 pb-3">
+    <Card className="min-w-0 bg-card/90 shadow-panel transition-colors hover:bg-accent/40">
+      <CardHeader className="p-3 pb-2 sm:p-4">
         <div className="flex items-center justify-between gap-3">
           <CardDescription>{label}</CardDescription>
           <Icon className="text-muted-foreground" />
         </div>
-        <CardTitle className="break-words text-3xl tabular-nums tracking-tight">{value}</CardTitle>
+        <CardTitle className="break-words text-xl tabular-nums tracking-tight lg:text-2xl">{value}</CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col items-start gap-3 px-5 pb-5 pt-0">
+      <CardContent className="flex flex-col items-start gap-3 px-3 pb-3 pt-0 sm:px-4 sm:pb-4">
         <p className="min-h-5 text-sm leading-5 text-muted-foreground">{description}</p>
-        <Button asChild className="w-full justify-between" size="sm" variant="ghost">
+        <Button asChild className="mt-auto h-auto min-h-9 w-full justify-between whitespace-normal" size="sm" variant="outline">
           <Link href={href}>
             {actionLabel}
             <ArrowRight data-icon="inline-end" />
@@ -391,11 +381,9 @@ function TradingRiskCard({
 
   return (
     <Card className="bg-card/90 shadow-panel">
-      <CardHeader>
-        <CardTitle className="text-lg">风控与交易状态</CardTitle>
-        <CardDescription>判断今天是否可以推进交易动作。</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardHeading size="large" title="风控与交易状态"
+        description="判断今天是否可以推进交易动作。" />
+      <CardContent layout="stack">
         <StatusLine
           label="安全门"
           value={emergencyStop ? "已阻断" : "正常"}
@@ -433,11 +421,9 @@ function DataReadinessCard({ data }: { data: DashboardDataSummaryRead }) {
 
   return (
     <Card className="bg-card/90 shadow-panel">
-      <CardHeader>
-        <CardTitle className="text-lg">数据可用性</CardTitle>
-        <CardDescription>确认研究和交易读取的是可信数据。</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardHeading size="large" title="数据可用性"
+        description="确认研究和交易读取的是可信数据。" />
+      <CardContent layout="stack">
         {rows.map((row) => (
           <StatusLine
             key={row.label}
@@ -447,18 +433,18 @@ function DataReadinessCard({ data }: { data: DashboardDataSummaryRead }) {
           />
         ))}
         <Separator />
-        <div className="grid gap-2">
+        <ContentLayout layout="grid" spacing="tight">
           {data.datasets.map((dataset) => (
             <div
               className="rounded-md border border-border bg-muted/20 px-3 py-2"
               key={dataset.code}
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <InlineGroup justify="between">
                 <p className="text-sm font-medium text-foreground">{dataset.name}</p>
                 <StatusPill tone={dataStatusTone(dataset.status)}>
                   {dataset.status}
                 </StatusPill>
-              </div>
+              </InlineGroup>
               <div className="mt-2 flex flex-wrap gap-2">
                 <Badge variant="secondary">最新数据：{formatDateTime(dataset.latest_data_at)}</Badge>
                 <Badge variant={dataset.open_quality_issue_count > 0 ? "destructive" : "secondary"}>
@@ -473,7 +459,7 @@ function DataReadinessCard({ data }: { data: DashboardDataSummaryRead }) {
             </div>
           ))}
           {data.datasets.length === 0 ? <Badge variant="secondary">暂无数据项</Badge> : null}
-        </div>
+        </ContentLayout>
         <Button asChild className="self-start" size="sm" variant="outline">
           <Link href={qualityActionHref}>
             {data.open_quality_issue_count > 0 ? "处理数据问题" : "查看数据项"}
@@ -493,11 +479,9 @@ function ReviewCard({
 }) {
   return (
     <Card className="bg-card/90 shadow-panel">
-      <CardHeader>
-        <CardTitle className="text-lg">复盘进度</CardTitle>
-        <CardDescription>把结果、行为和改进动作放回流程。</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardHeading size="large" title="复盘进度"
+        description="把结果、行为和改进动作放回流程。" />
+      <CardContent layout="stack">
         <StatusLine
           label="本期收益率"
           value={formatPercent(review?.total_return_rate)}
@@ -526,30 +510,22 @@ function ReviewCard({
 }
 
 function PositionCard({ trading }: { trading: DashboardTradingSummaryRead }) {
+  const stockLabel = useStockLabel();
   const positions = trading.positions.slice(0, 5);
 
   return (
     <Card className="bg-card/90 shadow-panel">
-      <CardHeader>
-        <CardTitle className="text-lg">主要持仓</CardTitle>
-        <CardDescription>优先查看今日风险和交易容量相关的持仓。</CardDescription>
-      </CardHeader>
+      <CardHeading size="large" title="主要持仓"
+        description="优先查看今日风险和交易容量相关的持仓。" />
       <CardContent>
         {positions.length > 0 ? (
           <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>标的</TableHead>
-                <TableHead>数量</TableHead>
-                <TableHead>可用</TableHead>
-                <TableHead>市值</TableHead>
-              </TableRow>
-            </TableHeader>
+            <TableColumns columns={["标的", "数量", "可用", "市值"]} />
             <TableBody>
               {positions.map((position) => (
                 <TableRow key={position.id}>
                   <TableCell className="font-medium text-foreground">
-                    {position.market} / {position.symbol}
+                    {position.market} / {stockLabel(position.symbol, undefined, position.market)}
                   </TableCell>
                   <TableCell>{formatMoney(position.quantity)}</TableCell>
                   <TableCell>{formatMoney(position.available_quantity)}</TableCell>
@@ -566,7 +542,7 @@ function PositionCard({ trading }: { trading: DashboardTradingSummaryRead }) {
                   <Link href="/data/sources">同步持仓数据</Link>
                 </Button>
                 <Button asChild size="sm" variant="outline">
-                  <Link href="/portfolio/positions">查看账户与持仓</Link>
+                  <Link href="/portfolio/accounts">查看账户与持仓</Link>
                 </Button>
               </EmptyActionGroup>
             }
@@ -582,26 +558,24 @@ function PositionCard({ trading }: { trading: DashboardTradingSummaryRead }) {
 function TimelineCard({ items }: { items: DashboardTradingSummaryRead["timeline"] }) {
   return (
     <Card className="bg-card/90 shadow-panel">
-      <CardHeader>
-        <CardTitle className="text-lg">组合事实时间线</CardTitle>
-        <CardDescription>快速回看建议、检查与已发生事实的最新记录。</CardDescription>
-      </CardHeader>
+      <CardHeading size="large" title="组合事实时间线"
+        description="快速回看建议、检查与已发生事实的最新记录。" />
       <CardContent>
         {items.length > 0 ? (
-          <div className="flex flex-col gap-4">
+          <ContentLayout>
             {items.map((item) => (
               <div className="grid gap-3 border-l border-border pl-4" key={item.id}>
-                <div className="flex flex-wrap items-center justify-between gap-3">
+                <InlineGroup justify="between" spacing="default">
                   <p className="font-medium text-foreground">{item.title}</p>
                   <Badge variant="outline">
                     {item.status ? timelineStatusText(item.status) : timelineItemTypeText(item.item_type)}
                   </Badge>
-                </div>
+                </InlineGroup>
                 <p className="text-sm leading-6 text-muted-foreground">{item.description}</p>
                 <p className="text-xs text-muted-foreground">{formatDateTime(item.occurred_at)}</p>
               </div>
             ))}
-          </div>
+          </ContentLayout>
         ) : (
           <EmptyState title="暂无组合事实记录"
             action={

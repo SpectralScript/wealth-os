@@ -1,13 +1,17 @@
 "use client";
 
+import { ActionLink } from "@/components/layout/action-link";
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 
+import { ExpandableCard } from "@/components/layout/expandable-card";
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardHeading, CardTitle } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { TableCell, TableHead, TableRow } from "@/components/ui/table";
 import { Fact } from "@/components/ui/fact-grid";
@@ -92,10 +96,10 @@ function ClosingDashboard({ environment, breadth, activity, sentiment, risk, err
   const { state, trade_date: day } = environment;
   if (!state || !day) return null;
   const status = error ? "unavailable" : environment.status;
-  return <div className="grid min-w-0 gap-3">
+  return <ContentLayout layout="grid" spacing="compact">
     <MarketCloseSummary state={state} regime={environment.regime_v5} day={day} status={status} activity={activity} sentiment={sentiment} risk={risk}
       onViewTrend={onViewTrend} overviewChart={<BreadthCard data={breadth} day={day} />} benchmarks={benchmarks} />
-  </div>;
+  </ContentLayout>;
 }
 
 export function MarketCloseExample() {
@@ -107,7 +111,7 @@ export function MarketCloseExample() {
     { label: "短线情绪", value: "修复" },
     { label: "市场风险", value: "偏高" },
   ];
-  return <div className="grid min-w-0 gap-3">
+  return <ContentLayout layout="grid" spacing="compact">
     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
       <h3 className="text-xl font-semibold tracking-tight">{marketV5Label("M4")}</h3>
       <Badge variant="outline">模拟数据</Badge>
@@ -122,10 +126,8 @@ export function MarketCloseExample() {
     <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <BreadthCard points={demoBreadth} />
       <Card variant="flat">
-        <CardHeader className="px-4 py-3">
-          <CardTitle asChild className="text-sm"><h4>研究方向</h4></CardTitle>
-        </CardHeader>
-        <CardContent className="px-4 pb-4 pt-0">
+        <CardHeading level={4} size="small" title="研究方向" />
+        <CardContent>
           <dl className="grid gap-2.5 text-sm">
             {[
               ["领涨板块", "电子、通信、计算机"], ["对照研究方向", strategyLabel("D")],
@@ -137,7 +139,7 @@ export function MarketCloseExample() {
         </CardContent>
       </Card>
     </div>
-  </div>;
+  </ContentLayout>;
 }
 
 function BreadthCard({ data, day, points: example }: { data?: Breadth; day: string; points?: never }
@@ -224,11 +226,11 @@ export function IntradayReadout({ data }: { data: Intraday }) {
   const selected = data.checkpoints.find(({ slot }) => slot === selectedSlot) ??
     data.checkpoints.filter(({ status, point }) => status === "observed" && point).at(-1) ?? data.checkpoints[0];
   const selectedPoint = selected?.status === "observed" ? selected.point : null;
-  return <div className="grid min-w-0 gap-3">
-    <div className="flex flex-wrap items-baseline gap-2">
+  return <ContentLayout layout="grid" spacing="compact">
+    <InlineGroup align="baseline">
       <Badge variant="outline">临时状态</Badge>
       <span className="text-xs text-muted-foreground">{data.trade_date} · 北京时间</span>
-    </div>
+    </InlineGroup>
     {selected ? <Card variant="flat">
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 border-b px-4 py-2">
         <CardTitle asChild><h3>观测快照</h3></CardTitle>
@@ -281,14 +283,14 @@ export function IntradayReadout({ data }: { data: Intraday }) {
     </DataTable>
     <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
       <p>领涨行业按有效成分等权涨幅排序。成交额比较需要此前 20 个交易日同一分钟的有效记录。</p>
-      <Button asChild variant="link" size="sm" className="h-auto p-0 text-xs">
+      <Button asChild variant="outline" size="sm" className="h-auto min-h-9 max-w-full whitespace-normal">
         <Link href="/market/indices/industries" prefetch={false}>查看行业收盘强弱</Link>
       </Button>
     </div>
     {data.checkpoints.some((row) => row.status === "unverified") ? <p className="text-xs text-muted-foreground">
-      当前数据源未提供可核验实时行情。<Link href="/data/sources" className="underline underline-offset-2">查看数据源</Link>
+      当前数据源未提供可核验实时行情。<ActionLink href="/data/sources">查看数据源</ActionLink>
     </p> : null}
-  </div>;
+  </ContentLayout>;
 }
 
 export function MarketObservationAgenda() {
@@ -300,13 +302,19 @@ export function MarketObservationAgenda() {
     ["盘后", "计算并确认收盘状态"],
     ["周末", "复核中期趋势、风格变化及策略表现", "策略目录", "/quant/strategies"],
   ];
-  return <details className="mt-3 text-sm text-muted-foreground">
-    <summary className="cursor-pointer font-medium">每日观察节奏 · 北京时间</summary>
-    <dl className="mt-2 grid gap-x-5 gap-y-2 sm:grid-cols-2 xl:grid-cols-3">
-      {checkpoints.map(([time, task, action, link]) => <div key={time}>
-        <dt className="font-medium text-foreground">{time}</dt>
-        <dd className="text-xs">{task}{link ? <> · <Link className="underline underline-offset-2" href={link}>{action}</Link></> : null}</dd>
-      </div>)}
-    </dl>
-  </details>;
+  return (
+    <ExpandableCard title="每日观察节奏" description="北京时间 · 盘前、盘中、盘后与周末" action="观察安排">
+      <CardContent>
+        <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {checkpoints.map(([time, task, action, link]) => <div key={time}>
+            <dt className="font-medium tabular-nums">{time}</dt>
+            <dd className="grid gap-2 text-sm text-muted-foreground">
+              {task}
+              {link && <ActionLink className="text-foreground" href={link}>{action}</ActionLink>}
+            </dd>
+          </div>)}
+        </dl>
+      </CardContent>
+    </ExpandableCard>
+  );
 }

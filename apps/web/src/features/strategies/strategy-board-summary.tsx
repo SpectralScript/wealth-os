@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
@@ -36,11 +37,11 @@ export function StrategyBoardSummary({ code, route, pending }: {
     <section aria-labelledby="strategy-summary-title">
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 border-b bg-muted/30">
         <CardTitle asChild><h2 id="strategy-summary-title">策略概要</h2></CardTitle>
-        {definition ? <div className="flex flex-wrap gap-2" role="group" aria-label="策略定位与研究周期">
+        {definition ? <InlineGroup align="stretch" role="group" aria-label="策略定位与研究周期">
           <Badge variant="outline">{strategyTrackLabels[definition.track]}</Badge>
           {definition.product ? <Badge variant="outline">{strategyProductLabels[definition.product]}</Badge> : null}
           {horizon ? <Badge variant="outline">初始周期 {horizon}</Badge> : null}
-        </div> : null}
+        </InlineGroup> : null}
       </CardHeader>
       <CardContent>
         <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-3">

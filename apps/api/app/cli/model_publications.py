@@ -44,9 +44,12 @@ def publish(
     owner_email: str, entries: list[dict[str, Any]], *, archived: bool = False
 ) -> list[str]:
     """只登记通过展示契约校验的既有研究结果。"""
-    from wealth_quant import WorkspaceConfig, open_workspace
-    from wealth_quant.data import DataVersionId
-    from wealth_quant.workspace.model_publications import publish_model_research
+    from app.infrastructure.wealth_quant.contracts.publications import (
+        DataVersionId,
+        WorkspaceConfig,
+        open_workspace,
+        publish_model_research,
+    )
 
     with SessionLocal() as db:
         owner = db.scalar(select(User).where(User.email == owner_email, User.is_active.is_(True)))

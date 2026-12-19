@@ -2,8 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-import { PageHeader } from "@/components/layout/page-header";
-import { PageStack } from "@/components/layout/page-layout";
+import { WorkspacePage } from "@/components/layout/workspace-page";
 import {
   getWorkflowWorkspaceDefinition,
   workflowDefinitions,
@@ -230,7 +229,7 @@ export function ResearchCenter({
   if (!accessToken) {
     return (
       <Card>
-        <CardContent className="p-6">
+        <CardContent>
           <LoginRequiredState>请先登录后查看研究。</LoginRequiredState>
         </CardContent>
       </Card>
@@ -250,19 +249,16 @@ export function ResearchCenter({
   const workspaceDefinition = getWorkflowWorkspaceDefinition("research", workspace);
 
   return (
-    <PageStack>
-      {showIntro ? (
-        <PageHeader
-          actionItems={[
-            { href: "/quant/projects", label: "查看量化项目" },
-            { href: "/research/watchlists", label: "管理观察清单" },
-            { href: "/quant/experiments", label: "运行量化实验" },
-          ]}
-          actionsLabel="研究快捷入口"
-          description={workflowDefinitions.research.description}
-          title={workflowDefinitions.research.title}
-        />
-      ) : null}
+    <WorkspacePage embedded={!showIntro}
+      actionItems={[
+        { href: "/quant/projects", label: "查看量化项目" },
+        { href: "/research/watchlists", label: "管理观察清单" },
+        { href: "/quant/experiments", label: "运行量化实验" },
+      ]}
+      actionsLabel="研究快捷入口"
+      description={workflowDefinitions.research.description}
+      title={workflowDefinitions.research.title}
+    >
       {state.status === "loading" ? <LoadingState>正在加载研究数据...</LoadingState> : null}
       {state.status === "error" ? (
         <Alert variant="destructive">
@@ -359,6 +355,6 @@ export function ResearchCenter({
           <ResearchStrategyPanel />
         </ResearchWorkspaceFrame>
       ) : null}
-    </PageStack>
+    </WorkspacePage>
   );
 }

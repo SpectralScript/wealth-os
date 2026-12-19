@@ -1,11 +1,13 @@
 "use client";
 
+import { ContentLayout } from "@/components/ui/content-layout";
 import { FormEvent, useState } from "react";
 
+import { DatePickerField } from "@/components/ui/date-picker-field";
+import { InputField } from "@/components/ui/input-field";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { DatePicker } from "@/components/ui/date-picker";
 import {
   Dialog,
   DialogContent,
@@ -181,7 +183,7 @@ export function SymbolChangeDialog({
             </AlertDescription>
           </Alert>
           <FieldGroup>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <ContentLayout layout="pair">
               <Field data-disabled>
                 <FieldLabel htmlFor="symbol-change-current-symbol">
                   当前代码
@@ -195,70 +197,45 @@ export function SymbolChangeDialog({
                   当前路由对应的永久证券身份，不允许手工替换。
                 </FieldDescription>
               </Field>
-              <Field>
-                <FieldLabel htmlFor="symbol-change-new-symbol">
-                  生效后新代码
-                </FieldLabel>
-                <Input
-                  autoCapitalize="characters"
-                  id="symbol-change-new-symbol"
-                  maxLength={40}
-                  onChange={(event) => setNewSymbol(event.target.value)}
-                  placeholder="例如：600001.SH"
-                  value={newSymbol}
-                />
-              </Field>
-            </div>
-            <Field>
-              <FieldLabel htmlFor="symbol-change-effective-date">
-                代码变更生效日
-              </FieldLabel>
-              <DatePicker
-                aria-label="选择代码变更生效日"
-                id="symbol-change-effective-date"
-                onChange={setEffectiveDate}
-                value={effectiveDate}
+              <InputField label="生效后新代码"
+                autoCapitalize="characters"
+                id="symbol-change-new-symbol"
+                maxLength={40}
+                onChange={(event) => setNewSymbol(event.target.value)}
+                placeholder="例如：600001.SH"
+                value={newSymbol}
               />
-            </Field>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="symbol-change-authority">
-                  权威发布机构
-                </FieldLabel>
-                <Input
-                  id="symbol-change-authority"
-                  maxLength={160}
-                  onChange={(event) => setSourceAuthority(event.target.value)}
-                  placeholder="例如：上海证券交易所、SEC、上市公司"
-                  value={sourceAuthority}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="symbol-change-document-id">
-                  文件编号
-                </FieldLabel>
-                <Input
-                  id="symbol-change-document-id"
-                  maxLength={160}
-                  onChange={(event) => setSourceDocumentId(event.target.value)}
-                  placeholder="公告编号、8-K accession number 等"
-                  value={sourceDocumentId}
-                />
-              </Field>
-            </div>
-            <Field>
-              <FieldLabel htmlFor="symbol-change-source-reference">
-                权威原文 HTTPS 地址
-              </FieldLabel>
-              <Input
-                id="symbol-change-source-reference"
-                maxLength={2000}
-                onChange={(event) => setSourceReference(event.target.value)}
-                placeholder="https://..."
-                type="url"
-                value={sourceReference}
+            </ContentLayout>
+            <DatePickerField label="代码变更生效日"
+              aria-label="选择代码变更生效日"
+              id="symbol-change-effective-date"
+              onChange={setEffectiveDate}
+              value={effectiveDate}
+            />
+            <ContentLayout layout="pair">
+              <InputField label="权威发布机构"
+                id="symbol-change-authority"
+                maxLength={160}
+                onChange={(event) => setSourceAuthority(event.target.value)}
+                placeholder="例如：上海证券交易所、SEC、上市公司"
+                value={sourceAuthority}
               />
-            </Field>
+              <InputField label="文件编号"
+                id="symbol-change-document-id"
+                maxLength={160}
+                onChange={(event) => setSourceDocumentId(event.target.value)}
+                placeholder="公告编号、8-K accession number 等"
+                value={sourceDocumentId}
+              />
+            </ContentLayout>
+            <InputField label="权威原文 HTTPS 地址"
+              id="symbol-change-source-reference"
+              maxLength={2000}
+              onChange={(event) => setSourceReference(event.target.value)}
+              placeholder="https://..."
+              type="url"
+              value={sourceReference}
+            />
             <Field>
               <FieldLabel htmlFor="symbol-change-published-at">
                 公告发布时间（北京时间）

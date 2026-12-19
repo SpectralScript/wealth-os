@@ -70,7 +70,7 @@ export function MarketMechanismContext({ data }: { data: Snapshot }) {
 
 
   return <details className="text-sm">
-    <summary className="cursor-pointer text-muted-foreground">当前环境解读 · {mechanism}</summary>
+    <summary className="cursor-pointer">当前环境解读 · {mechanism}</summary>
     <div className="mt-2 grid gap-2">
       <p>{observation.interpretation}</p>
       <dl className="grid gap-x-4 gap-y-2 sm:grid-cols-3">
@@ -81,7 +81,7 @@ export function MarketMechanismContext({ data }: { data: Snapshot }) {
       </dl>
       <p className="text-muted-foreground">{observation.review}</p>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Button asChild variant="link" size="sm" className="h-auto p-0">
+        <Button asChild variant="outline" size="sm" className="h-auto min-h-9 max-w-full whitespace-normal">
           <Link href="/quant/routing" prefetch={false}>查看策略路由</Link>
         </Button>
       </div>

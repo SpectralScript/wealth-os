@@ -1,18 +1,20 @@
 "use client";
 
+import { ContentLayout } from "@/components/ui/content-layout";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardHeading, CardTitle } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { FieldGroup } from "@/components/ui/field";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SelectField } from "@/components/ui/select-field";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { PagePagination } from "@/components/ui/table-pagination";
+import { TablePagination } from "@/components/ui/table-pagination";
 import { useSession } from "@/features/auth/session-context";
 import { getJson } from "@/lib/api/core";
 import { cn } from "@/lib/utils";
@@ -98,10 +100,10 @@ function PairFacts({ left, right, link, themes, onCompare }: {
       <p className="text-xs text-muted-foreground">{left.symbol} · {right.symbol}</p>
     </CardHeader>
     <CardContent className="grid gap-2.5 text-sm" aria-live="polite">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <InlineGroup justify="between">
         <span>双窗相关 <strong className="tabular-nums">{metricValue(link?.correlation)}</strong></span>
         {link ? <Badge variant="secondary">{link.stable ? "双窗达标" : "双窗未达标"}</Badge> : null}
-      </div>
+      </InlineGroup>
       <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-1.5">
         {evidence.map(({ label, value, count }) => <div className="contents" key={label}>
           <dt className="text-muted-foreground">{label}</dt>
@@ -112,7 +114,7 @@ function PairFacts({ left, right, link, themes, onCompare }: {
       {shared.length ? <div className="flex flex-wrap gap-1.5" aria-label="共同题材">
         {shared.slice(0, 3).map((name) => <Badge variant="outline" key={name}>{name}</Badge>)}
         {shared.length > 3 ? <Popover>
-          <PopoverTrigger asChild><Button type="button" variant="link" className="h-auto p-0 text-xs">共同题材 {shared.length} 个</Button></PopoverTrigger>
+          <PopoverTrigger asChild><Button type="button" variant="outline" size="sm" className="h-auto min-h-9 max-w-full whitespace-normal">共同题材 {shared.length} 个</Button></PopoverTrigger>
           <PopoverContent aria-label="全部共同题材" collisionPadding={8} className="max-h-64 w-[min(20rem,calc(100vw-2rem))] overflow-y-auto text-sm">
             {shared.join("、")}
           </PopoverContent>
@@ -160,11 +162,9 @@ export function StockClusterRelationships({ day, id, initialFocus, total, onComp
   const opts = (values: LinkMember[]) => values.map((member) => ({ value: member.symbol, label: `${member.name} ${member.symbol}` }));
   const choosePair = (a: string, b: string) => { setAnchor(a); setPaired(b); };
   return <Card variant="inset" density="compact">
-    <CardHeader layout="section">
-      <CardTitle asChild><h3>成员联动矩阵</h3></CardTitle>
-      <CardDescription>每格是两只股票剥离市场波动后的走势相关。可点击矩阵，或选择两只股票核对，空值表示可比样本不足。</CardDescription>
-    </CardHeader>
-    <CardContent className="grid gap-4">
+    <CardHeading layout="section" title="成员联动矩阵"
+      description="每格是两只股票剥离市场波动后的走势相关。可点击矩阵，或选择两只股票核对，空值表示可比样本不足。" />
+    <CardContent layout="grid">
       {query.isError ? <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} />
         : !data ? <LoadingState>正在读取股票配对证据…</LoadingState>
         : !focus || !left || !right ? <EmptyState title="当前群组暂无可比较的成员" />
@@ -176,7 +176,7 @@ export function StockClusterRelationships({ day, id, initialFocus, total, onComp
             <SelectField label="对比股票" value={right.symbol} options={opts(order.map(({ member }) => member))} onChange={setPaired} />
           </FieldGroup>
           <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_17rem]" aria-busy={query.isPlaceholderData}>
-            <div className="grid min-w-0 gap-2">
+            <ContentLayout layout="grid" spacing="tight">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                 {[-1, 0, 1].map((value) => <span className="inline-flex items-center gap-1" key={value}>
                   <span className="size-3 rounded-sm border" style={{ backgroundColor: paint(value) }} />{value > 0 ? "+1 同向" : value === 0 ? "0" : "−1 反向"}
@@ -184,11 +184,10 @@ export function StockClusterRelationships({ day, id, initialFocus, total, onComp
               </div>
               <LinkMatrix symbols={data.matrix_symbols} members={members} links={links} metric={metric} focus={focus} peer={peer}
                 onSelect={choosePair} />
-              {total > matrixSize ? <PagePagination label="联动矩阵" page={page} hasNext={(page + 1) * matrixSize < total}
-                disabled={query.isPlaceholderData} onPageChange={setPage}
-                description={`成员 ${page * matrixSize + 1}–${Math.min((page + 1) * matrixSize, total)} / ${total}`} /> : null}
-            </div>
-            <div className="grid min-w-0 gap-3">
+              {total > matrixSize ? <TablePagination label="联动矩阵" page={page} total={total} pageSize={matrixSize}
+                disabled={query.isPlaceholderData} onPageChange={setPage} /> : null}
+            </ContentLayout>
+            <ContentLayout layout="grid" spacing="compact">
               <PairFacts left={left} right={right} themes={data.themes} onCompare={onCompare}
                 link={links.get(linkKey(left.symbol, right.symbol))} />
               <div className="grid gap-1.5">
@@ -206,7 +205,7 @@ export function StockClusterRelationships({ day, id, initialFocus, total, onComp
                   </Button>)}
                 {order.every(({ value }) => value == null) ? <p className="text-sm text-muted-foreground">该窗口暂无可比相关。</p> : null}
               </div>
-            </div>
+            </ContentLayout>
           </div>
         </>}
     </CardContent>

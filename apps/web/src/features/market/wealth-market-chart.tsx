@@ -27,6 +27,7 @@ import { alignMarketPlot, marketIndicatorPanes, type MarketIndicatorPlot } from 
 import {
   keyPriceLines, MarketPriceStructure, priceBiasPlot, priceEventMarkers, type KeyPriceLine, type MidpointBasis, type MidpointSource,
 } from "./market-price-structure";
+import { MarketRangeInspector } from "./market-range-inspector";
 import { MarketPriceLabels } from "./market-price-labels";
 import { MarketPricePhases, pricePhaseLabels, pricePhaseMarkers } from "./market-price-phases";
 import { MarketTrendControls } from "./market-trend-controls";
@@ -73,6 +74,7 @@ export type MarketChartProps = {
   fitViewport?: boolean;
   followLatest?: boolean;
   chartControls?: ReactNode;
+  dayContext?: (day: string) => ReactNode;
   seriesControls?: ReactNode;
   seriesSelection?: ReactNode;
   additionalPlots?: readonly MarketIndicatorPlot[];
@@ -360,7 +362,7 @@ export function WealthMarketChart({
   amountUnit = "元", amountVisible = true,
   volumePriceVisible = true, volumePriceMarketBackground = false,
   onModeChange, trendSettings, onTrendChange, history, viewport, referencePrice,
-  fitViewport = false, followLatest = false, chartControls, seriesControls, seriesSelection, additionalPlots: externalPlots = noIndicatorPlots, onVisibleDatesChange,
+  fitViewport = false, followLatest = false, chartControls, dayContext, seriesControls, seriesSelection, additionalPlots: externalPlots = noIndicatorPlots, onVisibleDatesChange,
 }: MarketChartProps) {
   const isMobile = useIsMobile();
   const minute = Boolean(minuteTimeZone);
@@ -754,7 +756,21 @@ export function WealthMarketChart({
         <div className="flex min-w-0 flex-wrap items-center gap-0.5" role="group" aria-label="图表工具">
           {trends && onTrendChange ? <MarketTrendControls settings={trends} onChange={onTrendChange} daily={daily} minute={minute} /> : null}
           {seriesControls}
-          {history?.hasMore ? <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs"
+          {!minute && isPriceView && canPlot && !failed && visibleDates && points.length > 1 && (
+            <MarketRangeInspector points={points} dates={visibleDates} format={price.format} candles={showOhlc}
+              onSelect={(day) => {
+                const index = byDate.get(day);
+                if (index !== undefined) selectBar(index);
+              }}
+              onRange={(start) => {
+                const from = points.findIndex((row) => row.trade_date >= start);
+                if (from < 0) return;
+                preserveExplicitSelection.current = false;
+                setViewRange({ from: from - 0.5, to: points.length - 0.5 }, true);
+                setActiveDate(undefined);
+              }} />
+          )}
+          {history?.hasMore ? <Button type="button" variant="outline" size="sm" className="px-2"
             disabled={history.pending} onClick={history.loadOlder}>更早行情</Button> : null}
           <Button variant="ghost" size="icon" className="size-7" disabled={failed || !canPlot || points.length < 2}
             aria-label="放大图表" title="放大" onClick={() => zoom(0.72)}><Plus aria-hidden="true" /></Button>
@@ -803,7 +819,7 @@ export function WealthMarketChart({
               disabled={selectedIndex <= 0} onClick={() => selectBar(selectedIndex - 1)}><ChevronLeft aria-hidden="true" /></Button>
             <Button type="button" variant="ghost" size="icon" className="size-7" aria-label="查看后一根 K 线"
               disabled={selectedIndex >= points.length - 1} onClick={() => selectBar(selectedIndex + 1)}><ChevronRight aria-hidden="true" /></Button>
-            {isMobile && analysis ? <Popover>
+            {analysis ? <Popover>
               <PopoverTrigger asChild><Button type="button" variant="outline" size="sm" className="h-7 px-2 text-xs">图表分析</Button></PopoverTrigger>
               <PopoverContent aria-label="所选 K 线图表分析" align="start"
                 className="grid max-h-[min(65dvh,var(--radix-popover-content-available-height))] w-[min(23rem,calc(100vw-1.5rem))] gap-1 overflow-y-auto overscroll-contain p-2">
@@ -811,10 +827,11 @@ export function WealthMarketChart({
                 {visibleDates.start} 至 {visibleDates.end}
               </p> : null}
               {analysis}
-                {selected && showOhlc ? <PricePosition row={selected} daily={daily} /> : null}
+                {isMobile && selected && showOhlc ? <PricePosition row={selected} daily={daily} /> : null}
               </PopoverContent>
             </Popover> : null}
           </div>
+          {daily && dayContext?.(selected.trade_date)}
           {visibleDates && (minute || !isMobile) ? <span className={cn("text-xs tabular-nums text-muted-foreground", isMobile && "sr-only")}
             aria-label={minute ? "当前可见时间" : "当前可见交易日"}>
             {minuteLabel?.format(new Date(visibleDates.start)) ?? visibleDates.start} 至 {minuteLabel?.format(new Date(visibleDates.end)) ?? visibleDates.end}
@@ -826,7 +843,7 @@ export function WealthMarketChart({
         : <MarketVolumePrice point={selected.volume_price}
           tradeDate={selected.trade_date} price={price} mainland={volumePriceMarketBackground} /> : null}
       {selected?.price_phase && canPlot && showPhases ? <MarketPricePhases phase={selected.price_phase} price={price} /> : null}
-      {!isMobile && hasAnalysis ? analysis : null}
+
       {selected && hasOverlays ? <dl aria-label="主图叠加指标"
         className="flex shrink-0 flex-wrap gap-x-3 gap-y-0.5 px-3 py-1 text-xs tabular-nums">
         {additionalPlots.map((plot, index) => !plot.pane ? <div key={plot.id} className="flex min-w-0 items-center gap-1.5">

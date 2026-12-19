@@ -1,16 +1,18 @@
 "use client";
 
+import { instrumentLink } from "@/features/market/instrument-link";
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { FactGrid } from "@/components/ui/fact-grid";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableColumns, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FutuMarketDepthLayout } from "@/features/market/futu-market-depth";
 import { FutuMarketSessionBadge, useFutuMinuteAvailability } from "@/features/market/futu-minute-chart";
@@ -102,32 +104,32 @@ export function StrategyBoardInstrument({ access, code, target, quote, observati
       tradeDate={observation?.trade_date} pricePending={observationQuery.isPending} token={access.token} owner={access.owner} /> : null}
     <Card>
       <CardHeader>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle asChild><h2>{target.name} · 跟踪指标</h2></CardTitle>
-          <div className="flex flex-wrap gap-2">
+        <InlineGroup justify="between">
+          <CardTitle asChild><h2>{instrumentLink(target.symbol, target.name, target.market)} · 跟踪指标</h2></CardTitle>
+          <InlineGroup align="stretch">
             {live ? <Button type="button" variant="outline" size="sm" disabled={observationQuery.isFetching}
               onClick={() => void observationQuery.refetch()}>刷新指标</Button> : null}
             <Button asChild variant="outline" size="sm"><Link href={live ? marketHref : instrumentPath(target)}>查看完整行情</Link></Button>
             <Button asChild variant="outline" size="sm"><Link href={brokerHref}>记录该标的成交</Link></Button>
-          </div>
-        </div>
+          </InlineGroup>
+        </InlineGroup>
         {observation && current ? <CardDescription>{observation.trade_date} 收盘 · {current.source}
           {current.status !== "ok" ? ` · ${observationStatus[current.status]}` : ""}</CardDescription> : null}
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent layout="stack">
         {!live ? <EmptyState title="请先核对证券登记状态" /> : <Tabs value={tab} onValueChange={setTab}>
           <TabsList aria-label="查看标的图表或明细">
             <TabsTrigger value="chart">策略图表</TabsTrigger>
             <TabsTrigger value="metrics">指标与行情明细</TabsTrigger>
           </TabsList>
           <TabsContent value="chart" className="flex flex-col gap-4 data-[state=inactive]:hidden">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <InlineGroup align="baseline" justify="between">
               <h3 className="text-base font-semibold">{view.title}</h3>
               <FutuMarketSessionBadge availability={availability} />
               <MarketChartAdjustmentControl value={adjustment} onChange={setAdjustment} />
               {localStateBoard && local.data?.state && local.data.trade_date === observation?.trade_date ?
                 <Badge variant="outline">{local.data.state.labels.map((label) => scopedRegimeLabel(label, "stock")).join("、") || "个股状态待识别"}</Badge> : null}
-            </div>
+            </InlineGroup>
             {comparison.length ? <div className="max-w-xl">
               <StrategyBoardComparison title={view.comparison === "session" ? "收盘时点收益拆分（对数口径）" : "截至收盘收益对照"}
                 items={comparison.map((item) => ({
@@ -181,8 +183,7 @@ export function StrategyBoardInstrument({ access, code, target, quote, observati
               上方策略指标沿用原始日线口径。相对沪深300采用同一交易日的累计对数收益差。下方行情使用「策略图表」所选复权口径。
             </p>
             {closeRows.length ? <Table aria-label="最近收盘行情">
-              <TableHeader><TableRow><TableHead>交易日</TableHead><TableHead>收盘价</TableHead>
-                <TableHead>最高 / 最低</TableHead><TableHead>成交额</TableHead></TableRow></TableHeader>
+              <TableColumns columns={["交易日", "收盘价", "最高 / 最低", "成交额"]} />
               <TableBody>{closeRows.slice(-5).reverse().map((row) => <TableRow key={row.trade_date}>
                 <TableCell>{row.trade_date}</TableCell><TableCell className="tabular-nums">
                   <MetricHistoryButton subject={chartSubject} metric={{ key: "close", label: "收盘价", unit: "price" }}>{formatBoardValue(row.close)}</MetricHistoryButton>

@@ -32,7 +32,7 @@ from app.domain.automation_plans import (
     first_review,
     review_window,
 )
-from app.domain.risk_execution import canonical, content_hash
+from app.domain.execution_identity import canonical, content_hash
 from app.domain.strategy_applications import (
     StrategyApplicationConflict,
     StrategyInputError,

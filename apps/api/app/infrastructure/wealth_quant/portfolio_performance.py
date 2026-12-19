@@ -23,6 +23,7 @@ def evaluate(request: QuantPortfolioPerformanceRequest) -> Mapping[str, object]:
     return evaluate_portfolio_period(
         start,
         end,
+        cash_adjustment=request.facts.cash_adjustment,
         external_flows=tuple(
             PeriodCashFlow(row.occurred_at, row.amount) for row in request.facts.cash_flows
         ),

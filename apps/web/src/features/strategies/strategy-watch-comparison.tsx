@@ -1,14 +1,17 @@
 "use client";
 
+import { instrumentLink } from "@/features/market/instrument-link";
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useQueries } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useId, useState } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -76,12 +79,10 @@ export function StrategyWatchComparison({ code, access, targets, selectedIds, on
       return subject ? [{ subject, subtitle: subject.symbol, instrumentId: target.instrument_id }] : [];
     });
   return <Card id="strategy-comparison" className="min-w-0 scroll-mt-24">
-    <CardHeader>
-      <CardTitle asChild><h2>历史比较与数据覆盖</h2></CardTitle>
-      <CardDescription>选择最多 {strategyComparisonLimit} 个跟踪标的，比较本策略的信号、佐证和风险指标。</CardDescription>
-    </CardHeader>
-    <CardContent className="flex min-w-0 flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="参与比较的标的">
+    <CardHeading level={2} title="历史比较与数据覆盖"
+      description={<>选择最多 {strategyComparisonLimit} 个跟踪标的，比较本策略的信号、佐证和风险指标。</>} />
+    <CardContent layout="stack">
+      <InlineGroup role="group" aria-label="参与比较的标的">
         {selected.map((target) => <Button type="button" key={target.instrument_id} size="sm" variant="secondary"
           onClick={() => onChange(selectedIds.filter((id) => id !== target.instrument_id))}
           aria-label={`将${target.name}移出比较`}>
@@ -94,9 +95,9 @@ export function StrategyWatchComparison({ code, access, targets, selectedIds, on
           </SelectItem>)}</SelectContent>
         </Select> : null}
         <span className="text-xs text-muted-foreground">{selected.length} / {strategyComparisonLimit}</span>
-      </div>
+      </InlineGroup>
       {selected.length === 0 ? <EmptyState title="请选择比较标的">从跟踪列表中加入标的后即可查看历史图表。</EmptyState> : <>
-        <div className="flex flex-wrap items-end gap-3">
+        <InlineGroup align="end" spacing="default">
           <Field className="min-w-0 flex-1 gap-1.5 sm:max-w-xs">
             <FieldLabel htmlFor={`${uid}-metric`}>比较指标</FieldLabel>
             <Select value={metric.key} onValueChange={setKey}>
@@ -107,8 +108,8 @@ export function StrategyWatchComparison({ code, access, targets, selectedIds, on
               </SelectGroup>)}</SelectContent>
             </Select>
           </Field>
-        </div>
-        {themeMode ? <div className="flex flex-wrap items-center gap-2">
+        </InlineGroup>
+        {themeMode ? <InlineGroup>
           {themeOptions.length > 1 ? <Select value={singleTheme || "related"} onValueChange={(value) => setThemeSymbol(value === "related" ? "" : value)}>
             <SelectTrigger aria-label="选择关联题材" className="w-full sm:max-w-xs"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -122,7 +123,7 @@ export function StrategyWatchComparison({ code, access, targets, selectedIds, on
           </p>
           {themeQueries.some((query) => query.isError) ? <Button type="button" size="sm" variant="outline"
             onClick={() => themeQueries.filter((query) => query.isError).forEach((query) => void query.refetch())}>重试题材关联</Button> : null}
-        </div> : null}
+        </InlineGroup> : null}
         {entries.length ? <ComparisonHistory key={metric.key} metric={metric} entries={entries} access={access} code={code}
           alternatives={metrics.flatMap((candidate) => selected.flatMap((target) => {
             const subject = comparisonSubject(candidate, target, kind);
@@ -168,7 +169,7 @@ function ComparisonHistory({ metric, entries, access, code, alternatives }: {
         }))} />
       {metric.note ? <p className="text-xs leading-relaxed text-muted-foreground">{metric.note}</p> : null}
     </CardContent></figure></Card>
-    <div className="flex flex-col gap-2">
+    <ContentLayout spacing="tight">
       <div className="flex flex-wrap items-baseline justify-between gap-1">
         <h3 className="text-sm font-semibold">最新值与已加载数据覆盖</h3>
         <p className="text-xs text-muted-foreground">{eventDates ? "有值观测 / 各自返回的披露记录" : "有值交易日 / 至少一个序列返回记录的交易日"}</p>
@@ -184,8 +185,8 @@ function ComparisonHistory({ metric, entries, access, code, alternatives }: {
           const sample = metric.sampleKey ? latest?.values[metric.sampleKey] : undefined;
           return <Card key={instrumentId ?? subject.symbol} variant="flat" density="compact"><CardContent className="flex flex-col gap-2 text-sm">
             <div>
-              <p className="break-words font-medium">{subject.name}</p>
-              <p className="break-words text-xs text-muted-foreground">{subtitle}</p>
+              <p className="break-words font-medium">{instrumentId ? instrumentLink(subject.symbol, subject.name) : subject.name}</p>
+              {!instrumentId && <p className="break-words text-xs text-muted-foreground">{subtitle}</p>}
             </div>
             <div className="tabular-nums">
               <MetricHistoryButton subject={{ ...subject, asOf: timeline.latest.end }} metric={metric} className="-ml-1.5 text-base font-semibold">
@@ -212,6 +213,6 @@ function ComparisonHistory({ metric, entries, access, code, alternatives }: {
           </CardContent></Card>;
         })}
       </div>
-    </div>
+    </ContentLayout>
   </>;
 }

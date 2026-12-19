@@ -2,15 +2,15 @@ from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, FiniteFloat
-from wealth_quant.features.chart_volume_context import (
+
+from app.infrastructure.wealth_quant.contracts.market import (
     PriceRegion,
     PriceTrend,
     VolumeCombinationCode,
+    VolumePriceCode,
     VolumeSetupCode,
     VolumeSetupStatus,
 )
-from wealth_quant.features.chart_volume_price import VolumePriceCode
-
 from app.schemas.market_regime_v5 import RegimeCode
 
 

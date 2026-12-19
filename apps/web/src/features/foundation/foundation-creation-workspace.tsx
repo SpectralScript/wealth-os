@@ -1,5 +1,4 @@
-import { PageHeader } from "@/components/layout/page-header";
-import { PageStack } from "@/components/layout/page-layout";
+import { WorkspacePage } from "@/components/layout/workspace-page";
 import { EmptyState, type EmptyStateActionItem } from "@/components/ui/feedback-state";
 
 export function FoundationCreationWorkspace({
@@ -10,12 +9,11 @@ export function FoundationCreationWorkspace({
   title: string;
 }) {
   return (
-    <PageStack>
-      <PageHeader title={title} />
+    <WorkspacePage title={title}>
       <EmptyState
         actionItems={actionItems}
         title="此功能暂未开放"
       />
-    </PageStack>
+    </WorkspacePage>
   );
 }

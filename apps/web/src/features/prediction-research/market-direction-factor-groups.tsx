@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { WorkspaceBoardTable } from "@/components/layout/workspace-board-table";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { FactGrid } from "@/components/ui/fact-grid";
 import { FieldGroup } from "@/components/ui/field";
 import { SelectField } from "@/components/ui/select-field";
@@ -41,11 +41,9 @@ export function MarketDirectionFactorGroups({ report, activeHorizon }: { report:
   const coverage = report.coverage.find((row) => row.key === selected?.key);
   const progress = report.forward.periods.find((row) => row.horizon === activeHorizon);
   return <Card variant="inset" density="compact">
-    <CardHeader>
-      <CardTitle asChild><h3>M02 市场因子增量研究</h3></CardTitle>
-      <CardDescription>每次在冻结基准上加入一组因子。统计区间按交易日分块估计。</CardDescription>
-    </CardHeader>
-    <CardContent className="grid min-w-0 gap-4">
+    <CardHeading title="M02 市场因子增量研究"
+      description="每次在冻结基准上加入一组因子。统计区间按交易日分块估计。" />
+    <CardContent layout="grid">
       <WorkspaceBoardTable label="四周期市场因子命中率变化" rows={report.horizons}
         rowKey={(row) => String(row.horizon)} columns={[
           { id: "horizon", label: "预测周期", render: (row) => `${row.horizon} 日` },

@@ -3,17 +3,16 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 
+import { DatePickerField } from "@/components/ui/date-picker-field";
+import { InputField, TextareaField } from "@/components/ui/input-field";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Pager } from "@/components/ui/cursor-pager";
-import { DatePicker } from "@/components/ui/date-picker";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { createRequestId } from "@/lib/api/core";
 import { fetchResearchEvidencePage, fetchResearchHypotheses } from "@/lib/api/research-judgments";
 import { addConclusion, addEvent, type Conclusion, type EventInput } from "@/lib/api/research-synthesis";
@@ -30,7 +29,7 @@ export const eventTypes: Record<EventInput["event_type"], string> = {
 function EvidencePicker({ access, facts, chosen, setChosen, disabled }: {
   access: JudgmentAccess; facts?: boolean; chosen: string[]; setChosen: (value: string[]) => void; disabled: boolean;
 }) {
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const limit = facts ? 6 : 8;
   const query = useQuery({
     queryKey: [...evidenceKey(access), "page", cursor],
@@ -62,7 +61,7 @@ function EvidencePicker({ access, facts, chosen, setChosen, disabled }: {
           </Field>
         );
       })}
-      {query.data && (cursor || query.data.next_cursor) ? <Pager cursor={cursor} next={query.data.next_cursor} onChange={setCursor} disabled={disabled || query.isFetching} /> : null}
+      {query.data && (cursor || query.data.next_cursor) ? <Pager label="研究证据" path={cursorPath} next={query.data.next_cursor} onChange={setCursor} disabled={disabled || query.isFetching} /> : null}
     </FieldSet>
   );
 }
@@ -70,7 +69,7 @@ function EvidencePicker({ access, facts, chosen, setChosen, disabled }: {
 function HypothesisPicker({ access, selected, onSelect, disabled }: {
   access: JudgmentAccess; selected: string; onSelect: (value: string) => void; disabled: boolean;
 }) {
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const query = useQuery({
     queryKey: ["research-hypotheses", access.owner, access.id, "page", cursor],
     queryFn: ({ signal }) => fetchResearchHypotheses(access.token, access.id, cursor, signal),
@@ -89,7 +88,7 @@ function HypothesisPicker({ access, selected, onSelect, disabled }: {
       {query.isPending ? <LoadingState>正在读取假设版本</LoadingState> : null}
       {query.isError ? <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} /> : null}
       {query.data && !items.length ? <p className="text-sm text-muted-foreground">先在项目的研究假设区登记一个版本。</p> : null}
-      {query.data && (cursor || query.data.next_cursor) ? <Pager cursor={cursor} next={query.data.next_cursor} disabled={disabled || query.isFetching} onChange={(next) => {
+      {query.data && (cursor || query.data.next_cursor) ? <Pager label="研究假设" path={cursorPath} next={query.data.next_cursor} disabled={disabled || query.isFetching} onChange={(next) => {
         onSelect("");
         setCursor(next);
       }} /> : null}
@@ -140,8 +139,7 @@ function ConclusionForm({ access, previous, onSaved }: {
   return (
     <form className="flex flex-col gap-4" onSubmit={submit}>
       <FieldGroup className="gap-4">
-        <Field><FieldLabel htmlFor="conclusion-title">结论标题</FieldLabel>
-          <Input id="conclusion-title" name="title" required maxLength={160} disabled={disabled} defaultValue={previous?.title} /></Field>
+        <InputField label="结论标题" id="conclusion-title" name="title" required maxLength={160} disabled={disabled} defaultValue={previous?.title} />
         <Field>
           <FieldLabel htmlFor="conclusion-evidence-level">证据层次</FieldLabel>
           <Select value={level || "none"} disabled={disabled} onValueChange={(value) => setLevel(value === "none" ? "" : value as ResearchEvidenceLevel)}>
@@ -153,12 +151,9 @@ function ConclusionForm({ access, previous, onSaved }: {
           </Select>
           <FieldDescription id="conclusion-level-help">{level ? evidenceLevelScope[level] : "请按证据实际覆盖的研究阶段选择。"}</FieldDescription>
         </Field>
-        <Field><FieldLabel htmlFor="conclusion-summary">结论陈述</FieldLabel>
-          <Textarea id="conclusion-summary" name="summary" required maxLength={1000} disabled={disabled} defaultValue={previous?.summary} /></Field>
-        <Field><FieldLabel htmlFor="conclusion-scope">适用范围</FieldLabel>
-          <Textarea id="conclusion-scope" name="scope" required maxLength={1000} disabled={disabled} defaultValue={previous?.scope} /></Field>
-        <Field><FieldLabel htmlFor="conclusion-condition">失效条件</FieldLabel>
-          <Textarea id="conclusion-condition" name="condition" required maxLength={1000} disabled={disabled} defaultValue={previous?.invalidation_condition} /></Field>
+        <TextareaField label="结论陈述" id="conclusion-summary" name="summary" required maxLength={1000} disabled={disabled} defaultValue={previous?.summary} />
+        <TextareaField label="适用范围" id="conclusion-scope" name="scope" required maxLength={1000} disabled={disabled} defaultValue={previous?.scope} />
+        <TextareaField label="失效条件" id="conclusion-condition" name="condition" required maxLength={1000} disabled={disabled} defaultValue={previous?.invalidation_condition} />
         <HypothesisPicker access={access} selected={hypothesis} onSelect={setHypothesis} disabled={disabled} />
         <EvidencePicker access={access} chosen={proof} setChosen={setProof} disabled={disabled} />
       </FieldGroup>
@@ -206,21 +201,17 @@ function EventForm({ access, onSaved }: { access: JudgmentAccess; onSaved: (id: 
   return (
     <form className="flex flex-col gap-4" onSubmit={submit}>
       <FieldGroup className="gap-4">
-        <Field><FieldLabel htmlFor="event-title">事件标题</FieldLabel>
-          <Input id="event-title" name="title" required maxLength={160} disabled={disabled} /></Field>
+        <InputField label="事件标题" id="event-title" name="title" required maxLength={160} disabled={disabled} />
         <Field><FieldLabel htmlFor="event-type">事件类型</FieldLabel>
           <Select value={type} onValueChange={(value) => setType(value as EventInput["event_type"])} disabled={disabled}>
             <SelectTrigger id="event-type" className="w-full"><SelectValue placeholder="选择事件类型" /></SelectTrigger>
             <SelectContent><SelectGroup>{Object.entries(eventTypes).map(([value, name]) => <SelectItem key={value} value={value}>{name}</SelectItem>)}</SelectGroup></SelectContent>
           </Select>
         </Field>
-        <Field><FieldLabel htmlFor="event-entities">涉及对象（多个对象用逗号分隔）</FieldLabel>
-          <Input id="event-entities" name="entities" required maxLength={400} disabled={disabled} /></Field>
-        <Field><FieldLabel htmlFor="event-published">来源发布日期（北京时间）</FieldLabel>
-          <DatePicker id="event-published" aria-label="来源发布日期（北京时间）" value={published} onChange={setPublished} disabled={disabled} /></Field>
+        <InputField label="涉及对象（多个对象用逗号分隔）" id="event-entities" name="entities" required maxLength={400} disabled={disabled} />
+        <DatePickerField label="来源发布日期（北京时间）" id="event-published" aria-label="来源发布日期（北京时间）" value={published} onChange={setPublished} disabled={disabled} />
         <EvidencePicker access={access} facts chosen={facts} setChosen={setFacts} disabled={disabled} />
-        <Field><FieldLabel htmlFor="event-assessment">人工研判（可选）</FieldLabel>
-          <Textarea id="event-assessment" name="assessment" maxLength={1000} disabled={disabled} /></Field>
+        <TextareaField label="人工研判（可选）" id="event-assessment" name="assessment" maxLength={1000} disabled={disabled} />
       </FieldGroup>
       {mutation.isError ? <ApiErrorAlert error={mutation.error} /> : null}
       <Button type="submit" className="w-fit" disabled={disabled || !ready}>{disabled ? "保存中" : "保存待复核事件"}</Button>
@@ -254,8 +245,7 @@ export function ResearchReviewDialog({ label, save, onSaved, disabled }: {
       <DialogContent>
         <DialogHeader><DialogTitle>{label}</DialogTitle><DialogDescription>说明理由，保存本次人工处置。</DialogDescription></DialogHeader>
         <form className="flex flex-col gap-4" onSubmit={submit}>
-          <FieldGroup><Field><FieldLabel htmlFor="synthesis-review-reason">处置理由</FieldLabel>
-            <Textarea id="synthesis-review-reason" name="reason" required maxLength={1000} disabled={mutation.isPending} /></Field></FieldGroup>
+          <FieldGroup><TextareaField label="处置理由" id="synthesis-review-reason" name="reason" required maxLength={1000} disabled={mutation.isPending} /></FieldGroup>
           {mutation.isError ? <ApiErrorAlert error={mutation.error} /> : null}
           <Button type="submit" className="w-fit" disabled={mutation.isPending}>确认处置</Button>
         </form>

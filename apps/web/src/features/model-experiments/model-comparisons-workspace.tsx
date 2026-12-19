@@ -5,8 +5,8 @@ import { useId, useState } from "react";
 
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Pager } from "@/components/ui/cursor-pager";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -49,15 +49,8 @@ export function ModelComparisonsWorkspace(props: WorkspaceProps) {
   const params = useSearchParams();
   const selected = params.get("comparisonId") ?? "";
   const initial = params.get("baselineRunId") ?? "";
-  return (
-    <>
-      <Button asChild className="self-start" variant="outline">
-        <Link href={selected ? COMPARISONS_PATH : EXPERIMENTS_PATH}>{selected ? "返回试验比较" : "返回模型实验"}</Link>
-      </Button>
-      {selected ? <SavedComparison token={props.token} owner={props.owner} id={selected} /> : (
-        <ComparisonForm key={initial} {...props} initial={initial} />
-      )}
-    </>
+  return selected ? <SavedComparison token={props.token} owner={props.owner} id={selected} /> : (
+    <ComparisonForm key={initial} {...props} initial={initial} />
   );
 }
 
@@ -77,8 +70,8 @@ function ComparisonForm({ token, owner, canManage, initial }: WorkspaceProps & {
   const client = useQueryClient();
   const [baseline, selectBaseline] = useState(initial);
   const [candidate, selectCandidate] = useState("");
-  const [runsCursor, setRunsCursor] = useState("");
-  const [historyCursor, setHistoryCursor] = useState("");
+  const [runsCursor, setRunsCursor, runsCursorPath] = useCursorPager();
+  const [historyCursor, setHistoryCursor, historyCursorPath] = useCursorPager();
   const historyKey = ["model-comparisons", owner];
   const runs = useQuery({
     queryKey: ["model-comparison-runs", owner, runsCursor],
@@ -113,8 +106,8 @@ function ComparisonForm({ token, owner, canManage, initial }: WorkspaceProps & {
   return (
     <>
       <Card>
-        <CardHeader><CardTitle>试验比较</CardTitle></CardHeader>
-        <CardContent className="flex min-w-0 flex-col gap-4">
+        <CardHeading title="试验比较" />
+        <CardContent layout="stack">
           {runs.isPending ? <LoadingState>正在读取可比较的验证运行</LoadingState> : null}
           {runs.isError ? <ApiErrorAlert error={runs.error} onRetry={() => void runs.refetch()} /> : null}
           {runs.data && !runs.data.items.length && !runsCursor ? (
@@ -135,7 +128,7 @@ function ComparisonForm({ token, owner, canManage, initial }: WorkspaceProps & {
               </FieldGroup>
               <FieldDescription>每次比较一份基线结果和一份候选结果。保存后可在历史记录中查看对应的两次运行。</FieldDescription>
               {runsCursor || runs.data.next_cursor ? (
-                <Pager cursor={runsCursor} next={runs.data.next_cursor} onChange={setRunsCursor} disabled={busy || runs.isFetching} />
+                <Pager label="待比较运行" path={runsCursorPath} next={runs.data.next_cursor} onChange={setRunsCursor} disabled={busy || runs.isFetching} />
               ) : null}
               <Button type="submit" disabled={busy || !baseline || !candidate || baseline === candidate}>
                 {preview.isPending ? "正在核对…" : "核对比较口径"}
@@ -155,8 +148,8 @@ function ComparisonForm({ token, owner, canManage, initial }: WorkspaceProps & {
         </>
       ) : null}
       <Card>
-        <CardHeader><CardTitle>比较历史</CardTitle></CardHeader>
-        <CardContent className="flex min-w-0 flex-col gap-3">
+        <CardHeading title="比较历史" />
+        <CardContent layout="stack" spacing="compact">
           {history.isPending ? <LoadingState>正在读取比较历史</LoadingState> : null}
           {history.isError ? <ApiErrorAlert error={history.error} onRetry={() => void history.refetch()} /> : null}
           {history.data ? (
@@ -168,7 +161,7 @@ function ComparisonForm({ token, owner, canManage, initial }: WorkspaceProps & {
                   </Link>
                 </li>)}
               </ul> : <EmptyState title="暂无比较记录" />}
-              {historyCursor || history.data.next_cursor ? <Pager cursor={historyCursor} next={history.data.next_cursor} onChange={setHistoryCursor} /> : null}
+              {historyCursor || history.data.next_cursor ? <Pager label="比较历史" path={historyCursorPath} next={history.data.next_cursor} disabled={history.isFetching} onChange={setHistoryCursor} /> : null}
             </>
           ) : null}
         </CardContent>

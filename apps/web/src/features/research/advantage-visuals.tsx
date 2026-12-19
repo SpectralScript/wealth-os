@@ -1,5 +1,6 @@
 "use client";
 
+import { CardGrid } from "@/components/layout/page-layout";
 import dynamic from "next/dynamic";
 
 import { Card, CardContent } from "@/components/ui/card";
@@ -58,9 +59,9 @@ export function EdgeComparison({ result, sample }: { result: Edge; sample: Sampl
   const bins = [...aligned.values()].sort((a, b) => (a.lower ?? -Infinity) - (b.lower ?? -Infinity));
   const maxShare = Math.max(0.01, ...bins.flatMap((bin) => samples.map((key) => share(key, binKey(bin)) ?? 0)));
 
-  return <section aria-label="历史参照与样本外对照" className="grid min-w-0 items-start gap-3 lg:grid-cols-2">
+  return <CardGrid aria-label="历史参照与样本外对照" layout="pair" align="start">
     <Card variant="flat">
-      <CardContent className="grid gap-3 p-4">
+      <CardContent layout="grid" spacing="compact">
         <div>
           <h4 className="text-sm font-semibold">净期望与 95% 置信区间</h4>
           <p className="text-xs text-muted-foreground">圆点为均值，横线为区间，中央竖线为零。</p>
@@ -95,7 +96,7 @@ export function EdgeComparison({ result, sample }: { result: Edge; sample: Sampl
       </CardContent>
     </Card>
     <Card variant="flat">
-      <CardContent className="grid gap-2 p-4">
+      <CardContent layout="grid" spacing="tight">
         <div>
           <h4 className="text-sm font-semibold">净收益分布</h4>
           <p className="text-xs text-muted-foreground">组内占比以该研究区间的已知结果数为分母。</p>
@@ -117,5 +118,5 @@ export function EdgeComparison({ result, sample }: { result: Edge; sample: Sampl
         </dl> : <EmptyState title="暂无已知的分布结果" />}
       </CardContent>
     </Card>
-  </section>;
+  </CardGrid>;
 }

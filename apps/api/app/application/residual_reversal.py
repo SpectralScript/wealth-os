@@ -7,6 +7,7 @@ from uuid import UUID
 from sqlalchemy import select
 
 from app.application.research_projects import ResearchProjects, utc
+from app.domain.execution_identity import content_hash
 from app.domain.research_judgments import CHINA
 from app.domain.residual_reversal import (
     FrozenReversalStudy,
@@ -18,7 +19,6 @@ from app.domain.residual_reversal import (
     ReversalReview,
 )
 from app.domain.residual_reversal_replay import ReversalReplayInput, ReversalReplayRead
-from app.domain.risk_execution import content_hash
 from app.infrastructure.wealth_quant.residual_reversal import evaluate_reversal, replay_reversal
 from app.models.research_judgment import ResearchHypothesis
 from app.models.research_project import ResearchProject

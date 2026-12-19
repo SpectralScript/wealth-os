@@ -1,9 +1,9 @@
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.schemas.market import CorporateActionRead
 
@@ -99,9 +99,7 @@ class CorporateActionEntitlementRead(BaseModel):
     created_at: datetime
     updated_at: datetime
     events: list[CorporateActionLedgerEventRead] = Field(default_factory=list)
-    broker_settlements: list[CorporateActionBrokerSettlementRead] = Field(
-        default_factory=list
-    )
+    broker_settlements: list[CorporateActionBrokerSettlementRead] = Field(default_factory=list)
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -110,47 +108,47 @@ class CorporateActionProcessRequest(BaseModel):
     as_of: date
 
 
+def _source_reference(value: str) -> str:
+    normalized = value.strip()
+    parsed = urlsplit(normalized)
+    if (
+        parsed.scheme.lower() != "https"
+        or not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+    ):
+        raise ValueError("权威来源必须是无凭证信息的 HTTPS 地址。")
+    return normalized
+
+
+def _source_published_at(value: datetime) -> datetime:
+    if value.tzinfo is None or value.utcoffset() is None:
+        raise ValueError("权威来源发布时间必须包含时区。")
+    return value
+
+
+_SourceText = Annotated[str, Field(min_length=2, max_length=160), AfterValidator(str.strip)]
+_SourceReference = Annotated[
+    str, Field(min_length=8, max_length=2000), AfterValidator(_source_reference)
+]
+_SourcePublishedAt = Annotated[datetime, AfterValidator(_source_published_at)]
+
+
 class CorporateActionSymbolChangeCreate(BaseModel):
     market: str = Field(min_length=1, max_length=16)
     current_symbol: str = Field(min_length=1, max_length=40)
     new_symbol: str = Field(min_length=1, max_length=40)
     effective_date: date
-    source_authority: str = Field(min_length=2, max_length=160)
-    source_document_id: str = Field(min_length=2, max_length=160)
-    source_reference: str = Field(min_length=8, max_length=2000)
-    source_published_at: datetime
+    source_authority: _SourceText
+    source_document_id: _SourceText
+    source_reference: _SourceReference
+    source_published_at: _SourcePublishedAt
     confirm_authoritative_terms: Literal[True]
 
     @field_validator("market", "current_symbol", "new_symbol")
     @classmethod
     def normalize_identifier(cls, value: str) -> str:
         return value.strip().upper()
-
-    @field_validator("source_authority", "source_document_id")
-    @classmethod
-    def normalize_source_text(cls, value: str) -> str:
-        return value.strip()
-
-    @field_validator("source_reference")
-    @classmethod
-    def validate_source_reference(cls, value: str) -> str:
-        normalized = value.strip()
-        parsed = urlsplit(normalized)
-        if (
-            parsed.scheme.lower() != "https"
-            or not parsed.hostname
-            or parsed.username is not None
-            or parsed.password is not None
-        ):
-            raise ValueError("权威来源必须是无凭证信息的 HTTPS 地址。")
-        return normalized
-
-    @field_validator("source_published_at")
-    @classmethod
-    def validate_source_published_at(cls, value: datetime) -> datetime:
-        if value.tzinfo is None or value.utcoffset() is None:
-            raise ValueError("权威来源发布时间必须包含时区。")
-        return value
 
     @model_validator(mode="after")
     def validate_symbols(self) -> "CorporateActionSymbolChangeCreate":
@@ -196,10 +194,10 @@ class CorporateActionTerminalSettlementCreate(BaseModel):
     currency: str = Field(min_length=3, max_length=8)
     gross_cash_per_share: Decimal = Field(gt=0, max_digits=24, decimal_places=8)
     net_cash_per_share: Decimal = Field(ge=0, max_digits=24, decimal_places=8)
-    source_authority: str = Field(min_length=2, max_length=160)
-    source_document_id: str = Field(min_length=2, max_length=160)
-    source_reference: str = Field(min_length=8, max_length=2000)
-    source_published_at: datetime
+    source_authority: _SourceText
+    source_document_id: _SourceText
+    source_reference: _SourceReference
+    source_published_at: _SourcePublishedAt
     confirm_authoritative_terms: Literal[True]
 
     @field_validator("market", "symbol", "currency")
@@ -207,39 +205,11 @@ class CorporateActionTerminalSettlementCreate(BaseModel):
     def normalize_identifier(cls, value: str) -> str:
         return value.strip().upper()
 
-    @field_validator("source_authority", "source_document_id")
-    @classmethod
-    def normalize_source_text(cls, value: str) -> str:
-        return value.strip()
-
-    @field_validator("source_reference")
-    @classmethod
-    def validate_source_reference(cls, value: str) -> str:
-        normalized = value.strip()
-        parsed = urlsplit(normalized)
-        if (
-            parsed.scheme.lower() != "https"
-            or not parsed.hostname
-            or parsed.username is not None
-            or parsed.password is not None
-        ):
-            raise ValueError("权威来源必须是无凭证信息的 HTTPS 地址。")
-        return normalized
-
-    @field_validator("source_published_at")
-    @classmethod
-    def validate_source_published_at(cls, value: datetime) -> datetime:
-        if value.tzinfo is None or value.utcoffset() is None:
-            raise ValueError("权威来源发布时间必须包含时区。")
-        return value
-
     @model_validator(mode="after")
     def validate_terms(self) -> "CorporateActionTerminalSettlementCreate":
         if self.net_cash_per_share > self.gross_cash_per_share:
             raise ValueError("税后每股现金不能高于税前每股现金。")
-        if not (
-            self.record_date <= self.effective_date <= self.settlement_date
-        ):
+        if not (self.record_date <= self.effective_date <= self.settlement_date):
             raise ValueError("必须满足登记日不晚于生效日，且生效日不晚于结算日。")
         return self
 

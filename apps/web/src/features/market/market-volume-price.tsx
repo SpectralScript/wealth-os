@@ -79,8 +79,7 @@ export function MarketVolumePrice({ point, tradeDate, mainland, price }: {
     </dl>
     {point?.observing ? <span className="text-muted-foreground">形成中</span> : null}
     <Popover onOpenChange={openRules}>
-      <PopoverTrigger asChild><Button variant="ghost" size="sm" aria-label="查看量价量化规则"
-        className="h-6 px-2 text-xs">量化规则</Button></PopoverTrigger>
+      <PopoverTrigger asChild><Button variant="outline" size="sm" aria-label="查看量价量化规则" className="px-2">量化规则</Button></PopoverTrigger>
       <PopoverContent align="start" collisionPadding={12} aria-label="量价量化规则"
         className="grid max-h-[var(--radix-popover-content-available-height)] w-96 max-w-[calc(100vw-1.5rem)] gap-3 overflow-y-auto p-3 text-xs">
         <VolumeBasis point={point} />

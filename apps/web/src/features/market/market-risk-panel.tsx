@@ -1,11 +1,14 @@
 "use client";
 
+import { CardGrid } from "@/components/layout/page-layout";
+import { ContentLayout } from "@/components/ui/content-layout";
 import Link from "next/link";
 import { useState } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardHeading, CardTitle } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { TableCell, TableHead, TableRow } from "@/components/ui/table";
 import { ValueTrack } from "@/components/visualization/value-track";
@@ -59,7 +62,7 @@ export function MarketRiskPanel({ data, pending, error, retry }: {
         <h2 id="market-risk-title" className="scroll-mt-24 text-base font-semibold">市场风险</h2>
         {latest ? <p className="text-xs text-muted-foreground">{latest.trade_date} 收盘 · 沪深北 A 股 · TuShare</p> : null}
       </header>
-      {!latest ? <Card><CardContent className="p-4">
+      {!latest ? <Card><CardContent>
         {pending || data?.status === "loading" ? <LoadingState>正在核验指数和个股风险数据…</LoadingState> :
           data?.status === "unconfigured" ? <EmptyState title="TuShare 数据源尚未启用"
             action={<Button variant="outline" size="sm" asChild><Link href="/data/sources">查看数据源</Link></Button>} /> :
@@ -69,27 +72,27 @@ export function MarketRiskPanel({ data, pending, error, retry }: {
         <Card className={cn("border-l-2", current && latest.status === "veto" ? "border-l-danger" :
           current && latest.status === "normal" ? "border-l-primary" : "border-l-warning")}>
           <CardContent className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
-            <div className="grid gap-2">
-              <div className="flex flex-wrap items-center gap-2">
+            <ContentLayout layout="grid" spacing="tight">
+              <InlineGroup>
                 <h3 className="text-base font-semibold">独立风险判断</h3>
                 <Badge variant={risk.variant}>{risk.label}</Badge>
-              </div>
+              </InlineGroup>
               <p className="text-sm text-muted-foreground">{current ? risk.detail : "先显示最近一次已核验的行情，当前交易日风险待确认。"}</p>
               {current && latest.triggers.length ? <ul className="list-disc pl-4 text-sm [&>li+li]:mt-1">
                 {latest.triggers.map((trigger) => <li key={trigger}>{marketRiskTriggerNames[trigger]}</li>)}
               </ul> : null}
-            </div>
+            </ContentLayout>
             {error || data?.status === "unavailable" || data?.status === "incomplete" ?
               <Button variant="outline" size="sm" onClick={retry}>重新读取</Button> : null}
           </CardContent>
         </Card>
-        <div className="grid min-w-0 gap-3 xl:grid-cols-3">
+        <CardGrid aria-label="市场风险指标" layout="triple">
           <Card>
             <CardHeader className="gap-2 px-4 py-3">
               <CardTitle asChild className="text-sm"><h3>指数波动与回撤</h3></CardTitle>
               <p className="text-xs text-muted-foreground">中证全指 · {latest.index.regime ? regimes[latest.index.regime] : "方向与波动状态待确认"}</p>
             </CardHeader>
-            <CardContent className="px-4 pb-4 pt-0">
+            <CardContent>
               <dl className="grid gap-3">
                 <Metric metricKey="volatility20" label="历史波动率（20 日）" value={ratio(latest.index.volatility20)}
                   detail={`过去 60 日波动率中位数 ${ratio(latest.index.volatility_baseline)}`} />
@@ -109,10 +112,8 @@ export function MarketRiskPanel({ data, pending, error, retry }: {
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="px-4 py-3">
-              <CardTitle asChild className="text-sm"><h3>下跌扩散与相关性</h3></CardTitle>
-            </CardHeader>
-            <CardContent className="px-4 pb-4 pt-0">
+            <CardHeading size="small" title="下跌扩散与相关性" />
+            <CardContent>
               <dl className="grid gap-3">
                 <Metric metricKey="limitDown" label="收盘跌停比例" value={ratio(latest.stocks.limit_down_ratio)}
                   detail={latest.stocks.limit_eligible ? `${count.format(latest.stocks.limit_down)} / ${count.format(latest.stocks.limit_eligible)} 只` : undefined} />
@@ -131,7 +132,7 @@ export function MarketRiskPanel({ data, pending, error, retry }: {
                 开盘较前收盘 · {count.format(latest.stocks.gap_eligible)} 只有效样本
               </p> : null}
             </CardHeader>
-            <CardContent className="px-4 pb-4 pt-0">
+            <CardContent>
               <dl className="grid gap-3">
                 <Metric metricKey="gapDown" label={rules ? `向下跳空比例（≤ ${signed(rules.gap_down_cutoff)}）` : "向下跳空比例"} value={ratio(latest.stocks.gap_down_ratio)} />
                 <Metric metricKey="gapP05" label="第 5 百分位" value={signed(latest.stocks.gap_p05)} />
@@ -140,7 +141,7 @@ export function MarketRiskPanel({ data, pending, error, retry }: {
               </dl>
             </CardContent>
           </Card>
-        </div>
+        </CardGrid>
         <details className="min-w-0 rounded-lg border bg-card"
           onToggle={(event) => setHistoryOpen(event.currentTarget.open)}>
           <summary className="cursor-pointer px-4 py-3 text-sm font-medium">近 30 个交易日风险明细</summary>

@@ -16,7 +16,7 @@ it("真实账本读取中的提示、失败重试和无账户恢复入口", asyn
   vi.mocked(fetchActualPortfolios)
     .mockReturnValueOnce(new Promise<never>((_, fail) => { reject = fail; }))
     .mockResolvedValueOnce([]);
-  render(<QueryClientProvider client={new QueryClient()}><ExternalFactsWorkspace mode="reconciliation" /></QueryClientProvider>);
+  render(<QueryClientProvider client={new QueryClient()}><ExternalFactsWorkspace /></QueryClientProvider>);
   expect(screen.getByText("正在读取真实组合")).toBeTruthy();
   reject(new Error("真实账本读取暂时失败"));
   expect(await screen.findByText("真实账本读取暂时失败")).toBeTruthy();

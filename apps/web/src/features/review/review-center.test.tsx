@@ -1102,15 +1102,21 @@ describe("复盘", () => {
     expect(screen.getByRole("table", { name: "XIRR 现金流证据" })).toBeTruthy();
     expect(screen.getByText("日内时间完整")).toBeTruthy();
     expect(screen.getByText("最大回撤恢复")).toBeTruthy();
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "月度收益" }), { button: 0 });
     expect(screen.getByRole("table", { name: "月度收益矩阵" })).toBeTruthy();
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "盈亏来源" }), { button: 0 });
     expect(screen.getByRole("heading", { name: "区间盈亏归因" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "按市场" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "按行业" })).toBeTruthy();
+    expect(screen.getByRole("meter", { name: "CN 绝对盈亏活动占比" })).toBeTruthy();
+    expect(screen.getByRole("meter", { name: "银行 绝对盈亏活动占比" })).toBeTruthy();
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "主动收益" }), { button: 0 });
     expect(screen.getByRole("heading", { name: "Brinson 主动收益归因" })).toBeTruthy();
     expect(screen.getByText("主动收益已对账")).toBeTruthy();
     expect(screen.getByText("配置效应")).toBeTruthy();
     expect(screen.getByText("选择效应")).toBeTruthy();
     expect(screen.getByRole("table", { name: "Brinson 行业主动收益贡献" })).toBeTruthy();
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "因子贡献" }), { button: 0 });
     expect(screen.getByRole("heading", { name: "持有期因子归因" })).toBeTruthy();
     expect(screen.getByText("归因已对账")).toBeTruthy();
     expect(screen.getByText("质量因子")).toBeTruthy();
@@ -1123,8 +1129,6 @@ describe("复盘", () => {
       }),
     ).toBeTruthy();
     expect(screen.getAllByText("未解释收益").length).toBeGreaterThan(0);
-    expect(screen.getByRole("meter", { name: "CN 绝对盈亏活动占比" })).toBeTruthy();
-    expect(screen.getByRole("meter", { name: "银行 绝对盈亏活动占比" })).toBeTruthy();
     expect(screen.getByText("前 5 上涨日集中度")).toBeTruthy();
     expect(screen.getByText("最大回撤")).toBeTruthy();
     expect(screen.getByText("CN:000300.SH 收益")).toBeTruthy();

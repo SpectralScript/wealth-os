@@ -1,12 +1,15 @@
+import { useStockLabel } from "@/features/market/stock-label";
+import { PagedItems } from "@/components/ui/paged-items";
 import { useMutation } from "@tanstack/react-query";
 import { useId, useState, type FormEvent } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
+import { InputField } from "@/components/ui/input-field";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableColumns, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { strategyDisplayCode } from "@/features/strategies/strategy-display";
 import { replaySectorRotation, type RotationReplayInput, type RotationStudyDetail } from "@/lib/api/research-judgments";
@@ -55,15 +58,12 @@ export function RotationReplay({ access, versionId, study }: { access: JudgmentA
     <summary className="cursor-pointer font-medium">{study.result.versions.length} 组成本后回放</summary>
     <form className="mt-3 flex flex-col gap-3" onSubmit={submit}>
       <FieldGroup className="gap-3">
-        <Field>
-          <FieldLabel htmlFor={`${id}-file`}>读取回放资料文件（可选）</FieldLabel>
-          <Input id={`${id}-file`} type="file" accept=".json,application/json" disabled={run.isPending} onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (!file) return;
-            if (file.size > maxSize) { setInvalid("回放资料文件限 12 MB。"); return; }
-            void file.text().then((value) => { setPacket(value); setInvalid(""); }, () => setInvalid("无法读取文件。"));
-          }} />
-        </Field>
+        <InputField label="读取回放资料文件（可选）" id={`${id}-file`} type="file" accept=".json,application/json" disabled={run.isPending} onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (!file) return;
+          if (file.size > maxSize) { setInvalid("回放资料文件限 12 MB。"); return; }
+          void file.text().then((value) => { setPacket(value); setInvalid(""); }, () => setInvalid("无法读取文件。"));
+        }} />
         <Field data-invalid={Boolean(invalid)}>
           <FieldLabel htmlFor={`${id}-packet`}>回放资料（JSON）</FieldLabel>
           <Textarea id={`${id}-packet`} className="font-mono" rows={5} maxLength={maxSize} required disabled={run.isPending} value={packet}
@@ -72,13 +72,13 @@ export function RotationReplay({ access, versionId, study }: { access: JudgmentA
           {invalid ? <FieldError>{invalid}</FieldError> : null}
         </Field>
       </FieldGroup>
-      <div className="flex flex-wrap gap-2">
+      <InlineGroup align="stretch">
         <Button type="button" size="sm" variant="outline" disabled={Boolean(packet) || run.isPending} onClick={() => setPacket(JSON.stringify({
           evidence_id: study.plan.evidence_id, sessions: [study.result.trade_date], snapshots: [{ ...study.plan.snapshot, held: [] }],
           quotes: [], rules: [], dividends: [], conversions: [],
         }, null, 2))}>使用本版截面填入模板</Button>
         <Button type="submit" size="sm" disabled={run.isPending || !packet.trim()}>{run.isPending ? "正在回放" : "运行对照"}</Button>
-      </div>
+      </InlineGroup>
     </form>
     {run.isError ? <ApiErrorAlert error={run.error} /> : null}
     {run.data ? <div className="mt-4 flex min-w-0 flex-col gap-3" aria-live="polite">
@@ -90,7 +90,7 @@ export function RotationReplay({ access, versionId, study }: { access: JudgmentA
       }>下载回放结果</Button>
       <details><summary className="cursor-pointer">回放输入摘要</summary><p className="mt-1 break-all font-mono text-xs text-muted-foreground">{run.data.input_fingerprint}</p></details>
       <Table aria-label="成本后回放对照">
-        <TableHeader><TableRow>{["实验版本", "期内净收益", "相对等权基准", "相对宽基", "最大回撤", "年化夏普（无风险利率 0）", "总佣金（元）", "成交额 / 初始资金", "成交笔数", "执行与持仓"].map((label) => <TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader>
+        <TableColumns columns={["实验版本", "期内净收益", "相对等权基准", "相对宽基", "最大回撤", "年化夏普（无风险利率 0）", "总佣金（元）", "成交额 / 初始资金", "成交笔数", "执行与持仓"]} />
         <TableBody>{run.data.versions.map((row) => <TableRow key={row.version}>
           <TableCell>{strategyDisplayCode(row.version)}<span className="block text-muted-foreground">{rotationVersions[row.version]}</span></TableCell>
           <TableCell className="tabular-nums">{pct(row.net_return)}</TableCell><TableCell className="tabular-nums">{pct(row.excess_vs_equal_weight)}</TableCell>
@@ -127,24 +127,26 @@ type ReplayEquity = OpenApiSchemas["RotationDailyRead"][];
 type SnapshotSectors = RotationStudyDetail["plan"]["snapshot"]["sectors"];
 
 function RotationDailyAudit({ equity, sectors }: { equity: ReplayEquity; sectors: SnapshotSectors }) {
+  const stockLabel = useStockLabel();
   const names = new Map(sectors.map((row) => [row.code, row.name]));
-  return <Table aria-label="逐日轮动记录">
-    <TableHeader><TableRow>{["交易日", "收盘状态", "排名缓冲范围", "研究候选", "持有复核"].map((label) =>
-      <TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader>
-    <TableBody>{equity.map(({ day, decision }) => decision ? <TableRow key={day}>
-      <TableCell className="whitespace-nowrap">{day}</TableCell>
-      <TableCell>{rotationStates[decision.state]}
-        <span className="block text-muted-foreground">{decision.market_veto ? "市场风险否决" : decision.market_veto == null ? "市场风险待核" : decision.rebalance_due ? "调整日" : "日度监测"}</span>
-        {decision.blockers.length ? <span className="block text-muted-foreground">{decision.blockers.filter((reason) => reason !== "B-E01")
-          .map((reason) => rotationStudyReasons[reason] ?? reason).join("、")}</span> : null}
-      </TableCell>
-      <TableCell>{Object.entries(decision.ranks).sort(([, a], [, b]) => a-b).map(([code, rank]) =>
-        `${rank} · ${names.get(code) ?? code}`).join("、") || "—"}</TableCell>
-      <TableCell>{Object.entries(decision.targets).map(([symbol, weight]) => `${symbol} ${pct(weight)}`).join("、") || "—"}</TableCell>
-      <TableCell>{decision.holdings.length ? <ul className="flex flex-col gap-1">{decision.holdings.map(({ symbol, state, reasons }) =>
-        <li key={symbol}>{symbol} {rotationHoldingStates[state]}
-          {reasons.length ? <span className="block text-muted-foreground">{reasons.map((reason) => rotationHoldingReasons[reason] ?? reason).join("、")}</span> : null}
-        </li>)}</ul> : "—"}</TableCell>
-    </TableRow> : null)}</TableBody>
-  </Table>;
+  return <PagedItems items={equity} label="逐日轮动记录">{(visible) => (
+    <Table aria-label="逐日轮动记录">
+      <TableColumns columns={["交易日", "收盘状态", "排名缓冲范围", "研究候选", "持有复核"]} />
+      <TableBody>{visible.map(({ day, decision }) => decision ? <TableRow key={day}>
+        <TableCell className="whitespace-nowrap">{day}</TableCell>
+        <TableCell>{rotationStates[decision.state]}
+          <span className="block text-muted-foreground">{decision.market_veto ? "市场风险否决" : decision.market_veto == null ? "市场风险待核" : decision.rebalance_due ? "调整日" : "日度监测"}</span>
+          {decision.blockers.length ? <span className="block text-muted-foreground">{decision.blockers.filter((reason) => reason !== "B-E01")
+            .map((reason) => rotationStudyReasons[reason] ?? reason).join("、")}</span> : null}
+        </TableCell>
+        <TableCell>{Object.entries(decision.ranks).sort(([, a], [, b]) => a-b).map(([code, rank]) =>
+          `${rank} · ${names.get(code) ?? code}`).join("、") || "—"}</TableCell>
+        <TableCell>{Object.entries(decision.targets).map(([symbol, weight]) => `${stockLabel(symbol)} ${pct(weight)}`).join("、") || "—"}</TableCell>
+        <TableCell>{decision.holdings.length ? <ul className="flex flex-col gap-1">{decision.holdings.map(({ symbol, state, reasons }) =>
+          <li key={symbol}>{stockLabel(symbol)} {rotationHoldingStates[state]}
+            {reasons.length ? <span className="block text-muted-foreground">{reasons.map((reason) => rotationHoldingReasons[reason] ?? reason).join("、")}</span> : null}
+          </li>)}</ul> : "—"}</TableCell>
+      </TableRow> : null)}</TableBody>
+    </Table>
+  )}</PagedItems>;
 }

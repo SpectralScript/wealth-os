@@ -8,12 +8,12 @@ from sqlalchemy.orm import Session
 from app.application.program_runs import ExecutionNotFoundError, ExecutionRecord, query_execution
 from app.application.research_projects import ResearchResultUnavailable
 from app.core.config import get_settings
+from app.domain.execution_identity import content_hash
 from app.domain.fixed_backtest import OPERATION as BACKTEST_OPERATION
 from app.domain.fixed_backtest import REAL_MARKET_POLICY, FixedBacktestInput
 from app.domain.research_judgments import CHINA
 from app.domain.research_projects import QUANT_OPERATIONS, ResearchResultIdentity
 from app.domain.research_validation import ResearchBacktestTrace
-from app.domain.risk_execution import content_hash
 from app.domain.strategy_runs import OPERATION as STRATEGY_OPERATION
 from app.domain.strategy_runs import StrategyRunInput
 from app.infrastructure.program_runs.isolation import IsolationUnavailable

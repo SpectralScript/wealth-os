@@ -1,20 +1,22 @@
 "use client";
 
+import { ContentLayout } from "@/components/ui/content-layout";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
 
+import { InputField } from "@/components/ui/input-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Pager } from "@/components/ui/cursor-pager";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 import { ApiClientError } from "@/lib/api/core";
 import {
   fetchExperimentDatasets,
@@ -45,7 +47,7 @@ export function ExperimentForm({ token, owner, onSaved, task }: {
   task?: PredictionTask;
 }) {
   const id = useId();
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const [dataset, setDataset] = useState<ExperimentDataset>();
   const [label, setLabel] = useState("");
   const datasets = useQuery({
@@ -100,7 +102,7 @@ export function ExperimentForm({ token, owner, onSaved, task }: {
   return (
     <>
       <Card>
-        <CardHeader><CardTitle>{task ? `${task.name} · 基线实验` : "新建模型实验"}</CardTitle></CardHeader>
+        <CardHeading title={task ? `${task.name} · 基线实验` : "新建模型实验"} />
         <CardContent>
           {datasets.isPending ? <LoadingState>正在读取锁定的数据集</LoadingState> : null}
           {datasets.isError ? <ApiErrorAlert error={datasets.error} onRetry={() => void datasets.refetch()} /> : null}
@@ -128,7 +130,7 @@ export function ExperimentForm({ token, owner, onSaved, task }: {
                       </SelectGroup></SelectContent>
                     </Select>
                     {cursor || datasets.data.next_cursor ? (
-                      <Pager cursor={cursor} next={datasets.data.next_cursor} onChange={setCursor} disabled={busy || datasets.isPlaceholderData} />
+                      <Pager label="实验数据集" path={cursorPath} next={datasets.data.next_cursor} onChange={setCursor} disabled={busy || datasets.isPlaceholderData} />
                     ) : null}
                   </Field>
                   <Field className="min-w-0">
@@ -156,15 +158,9 @@ export function ExperimentForm({ token, owner, onSaved, task }: {
                 </FieldGroup>
                 <section aria-labelledby={`${id}-model`} className="flex flex-col gap-3">
                   <h3 id={`${id}-model`} className="font-medium">岭回归模型（Ridge）</h3>
-                  <FieldGroup className="grid gap-4 sm:grid-cols-2">
-                    <Field>
-                      <FieldLabel htmlFor={`${id}-alpha`}>正则化系数 α</FieldLabel>
-                      <Input id={`${id}-alpha`} name="alpha" type="number" step="any" defaultValue="1" required />
-                    </Field>
-                    <Field>
-                      <FieldLabel htmlFor={`${id}-seed`}>随机种子</FieldLabel>
-                      <Input id={`${id}-seed`} name="random_seed" type="number" min={0} max={2147483647} defaultValue="0" required />
-                    </Field>
+                  <FieldGroup layout="pair">
+                    <InputField label="正则化系数 α" id={`${id}-alpha`} name="alpha" type="number" step="any" defaultValue="1" required />
+                    <InputField label="随机种子" id={`${id}-seed`} name="random_seed" type="number" min={0} max={2147483647} defaultValue="0" required />
                     <Field orientation="horizontal">
                       <Checkbox defaultChecked id={`${id}-intercept`} name="fit_intercept" />
                       <FieldLabel htmlFor={`${id}-intercept`}>拟合截距</FieldLabel>
@@ -173,7 +169,7 @@ export function ExperimentForm({ token, owner, onSaved, task }: {
                 </section>
                 <section aria-labelledby={`${id}-windows`} className="flex flex-col gap-3">
                   <h3 id={`${id}-windows`} className="font-medium">时间切分</h3>
-                  <FieldGroup className="grid gap-4 sm:grid-cols-3">
+                  <FieldGroup layout="triple">
                     {windows.map((window) => (
                       <Field key={window.name}>
                         <FieldLabel htmlFor={`${id}-${window.name}`}>{window.label}</FieldLabel>
@@ -199,12 +195,12 @@ export function ExperimentForm({ token, owner, onSaved, task }: {
         </CardContent>
       </Card>
       {preflight.data ? (
-        <div className="flex min-w-0 flex-col gap-3">
+        <ContentLayout spacing="compact">
           <ExperimentReceipt snapshot={preflight.data} />
           <Button className="self-start" type="button" disabled={busy} onClick={() => submission.mutate(preflight.data)}>
             {submission.isPending ? "正在保存…" : "保存实验规格"}
           </Button>
-        </div>
+        </ContentLayout>
       ) : null}
       {submission.isSuccess ? <Alert><AlertDescription>已保存实验规格。</AlertDescription></Alert> : null}
     </>

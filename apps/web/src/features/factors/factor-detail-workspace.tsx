@@ -1,5 +1,7 @@
 "use client";
 
+import { ActionLink } from "@/components/layout/action-link";
+import { WorkspaceGroup } from "@/components/layout/page-layout";
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 
@@ -19,6 +21,7 @@ import { Fact, FactGrid } from "@/components/ui/fact-grid";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SelectField } from "@/components/ui/select-field";
 import { TabsContent } from "@/components/ui/tabs";
+import { ValueTrack } from "@/components/visualization/value-track";
 import { useSession } from "@/features/auth/session-context";
 import { ApiClientError } from "@/lib/api/core";
 import { fetchFactorDetail } from "@/lib/api/factor-catalog";
@@ -27,8 +30,9 @@ import type { OpenApiSchemas } from "@/types/openapi.generated";
 import { type FactorParameters, factorObjectLabels } from "./factor-catalog-query";
 import { FactorObjectTags, FactorStatus, FactorUsageTags, factorCategoryLabel, factorCoverageLabel, factorPresentationStatus } from "./factor-presentation";
 import { FactorReadError } from "./factor-read-error";
-import { FactorEvaluationDimensions } from "./factor-evaluation-dimensions";
 import { FactorLifecycleWorkspace } from "./factor-lifecycle-workspace";
+import { DailyOverview, type Daily } from "./factor-daily-summary";
+import { FactorRule } from "./factor-formula";
 import { FactorResearchWorkspace } from "./factor-research-workspace";
 
 type Entry = OpenApiSchemas["FactorCatalogEntryRead"];
@@ -58,13 +62,16 @@ const units: Record<string, string> = {
   log_return_per_session: "每交易日对数变化",
 };
 const views = [
-  { value: "overview", label: "概览" }, { value: "dependencies", label: "数据依赖" }, { value: "evaluation", label: "因子评估" },
+  { value: "overview", label: "近期表现" }, { value: "evaluation", label: "因子评估" },
+  { value: "definition", label: "因子说明" }, { value: "dependencies", label: "数据依赖" },
   { value: "lifecycle", label: "生命周期" },
 ] as const;
 
-export function FactorDetailWorkspace({ name, entry, selection, onClose, onSelect, onRestoreFocus }: {
+export function FactorDetailWorkspace({ name, entry, summaries, missingInputs, selection, onClose, onSelect, onRestoreFocus }: {
   name: string;
   entry?: Entry;
+  missingInputs?: Record<string, string[]>;
+  summaries?: Record<string, Daily>;
   selection?: FactorParameters;
   onClose: () => void;
   onSelect: (name: string) => void;
@@ -81,17 +88,21 @@ export function FactorDetailWorkspace({ name, entry, selection, onClose, onSelec
     retry: false,
   });
   const [tab, setTab] = useState("overview");
+  const [reportView, setReportView] = useState<"published" | "archive">();
   const body = useRef<HTMLDivElement>(null);
   function switchView(value: string) {
     setTab(value);
+    if (value !== "evaluation") setReportView(undefined);
     if (body.current) body.current.scrollTop = 0;
   }
   const detail = query.data;
   const coverage = detail?.coverage ?? entry?.coverage;
   const factor = detail?.factor ?? entry?.definition;
+  const daily = factor ? summaries?.[factor.name] : undefined;
+  const gaps = factor ? missingInputs?.[factor.name] : undefined;
   const category = detail?.factor.category ?? entry?.category;
   const objects = detail?.object_types ?? entry?.object_types ?? [];
-  const status = factorPresentationStatus(factor ?? null);
+  const status = factorPresentationStatus(factor ?? null, gaps);
   const title = coverage ? factorCoverageLabel(coverage) : "因子详情";
   const [parametersOpen, setParametersOpen] = useState(false);
   const parameters = detail?.parameter_options ?? [];
@@ -111,7 +122,7 @@ export function FactorDetailWorkspace({ name, entry, selection, onClose, onSelec
           </div>
         </WorkspaceDetailIdentity>
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          {coverage ? <FactorStatus status={status} /> : null}
+          {coverage && tab !== "overview" ? <FactorStatus status={status} /> : null}
           {objects.length ? <FactorObjectTags objects={objects} /> : null}
           {parameters.length > 1 ? <Popover open={parametersOpen} onOpenChange={setParametersOpen}>
             <PopoverTrigger asChild>
@@ -138,7 +149,14 @@ export function FactorDetailWorkspace({ name, entry, selection, onClose, onSelec
               : <FactorReadError error={query.error} retry={() => void query.refetch()} />
               : <LoadingState>正在读取因子详情</LoadingState>
           ) : null}
-          {coverage ? <TabsContent value="overview" className="mt-0">
+          {coverage ? <TabsContent value="overview" className="mt-0 grid gap-3 data-[state=inactive]:hidden">
+            {factor || missingDefinition ? <DailyOverview key={factor?.name ?? name}
+              daily={daily} state={status === "supported" ? daily?.state ?? "pending" : status}
+              reason={gaps?.join("、") || factor?.availability_reason || (!factor ? coverage.note : undefined)}
+              direction={detail && directions[detail.metadata.expected_direction]}
+              coverage={coverage} showRule={() => switchView("definition")} open={() => switchView("evaluation")} /> : null}
+          </TabsContent> : null}
+          {coverage ? <TabsContent value="definition" className="mt-0">
             <FactorOverview coverage={coverage} detail={detail} factor={factor} onSelect={onSelect} />
           </TabsContent> : null}
           <TabsContent value="dependencies" className="mt-0">
@@ -147,11 +165,12 @@ export function FactorDetailWorkspace({ name, entry, selection, onClose, onSelec
             ) : null}
           </TabsContent>
           <TabsContent forceMount value="evaluation" className="mt-0 data-[state=inactive]:hidden">
-            {detail ? <FactorResearchWorkspace key={detail.factor.definition_hash} detail={detail} visible={tab === "evaluation"} /> : null}
-            {missingDefinition ? <div className="grid gap-4">
-              <EmptyState title="当前不支持评估">{coverage?.note}</EmptyState>
-              <FactorEvaluationDimensions supported={false} />
-            </div> : null}
+            {detail ? <FactorResearchWorkspace key={detail.factor.definition_hash} detail={detail} visible={tab === "evaluation"}
+              history={reportView} setHistory={setReportView} /> : null}
+            {missingDefinition ? <EmptyState title="当前不支持评估"
+              action={<Button variant="outline" size="sm" onClick={() => switchView("definition")}>查看因子规则</Button>}>
+              {coverage?.note}
+            </EmptyState> : null}
           </TabsContent>
           <TabsContent value="lifecycle" className="mt-0">
             {detail ? <FactorLifecycleWorkspace definition={detail.factor.name}
@@ -173,7 +192,8 @@ function FactorOverview({ detail, coverage, factor, onSelect }: {
   const metadata = detail?.metadata;
   const note = coverage.note.trim();
   const meaning = (metadata?.description || factor?.meaning)?.trim();
-  const hypothesis = detail?.hypothesis === meaning ? null : detail?.hypothesis;
+  const hypothesis = detail?.hypothesis?.trim();
+  const separateHypothesis = hypothesis && ![meaning, note, coverage.formula].includes(hypothesis);
   const separateMeaning = meaning && meaning !== coverage.formula && (!metadata || meaning !== note);
   const reason = factor ? factor.availability_reason : note;
   const scope = detail?.parameters.output_scope;
@@ -191,39 +211,42 @@ function FactorOverview({ detail, coverage, factor, onSelect }: {
       ? [{ label: "原生输出频率", value: frequencies[metadata.native_frequency] ?? metadata.native_frequency }] : []),
   ] : [];
   return <div className="grid gap-[var(--workspace-gap)] lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-    <div className="grid content-start gap-4">
-      <Card className="min-w-0 overflow-hidden">
-        <WorkspaceBoardHeader title="计算口径" />
-        <CardContent className="grid gap-3">
-          <p className="break-words text-base font-semibold leading-relaxed sm:text-lg">{coverage.formula || "未登记计算口径"}</p>
-          {note && note !== reason && note !== coverage.formula && (!separateMeaning || note !== meaning) ? (
-            <p className="text-sm leading-6 text-muted-foreground">{note}</p>
-          ) : null}
-        </CardContent>
-      </Card>
-      {separateMeaning || hypothesis || metadata || detail?.assumptions.length || detail?.invalidation_conditions.length ? <Card>
-        <WorkspaceBoardHeader title="研究含义" />
+    <WorkspaceGroup aria-label="因子定义与假设">
+      <FactorRule key={factor?.name ?? coverage.code} coverage={coverage} detail={detail}
+        note={note && note !== reason && note !== coverage.formula && (!separateMeaning || note !== meaning) ? note : undefined} />
+      {separateMeaning || separateHypothesis || metadata || detail?.assumptions.length || detail?.invalidation_conditions.length ? <Card>
+        <WorkspaceBoardHeader title="研究假设与边界" />
         <CardContent className="grid gap-3 text-sm leading-6">
-          {separateMeaning ? <p>{meaning}</p> : null}
-          {hypothesis ? <dl><Fact label="研究假设">{hypothesis}</Fact></dl> : null}
-          {metadata ? <FactGrid className="max-sm:[&>div:last-child]:col-span-full" facts={[
+          {separateMeaning ? <dl><Fact label="经济含义">{meaning}</Fact></dl> : null}
+          {separateHypothesis ? <dl><Fact label="研究假设">{hypothesis}</Fact></dl> : null}
+          {metadata ? <FactGrid columns={2} className="grid-cols-2" facts={[
             { label: "预期方向", value: directions[metadata.expected_direction] },
             { label: "候选预测周期", value: metadata.candidate_horizons.length
               ? `${metadata.candidate_horizons.join("、")} 个交易日` : "待登记" },
           ]} /> : null}
-          {detail?.assumptions.length || detail?.invalidation_conditions.length ? <dl className="grid gap-3">
-            {detail.assumptions.length ? <Fact label="适用条件">{detail.assumptions.join("、")}</Fact> : null}
-            {detail.invalidation_conditions.length ? <Fact label="失效条件">{detail.invalidation_conditions.join("、")}</Fact> : null}
-          </dl> : null}
+          {detail && (detail.assumptions.length > 0 || detail.invalidation_conditions.length > 0) &&
+            <div className="grid gap-3 border-t pt-3 sm:grid-cols-2">
+              {[
+                { title: "适用条件", items: detail.assumptions },
+                { title: "失效条件", items: detail.invalidation_conditions },
+              ].map(({ title, items }) => items.length > 0 && <section key={title} className="min-w-0 only:col-span-full">
+                <h3 className="mb-1 font-medium">{title}</h3>
+                <ul className="grid list-disc gap-1 pl-4 text-muted-foreground [overflow-wrap:anywhere]">
+                  {[...new Set(items)].map((item) => <li key={item}>{item}</li>)}
+                </ul>
+              </section>)}
+            </div>}
           {metadata?.sources.length ? <dl><Fact label="因子来源">
-            {metadata.sources.map(({ title, url }) => url
-              ? <a key={title} className="block text-primary underline-offset-4 hover:underline" href={url}>{title}</a>
-              : <span key={title} className="block">{title}</span>)}
+            <span className="flex flex-wrap items-center gap-2">
+              {metadata.sources.map(({ title, url }) => url
+                ? <ActionLink key={title} href={url}>{title}</ActionLink>
+                : <span key={title}>{title}</span>)}
+            </span>
           </Fact></dl> : null}
         </CardContent>
       </Card> : null}
-    </div>
-    <div className="grid content-start gap-4">
+    </WorkspaceGroup>
+    <WorkspaceGroup aria-label="因子覆盖与使用">
       {readings.length || coverage.usage_tags?.length ? <Card density="flush" className="overflow-hidden">
         <WorkspaceBoardHeader title="使用范围" />
         {readings.length ? <WorkspaceBoardHighlights items={readings} /> : null}
@@ -235,10 +258,8 @@ function FactorOverview({ detail, coverage, factor, onSelect }: {
       </Card> : null}
       {detail && metadata ? <Card>
         <WorkspaceBoardHeader title="定义与观察规则" />
-        <CardContent className="grid gap-3">
-          <FactGrid className="sm:grid-cols-2" facts={[
-            { label: "因子标识", value: metadata.factor_id },
-            { label: "定义版本", value: `v${detail.version}` },
+        <CardContent layout="grid" spacing="compact">
+          <FactGrid className="grid-cols-2" facts={[
             { label: "最少观测数", value: detail.minimum_observations },
             { label: "窗口末端滞后", value: `${detail.window_end_lag} ${windows[detail.window_unit] ?? "期"}` },
             ...(metadata.observation_timing ? [{ label: "观察时点", value: metadata.observation_timing === "market_open" ? "开盘决策" : "日终决策" }] : []),
@@ -249,14 +270,18 @@ function FactorOverview({ detail, coverage, factor, onSelect }: {
             ...(metadata.warmup_sessions != null ? [{ label: "预热窗口", value: `${metadata.warmup_sessions} 个交易日` }] : []),
             ...(metadata.requires_history_start ? [{ label: "复算条件", value: "使用同一历史起点" }] : []),
           ]} />
+          <div className="flex flex-wrap items-center gap-2 border-t pt-3 text-xs text-muted-foreground">
+            <Badge variant="outline">v{detail.version}</Badge>
+            <code className="[overflow-wrap:anywhere]">{metadata.factor_id}</code>
+          </div>
         </CardContent>
       </Card> : null}
       {reason ? <Card density="flush" className="overflow-hidden"><WorkspaceBoardNotice>{reason}</WorkspaceBoardNotice></Card> : null}
       {detail?.consolidation && !detail.window_template ? <Alert>
         <AlertTitle>此口径已归并</AlertTitle><AlertDescription>{detail.consolidation.reason}</AlertDescription>
-        <Button variant="link" className="h-auto w-fit px-0" onClick={() => onSelect(detail.consolidation!.preferred)}>查看首选因子</Button>
+        <Button variant="outline" size="sm" className="w-fit h-auto min-h-9 max-w-full whitespace-normal" onClick={() => onSelect(detail.consolidation!.preferred)}>查看首选因子</Button>
       </Alert> : null}
-    </div>
+    </WorkspaceGroup>
   </div>;
 }
 
@@ -264,6 +289,9 @@ function FactorDependencies({ detail }: { detail: Detail }) {
   const [object, setObject] = useState(detail.object_types[0]);
   const inputs = object === "etf" && detail.etf_dependencies.length ? detail.etf_dependencies : detail.dependencies;
   const sources = [...new Set(inputs.flatMap((input) => input.sources))];
+  const [source, setSource] = useState("");
+  const filtered = source ? inputs.filter((input) => input.sources.includes(source)) : inputs;
+  const groups = [...new Set(inputs.map((input) => input.frequency))];
   const frequencyLabel = (value: string | null) => value ? frequencies[value] ?? value : "—";
   const lagLabel = (value: number | null) => value == null ? "—" : `${value} 个交易日`;
   const columns: WorkspaceBoardColumn<Detail["dependencies"][number]>[] = [
@@ -276,15 +304,37 @@ function FactorDependencies({ detail }: { detail: Detail }) {
     <WorkspaceBoardHeader title="所需标准数据" meta={`${sources.length} 项标准数据 · ${inputs.length} 个输入字段`}
       actions={detail.etf_dependencies.length ? <SelectField className="grid w-52 grid-cols-[auto_minmax(0,1fr)] items-center gap-2" label="依赖适用对象" value={object}
         options={detail.object_types.map((value) => ({ value, label: factorObjectLabels[value] }))}
-        onChange={(value) => setObject(value as typeof object)} /> : null}
+        onChange={(value) => { setObject(value as typeof object); setSource(""); }} /> : null}
     />
     {inputs.length ? <>
+      {(sources.length > 1 || groups.length > 1) && <CardContent className="grid gap-3">
+        {sources.length > 1 && <div className="flex flex-wrap items-center gap-2" role="group" aria-label="按标准数据筛选">
+          <Button type="button" size="sm" variant={!source ? "secondary" : "outline"}
+            aria-pressed={!source} onClick={() => setSource("")}>全部字段 · {inputs.length}</Button>
+          {sources.map((name) =>
+            <Button key={name} size="sm" type="button" variant={source === name ? "secondary" : "outline"}
+              className="h-auto min-h-9 max-w-full whitespace-normal break-all" aria-pressed={source === name}
+              onClick={() => setSource(source === name ? "" : name)}>
+              {name} · {inputs.filter((input) => input.sources.includes(name)).length}
+            </Button>)}
+        </div>}
+        {groups.length > 1 && <figure aria-label="字段频率分布" className="grid gap-2">
+          {groups.map((frequency) => {
+            const count = filtered.filter((input) => input.frequency === frequency).length;
+            return count ? <div key={frequency ?? "unknown"} className="grid grid-cols-[6rem_1fr_4rem] items-center gap-3 text-sm">
+              <span className="break-all">{frequencyLabel(frequency)}</span>
+              <ValueTrack value={count} scale={filtered.length} />
+              <span className="text-right tabular-nums">{count} 项</span>
+            </div> : null;
+          })}
+        </figure>}
+      </CardContent>}
       <div className="hidden sm:block">
-        <WorkspaceBoardTable label="因子依赖" rows={inputs} columns={columns}
+        <WorkspaceBoardTable label="因子依赖" rows={filtered} columns={columns} pageSize={10} showPagination={filtered.length > 10} resetKey={JSON.stringify([object, source])}
           rowKey={(row) => `${row.column}:${row.sources.join(":")}`} />
       </div>
-      <ul aria-label="因子依赖" className="divide-y border-t sm:hidden">
-        {inputs.map((row) => <li key={`${row.column}:${row.sources.join(":")}`} className="p-3">
+      <ul aria-label="因子依赖" className="max-h-[55vh] divide-y overflow-auto border-t sm:hidden">
+        {filtered.map((row) => <li key={`${row.column}:${row.sources.join(":")}`} className="p-3">
           <dl className="grid grid-cols-2 gap-x-2 gap-y-2.5 text-sm [overflow-wrap:anywhere]">
             <div className="col-span-2"><Fact label="标准数据">{row.sources.join("、") || "—"}</Fact></div>
             <div className="col-span-2"><Fact label="所需字段">{row.column}</Fact></div>

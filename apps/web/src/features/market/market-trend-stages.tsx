@@ -1,5 +1,6 @@
 "use client";
 
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -29,7 +30,7 @@ const categoryOptions = trendCategories.map(([value, label]) => ({ value, label 
 
 function TrendRuleCatalog({ rules }: { rules: readonly OpenApiSchemas["TrendStageRuleRead"][] }) {
   const [category, setCategory] = useState<string>("trend");
-  return <div className="grid min-w-0 gap-2">
+  return <ContentLayout layout="grid" spacing="tight">
     <FieldGroup className="sm:w-56">
       <SelectField label="趋势标签分类" value={category} options={categoryOptions} onChange={setCategory} />
     </FieldGroup>
@@ -41,7 +42,7 @@ function TrendRuleCatalog({ rules }: { rules: readonly OpenApiSchemas["TrendStag
         </div>
       ))}
     </dl>
-  </div>;
+  </ContentLayout>;
 }
 
 export function MarketTrendStages({ stages, extended, onExtended }: {
@@ -62,11 +63,11 @@ export function MarketTrendStages({ stages, extended, onExtended }: {
   const visibleStages = stages?.filter((stage) => extended || stage.scope !== "extended");
   const loadRules = (open: boolean) => { if (open) setRequested(true); };
   const ruleFeedback = rules.isPending && accessToken ? <LoadingState inline>正在读取趋势规则…</LoadingState> : (
-    <div className="grid gap-2">
+    <ContentLayout layout="grid" spacing="tight">
       <p className="text-muted-foreground">暂时无法读取趋势规则。</p>
       {accessToken ? <Button type="button" variant="outline" size="sm" className="w-fit"
         onClick={() => void rules.refetch()}>重试</Button> : null}
-    </div>
+    </ContentLayout>
   );
 
   return <MarketAnalysisRow label="趋势判断">
@@ -102,7 +103,7 @@ export function MarketTrendStages({ stages, extended, onExtended }: {
     <Button type="button" variant={extended ? "secondary" : "ghost"} size="sm" aria-pressed={extended}
       className="h-6 px-2 text-xs" onClick={() => onExtended(!extended)}>扩展观察</Button>
     <Dialog onOpenChange={loadRules}>
-      <DialogTrigger asChild><Button type="button" variant="ghost" size="sm" className="h-6 px-2 text-xs">趋势规则</Button></DialogTrigger>
+      <DialogTrigger asChild><Button type="button" variant="outline" size="sm" className="px-2">趋势规则</Button></DialogTrigger>
       <DialogContent size="detail">
         <DialogHeader>
           <DialogTitle>趋势阶段量化规则</DialogTitle>

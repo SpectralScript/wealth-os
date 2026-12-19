@@ -6,13 +6,14 @@ import { init, use as registerChartModules, type EChartsCoreOption } from "echar
 import { SVGRenderer } from "echarts/renderers";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/feedback-state";
 import { Fact } from "@/components/ui/fact-grid";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { echartsThemeColor } from "@/lib/echarts-theme";
+import { echartsThemeColor, financialTooltip } from "@/lib/echarts-theme";
 
 import { formatMarketNumber, formatMarketPercent } from "./market-monitor-client";
 
@@ -33,7 +34,7 @@ export function SectorStrengthMap({ points, total, period, tradeDate, onOpen, lo
   const both = points.filter((point) => point.absolute > 0 && point.excess > 0).length;
   if (!active) return <div className="p-4"><EmptyState title="暂无同日的有效收益配对">可在表格中查看现有数据和行情日期。</EmptyState></div>;
   return <section aria-label="绝对收益与超额收益分布" className="grid min-w-0 gap-3 p-4">
-    <div className="flex flex-wrap justify-between gap-2">
+    <InlineGroup align="stretch" justify="between">
       <div>
         <h3 className="text-sm font-semibold">{period} 日收益分布</h3>
         <p className="text-xs text-muted-foreground">同日 {points.length} / {total} 个有效 · {tradeDate} 收盘 · 超额基准为中证全指</p>
@@ -43,7 +44,7 @@ export function SectorStrengthMap({ points, total, period, tradeDate, onOpen, lo
         <Fact label="跑赢基准">{leading}</Fact>
         <Fact label="同时上涨且跑赢">{both}</Fact>
       </dl>
-    </div>
+    </InlineGroup>
     <Card variant="inset"><ScatterPlot points={points} active={active.id} choose={setSelection} logRelative={logRelative} /></Card>
     <div className="grid min-w-0 gap-3 border-t pt-3 sm:grid-cols-[minmax(9rem,1fr)_minmax(0,1.5fr)_auto] sm:items-end">
       <Field className="gap-1">
@@ -110,7 +111,7 @@ function ScatterPlot({ points, active, choose, logRelative }: {
         animation: false,
         textStyle: { color: color("--muted-foreground"), fontFamily: style.fontFamily },
         grid: { left: 58, right: 20, top: 26, bottom: 43 },
-        tooltip: { trigger: "item", confine: true, renderMode: "richText" },
+        tooltip: { trigger: "item", ...financialTooltip(style) },
         xAxis: { type: "value", name: "绝对收益（%）", nameLocation: "middle", nameGap: 27,
           min: -xLimit, max: xLimit, interval: xLimit / 2, axisLine: { onZero: false }, axisLabel: { formatter: (value: number) => formatMarketNumber(value) },
           splitLine: { lineStyle: { color: color("--border") } } },

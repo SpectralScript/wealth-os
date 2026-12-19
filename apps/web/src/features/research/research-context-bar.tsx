@@ -1,8 +1,8 @@
 import { FormEvent } from "react";
 
+import { InputField } from "@/components/ui/input-field";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -66,16 +66,13 @@ export function ResearchContextBar({
           </Select>
         </Field>
 
-        <Field>
-          <FieldLabel htmlFor="research-symbol">标的代码</FieldLabel>
-          <Input
-            id="research-symbol"
-            name="research_symbol"
-            onChange={(event) => onSymbolInputChange(event.target.value)}
-            placeholder="例如：600000.SS"
-            value={symbolInput}
-          />
-        </Field>
+        <InputField label="标的代码"
+          id="research-symbol"
+          name="research_symbol"
+          onChange={(event) => onSymbolInputChange(event.target.value)}
+          placeholder="例如：600000.SS"
+          value={symbolInput}
+        />
 
         <Button disabled={!selectedMarketCode || !symbolInput.trim()} type="submit">
           定位标的

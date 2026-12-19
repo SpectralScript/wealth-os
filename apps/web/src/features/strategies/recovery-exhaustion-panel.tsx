@@ -1,5 +1,6 @@
 import { useId } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -58,14 +59,14 @@ export function RecoveryExhaustionPanel({ result, history }: { result: Assessmen
     ? undefined : declineBands[evidence.decline_met ? 1 : 0];
   return <Card asChild variant="inset" density="compact">
     <section aria-labelledby={id}>
-      <CardContent className="grid min-w-0 gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2" aria-live="polite">
+      <CardContent layout="grid" spacing="compact">
+        <InlineGroup justify="between" aria-live="polite">
           <CardTitle asChild><h3 id={id}>{recoveryPhaseLabel("PH1")} · 判定面板</h3></CardTitle>
           <StatusPill tone={reset || expired || conclusion == null ? "degraded" : conclusion ? "ok" : "neutral"}>
             {reset ? "再创新低，退回超跌观察" : expired ? "观察期满，事件结束" : conclusion == null
               ? "当日条件待核验" : conclusion ? "当日抛压衰竭条件达标" : "当日抛压衰竭条件未达标"}
           </StatusPill>
-        </div>
+        </InlineGroup>
         <div className="grid min-w-0 gap-2 xl:grid-cols-3" role="group" aria-label="抛压衰竭三项必需条件">
           <RecoveryGate title="有效超跌事件" value={evidence?.event_valid}
             help={`从 REC-00 事件开始日计为第 1 个交易日，观察期为 ${observationLimit} 个交易日。到期仍未确认修复时结束事件。`}>
@@ -150,8 +151,8 @@ function PressureTrend({ result, history }: { result: Assessment; history: Histo
   }));
   return <Card asChild variant="flat" density="compact">
     <section aria-label="近期创新低走势">
-      <CardContent className="grid gap-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <CardContent layout="grid" spacing="tight">
+        <InlineGroup justify="between">
           <div className="grid gap-1"><h4 className="text-sm font-semibold">近期创新低走势</h4>
             <div className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
               <span>当日 NL20</span><Read metric={metrics.newLow} row={latest} history={history} />
@@ -164,7 +165,7 @@ function PressureTrend({ result, history }: { result: Assessment; history: Histo
             initial={series.map(({ key, label, unit }) => ({ subject: history, metric: { key, label, unit } }))}>
             比较历史走势
           </MetricChartButton>
-        </div>
+        </InlineGroup>
         {plots.some((plot) => plot.points.some(([, value]) => value != null)) ?
           <MetricSeriesChart compact tradingSessions label="NL20、三日均值及达标上限"
             range={{ start: rows[0].day, end: rows.at(-1)!.day }} plots={plots} />

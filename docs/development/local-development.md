@@ -69,6 +69,8 @@ Compose 的 API、Worker、Scheduler 都选择这一开发组合根，将相邻�
 使用新的 `api_source_venv` 卷，不覆盖旧 `api_venv` 或现有业务数据。特殊目录布局可在环境文件中设置
 `WEALTH_QUANT_SOURCE_ROOT`；构建上下文和运行挂载使用同一路径。
 
+五个开发服务共用源码虚拟环境，并只读挂载 `infra/quant-development/pyproject.toml` 和 `uv.lock`。修改 Python 依赖后要同步共享环境，单独更新挂载文件不会安装新依赖。开发服务启用了 `UV_NO_SYNC`，启动时不会自行下载安装。单纯修改 WealthQuant 的 Python 源码无需重新构建发布包。
+
 宿主机直接启动 API 时先完成上述同步，再执行：
 
 ```bash
@@ -95,10 +97,12 @@ Compose 已统一源码依赖和只读挂载，但没有自动给容器内 Worke
 cd apps/api
 ../../infra/quant-development/.venv/bin/python -m celery -A app.workers.celery_app:celery_app \
   worker --pool=solo --concurrency=1 --queues=research
+../../infra/quant-development/.venv/bin/python -m celery -A app.workers.celery_app:celery_app \
+  worker --concurrency=2 --queues=research.signals --hostname=signals@%h
 ../../infra/quant-development/.venv/bin/python -m celery -A app.workers.celery_app:celery_app beat
 ```
 
-两个长期进程分别在终端启动；队列须与 `CELERY_RESEARCH_QUEUE` 一致。源码库无需启动 HTTP 服务。
+三个长期进程分别在终端启动。研究进程监听 `CELERY_RESEARCH_QUEUE`，实盘进程仅监听同名队列加 `.signals` 后缀。源码库无需启动 HTTP 服务。
 首次构建源码执行镜像可复用开发 Dockerfile 的 `development` target 与 `wealth_quant` 命名构建上下文，
 核对实际镜像 ID、Python/平台和 editable 来源，再固定允许目录/隔离政策并重跑资源探针；不得用可变 tag 自动接受旧请求。
 非开发发布继续独立验证不可变包、wheel/hash、镜像和发布回滚，缺少发布包不阻断源码开发。

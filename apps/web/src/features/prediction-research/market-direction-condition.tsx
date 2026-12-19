@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { WorkspaceBoardTable } from "@/components/layout/workspace-board-table";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { FactGrid } from "@/components/ui/fact-grid";
 import { FieldGroup } from "@/components/ui/field";
 import { SelectField } from "@/components/ui/select-field";
@@ -33,11 +33,9 @@ export function MarketDirectionCondition({ report, activeHorizon }: { report: Re
   const period = report.horizons.find((row) => row.horizon === activeHorizon);
   if (!period) return null;
   return <Card variant="inset" density="compact">
-    <CardHeader>
-      <CardTitle asChild><h3>M02 状态交互与分歧验证</h3></CardTitle>
-      <CardDescription>历史共同样本从 {period.test_from} 至 {period.test_through}。前瞻结果按实际成熟日期更新。</CardDescription>
-    </CardHeader>
-    <CardContent className="grid min-w-0 gap-4">
+    <CardHeading title="M02 状态交互与分歧验证"
+      description={<>历史共同样本从 {period.test_from} 至 {period.test_through}。前瞻结果按实际成熟日期更新。</>} />
+    <CardContent layout="grid">
       <WorkspaceBoardTable label="分歧研究前瞻进度" rows={report.forward.periods}
         rowKey={(item) => String(item.horizon)} columns={[
           { id: "period", label: "预测周期", render: (item) => `${item.horizon} 日` },

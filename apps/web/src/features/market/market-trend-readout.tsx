@@ -1,10 +1,13 @@
+import { ContentLayout } from "@/components/ui/content-layout";
 import { Info } from "lucide-react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { formatHistoryValue } from "@/features/metrics/metric-series";
 import { cn } from "@/lib/utils";
 
+import { formatMarketTurnover } from "./market-format";
 import type { MarketIndicatorPlot } from "./market-indicator-plot";
 import type { MarketVolumeForecast } from "./market-volume-forecast";
 import {
@@ -14,9 +17,7 @@ import { finiteMarketValue, turnoverAverageTraces, type WealthMarketChartRow } f
 import type { MarketIndicatorPane, MarketTrendPlots } from "./wealth-market-trend-series";
 
 const compactTurnover = new Intl.NumberFormat("zh-CN", { notation: "compact", maximumFractionDigits: 1 });
-const exactTurnover = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 2 });
-
-type Reading = { label: string; text: string; color?: string; dashed?: boolean };
+type Reading = { label: string; text: string; exactText?: string; color?: string; dashed?: boolean };
 type IndicatorReadout = {
   title: string;
   unit?: string;
@@ -90,12 +91,15 @@ function paneReadout(
           ...turnoverAverageTraces.map(({ window, color }) => {
             const average = row.turnover_averages?.[pane][window];
             return { label: `MA${window}`, color: `hsl(var(${color}))`,
-              text: finiteMarketValue(average) ? compactTurnover.format(average) : "—" };
+              text: finiteMarketValue(average) ? compactTurnover.format(average) : "—",
+              exactText: finiteMarketValue(average) ? formatMarketTurnover(average) : undefined };
           })],
-        state: current === null ? `所选周期暂无${title}` : `${title} ${exactTurnover.format(current)}${unit ?? ""}`,
+        state: current === null ? `所选周期暂无${title}` : `${title} ${formatMarketTurnover(current)}${unit ?? ""}`,
         details: [
           `每根柱表示该周期的${title}。收盘高于开盘为上涨色，低于开盘为下跌色。`,
           `MA5、MA10、MA20 分别是含当前在内的最近 5、10、20 根${minute ? "分钟 K 线" : "当前周期 K 线"}的${title}算术平均。明确记录的零成交计入平均。`,
+          ...(pane === "volume" && daily && volumeUnit === "股"
+            ? ["核对盘后放量信号时，请查看信号日前一交易日的成交量 MA20。第 47 版及更早的历史信号使用 MA5。"] : []),
         ],
         missing: "有效数据不足或窗口内有缺值时，对应均线显示「—」。",
       };
@@ -224,22 +228,23 @@ function MarketPaneLegend({ id, date, readout, compact, daily, compactLabel, com
           </PopoverTrigger>
           <PopoverContent align="start" sideOffset={5} aria-label={`${title}说明`}
             className="w-80 max-w-[calc(100vw-1.5rem)] p-3 text-xs">
-            <div className="grid gap-2">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <ContentLayout layout="grid" spacing="tight">
+              <InlineGroup align="baseline" justify="between">
                 <div className="flex min-w-0 flex-wrap items-baseline gap-1.5">
                   <h3 className="break-words text-sm font-semibold">{title}</h3>
                   {unit ? <span className="text-muted-foreground">{unit}</span> : null}
                 </div>
                 <span className="tabular-nums text-muted-foreground">{date}</span>
-              </div>
+              </InlineGroup>
               {context ? <p className="break-words text-muted-foreground">{context}</p> : null}
               {state ? <p className="font-medium">{state}</p> : null}
-              <IndicatorValues label={`${title}${daily ? "当日" : "本期"}数值`} readings={paneReadings} />
+              <IndicatorValues label={`${title}${daily ? "当日" : "本期"}数值`}
+                readings={paneReadings.map((reading) => ({ ...reading, text: reading.exactText ?? reading.text }))} />
               <ul className="grid gap-1.5 leading-relaxed text-muted-foreground">
                 {details.map((detail) => <li key={detail}>{detail}</li>)}
               </ul>
               {missing && readings.some(({ text }) => text === "—") ? <p className="text-muted-foreground">{missing}</p> : null}
-            </div>
+            </ContentLayout>
           </PopoverContent>
         </Popover>
       </div>

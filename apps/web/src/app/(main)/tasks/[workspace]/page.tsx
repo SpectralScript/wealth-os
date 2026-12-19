@@ -18,7 +18,7 @@ export default async function TasksWorkspacePage({
     )
   )
     notFound();
-  if (workspace === "attention" || workspace === "notifications" || workspace === "search") {
+  if (workspace === "attention" || workspace === "search") {
     return <RunTasksWorkspace workspace={workspace} />;
   }
   return (

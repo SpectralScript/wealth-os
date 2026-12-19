@@ -19,7 +19,7 @@ from app.application.quant_gateway import (
 from app.application.source_control_contracts import CatalogPrincipal
 from app.application.strategy_versions import StrategyVersions
 from app.core.time import CHINA_TZ, now_china
-from app.domain.risk_execution import canonical
+from app.domain.execution_identity import canonical
 from app.domain.strategy_applications import (
     DatasetChoice,
     StrategyApplicationConflict,

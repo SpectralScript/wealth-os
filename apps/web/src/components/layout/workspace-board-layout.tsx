@@ -2,11 +2,11 @@ import { Info, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import type { MouseEventHandler, ReactNode, Ref } from "react";
 
-import { PageHeader } from "@/components/layout/page-header";
-import { PageStack } from "@/components/layout/page-layout";
+import { WorkspacePage } from "@/components/layout/workspace-page";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { InlineGroup } from "@/components/layout/inline-group";
 import { cn } from "@/lib/utils";
 
 import styles from "./workspace-board-layout.module.css";
@@ -18,16 +18,10 @@ export function WorkspaceBoardFrame({ title, description, actions, navigation, c
   navigation?: ReactNode;
   children: ReactNode;
 }) {
-  return <PageStack className={styles.workspace}>
-    <Card className="gap-0 overflow-hidden">
-      <PageHeader surface="plain" title={title} description={description} actions={actions}
-        className={cn(styles.pageHeader, "px-[var(--panel-inset)] py-4 sm:py-5")} />
-      {navigation ? <div className="border-t border-border/70 px-[var(--panel-inset)]">
-        {navigation}
-      </div> : null}
-    </Card>
+  return <WorkspacePage stackClassName={styles.workspace} title={title} description={description}
+    actions={actions} navigation={navigation}>
     {children}
-  </PageStack>;
+  </WorkspacePage>;
 }
 
 export function WorkspaceBoardNotice({ children, action, tone = "warning" }: {
@@ -100,6 +94,6 @@ export function WorkspaceBoardHeader({ title, id, meta, description, actions, he
       </div>
       {description ? <CardDescription>{description}</CardDescription> : null}
     </div>
-    {actions ? <div className="flex min-h-10 min-w-0 flex-wrap items-center gap-2">{actions}</div> : null}
+    {actions ? <InlineGroup className="min-h-10">{actions}</InlineGroup> : null}
   </CardHeader>;
 }

@@ -1,11 +1,13 @@
 "use client";
 
+import { CardGrid } from "@/components/layout/page-layout";
 import dynamic from "next/dynamic";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardHeading, CardTitle } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableColumns, TableHead, TableRow } from "@/components/ui/table";
 import { ValueTrack } from "@/components/visualization/value-track";
 import { MetricChartButton, MetricHistoryButton, type HistorySubject } from "@/features/metrics/metric-history";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
@@ -36,12 +38,10 @@ export function MarketRotationEvidence({ data, tradeDate }: { data: Regime; trad
   const prior = r.previous_leaders ?? [];
   const latest = r.current_leaders ?? [];
   const paired = prior.length === r.top_k && latest.length === r.top_k;
-  return <div className="grid min-w-0 gap-4 xl:grid-cols-2">
+  return <CardGrid aria-label="市场状态证据" layout="pair">
     <Card variant="flat">
-      <CardHeader>
-        <CardTitle asChild><h3>绝对收益与行业相对强度</h3></CardTitle>
-        <CardDescription>相对强度取行业与中证全指同期对数收益之差。左上象限为下跌但相对抗跌。</CardDescription>
-      </CardHeader>
+      <CardHeading title="绝对收益与行业相对强度"
+        description="相对强度取行业与中证全指同期对数收益之差。左上象限为下跌但相对抗跌。" />
       {tradeDate && points.length ? <SectorStrengthMap points={points} tradeDate={tradeDate}
         total={r.expected_industries ?? data.sectors.length} period="20" logRelative renderAction={(symbol) => {
           const row = byCode.get(symbol);
@@ -58,14 +58,11 @@ export function MarketRotationEvidence({ data, tradeDate }: { data: Regime; trad
         }} /> : <CardContent><EmptyState title="暂无同日行业与基准收益">待行业指数与中证全指收盘行情齐备后显示。</EmptyState></CardContent>}
     </Card>
     <Card variant="flat">
-      <CardHeader>
-        <CardTitle asChild><h3>强势行业席位与轮动四象限</h3></CardTitle>
-        <CardDescription>比较相隔五个交易日的前 {r.top_k} 席。收益并列时按行业代码确定席位，整体排名相关采用平均秩。</CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-3">
+      <CardHeading title="强势行业席位与轮动四象限"
+        description={<>比较相隔五个交易日的前 {r.top_k} 席。收益并列时按行业代码确定席位，整体排名相关采用平均秩。</>} />
+      <CardContent layout="grid" spacing="compact">
         {paired ? <Table aria-label="强势行业席位变动">
-          <TableHeader><TableRow><TableHead scope="col">名次</TableHead><TableHead scope="col">五日前</TableHead>
-            <TableHead scope="col">当前</TableHead></TableRow></TableHeader>
+          <TableColumns columns={["名次", "五日前", "当前"]} />
           <TableBody>{latest.map((symbol, rank) => <TableRow key={symbol}>
             <TableHead scope="row" className="tabular-nums">{rank + 1}</TableHead>
             <TableCell>{byCode.get(prior[rank])?.name ?? prior[rank]}
@@ -89,7 +86,7 @@ export function MarketRotationEvidence({ data, tradeDate }: { data: Regime; trad
         </p>
       </CardContent>
     </Card>
-  </div>;
+  </CardGrid>;
 }
 
 export function MarketReturnEvidence({ data, tradeDate }: { data: Regime; tradeDate?: string | null }) {
@@ -112,15 +109,14 @@ export function MarketReturnEvidence({ data, tradeDate }: { data: Regime; tradeD
         <CardTitle asChild><h3>中证全指收益构成</h3></CardTitle>
         <CardDescription>{returnReadings[data.indicator_readings?.return_structure ?? "unknown"]}。隔夜、日内贡献可在对数收益口径下相加。</CardDescription>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <InlineGroup align="stretch">
         <MetricChartButton initial={daily} title="日度隔夜、日内与合计">比较每日收益</MetricChartButton>
         <MetricChartButton initial={accumulated} title="滚动 20 日收益贡献">比较滚动贡献</MetricChartButton>
-      </div>
+      </InlineGroup>
     </CardHeader>
     <CardContent>
       <Table aria-label="中证全指当日与近 20 日对数收益">
-        <TableHeader><TableRow><TableHead scope="col">构成</TableHead><TableHead scope="col" numeric>当日</TableHead>
-          <TableHead scope="col" numeric>近 20 日累计</TableHead></TableRow></TableHeader>
+        <TableColumns columns={["构成", { label: "当日", numeric: true }, { label: "近 20 日累计", numeric: true }]} />
         <TableBody>{breakdown.map((row) => <TableRow key={row.daily.key}>
           <TableHead scope="row" className="whitespace-normal">{row.daily.label}
             <span className="block text-xs font-normal text-muted-foreground">{row.daily.description}</span>

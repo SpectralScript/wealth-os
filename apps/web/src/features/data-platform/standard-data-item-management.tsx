@@ -1,19 +1,21 @@
 "use client";
 
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { RefObject } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
+import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DatePicker } from "@/components/ui/date-picker";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableColumns, TableRow } from "@/components/ui/table";
 import { DataPlatformEmptyState, DataPlatformErrorState } from "@/features/data-platform/data-platform-presenters";
 import { StandardDataDialogFrame, StandardDataFact } from "@/features/data-platform/standard-data-dialog-frame";
 import { useDataPlatformClient } from "@/features/data-platform/use-data-platform-client";
@@ -47,9 +49,8 @@ export function StandardDataItemManagement({ activeFeature, item, onFeatureChang
 
 function FixedDataBrowser({ itemCode }: { itemCode: string }) {
   const { client, cacheScope } = useDataPlatformClient();
-  const [cursors, setCursors] = useState<(string | null)[]>([null]);
+  const [cursor, setCursor, cursorPath] = useCursorPager<string | null>(null);
   const [selected, setSelected] = useState("");
-  const cursor = cursors.at(-1);
   const versions = useQuery({
     queryKey: ["data-platform", "fixed-versions", cacheScope, itemCode, cursor],
     queryFn: ({ signal }) => client!.listFixedDataVersions(itemCode, cursor, signal),
@@ -68,7 +69,7 @@ function FixedDataBrowser({ itemCode }: { itemCode: string }) {
       <section className="flex flex-col gap-3" aria-label="固定版本列表">
         <div className="overflow-x-auto">
           <Table className="min-w-[640px]">
-            <TableHeader><TableRow><TableHead>已授权版本</TableHead><TableHead>精确身份</TableHead><TableHead>可见范围</TableHead></TableRow></TableHeader>
+            <TableColumns columns={["已授权版本", "精确身份", "可见范围"]} />
             <TableBody>{versions.data.items.map((ref) => (
               <TableRow key={ref.id} data-state={referenceId === ref.id ? "selected" : undefined}>
                 <TableCell><Button variant="link" onClick={() => setSelected(ref.id)}>{ref.label}</Button></TableCell>
@@ -79,11 +80,11 @@ function FixedDataBrowser({ itemCode }: { itemCode: string }) {
           </Table>
         </div>
         {!versions.data.items.length && <DataPlatformEmptyState title="暂无可见固定版本">由管理员登记现有固定版本后可在此浏览；本页不会触发来源采集。</DataPlatformEmptyState>}
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" disabled={cursors.length === 1} onClick={() => { setSelected(""); setCursors(cursors.slice(0, -1)); }}>上一组版本</Button>
-          <Button variant="outline" disabled={!versions.data.next_cursor} onClick={() => { setSelected(""); setCursors([...cursors, versions.data.next_cursor]); }}>下一组版本</Button>
-          <Button variant="ghost" onClick={() => { setSelected(""); setCursors([null]); void versions.refetch(); }}>刷新版本</Button>
-        </div>
+        <InlineGroup>
+          <Pager label="数据版本" path={cursorPath} next={versions.data.next_cursor} disabled={versions.isFetching}
+            onChange={(value) => { setSelected(""); setCursor(value); }} />
+          <Button variant="ghost" onClick={() => { setSelected(""); setCursor(null); void versions.refetch(); }}>刷新版本</Button>
+        </InlineGroup>
       </section>
       {referenceId && detail.isPending && <LoadingState>正在读取版本详情</LoadingState>}
       {referenceId && detail.isError && <DataPlatformErrorState error={detail.error} onRetry={() => void detail.refetch()} />}
@@ -105,7 +106,7 @@ function VersionDetail({ client, detail, cacheScope }: { client: DataPlatformCli
         <p className="break-all text-sm text-muted-foreground">业务时间覆盖（左闭右开）：{detail.business_time_start ?? "未声明"} 至 {detail.business_time_end ?? "未声明"}。可知时间字段：{detail.known_at_field || "未声明"}。</p>
         <p className="break-all text-sm">来源：{detail.source_names.join("、") || "未提供采集记录"}。{detail.source_names.includes("synthetic_local_fixture") && "合成样本仅用于契约验收。"}</p>
         <div className="overflow-x-auto">
-          <Table className="min-w-[480px]"><TableHeader><TableRow><TableHead>字段</TableHead><TableHead>类型</TableHead><TableHead>单位</TableHead><TableHead>可缺失</TableHead></TableRow></TableHeader>
+          <Table className="min-w-[480px]"><TableColumns columns={["字段", "类型", "单位", "可缺失"]} />
             <TableBody>{detail.fields.map((field) => <TableRow key={field.name}>
               <TableCell className="font-mono text-xs">{field.name}</TableCell><TableCell>{field.type}</TableCell>
               <TableCell>{field.unit ?? "未声明"}</TableCell><TableCell>{field.nullable ? "是" : "否"}</TableCell>
@@ -134,9 +135,8 @@ function VersionPreview({ client, detail, cacheScope }: { client: DataPlatformCl
   const [asOf, setAsOf] = useState("");
   const [rangeField, setRangeField] = useState(detail.business_time_fields[0] ?? "");
   const [submitted, setSubmitted] = useState<FixedDataPreviewCreate | null>(null);
-  const [cursors, setCursors] = useState<(string | null)[]>([null]);
+  const [cursor, setCursor, cursorPath] = useCursorPager<string | null>(null);
   const [sequence, setSequence] = useState(0);
-  const cursor = cursors.at(-1);
   const query = useQuery({
     queryKey: ["data-platform", "fixed-preview", cacheScope, detail.reference.id, submitted, cursor, sequence],
     queryFn: ({ signal }) => client.previewFixedDataVersion(detail.reference.id, { ...submitted!, cursor }, signal),
@@ -150,14 +150,14 @@ function VersionPreview({ client, detail, cacheScope }: { client: DataPlatformCl
       <h3 className="text-base font-semibold">有界查询预览</h3>
       <Alert><AlertTitle>每次读取绑定当前精确版本</AlertTitle><AlertDescription>日期范围左闭右开，最多一年；最多 20 只证券、16 个字段、2,000 行，每页 20 行。缺失显示为“缺失”，未知单位不推断。超限请缩小查询范围。</AlertDescription></Alert>
       <form onSubmit={(event) => {
-        event.preventDefault(); setCursors([null]); setSequence((value) => value + 1);
+        event.preventDefault(); setCursor(null); setSequence((value) => value + 1);
         const selectedSymbols = symbols.split(",").map((s) => s.trim()).filter(Boolean);
         setSubmitted({ range_field: rangeField, range_start: start, range_end: end,
           columns: columns.split(",").map((s) => s.trim()).filter(Boolean), revision_view: revision,
           symbols: selectedSymbols, symbol_field: selectedSymbols.length ? symbolField : null,
           as_of: revision === "point_in_time" ? asOf || null : null, limit: 20 });
       }}>
-        <FieldGroup className="grid gap-4 sm:grid-cols-2">
+        <FieldGroup layout="pair">
           <Field><FieldLabel htmlFor={`${prefix}-range`}>业务时间字段</FieldLabel>
             <Select value={rangeField} onValueChange={(value) => { reset(); setRangeField(value); }}>
               <SelectTrigger id={`${prefix}-range`}><SelectValue placeholder="选择时间字段" /></SelectTrigger>
@@ -170,8 +170,8 @@ function VersionPreview({ client, detail, cacheScope }: { client: DataPlatformCl
               <SelectContent><SelectGroup><SelectItem value="latest_within_version">版本内最新修订</SelectItem><SelectItem value="physical_history">全部物理修订</SelectItem><SelectItem value="point_in_time">指定可知时点</SelectItem></SelectGroup></SelectContent>
             </Select>
           </Field>
-          <Field><FieldLabel htmlFor={`${prefix}-start`}>开始日期（包含）</FieldLabel><DatePicker id={`${prefix}-start`} aria-label="开始日期（包含）" value={start} onChange={(value) => { reset(); setStart(value); }} /></Field>
-          <Field><FieldLabel htmlFor={`${prefix}-end`}>结束日期（不含）</FieldLabel><DatePicker id={`${prefix}-end`} aria-label="结束日期（不含）" value={end} onChange={(value) => { reset(); setEnd(value); }} /></Field>
+          <DatePickerField label="开始日期（包含）" id={`${prefix}-start`} aria-label="开始日期（包含）" value={start} onChange={(value) => { reset(); setStart(value); }} />
+          <DatePickerField label="结束日期（不含）" id={`${prefix}-end`} aria-label="结束日期（不含）" value={end} onChange={(value) => { reset(); setEnd(value); }} />
           <Field><FieldLabel htmlFor={`${prefix}-symbols`}>证券筛选</FieldLabel><Input id={`${prefix}-symbols`} value={symbols} disabled={!symbolField} placeholder="代码之间用英文逗号分隔，留空读取全部" onChange={(event) => { reset(); setSymbols(event.target.value); }} /><FieldDescription>{symbolField ? `使用字段 ${symbolField}` : "版本未提供可用的证券主键字段"}</FieldDescription></Field>
           <Field><FieldLabel htmlFor={`${prefix}-columns`}>预览字段</FieldLabel><Input id={`${prefix}-columns`} value={columns} onChange={(event) => { reset(); setColumns(event.target.value); }} /><FieldDescription>使用版本中的字段名，以英文逗号分隔。</FieldDescription></Field>
           {revision === "point_in_time" && <Field className="sm:col-span-2"><FieldLabel htmlFor={`${prefix}-asof`}>可知时点（含时区）</FieldLabel><Input id={`${prefix}-asof`} value={asOf} placeholder="2026-10-20T08:00:00Z" onChange={(event) => { reset(); setAsOf(event.target.value); }} /><FieldDescription>当前重述版本无法满足完整历史的时点读取，将明确拒绝。</FieldDescription></Field>}
@@ -179,14 +179,15 @@ function VersionPreview({ client, detail, cacheScope }: { client: DataPlatformCl
         <Button className="mt-4" type="submit" disabled={!start || !end || !rangeField || query.isFetching}>查询固定版本</Button>
       </form>
       {submitted && query.isFetching && <LoadingState>正在读取有界查询</LoadingState>}
-      {submitted && query.isError && <DataPlatformErrorState error={query.error} onRetry={() => { setCursors([null]); setSequence((v) => v + 1); }} />}
+      {submitted && query.isError && <DataPlatformErrorState error={query.error} onRetry={() => { setCursor(null); setSequence((v) => v + 1); }} />}
       {submitted && !query.isError && !query.isFetching && query.data && <div className="flex min-w-0 flex-col gap-3" aria-live="polite">
         <p className="text-sm">共 {query.data.total_rows} 行 · 当前 {query.data.total_rows ? query.data.offset + 1 : 0}–{query.data.offset + query.data.rows.length} 行</p>
         {!query.data.rows.length ? <DataPlatformEmptyState title="该范围没有记录">可调整业务日期、证券或可知时点后重新查询。</DataPlatformEmptyState> : <div className="overflow-x-auto"><Table>
-          <TableHeader><TableRow>{query.data.columns.map((c) => <TableHead key={c}>{c}</TableHead>)}</TableRow></TableHeader>
+          <TableColumns columns={query.data.columns} />
           <TableBody>{query.data.rows.map((row, index) => <TableRow key={query.data.offset + index}>{query.data.columns.map((c) => <TableCell className="whitespace-nowrap" key={c}>{row[c] === null ? <span className="text-muted-foreground">缺失</span> : String(row[c])}</TableCell>)}</TableRow>)}</TableBody>
         </Table></div>}
-        <div className="flex flex-wrap items-center gap-2"><Button variant="outline" disabled={cursors.length === 1 || query.isFetching} onClick={() => setCursors(cursors.slice(0, -1))}>上一页数据</Button><Button variant="outline" disabled={!query.data.next_cursor || query.isFetching} onClick={() => setCursors([...cursors, query.data.next_cursor])}>下一页数据</Button></div>
+        <Pager label="数据预览" path={cursorPath} next={query.data.next_cursor} disabled={query.isFetching}
+          previousLabel="上一页数据" nextLabel="下一页数据" onChange={setCursor} />
         <p className="break-all font-mono text-xs text-muted-foreground">查询身份：{query.data.query_hash}</p>
       </div>}
     </section>

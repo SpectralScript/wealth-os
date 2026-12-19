@@ -18,9 +18,9 @@ from wealth_quant.datasets import Dataset, DatasetSample, DatasetSpec, NamedData
 from wealth_quant.strategy import Runner, hold, quantities, weights
 
 from app.application.quant_gateway import QuantGatewayArtifactError, QuantGatewayInputError
+from app.domain.execution_identity import canonical
 from app.domain.fixed_backtest import FixedBacktestCreate, FixedBacktestInput, backtest_result_view
 from app.domain.fixed_backtest_details import backtest_details_view
-from app.domain.risk_execution import canonical
 from app.domain.strategy_applications import (
     StrategyDatasetSnapshot,
     StrategyExecutionPlan,

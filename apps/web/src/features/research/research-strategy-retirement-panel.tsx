@@ -1,5 +1,7 @@
 "use client";
 
+import { CardGrid } from "@/components/layout/page-layout";
+import { ContentLayout } from "@/components/ui/content-layout";
 import Link from "next/link";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -9,14 +11,14 @@ import { StatusPill } from "@/components/ui/status-pill";
 
 export function ResearchStrategyPanel() {
   return (
-    <div className="flex flex-col gap-4">
+    <ContentLayout>
       <Alert>
         <AlertDescription>
           WealthOS 历史策略、信号、研究运行与回测 ORM 已物理退役。量化计算事实由
           WealthQuant 独立保存，WealthOS 仅通过正式 Gateway 编排和展示结果。
         </AlertDescription>
       </Alert>
-      <div className="grid gap-4 md:grid-cols-2">
+      <CardGrid aria-label="退出评估" layout="pair">
         <Card>
           <CardContent className="flex h-full flex-col gap-3 p-5">
             <div className="flex items-center justify-between gap-3">
@@ -45,7 +47,7 @@ export function ResearchStrategyPanel() {
             </Button>
           </CardContent>
         </Card>
-      </div>
-    </div>
+      </CardGrid>
+    </ContentLayout>
   );
 }

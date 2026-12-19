@@ -1,13 +1,15 @@
 "use client";
 
+import { LoadMore } from "@/components/ui/table-pagination";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -71,8 +73,8 @@ function ComparisonPicker({ token, owner, left, right }: { token: string; owner:
   return (
     <>
       <Card>
-        <CardHeader><CardTitle>选择固定评估</CardTitle></CardHeader>
-        <CardContent className="flex min-w-0 flex-col gap-4">
+        <CardHeading title="选择固定评估" />
+        <CardContent layout="stack">
           {runs.isPending ? <LoadingState>正在读取本人已保存的评估</LoadingState> : null}
           {runs.isError ? <ApiErrorAlert error={runs.error} onRetry={() => void runs.refetch()} /> : null}
           {runs.isSuccess && !options.length && !runs.hasNextPage ? (
@@ -86,14 +88,14 @@ function ComparisonPicker({ token, owner, left, right }: { token: string; owner:
             if (samePair) void comparison.refetch();
             else router.push(factorComparisonHref(selectedLeft, selectedRight));
           }}>
-            <FieldGroup className="grid gap-4 sm:grid-cols-2">
+            <FieldGroup layout="pair">
               <RunPicker label="左侧评估" value={selectedLeft} other={selectedRight} onChange={setLeft} options={options} />
               <RunPicker label="右侧评估" value={selectedRight} other={selectedLeft} onChange={setRight} options={options} />
             </FieldGroup>
-            <div className="flex flex-wrap gap-2">
+            <InlineGroup align="stretch">
               <Button type="submit" disabled={!ready || (samePair && comparison.isFetching)}>比较固定评估</Button>
-              {runs.hasNextPage ? <Button type="button" variant="outline" disabled={runs.isFetching} onClick={() => void runs.fetchNextPage()}>载入更早评估</Button> : null}
-            </div>
+              <LoadMore query={runs} label="载入更早评估" />
+            </InlineGroup>
           </form>
         </CardContent>
       </Card>
@@ -138,7 +140,7 @@ function RecentViews({ token, owner }: { token: string; owner: string }) {
   });
   return (
     <Card>
-      <CardHeader><CardTitle>最近保存的筛选视图</CardTitle></CardHeader>
+      <CardHeading title="最近保存的筛选视图" />
       <CardContent>
         {views.isPending ? <LoadingState>正在读取本人筛选视图</LoadingState> :
           views.isError ? <ApiErrorAlert error={views.error} onRetry={() => void views.refetch()} /> :

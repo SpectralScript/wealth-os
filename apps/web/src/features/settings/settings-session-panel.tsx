@@ -1,5 +1,7 @@
+import { ContentLayout } from "@/components/ui/content-layout";
 import Link from "next/link";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { EvidenceList } from "@/components/layout/evidence-list";
 import { Button } from "@/components/ui/button";
 import { EmptyActionGroup } from "@/components/ui/feedback-state";
@@ -36,14 +38,14 @@ export function SettingsSessionPanel({
       description="登录会话由 refresh token 驱动；撤销陌生设备后，该设备将无法继续刷新访问令牌。"
       title="登录会话"
     >
-      <div className="flex flex-wrap items-center gap-3">
+      <InlineGroup spacing="default">
         <StatusPill tone={overview.summary.active_session_count > 0 ? "ok" : "neutral"}>
           {overview.summary.active_session_count} 个活跃会话
         </StatusPill>
         <Button disabled={isRefreshing} onClick={onRefresh} type="button" variant="outline">
           {isRefreshing ? "刷新中..." : "刷新"}
         </Button>
-      </div>
+      </InlineGroup>
       {overview.sessions.length > 0 ? (
         <SettingsList>
           {overview.sessions.map((session) => {
@@ -52,8 +54,8 @@ export function SettingsSessionPanel({
             return (
               <article className="p-4" key={session.id}>
                 <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-                  <div className="flex flex-col gap-3">
-                    <div className="flex flex-wrap items-center gap-2">
+                  <ContentLayout spacing="compact">
+                    <InlineGroup>
                       <p className="text-sm font-semibold text-foreground">
                         会话尾号 {session.refresh_token_hint}
                       </p>
@@ -61,7 +63,7 @@ export function SettingsSessionPanel({
                         {active ? "活跃" : "已失效"}
                       </StatusPill>
                       {current ? <StatusPill tone="degraded">当前</StatusPill> : null}
-                    </div>
+                    </InlineGroup>
                     <EvidenceList
                       className="border-0 bg-transparent p-0"
                       emptyTitle="暂无会话证据"
@@ -69,7 +71,7 @@ export function SettingsSessionPanel({
                       itemClassName="border-0 bg-muted/20"
                       items={sessionEvidenceItems(session)}
                     />
-                  </div>
+                  </ContentLayout>
                   <Button
                     disabled={!active || revokingId === session.id}
                     onClick={() => onRevoke(session)}

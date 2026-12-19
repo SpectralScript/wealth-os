@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useListPagination } from "@/components/ui/data-table";
 
-import { Fact } from "@/components/ui/fact-grid";
+import { Fact, FactGrid } from "@/components/ui/fact-grid";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Pager } from "@/components/ui/cursor-pager";
+import { TablePagination } from "@/components/ui/table-pagination";
 import { EmptyState } from "@/components/ui/feedback-state";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableColumns, TableRow } from "@/components/ui/table";
 
 import { strategyResultContract, strategyTargetUnits } from "./run-report-export";
 
@@ -39,7 +39,7 @@ export function StrategyResultFacts({ value }: { value: Record<string, unknown> 
   const failure = value.failure as { code: string; stage: string } | null;
   const identity = value.fingerprint as Record<string, string>;
   return <section aria-label="策略技术结果" className="flex min-w-0 flex-col gap-4">
-    <dl className="grid min-w-0 gap-3 text-sm sm:grid-cols-2">
+    <FactGrid columns={2} className="gap-3 text-sm">
       <Fact label="Runner 技术状态"><Badge variant={technicalSuccess ? "default" : "destructive"}>
         {technicalSuccess ? "技术执行成功" : "技术执行失败"}
       </Badge></Fact>
@@ -50,7 +50,7 @@ export function StrategyResultFacts({ value }: { value: Record<string, unknown> 
       {value.decision_hash ? <Fact label="决策摘要">{String(value.decision_hash)}</Fact> : null}
       <Fact label="固定输入摘要">{identity.input_bindings_hash}</Fact>
       <Fact label="Runner 环境摘要">{identity.environment_hash}</Fact>
-    </dl>
+    </FactGrid>
     {failure ? <Alert variant="destructive">
       <AlertTitle>Runner 返回失败</AlertTitle>
       <AlertDescription>{failure.code} · {failure.stage}</AlertDescription>
@@ -61,8 +61,7 @@ export function StrategyResultFacts({ value }: { value: Record<string, unknown> 
 }
 
 function StrategySignalTable({ signals }: { signals: Signal[] }) {
-  const [offset, setOffset] = useState(0);
-  const pageSize = 10;
+  const { start: offset, pageSize, props } = useListPagination(signals.length, 10);
   const end = Math.min(offset + pageSize, signals.length);
   return (
     <section className="flex min-w-0 flex-col gap-3" aria-label="研究信号">
@@ -71,9 +70,7 @@ function StrategySignalTable({ signals }: { signals: Signal[] }) {
         目标值保留策略给定的精度，仅供研究。显示第 {offset + 1} 至 {end} 条，共 {signals.length} 条。
       </p>
       <Table aria-label="研究信号">
-        <TableHeader><TableRow>
-          <TableHead>决策</TableHead><TableHead>研究目标值与单位</TableHead><TableHead>信号证据</TableHead>
-        </TableRow></TableHeader>
+        <TableColumns columns={["决策", "研究目标值与单位", "信号证据"]} />
         <TableBody>
           {signals.slice(offset, end).map((signal) => {
             const unit = strategyTargetUnits[signal.kind];
@@ -98,10 +95,7 @@ function StrategySignalTable({ signals }: { signals: Signal[] }) {
           })}
         </TableBody>
       </Table>
-      {signals.length > pageSize ? (
-        <Pager cursor={offset ? String(offset) : ""} next={end < signals.length ? String(end) : null}
-          onChange={(value) => setOffset(Number(value))} />
-      ) : null}
+      {signals.length > 10 && <TablePagination label="研究信号" {...props} />}
     </section>
   );
 }

@@ -48,3 +48,15 @@ export const fetchAccountLots = (token: string, portfolio: string, account: stri
   getJson<OpenApiSchemas["PositionLotRead"][]>(
     `/api/v1/portfolios/${encodeURIComponent(portfolio)}/position-lots?account_id=${encodeURIComponent(account)}`, token, signal,
   );
+
+export type AllocationView = OpenApiSchemas["AllocationView"];
+export type AllocationCommand = OpenApiSchemas["AllocationCommand"];
+
+const methodUrl = (account: ActualAccount) =>
+  `/api/v1/portfolios/${encodeURIComponent(account.portfolio_id)}/actual-accounts/${encodeURIComponent(account.id)}/methods`;
+
+export const readMethods = (account: ActualAccount, token: string, version: number | null, signal: AbortSignal) =>
+  getJson<AllocationView>(methodUrl(account) + (version ? "?version=" + version : ""), token, signal);
+
+export const saveMethods = (account: ActualAccount, token: string, input: AllocationCommand, key: string) =>
+  postJson<AllocationView, AllocationCommand>(methodUrl(account), input, token, { "Idempotency-Key": key });

@@ -13,8 +13,8 @@ from typing import Any
 
 from app.application.quant_gateway import QuantGatewayArtifactError, QuantGatewayInputError
 from app.domain.data_preparation import prepared_row_limit
+from app.domain.execution_identity import canonical
 from app.domain.factor_observation_scope import observation_limits
-from app.domain.risk_execution import canonical
 
 
 def workspace_root(root: Path, key: str) -> Path:
@@ -217,8 +217,11 @@ def prepare_bundle(root: Path, values: dict[str, Any], identity: str) -> dict[st
                 or len(plan.slices) > limits.raw_slices
                 or not 0 < (request.end - request.start).days <= limits.preparation_days
                 or not _matches_preparation_entities(
-                    name, set(request.entities), set(values["symbols"]),
-                    market_assets=market_assets, market_scope=MARKET_SCOPE,
+                    name,
+                    set(request.entities),
+                    set(values["symbols"]),
+                    market_assets=market_assets,
+                    market_scope=MARKET_SCOPE,
                 )
                 or (
                     name == "daily_prices"
@@ -270,8 +273,12 @@ def prepare_bundle(root: Path, values: dict[str, Any], identity: str) -> dict[st
             if name == "index_prices":
                 _validate_fixed_benchmark(fixed, identifier, reported)
             elif not reported or not _matches_preparation_entities(
-                name, reported, set(values["symbols"]), market_assets=market_assets,
-                market_scope=MARKET_SCOPE, allow_subset=True,
+                name,
+                reported,
+                set(values["symbols"]),
+                market_assets=market_assets,
+                market_scope=MARKET_SCOPE,
+                allow_subset=True,
             ):
                 raise QuantGatewayInputError("已发布标准数据的证券超出冻结授权范围。")
             prepared[name] = {"version_id": identifier, "plan_id": None}

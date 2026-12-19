@@ -84,7 +84,7 @@ export function FutuMinuteAvailabilityNote({ availability }: { availability: Ret
   if (!message) return null;
   return <div className="flex flex-wrap items-center gap-x-1">
     <span role="status" className="text-xs text-muted-foreground">{message}</span>
-    {retryable && !availability.isFetching ? <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-xs"
+    {retryable && !availability.isFetching ? <Button type="button" size="sm" variant="outline" className="px-2"
       onClick={() => void availability.refetch()}>重新核验</Button> : null}
   </div>;
 }

@@ -1,8 +1,9 @@
 import { useId } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
+import { InputField } from "@/components/ui/input-field";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { strategyDisplayCode } from "@/features/strategies/strategy-display";
@@ -75,14 +76,12 @@ export function RecoveryPlanFields({ draft, evidence, disabled, onChange, onLoad
           <SelectItem key={item.id} value={item.id}>{item.title}</SelectItem>)}</SelectGroup></SelectContent>
       </Select>
     </Field>
-    <Field><FieldLabel htmlFor={`${id}-file`}>读取时点资料文件（可选）</FieldLabel>
-      <Input id={`${id}-file`} type="file" accept=".json,application/json" disabled={disabled} onChange={(event) => {
-        const file = event.target.files?.[0];
-        if (!file) return;
-        if (file.size > sizeLimit) { patch({ packet: "文件上限为 10 MB。" }); return; }
-        void file.text().then((packet) => patch({ packet }), () => patch({ packet: "无法读取所选文件。" }));
-      }} />
-    </Field>
+    <InputField label="读取时点资料文件（可选）" id={`${id}-file`} type="file" accept=".json,application/json" disabled={disabled} onChange={(event) => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      if (file.size > sizeLimit) { patch({ packet: "文件上限为 10 MB。" }); return; }
+      void file.text().then((packet) => patch({ packet }), () => patch({ packet: "无法读取所选文件。" }));
+    }} />
     <Field data-invalid={invalid}>
       <FieldLabel htmlFor={`${id}-packet`}>时点资料（JSON）</FieldLabel>
       <Textarea id={`${id}-packet`} className="font-mono" rows={7} maxLength={sizeLimit} required value={draft.packet} disabled={disabled}
@@ -91,7 +90,7 @@ export function RecoveryPlanFields({ draft, evidence, disabled, onChange, onLoad
         {draft.scope === "D2" ? "若已核实行业基本面发生永久恶化，记录对应事实并标记行业风险否决（local_veto）。" : ""}
       </FieldDescription>
       {invalid ? <FieldError>{draft.packet.endsWith("。") ? draft.packet : "请提供包含交易日历、指数观察与 ETF 映射的 JSON。"}</FieldError> : null}
-      <div className="flex flex-wrap gap-2">
+      <InlineGroup align="stretch">
         <Button type="button" size="sm" variant="outline" disabled={disabled || Boolean(draft.packet)} onClick={() => patch({
           packet: JSON.stringify({ ...template, snapshot: { ...template.snapshot,
             products: template.snapshot.products.map((item) => ({ ...item, kind: draft.scope === "D1" ? "broad_equity" : "sector_equity" })),
@@ -99,7 +98,7 @@ export function RecoveryPlanFields({ draft, evidence, disabled, onChange, onLoad
         })}>填入字段模板</Button>
         {onLoad ? <Button type="button" size="sm" variant="outline" onClick={onLoad} disabled={disabled || loading || Boolean(draft.packet)}>
           {loading ? "正在读取上一版" : "载入上一版资料"}</Button> : null}
-      </div>
+      </InlineGroup>
     </Field>
   </FieldGroup>;
 }

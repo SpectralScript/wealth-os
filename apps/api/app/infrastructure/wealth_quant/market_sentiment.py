@@ -13,17 +13,18 @@ from pydantic import TypeAdapter, ValidationError
 from redis.exceptions import RedisError
 from redis.lock import Lock
 
+from app.infrastructure.managed_tushare import enabled_tushare_source as _enabled_source
 from app.infrastructure.wealth_quant.market_activity import _activity_dates
 from app.infrastructure.wealth_quant.market_breadth import market_data_cutoff
 from app.infrastructure.wealth_quant.market_cache import (
     _cache,
     _read_cache,
     _write_cache,
+    cached_projection,
     refresh_lock,
 )
 from app.infrastructure.wealth_quant.market_monitor import (
     _SERIES_CACHE,
-    _enabled_source,
     read_equity_session,
     read_market_listings,
 )
@@ -37,11 +38,12 @@ if TYPE_CHECKING:
     from wealth_quant.features.market_sentiment import SentimentSession
     from wealth_quant.providers.tushare.market_monitor import EquityMarketSession
 
-    from app.infrastructure.wealth_quant.market_monitor import _Source
+    from app.infrastructure.managed_tushare import ManagedTushareSource as _Source
 
 _VISIBLE = 30
 _BATCH = 10
 _SCHEMA = TypeAdapter(MarketSentimentRead)
+_WARNING_CODES = TypeAdapter(set[str])
 
 
 def _empty(status: MarketSentimentStatus) -> MarketSentimentRead:
@@ -117,6 +119,30 @@ def read_or_load_sentiment_session(
         session = market_sentiment_session(source.provider(), market)
         _write_cache(key, compress(schema.dump_json(session)), 86_400 * 7)
         return session
+
+
+def read_sentiment_warning_codes(source: _Source, session: SentimentSession) -> set[str] | None:
+    """复用已核验名单，风险警示数据晚到时单独补读。"""
+    from wealth_quant.providers.tushare.market_sentiment import risk_warning_codes
+
+    if session.warning_codes is not None:
+        return session.warning_codes
+
+    def load() -> set[str]:
+        codes = risk_warning_codes(source.provider(), session.trade_date)
+        if codes is None:
+            raise ValueError("信号日风险警示名单待核验。")
+        return codes
+
+    with suppress(ValueError):
+        return cached_projection(
+            "market-risk-warning-codes:v1",
+            (source.key, session.trade_date),
+            _WARNING_CODES,
+            load,
+            ttl=86_400 * 7,
+        )
+    return None
 
 
 def refresh_market_sentiment() -> None:

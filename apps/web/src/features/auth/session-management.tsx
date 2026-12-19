@@ -1,13 +1,15 @@
 "use client";
 
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { EvidenceList } from "@/components/layout/evidence-list";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { EmptyActionGroup, EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import { fetchSessions, revokeSession } from "@/lib/api/auth";
@@ -70,19 +72,15 @@ export function SessionManagement() {
   return (
     <section className="flex flex-col gap-6">
       <Card>
-        <CardHeader>
-          <CardTitle>设备与会话管理</CardTitle>
-          <CardDescription>
-            查看当前 refresh token 会话，并撤销任何不认识的设备。
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center gap-3">
+        <CardHeading title="设备与会话管理"
+          description="查看当前 refresh token 会话，并撤销任何不认识的设备。" />
+        <CardContent layout="stack">
+          <InlineGroup spacing="default">
             <StatusPill tone={activeCount > 0 ? "ok" : "neutral"}>{activeCount} 个活跃会话</StatusPill>
             <Button disabled={isLoading} onClick={loadSessions} type="button" variant="outline">
               刷新
             </Button>
-          </div>
+          </InlineGroup>
           {error ? (
             <Alert variant="destructive">
               <AlertDescription>{error}</AlertDescription>
@@ -106,16 +104,16 @@ export function SessionManagement() {
               当前账号暂无登录记录。
             </EmptyState>
           ) : null}
-          <div className="flex flex-col gap-3">
+          <ContentLayout spacing="compact">
             {sessions.map((session) => {
               const active = isActiveSession(session);
               const current = session.refresh_token_hint === currentRefreshTokenHint;
               return (
                 <Card variant="inset" key={session.id}>
-                  <CardContent className="p-4">
+                  <CardContent>
                     <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-                      <div className="flex flex-col gap-3">
-                        <div className="flex flex-wrap items-center gap-2">
+                      <ContentLayout spacing="compact">
+                        <InlineGroup>
                           <h2 className="text-sm font-semibold text-foreground">
                             会话尾号 {session.refresh_token_hint}
                           </h2>
@@ -123,7 +121,7 @@ export function SessionManagement() {
                             {active ? "活跃" : "已失效"}
                           </StatusPill>
                           {current ? <StatusPill tone="degraded">当前</StatusPill> : null}
-                        </div>
+                        </InlineGroup>
                         <EvidenceList
                           className="border-0 bg-transparent p-0"
                           emptyTitle="暂无会话证据"
@@ -131,7 +129,7 @@ export function SessionManagement() {
                           itemClassName="border-0 bg-muted/20"
                           items={sessionEvidenceItems(session)}
                         />
-                      </div>
+                      </ContentLayout>
                       <Button
                         disabled={!active || revokingId === session.id}
                         onClick={() => void handleRevoke(session)}
@@ -145,7 +143,7 @@ export function SessionManagement() {
                 </Card>
               );
             })}
-          </div>
+          </ContentLayout>
         </CardContent>
       </Card>
     </section>

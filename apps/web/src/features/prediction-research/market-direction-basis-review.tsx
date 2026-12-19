@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { WorkspaceBoardTable } from "@/components/layout/workspace-board-table";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { FactGrid } from "@/components/ui/fact-grid";
 import { FieldGroup } from "@/components/ui/field";
 import { SelectField } from "@/components/ui/select-field";
@@ -44,13 +44,9 @@ export function MarketDirectionBasisReview({ report }: { report: Report }) {
   const naive = scope === "benchmark" ? report.baselines : scope === "panel" ? report.panel_baselines : null;
   const audit = report.audit;
   return <Card variant="inset" density="compact">
-    <CardHeader>
-      <CardTitle asChild><h3>M02 20 日基差稳健性对照</h3></CardTitle>
-      <CardDescription>
-        两版冻结模型与五项独立实验使用同批成熟标签和 {rate(report.threshold)} 方向门槛。
-      </CardDescription>
-    </CardHeader>
-    <CardContent className="grid gap-4">
+    <CardHeading title="M02 20 日基差稳健性对照"
+      description={<>两版冻结模型与五项独立实验使用同批成熟标签和 {rate(report.threshold)} 方向门槛。</>} />
+    <CardContent layout="grid">
       <FieldGroup layout="filters">
         <SelectField label="基差对照样本" value={scope} onChange={(value) => setScope(value as Scope)} options={scopes} />
         <SelectField label="基差对照明细" value={model} onChange={setModel}

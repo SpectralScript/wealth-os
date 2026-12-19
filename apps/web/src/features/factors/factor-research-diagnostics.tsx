@@ -1,10 +1,12 @@
 "use client";
 
+import { useStockLabel } from "@/features/market/stock-label";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 
 import { WorkspaceBoardHeader } from "@/components/layout/workspace-board-layout";
 import { WorkspaceBoardTable } from "@/components/layout/workspace-board-table";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { FieldGroup } from "@/components/ui/field";
@@ -41,17 +43,16 @@ function Panel({ title, description, plot, headers, rows, tools }: {
     return () => observer.disconnect();
   }, [visible]);
   return <Card className="min-w-0">
-    <WorkspaceBoardHeader title={title} description={description} headingLevel={3} />
-    <CardContent className="grid min-w-0 gap-3">
+    <WorkspaceBoardHeader title={title} description={description} headingLevel={3}
+      actions={<Button size="sm" variant="outline" aria-expanded={detailsOpen} aria-label={`${detailsOpen ? "收起" : "查看"}${title}明细`}
+        onClick={() => setDetailsOpen(!detailsOpen)}>{detailsOpen ? "收起明细" : "查看明细"}</Button>} />
+    <CardContent layout="grid" spacing="compact">
       {tools}
       <figure ref={figure} className="min-h-56 min-w-0" aria-label={title}>
         {visible ? <Chart plot={plot} /> : null}
       </figure>
-      <details onToggle={(event) => setDetailsOpen(event.currentTarget.open)}>
-        <summary className="cursor-pointer text-sm font-medium">查看{title}明细</summary>
-        {detailsOpen ? <WorkspaceBoardTable<Row, string> label={`${title}明细`} rows={rows} rowKey={(row) => row.id} pageSize={15}
-          columns={headers.map((label, i) => ({ id: String(i), label, numeric: i > 0, render: (row) => row.values[i] }))} /> : null}
-      </details>
+      {detailsOpen ? <WorkspaceBoardTable<Row, string> label={`${title}明细`} rows={rows} rowKey={(row) => row.id} pageSize={15}
+        columns={headers.map((label, i) => ({ id: String(i), label, numeric: i > 0, render: (row) => row.values[i] }))} /> : null}
     </CardContent>
   </Card>;
 }
@@ -81,6 +82,7 @@ export function FactorCoverageDiagnostics({ report }: { report: Report }) {
 }
 
 export function FactorMarketDiagnostics({ report }: { report: Report }) {
+  const stockLabel = useStockLabel();
   const histogram = report.charts?.rank_ic_histogram ?? [];
   const crossSection = report.mode === "cross_section";
   const points = (report.charts?.scatter ?? []).flatMap((row) => {
@@ -103,11 +105,11 @@ export function FactorMarketDiagnostics({ report }: { report: Report }) {
       description={`横轴为${xLabel}，纵轴为 ${report.horizon} 日远期收益。显示 ${points.length} 个配对，共 ${number.format(report.charts?.paired_count ?? points.length)} 个。`}
       plot={{ kind: "scatter", percentile: crossSection, points: points.map((row) => ({
         x: row.position, y: row.forward_return,
-        label: `${row.date} · ${row.entity_id} · ${xLabel} ${xFormat(row.position)} · 收益 ${percent.format(row.forward_return)}`,
+        label: `${row.date} · ${stockLabel(row.entity_id)} · ${xLabel} ${xFormat(row.position)} · 收益 ${percent.format(row.forward_return)}`,
       })) }}
       headers={["交易日与对象", xLabel, "远期收益"]}
       rows={points.toReversed().map((row) => ({ id: `${row.date}:${row.entity_id}`,
-        values: [`${row.date} · ${row.entity_id}`, xFormat(row.position), percent.format(row.forward_return)] }))} /> : null}
+        values: [`${row.date} · ${stockLabel(row.entity_id)}`, xFormat(row.position), percent.format(row.forward_return)] }))} /> : null}
   </div>;
 }
 

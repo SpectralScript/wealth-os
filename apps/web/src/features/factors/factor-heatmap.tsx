@@ -12,16 +12,21 @@ const offsets: Record<string, readonly [number, number]> = {
   ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1],
 };
 
-export function FactorHeatmapLegend({ extent = 1 }: { extent?: number }) {
+export function FactorHeatmapLegend({ extent = 1, ratio, unsigned }: {
+  extent?: number; ratio?: boolean; unsigned?: boolean;
+}) {
+  const format = (value: number) => ratio
+    ? value.toLocaleString("zh-CN", { style: "percent", maximumFractionDigits: 3 }) : signed.format(value);
+  const low = unsigned ? 0 : -extent;
   return <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
     <div className="grid min-w-44 gap-1" role="img"
-      aria-label={`色标从 ${signed.format(-extent)} 到 ${signed.format(extent)}，暖色表示负值，蓝色表示正值`}>
+      aria-label={`色标从 ${format(low)} 到 ${format(extent)}，${unsigned ? "蓝色越深数值越高" : "暖色表示负值，蓝色表示正值"}`}>
       <div className="flex h-2 overflow-hidden rounded-sm" aria-hidden="true">
-        {[-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].map((step) => <span key={step} className="flex-1 bg-muted/40"
+        {[-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].filter((step) => !unsigned || step >= 0).map((step) => <span key={step} className="flex-1 bg-muted/40"
           style={{ backgroundColor: factorHeatColor(step * extent, extent) }} />)}
       </div>
       <div className="flex justify-between gap-2 tabular-nums" aria-hidden="true">
-        <span>{signed.format(-extent)}</span><span>0</span><span>{signed.format(extent)}</span>
+        <span>{format(low)}</span>{!unsigned && <span>0</span>}<span>{format(extent)}</span>
       </div>
     </div>
     <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="rounded-sm bg-muted px-1.5">—</span>值不可用</span>

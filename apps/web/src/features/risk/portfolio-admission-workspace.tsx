@@ -1,15 +1,17 @@
 "use client";
 
+import { useStockLabel } from "@/features/market/stock-label";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 
-import { PageHeader } from "@/components/layout/page-header";
-import { PageStack } from "@/components/layout/page-layout";
+import { InlineGroup } from "@/components/layout/inline-group";
+import { WorkspacePage } from "@/components/layout/workspace-page";
+import { InputField } from "@/components/ui/input-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -66,18 +68,19 @@ function emptyInputs(seed?: AdmissionValuationSeed): AdmissionRequest["inputs"] 
 
 export function PortfolioAdmissionWorkspace({ base }: { base?: AdmissionBase }) {
   const session = useSession();
-  return <PageStack>
-    <PageHeader title="风控模拟"
-      description="核对总风险、穿透暴露和压力损失。审核通过后，数量上限仅用于模拟复核。"
-      actionItems={[{ href: "/risk/exposures", label: "固定风险记录", variant: "outline" }]} />
+  return <WorkspacePage title="风控模拟"
+    description="核对总风险、穿透暴露和压力损失。审核通过后，数量上限仅用于模拟复核。"
+    actionItems={[{ href: "/risk/exposures", label: "固定风险记录", variant: "outline" }]}
+  >
     {session.status === "loading" ? <LoadingState>正在恢复登录状态</LoadingState>
       : session.user && session.accessToken ? <Workspace key={`${session.user.id}:${base?.valuation_id}`}
         scope={session.user.id} token={session.accessToken} base={base} />
       : <LoginRequiredState>登录后载入组合风险组合数据。</LoginRequiredState>}
-  </PageStack>;
+  </WorkspacePage>;
 }
 
 function Workspace({ token, scope, base }: { token: string; scope: string; base?: AdmissionBase }) {
+  const stockLabel = useStockLabel();
   const [origin, setOrigin] = useState<Origin>();
   const [mode, setMode] = useState<Mode>("active");
   const [inputs, setInputs] = useState("");
@@ -168,12 +171,10 @@ function Workspace({ token, scope, base }: { token: string; scope: string; base?
   const busy = example.isPending || evaluate.isPending;
   return <>
     <Card>
-      <CardHeader>
-        <CardTitle asChild><h2>组合数据</h2></CardTitle>
-        <CardDescription>可用示例查看组合的共同风险，也可导入自己的组合数据。已保存的估值可从风险记录打开。</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <div className="flex flex-wrap gap-2">
+      <CardHeading level={2} title="组合数据"
+        description="可用示例查看组合的共同风险，也可导入自己的组合数据。已保存的估值可从风险记录打开。" />
+      <CardContent layout="stack">
+        <InlineGroup align="stretch">
           <Button type="button" variant={origin === "synthetic" ? "secondary" : "outline"}
             aria-pressed={origin === "synthetic"} onClick={() => example.mutate()} disabled={busy}>
             {example.isPending ? "正在载入…" : "载入合成示例"}
@@ -186,18 +187,15 @@ function Workspace({ token, scope, base }: { token: string; scope: string; base?
             aria-pressed={origin === "frozen_valuation"} onClick={() => load("frozen_valuation")} disabled={busy}>
             载入 {formatChinaDateTime(seed.data.cutoff)} 估值
           </Button>}
-        </div>
+        </InlineGroup>
         <details>
           <summary className="cursor-pointer text-sm font-medium">导入研究文件</summary>
-          <FieldGroup className="mt-3 max-w-sm"><Field>
-            <FieldLabel htmlFor="admission-file">组合风控研究文件（JSON）</FieldLabel>
-            <Input id="admission-file" type="file" accept=".json,application/json" disabled={busy}
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                event.target.value = "";
-                if (file) void importDraft(file);
-              }} />
-          </Field></FieldGroup>
+          <FieldGroup className="mt-3 max-w-sm"><InputField label="组合风控研究文件（JSON）" id="admission-file" type="file" accept=".json,application/json" disabled={busy}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (file) void importDraft(file);
+            }} /></FieldGroup>
         </details>
         {importError && <Alert variant="destructive"><AlertDescription>{importError}</AlertDescription></Alert>}
         {base && seed.isPending && <LoadingState>正在读取本人固定估值</LoadingState>}
@@ -207,17 +205,15 @@ function Workspace({ token, scope, base }: { token: string; scope: string; base?
         {origin === "frozen_valuation" && seed.data && <p className="text-sm text-muted-foreground">
           估值已提供现金及持仓市值。策略归属、穿透分类、净值路径及执行证据由研究者补充。
           {Object.entries(seed.data.symbols).map(([id, symbol]) => <span key={id} className="block break-all">
-            {symbol} · {id}
+            {stockLabel(symbol)} · {id}
           </span>)}
         </p>}
       </CardContent>
     </Card>
     {origin && <Card>
-      <CardHeader>
-        <CardTitle asChild><h2>模拟风险预算</h2></CardTitle>
-        <CardDescription>{origin === "synthetic" ? "以下阈值属于合成示例。"
-          : "请手动填写本次研究使用的风险预算。金额按人民币计，比例使用百分数。"}</CardDescription>
-      </CardHeader>
+      <CardHeading level={2} title="模拟风险预算"
+        description={origin === "synthetic" ? "以下阈值属于合成示例。"
+          : "请手动填写本次研究使用的风险预算。金额按人民币计，比例使用百分数。"} />
       <CardContent>
         <form className="flex flex-col gap-5" onSubmit={(event) => { event.preventDefault(); submit(); }}>
           <FieldGroup className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

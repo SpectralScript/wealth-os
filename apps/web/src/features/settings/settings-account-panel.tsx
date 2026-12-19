@@ -1,15 +1,9 @@
+import { ContentLayout } from "@/components/ui/content-layout";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { EmptyActionGroup } from "@/components/ui/feedback-state";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableColumns, TableRow } from "@/components/ui/table";
 import type { SettingsOverviewRead } from "@/types/settings";
 import { PortfolioSetupDialog } from "@/features/trading/portfolio-setup-dialog";
 
@@ -39,7 +33,7 @@ export function SettingsAccountPanel({
       title="账本账户"
     >
       {overview.accounts.length > 0 ? (
-        <div className="flex flex-col gap-3">
+        <ContentLayout spacing="compact">
           <div className="flex justify-end">
             <SettingsAccountCreateDialog
               accessToken={accessToken}
@@ -49,17 +43,7 @@ export function SettingsAccountPanel({
             />
           </div>
           <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>账户</TableHead>
-                <TableHead>账户分组</TableHead>
-                <TableHead>类型</TableHead>
-                <TableHead>币种</TableHead>
-                <TableHead>现金余额</TableHead>
-                <TableHead>可用现金</TableHead>
-                <TableHead>最近更新</TableHead>
-              </TableRow>
-            </TableHeader>
+            <TableColumns columns={["账户", "账户分组", "类型", "币种", "现金余额", "可用现金", "最近更新"]} />
             <TableBody>
               {overview.accounts.map((account) => (
                 <TableRow key={account.id}>
@@ -74,14 +58,14 @@ export function SettingsAccountPanel({
               ))}
             </TableBody>
           </Table>
-        </div>
+        </ContentLayout>
       ) : (
         <SettingsEmptyState title="暂无账本账户"
           action={
             <EmptyActionGroup label="账本账户恢复路径">
               <PortfolioSetupDialog accessToken={accessToken} compact onCreated={onCreated} />
               <Button asChild size="sm" variant="outline">
-                <Link href="/portfolio/positions">查看账户与持仓</Link>
+                <Link href="/portfolio/accounts">查看账户与持仓</Link>
               </Button>
             </EmptyActionGroup>
           }

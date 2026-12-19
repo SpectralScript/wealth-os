@@ -1,8 +1,12 @@
 "use client";
 
+import { useStockLabel } from "@/features/market/stock-label";
+import { PagedItems } from "@/components/ui/paged-items";
+import { ContentLayout } from "@/components/ui/content-layout";
 import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
 import { Download, FileCheck2, Upload } from "lucide-react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,14 +36,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableColumns, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import {
   applyBrokerStatementImport,
@@ -121,21 +118,21 @@ function recordTypeText(recordType: BrokerStatementEntryRead["record_type"]) {
   }[recordType];
 }
 
-function entrySubject(entry: BrokerStatementEntryRead): string {
+function entrySubject(entry: BrokerStatementEntryRead, stockLabel: (value: string) => string): string {
   const data = entry.normalized_data;
   if (entry.record_type === "balance") {
     return `现金 ${String(data.cash_balance ?? "—")}`;
   }
   if (entry.record_type === "position") {
-    return `${String(data.symbol ?? "—")} · 数量 ${String(data.quantity ?? "—")}`;
+    return `${stockLabel(String(data.symbol ?? "—"))} · 数量 ${String(data.quantity ?? "—")}`;
   }
   if (entry.record_type === "trade") {
     return `${data.side === "buy" ? "买入" : "卖出"} ${String(
-      data.symbol ?? "—",
+      stockLabel(String(data.symbol ?? "—")),
     )} · ${String(data.quantity ?? "—")}`;
   }
   if (entry.record_type === "corporate_action") {
-    return `${String(data.symbol ?? "—")} · 现金 ${String(
+    return `${stockLabel(String(data.symbol ?? "—"))} · 现金 ${String(
       data.actual_net_cash ?? "0",
     )} · 股份 ${String(data.actual_share_quantity ?? "0")}`;
   }
@@ -205,6 +202,7 @@ export function SettingsBrokerStatementPanel({
   accounts,
   canManage,
 }: SettingsBrokerStatementPanelProps) {
+  const stockLabel = useStockLabel();
   const { notify } = useNotifications();
   const [imports, setImports] = useState<BrokerStatementImportRead[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -555,7 +553,7 @@ export function SettingsBrokerStatementPanel({
 
   return (
     <>
-      <div className="flex flex-col gap-4">
+      <ContentLayout>
         <Alert>
           <FileCheck2 />
           <AlertTitle>原始券商事实先审后入账</AlertTitle>
@@ -568,7 +566,7 @@ export function SettingsBrokerStatementPanel({
             应用后只补建历史账本与结算证据，不修改今天的账户现金或持仓，也不会猜测策略归属。
           </AlertDescription>
         </Alert>
-        <div className="flex flex-wrap gap-2">
+        <InlineGroup align="stretch">
           <Button
             disabled={isSubmitting}
             onClick={() => void handleDownloadTemplate()}
@@ -968,7 +966,7 @@ export function SettingsBrokerStatementPanel({
               </form>
             </DialogContent>
           </Dialog>
-        </div>
+        </InlineGroup>
 
         {isLoading ? <LoadingState>正在加载历史账单记录...</LoadingState> : null}
         {loadError ? (
@@ -983,109 +981,111 @@ export function SettingsBrokerStatementPanel({
           </EmptyState>
         ) : null}
         {imports.length > 0 ? (
-          <div>
-            <div className="flex flex-col gap-3 md:hidden">
-              {imports.map((item) => (
-                <article
-                  className="flex flex-col gap-3 rounded-lg border bg-card p-4"
-                  key={item.id}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="break-words text-sm font-semibold">
-                        {item.source_file_name}
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {item.broker_type} · {item.currency} ·{" "}
-                        {sourceFormatText(item.source_format, item.summary)}
-                      </p>
-                    </div>
-                    <StatusPill tone={importTone(item.status)}>
-                      {importStatusText(item.status)}
-                    </StatusPill>
-                  </div>
-                  <dl className="grid grid-cols-2 gap-3 text-sm">
-                    <div>
-                      <dt className="text-xs text-muted-foreground">日期范围</dt>
-                      <dd className="mt-1">
-                        {item.period_start ?? "—"}
-                        <br />
-                        至 {item.period_end ?? "—"}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-muted-foreground">导入内容</dt>
-                      <dd className="mt-1">
-                        {item.snapshot_count} 快照 · {item.trade_count} 成交
-                        <br />
-                        {item.cash_flow_count} 资金流 ·{" "}
-                        {item.corporate_action_count ?? 0} 公司行动
-                      </dd>
-                    </div>
-                  </dl>
-                  <Button
-                    disabled={isSubmitting}
-                    onClick={() => void handleOpenDetail(item)}
-                    size="sm"
-                    variant="outline"
+          <PagedItems items={imports} label="导入批次" size={6}>{(visible) => (
+            <div>
+              <div className="flex flex-col gap-3 md:hidden">
+                {visible.map((item) => (
+                  <article
+                    className="flex flex-col gap-3 rounded-lg border bg-card p-4"
+                    key={item.id}
                   >
-                    查看证据
-                  </Button>
-                </article>
-              ))}
-            </div>
-            <div className="hidden overflow-hidden rounded-lg border md:block">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>批次</TableHead>
-                    <TableHead>范围</TableHead>
-                    <TableHead>内容</TableHead>
-                    <TableHead>状态</TableHead>
-                    <TableHead className="text-right">操作</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {imports.map((item) => (
-                    <TableRow key={item.id}>
-                      <TableCell>
-                        <p className="font-medium">{item.source_file_name}</p>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="break-words text-sm font-semibold">
+                          {item.source_file_name}
+                        </p>
                         <p className="mt-1 text-xs text-muted-foreground">
                           {item.broker_type} · {item.currency} ·{" "}
                           {sourceFormatText(item.source_format, item.summary)}
                         </p>
-                      </TableCell>
-                      <TableCell>
-                        {item.period_start ?? "—"} – {item.period_end ?? "—"}
-                      </TableCell>
-                      <TableCell>
-                        {item.snapshot_count} 快照 · {item.trade_count} 成交 ·{" "}
-                        {item.cash_flow_count} 资金流 ·{" "}
-                        {item.corporate_action_count ?? 0} 公司行动
-                      </TableCell>
-                      <TableCell>
-                        <StatusPill tone={importTone(item.status)}>
-                          {importStatusText(item.status)}
-                        </StatusPill>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button
-                          disabled={isSubmitting}
-                          onClick={() => void handleOpenDetail(item)}
-                          size="sm"
-                          variant="outline"
-                        >
-                          查看证据
-                        </Button>
-                      </TableCell>
+                      </div>
+                      <StatusPill tone={importTone(item.status)}>
+                        {importStatusText(item.status)}
+                      </StatusPill>
+                    </div>
+                    <dl className="grid grid-cols-2 gap-3 text-sm">
+                      <div>
+                        <dt className="text-xs text-muted-foreground">日期范围</dt>
+                        <dd className="mt-1">
+                          {item.period_start ?? "—"}
+                          <br />
+                          至 {item.period_end ?? "—"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-muted-foreground">导入内容</dt>
+                        <dd className="mt-1">
+                          {item.snapshot_count} 快照 · {item.trade_count} 成交
+                          <br />
+                          {item.cash_flow_count} 资金流 ·{" "}
+                          {item.corporate_action_count ?? 0} 公司行动
+                        </dd>
+                      </div>
+                    </dl>
+                    <Button
+                      disabled={isSubmitting}
+                      onClick={() => void handleOpenDetail(item)}
+                      size="sm"
+                      variant="outline"
+                    >
+                      查看证据
+                    </Button>
+                  </article>
+                ))}
+              </div>
+              <div className="hidden overflow-hidden rounded-lg border md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>批次</TableHead>
+                      <TableHead>范围</TableHead>
+                      <TableHead>内容</TableHead>
+                      <TableHead>状态</TableHead>
+                      <TableHead className="text-right">操作</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {visible.map((item) => (
+                      <TableRow key={item.id}>
+                        <TableCell>
+                          <p className="font-medium">{item.source_file_name}</p>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {item.broker_type} · {item.currency} ·{" "}
+                            {sourceFormatText(item.source_format, item.summary)}
+                          </p>
+                        </TableCell>
+                        <TableCell>
+                          {item.period_start ?? "—"} – {item.period_end ?? "—"}
+                        </TableCell>
+                        <TableCell>
+                          {item.snapshot_count} 快照 · {item.trade_count} 成交 ·{" "}
+                          {item.cash_flow_count} 资金流 ·{" "}
+                          {item.corporate_action_count ?? 0} 公司行动
+                        </TableCell>
+                        <TableCell>
+                          <StatusPill tone={importTone(item.status)}>
+                            {importStatusText(item.status)}
+                          </StatusPill>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button
+                            disabled={isSubmitting}
+                            onClick={() => void handleOpenDetail(item)}
+                            size="sm"
+                            variant="outline"
+                          >
+                            查看证据
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
             </div>
-          </div>
+          )}</PagedItems>
         ) : null}
-      </div>
+      </ContentLayout>
 
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
         <DialogContent size="detail">
@@ -1171,22 +1171,14 @@ export function SettingsBrokerStatementPanel({
                 </Alert>
               )}
               <Table containerClassName="rounded-lg border" scrollLabel="券商流水明细滚动区">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>行</TableHead>
-                      <TableHead>日期</TableHead>
-                      <TableHead>类型</TableHead>
-                      <TableHead>标准化事实</TableHead>
-                      <TableHead>校验</TableHead>
-                    </TableRow>
-                  </TableHeader>
+                  <TableColumns columns={["行", "日期", "类型", "标准化事实", "校验"]} />
                   <TableBody>
                     {selectedDetail.entries.slice(0, 200).map((entry) => (
                       <TableRow key={entry.id}>
                         <TableCell>{entry.row_number}</TableCell>
                         <TableCell>{entry.record_date}</TableCell>
                         <TableCell>{recordTypeText(entry.record_type)}</TableCell>
-                        <TableCell>{entrySubject(entry)}</TableCell>
+                        <TableCell>{entrySubject(entry, stockLabel)}</TableCell>
                         <TableCell>
                           <StatusPill
                             tone={entry.findings.length > 0 ? "failed" : "ok"}

@@ -6,7 +6,7 @@ import { init, use as registerCharts } from "echarts/core";
 import { SVGRenderer } from "echarts/renderers";
 import { useEffect, useRef } from "react";
 
-import { echartsThemeColor } from "@/lib/echarts-theme";
+import { echartsThemeColor, financialTooltip } from "@/lib/echarts-theme";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 registerCharts([LineChart, GridComponent, LegendComponent, TooltipComponent, SVGRenderer]);
@@ -31,7 +31,7 @@ export function TrainingPriceChart({ before, after }: { before: Points; after?: 
     }
     chart.setOption({
       animation: false, textStyle: { fontFamily: "inherit", color: tick },
-      tooltip: { trigger: "axis" },
+      tooltip: { trigger: "axis", ...financialTooltip(styles) },
       legend: { top: 0, textStyle: { color: tick } },
       grid: { left: 46, right: 22, top: 36, bottom: 40 },
       xAxis: { type: "value", minInterval: 1, name: "相对交易日", nameLocation: "middle", nameGap: 28, axisLabel: { color: tick } },

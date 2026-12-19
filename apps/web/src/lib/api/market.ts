@@ -136,3 +136,15 @@ export function fetchInstrumentProfile(
     accessToken,
   );
 }
+
+export function fetchRegisteredStockNames(token: string, signal: AbortSignal) {
+  return getJson<OpenApiSchemas["RegisteredStockNameRead"][]>(
+    "/api/v1/market-monitor/instruments/stock-names?include_securities=true", token, signal,
+  );
+}
+
+export function fetchSecurityNames(token: string, signal: AbortSignal) {
+  return getJson<OpenApiSchemas["SecurityNameDirectoryRead"]>(
+    "/api/v1/market-monitor/instruments/security-names", token, signal,
+  );
+}

@@ -1,17 +1,13 @@
+import { useStockLabel } from "@/features/market/stock-label";
+import { ContentLayout } from "@/components/ui/content-layout";
 import Link from "next/link";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyActionGroup, EmptyState } from "@/components/ui/feedback-state";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableColumns, TableRow } from "@/components/ui/table";
 import type {
   ResearchDataContextRead,
   ResearchEvidenceRecordRead,
@@ -66,15 +62,7 @@ function EvidenceTable({
 }) {
   return (
     <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>序列 / 标的</TableHead>
-          <TableHead>期间</TableHead>
-          <TableHead>原始值</TableHead>
-          <TableHead>来源证据</TableHead>
-          <TableHead>可知时间</TableHead>
-        </TableRow>
-      </TableHeader>
+      <TableColumns columns={["序列 / 标的", "期间", "原始值", "来源证据", "可知时间"]} />
       <TableBody>
         {records.map((record) => (
           <TableRow key={record.record_id}>
@@ -89,7 +77,7 @@ function EvidenceTable({
               {evidenceValues(record)}
             </TableCell>
             <TableCell>
-              <div className="flex flex-wrap items-center gap-2">
+              <InlineGroup>
                 <Badge variant="secondary">{record.provider_code}</Badge>
                 {record.revision_count > 1 ? (
                   <Badge variant="outline">{record.revision_count} 个版本</Badge>
@@ -97,7 +85,7 @@ function EvidenceTable({
                 {record.values_truncated ? (
                   <Badge variant="outline">字段已截断</Badge>
                 ) : null}
-              </div>
+              </InlineGroup>
               <div className="mt-2 font-mono text-xs text-muted-foreground">
                 {record.source_hash.slice(0, 20)}…
               </div>
@@ -132,6 +120,7 @@ function EvidenceTable({
 }
 
 export function ResearchDataContextPanel({ context }: ResearchDataContextPanelProps) {
+  const stockLabel = useStockLabel();
   const macroRecords = context?.macro_records ?? [];
   const moneyFlowRecords = context?.money_flow_records ?? [];
   const providerCount = new Set(
@@ -144,7 +133,7 @@ export function ResearchDataContextPanel({ context }: ResearchDataContextPanelPr
         description="仅呈现查询时点前已经可知的最新来源版本；不同 provider 的字段口径未经统一时不自动合并或排名。"
         title="证据摘要"
       >
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <ContentLayout layout="summary" spacing="compact">
           <ResearchMetric label="宏观序列" value={macroRecords.length} />
           <ResearchMetric label="资金流序列" value={moneyFlowRecords.length} />
           <ResearchMetric label="数据源" value={providerCount} />
@@ -152,7 +141,7 @@ export function ResearchDataContextPanel({ context }: ResearchDataContextPanelPr
             label="开放质量问题"
             value={context?.open_quality_issue_count ?? 0}
           />
-        </div>
+        </ContentLayout>
       </ResearchSection>
 
       {context?.findings.map((finding) => (
@@ -177,7 +166,7 @@ export function ResearchDataContextPanel({ context }: ResearchDataContextPanelPr
       <ResearchSection
         description={
           context?.symbol
-            ? `仅展示 ${context.symbol} 的最新资金流来源证据，不把不同口径自动汇总为交易信号。`
+            ? `仅展示 ${stockLabel(context.symbol)} 的最新资金流来源证据，不把不同口径自动汇总为交易信号。`
             : "当前未选择标的，仅展示市场级资金流来源证据。"
         }
         title="资金流证据"
@@ -185,7 +174,7 @@ export function ResearchDataContextPanel({ context }: ResearchDataContextPanelPr
         <EvidenceTable
           emptyDescription={
             context?.symbol
-              ? `暂无 ${context.symbol} 的资金流证据。先同步对应标的，再检查 provider 字段口径和质量问题。`
+              ? `暂无 ${stockLabel(context.symbol)} 的资金流证据。先同步对应标的，再检查 provider 字段口径和质量问题。`
               : "暂无市场级资金流证据。可先在研究上下文选择标的，或同步沪深港通等市场资金流数据。"
           }
           emptyTitle="暂无资金流证据"

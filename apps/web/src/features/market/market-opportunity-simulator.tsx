@@ -1,5 +1,6 @@
 "use client";
 
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useId, useState } from "react";
 
 import { ApiErrorAlert } from "@/components/ui/api-error";
@@ -26,7 +27,7 @@ export function MarketOpportunitySimulator() {
   const row = matrix.find((item) => item.market === market);
   if (!row) return <EmptyState title="暂无可用的市场适配矩阵" />;
 
-  return <div className="grid min-w-0 gap-3">
+  return <ContentLayout layout="grid" spacing="compact">
     <Field className="max-w-xs">
       <FieldLabel htmlFor={id}>假设市场环境</FieldLabel>
       <Select value={market} onValueChange={setMarket}>
@@ -40,5 +41,5 @@ export function MarketOpportunitySimulator() {
     </Field>
     <p className="text-sm text-muted-foreground">情景对照仅显示市场适配。当前策略资格和风险审核请查看策略路由。</p>
     <StrategyMarketFit row={row} definitions={route.data.definitions} />
-  </div>;
+  </ContentLayout>;
 }

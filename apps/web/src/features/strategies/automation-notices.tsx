@@ -1,9 +1,12 @@
 "use client";
 
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 
+import { FactGrid } from "@/components/ui/fact-grid";
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
@@ -47,12 +50,12 @@ export function AutomationNotices({ token, owner, planId, onOccurrence }: {
   }, [query.data, notify]);
 
   const timing = query.data?.latest_timing;
-  return <div className="flex min-w-0 flex-col gap-3">
-    <div className="flex flex-wrap items-center justify-between gap-2">
+  return <ContentLayout spacing="compact">
+    <InlineGroup justify="between">
       <h4 className="text-base font-semibold">周期异常通知</h4>
       <Button type="button" size="sm" variant="outline" disabled={query.isFetching}
         onClick={() => void query.refetch()}>刷新通知</Button>
-    </div>
+    </InlineGroup>
     {query.isPending ? <LoadingState>正在核对周期异常</LoadingState> : null}
     {query.isError ? <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} /> : null}
     {query.data && !query.data.items.length && !query.isError ? (
@@ -64,7 +67,7 @@ export function AutomationNotices({ token, owner, planId, onOccurrence }: {
         <AlertDescription className="flex min-w-0 flex-col gap-2">
           <p>{notice.message}</p>
           {notice.kind === "consecutive_failures" ? <p>{failureMessage(notice.reason_code)}</p> : null}
-          <div className="flex flex-wrap gap-2">
+          <InlineGroup align="stretch">
             <Button type="button" size="sm" variant="outline" onClick={() => onOccurrence(notice.occurrence_id)}>
               定位触发记录
             </Button>
@@ -80,16 +83,16 @@ export function AutomationNotices({ token, owner, planId, onOccurrence }: {
                 <Link href="/data/assets?item=cn_a_daily_bars&feature=inputs">核对固定输入</Link>
               </Button>
             ) : null}
-          </div>
+          </InlineGroup>
         </AlertDescription>
       </Alert>
     )) : null}
     {timing && !query.isError ? (
-      <dl className="grid gap-2 text-sm sm:grid-cols-3">
+      <FactGrid columns={3} className="gap-2 text-sm">
         <div><dt className="text-muted-foreground">{timing.mode === "backfill" ? "补跑登记间隔" : "登记延迟"}</dt><dd>{duration(timing.trigger_delay_ms)}</dd></div>
         <div><dt className="text-muted-foreground">累计排队</dt><dd>{duration(timing.queue_ms)}</dd></div>
         <div><dt className="text-muted-foreground">累计执行</dt><dd>{duration(timing.execution_ms)}</dd></div>
-      </dl>
+      </FactGrid>
     ) : null}
-  </div>;
+  </ContentLayout>;
 }

@@ -7,6 +7,7 @@ from uuid import UUID
 from sqlalchemy import and_, select
 
 from app.application.research_projects import ResearchProjects, utc
+from app.domain.execution_identity import content_hash
 from app.domain.market_recovery import (
     FrozenRecoveryStudy,
     RecoveryPlan,
@@ -17,7 +18,6 @@ from app.domain.market_recovery import (
 )
 from app.domain.market_recovery_replay import RecoveryReplayInput, RecoveryReplayRead
 from app.domain.research_judgments import CHINA
-from app.domain.risk_execution import content_hash
 from app.infrastructure.wealth_quant.market_recovery import evaluate_recovery, replay_recovery
 from app.models.research_judgment import ResearchEvidence, ResearchHypothesis
 from app.models.research_project import ResearchProject, ResearchReference

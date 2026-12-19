@@ -21,7 +21,7 @@ from app.application.strategy_applications import StrategyApplications
 from app.application.strategy_versions import StrategyVersions
 from app.core.config import get_settings
 from app.core.time import now_china
-from app.domain.risk_execution import canonical
+from app.domain.execution_identity import canonical
 from app.domain.strategy_applications import StrategyApplicationConflict, StrategyPreflight
 from app.domain.strategy_runs import OPERATION, StrategyRunInput, StrategyRunSubmission
 from app.infrastructure.program_runs.catalog import FixedEnvironmentCatalog

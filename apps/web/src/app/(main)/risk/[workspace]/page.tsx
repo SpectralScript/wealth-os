@@ -19,7 +19,7 @@ export default async function RiskWorkspacePage({ params, searchParams }: {
     return <PortfolioAdmissionWorkspace base={base} />;
   }
   if (workspace === "exposures" || workspace === "exceptions") {
-    return <PortfolioRiskWorkspace mode={workspace} initial={{
+    return <PortfolioRiskWorkspace initial={{
       portfolio: typeof portfolio === "string" ? portfolio : undefined,
       account: typeof account === "string" ? account : undefined,
       valuation: typeof valuation === "string" ? valuation : undefined,

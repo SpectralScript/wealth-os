@@ -2,18 +2,17 @@ from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, FiniteFloat
-from wealth_quant.features.chart_intraday_activity import (
-    Participation,
-    PricePath,
-    VolumeComparison,
-    VwapLocation,
-)
-from wealth_quant.features.chart_intraday_volume_price import (
+
+from app.infrastructure.wealth_quant.contracts.market import (
     IntradayDirection,
     IntradayVolume,
     MinutePhase,
     MinuteSignalCode,
     MinuteSignalStatus,
+    Participation,
+    PricePath,
+    VolumeComparison,
+    VwapLocation,
 )
 
 

@@ -1,28 +1,20 @@
+import { useStockLabel } from "@/features/market/stock-label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PagedItems } from "@/components/ui/paged-items";
+import { ContentLayout } from "@/components/ui/content-layout";
 import {
   Alert,
   AlertDescription,
   AlertTitle,
 } from "@/components/ui/alert";
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardHeading, CardTitle } from "@/components/ui/card";
 import { DatePicker } from "@/components/ui/date-picker";
 import { EmptyState } from "@/components/ui/feedback-state";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { StatusPill } from "@/components/ui/status-pill";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableColumns, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type {
   LedgerSnapshotRead,
   MistakeReviewRead,
@@ -34,6 +26,7 @@ import type {
   PerformanceFactorContribution,
 } from "@/types/review";
 
+import { ReturnCalendar } from "@/features/metrics/return-calendar";
 import { PerformanceCurveChart } from "./performance-curve-chart";
 import { formatMoney, formatPercent, mistakeSummaryText, totalRealizedPnl } from "./review-format";
 import { MetricHistoryButton, type HistoryDataset, type HistoryMetric } from "@/features/metrics/metric-history";
@@ -81,6 +74,7 @@ export function PerformanceAttributionPanel({
   onRebuildDaily,
   onGenerateMonthly,
 }: PerformanceAttributionPanelProps) {
+  const stockLabel = useStockLabel();
   const history: HistoryDataset | undefined = analytics ? {
     name: "组合绩效", description: "当前所选区间的账户观测", frequency: "日线",
     points: metricPoints(analytics.points, (row) => row.performance_date, (row) => ({
@@ -141,7 +135,7 @@ export function PerformanceAttributionPanel({
         description="用现金流调整后的日收益几何链接 TWR，并与投资政策冻结的正式基准比较；下方水下曲线显示从历史高点回撤。"
         title="组合绩效曲线"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <InlineGroup justify="between" spacing="default">
           <div className="flex flex-wrap gap-1" role="group" aria-label="绩效区间">
             {(
               [
@@ -186,11 +180,11 @@ export function PerformanceAttributionPanel({
               </span>
             </div>
           ) : null}
-        </div>
+        </InlineGroup>
 
         {analytics && analytics.points.length > 0 ? (
           <>
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+            <ContentLayout layout="summary" spacing="compact">
               <ReviewMetric label="区间 TWR" value={performanceHistoryValue(history, "cumulative", "累计时间加权收益", "percent", formatPercent(analytics.twr_return))} />
               <ReviewMetric
                 label="资金加权收益"
@@ -236,14 +230,14 @@ export function PerformanceAttributionPanel({
                 label="跟踪误差"
                 value={performanceHistoryValue(history, "daily", "计算跟踪误差的逐日收益", "percent", formatOptionalPercent(analytics.tracking_error), undefined, { key: "benchmarkDaily", label: "基准逐日收益", unit: "percent" })}
               />
-            </div>
+            </ContentLayout>
             <div className="overflow-hidden rounded-lg border border-border/70 bg-background px-1 py-2 sm:px-3">
               <PerformanceCurveChart
                 benchmarkLabel={benchmarkLabel}
                 points={analytics.points}
               />
             </div>
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+            <ContentLayout layout="summary" spacing="compact">
               <ReviewMetric
                 label="区间外部净现金流"
                 value={performanceHistoryValue(history, "cashFlow", "逐日外部净现金流", "money", formatMoney(analytics.net_external_cash_flow), "bar")}
@@ -260,12 +254,31 @@ export function PerformanceAttributionPanel({
                 label="前 5 上涨日集中度"
                 value={performanceHistoryValue(history, "daily", "计算涨幅集中度的逐日收益", "percent", formatOptionalPercent(analytics.top_5_positive_return_concentration), "bar")}
               />
-            </div>
-            <XirrEvidence analytics={analytics} />
-            <MonthlyReturnMatrix analytics={analytics} />
-            <RangePnlAttribution analytics={analytics} />
-            <BrinsonAttribution analytics={analytics} />
-            <FactorReturnAttribution analytics={analytics} />
+            </ContentLayout>
+            <Tabs defaultValue="cash">
+              <TabsList level={2} aria-label="区间收益分析">
+                <TabsTrigger value="cash">现金流</TabsTrigger>
+                <TabsTrigger value="monthly">月度收益</TabsTrigger>
+                <TabsTrigger value="pnl">盈亏来源</TabsTrigger>
+                <TabsTrigger value="active">主动收益</TabsTrigger>
+                <TabsTrigger value="factor">因子贡献</TabsTrigger>
+              </TabsList>
+              <TabsContent value="cash" className="grid gap-3 data-[state=inactive]:hidden">
+                <XirrEvidence analytics={analytics} />
+              </TabsContent>
+              <TabsContent value="monthly" className="grid gap-3 data-[state=inactive]:hidden">
+                <MonthlyReturnMatrix analytics={analytics} />
+              </TabsContent>
+              <TabsContent value="pnl" className="grid gap-3 data-[state=inactive]:hidden">
+                <RangePnlAttribution analytics={analytics} />
+              </TabsContent>
+              <TabsContent value="active" className="grid gap-3 data-[state=inactive]:hidden">
+                <BrinsonAttribution analytics={analytics} />
+              </TabsContent>
+              <TabsContent value="factor" className="grid gap-3 data-[state=inactive]:hidden">
+                <FactorReturnAttribution analytics={analytics} />
+              </TabsContent>
+            </Tabs>
             {analytics.findings.length > 0 ? (
               <div className="rounded-lg border border-warning/30 bg-warning/5 p-3 text-sm text-foreground">
                 <p className="font-medium">数据完整性提示</p>
@@ -303,12 +316,12 @@ export function PerformanceAttributionPanel({
       >
         <div className="grid gap-4 rounded-lg border border-border/70 bg-surface p-4 lg:grid-cols-[1fr_auto]">
           <div>
-            <div className="flex flex-wrap items-center gap-2">
+            <InlineGroup>
               <h4 className="text-sm font-semibold text-foreground">账本快照与历史恢复</h4>
               <StatusPill tone={latestLedgerSnapshot ? "ok" : "degraded"}>
                 {latestLedgerSnapshot ? "快照可用" : "今日尚未冻结"}
               </StatusPill>
-            </div>
+            </InlineGroup>
             <p className="mt-2 text-xs leading-5 text-muted-foreground">
               {latestLedgerSnapshot
                 ? `${latestLedgerSnapshot.snapshot_date} · 第 ${latestLedgerSnapshot.generation} 代 · ${latestLedgerSnapshot.account_count} 个账户 / ${latestLedgerSnapshot.position_count} 个持仓 / ${latestLedgerSnapshot.lot_count} 个批次 / ${latestLedgerSnapshot.fx_rate_count} 组 FX`
@@ -379,66 +392,56 @@ export function PerformanceAttributionPanel({
             </div>
             {latestInstrumentAttribution.length > 0 ? (
               <div className="overflow-x-auto">
-                <Table className="min-w-[720px]">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>标的归因</TableHead>
-                      <TableHead>期初 → 期末数量</TableHead>
-                      <TableHead>前收 → 今收</TableHead>
-                      <TableHead>净盈亏</TableHead>
-                      <TableHead>费用</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {latestInstrumentAttribution.map((row) => (
-                      <TableRow key={String(row.instrument_id)}>
-                        <TableCell>
-                          <p className="font-medium text-foreground">
-                            {String(row.symbol ?? row.instrument_id)}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {String(row.market ?? "未知市场")} ·{" "}
-                            {String(row.industry ?? "未分类")}
-                          </p>
-                        </TableCell>
-                        <TableCell>
-                          {String(row.beginning_quantity ?? 0)} →{" "}
-                          {String(row.ending_quantity ?? 0)}
-                        </TableCell>
-                        <TableCell>
-                          {formatMoney(String(row.previous_close ?? 0))} →{" "}
-                          {formatMoney(String(row.ending_close ?? 0))}
-                        </TableCell>
-                        <TableCell>{formatMoney(String(row.net_pnl ?? 0))}</TableCell>
-                        <TableCell>{formatMoney(String(row.fee ?? 0))}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                <PagedItems items={latestInstrumentAttribution} label="标的归因">{(visible) => (
+                  <Table className="min-w-[720px]">
+                    <TableColumns columns={["标的归因", "期初 → 期末数量", "前收 → 今收", "净盈亏", "费用"]} />
+                    <TableBody>
+                      {visible.map((row) => (
+                        <TableRow key={String(row.instrument_id)}>
+                          <TableCell>
+                            <p className="font-medium text-foreground">
+                              {stockLabel(String(row.symbol ?? row.instrument_id))}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {String(row.market ?? "未知市场")} ·{" "}
+                              {String(row.industry ?? "未分类")}
+                            </p>
+                          </TableCell>
+                          <TableCell>
+                            {String(row.beginning_quantity ?? 0)} →{" "}
+                            {String(row.ending_quantity ?? 0)}
+                          </TableCell>
+                          <TableCell>
+                            {formatMoney(String(row.previous_close ?? 0))} →{" "}
+                            {formatMoney(String(row.ending_close ?? 0))}
+                          </TableCell>
+                          <TableCell>{formatMoney(String(row.net_pnl ?? 0))}</TableCell>
+                          <TableCell>{formatMoney(String(row.fee ?? 0))}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}</PagedItems>
               </div>
             ) : null}
             {latestStrategyAttribution.length > 0 ? (
               <div className="overflow-x-auto">
-                <Table className="min-w-[520px]">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>策略与持仓来源</TableHead>
-                      <TableHead>净盈亏</TableHead>
-                      <TableHead>当日关联成交</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {latestStrategyAttribution.map((row) => (
-                      <TableRow key={String(row.source)}>
-                        <TableCell>{performanceSourceLabel(String(row.source))}</TableCell>
-                        <TableCell>{formatMoney(String(row.net_pnl ?? 0))}</TableCell>
-                        <TableCell>
-                          {Array.isArray(row.trade_ids) ? row.trade_ids.length : 0} 笔
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                <PagedItems items={latestStrategyAttribution} label="策略与持仓来源">{(visible) => (
+                  <Table className="min-w-[520px]">
+                    <TableColumns columns={["策略与持仓来源", "净盈亏", "当日关联成交"]} />
+                    <TableBody>
+                      {visible.map((row) => (
+                        <TableRow key={String(row.source)}>
+                          <TableCell>{performanceSourceLabel(String(row.source))}</TableCell>
+                          <TableCell>{formatMoney(String(row.net_pnl ?? 0))}</TableCell>
+                          <TableCell>
+                            {Array.isArray(row.trade_ids) ? row.trade_ids.length : 0} 笔
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}</PagedItems>
               </div>
             ) : null}
           </>
@@ -469,32 +472,24 @@ export function PerformanceAttributionPanel({
             暂无日度绩效。先同步成交与资金形成权益曲线，再用每日复盘解释单日波动。
           </EmptyState>
         ) : (
-          <Table className="min-w-[760px]">
-            <TableHeader>
-              <TableRow>
-                <TableHead>日期</TableHead>
-                <TableHead>收益率</TableHead>
-                <TableHead>期初权益</TableHead>
-                <TableHead>期末权益</TableHead>
-                <TableHead>已实现</TableHead>
-                <TableHead>未实现</TableHead>
-                <TableHead>费用</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {performanceItems.map((item) => (
-                <TableRow key={item.id}>
-                  <TableCell>{item.performance_date}</TableCell>
-                  <TableCell>{formatPercent(item.return_rate)}</TableCell>
-                  <TableCell>{formatMoney(item.beginning_equity)}</TableCell>
-                  <TableCell>{formatMoney(item.ending_equity)}</TableCell>
-                  <TableCell>{formatMoney(item.realized_pnl)}</TableCell>
-                  <TableCell>{formatMoney(item.unrealized_pnl)}</TableCell>
-                  <TableCell>{formatMoney(item.fee)}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <PagedItems items={performanceItems} label="日度绩效明细">{(visible) => (
+            <Table className="min-w-[760px]">
+              <TableColumns columns={["日期", "收益率", "期初权益", "期末权益", "已实现", "未实现", "费用"]} />
+              <TableBody>
+                {visible.map((item) => (
+                  <TableRow key={item.id}>
+                    <TableCell>{item.performance_date}</TableCell>
+                    <TableCell>{formatPercent(item.return_rate)}</TableCell>
+                    <TableCell>{formatMoney(item.beginning_equity)}</TableCell>
+                    <TableCell>{formatMoney(item.ending_equity)}</TableCell>
+                    <TableCell>{formatMoney(item.realized_pnl)}</TableCell>
+                    <TableCell>{formatMoney(item.unrealized_pnl)}</TableCell>
+                    <TableCell>{formatMoney(item.fee)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}</PagedItems>
         )}
       </ReviewSection>
 
@@ -520,31 +515,33 @@ export function PerformanceAttributionPanel({
             {monthlyEmptyDescription}
           </EmptyState>
         ) : (
-          <div className="grid gap-3">
-            {monthlyReviews.map((review) => (
-              <Card variant="flat" key={review.id}>
-                <CardContent className="p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <h4 className="text-sm font-semibold text-foreground">{`${review.year} 年 ${review.month} 月`}</h4>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {`交易日 ${String(review.performance_summary.trading_days ?? 0)} 天 / 错误 ${mistakeCount(review)} 项`}
-                      </p>
+          <ContentLayout layout="grid" spacing="compact">
+            <PagedItems items={monthlyReviews} size={3} label="周期总结">
+              {(visibleItems) => visibleItems.map((review) => (
+                <Card variant="flat" key={review.id}>
+                  <CardContent>
+                    <InlineGroup justify="between" spacing="default">
+                      <div>
+                        <h4 className="text-sm font-semibold text-foreground">{`${review.year} 年 ${review.month} 月`}</h4>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {`交易日 ${String(review.performance_summary.trading_days ?? 0)} 天 / 错误 ${mistakeCount(review)} 项`}
+                        </p>
+                      </div>
+                      <StatusPill tone="ok">已生成</StatusPill>
+                    </InlineGroup>
+                    <div className="mt-4 grid gap-3 text-sm md:grid-cols-3">
+                      <ReviewMetric label="周期收益率" value={performanceHistoryValue(monthlyHistory, "monthly", "月度收益率", "percent", optionalSummary(review.performance_summary.total_return_rate, formatPercent), "bar")} />
+                      <ReviewMetric label="周期盈亏" value={performanceHistoryValue(monthlyHistory, "pnl", "月度盈亏", "money", optionalSummary(review.attribution_summary.total_pnl, formatMoney), "bar")} />
+                      <ReviewMetric label="交易费用" value={performanceHistoryValue(monthlyHistory, "fee", "月度交易费用", "money", optionalSummary(review.attribution_summary.fee, formatMoney), "bar")} />
                     </div>
-                    <StatusPill tone="ok">已生成</StatusPill>
-                  </div>
-                  <div className="mt-4 grid gap-3 text-sm md:grid-cols-3">
-                    <ReviewMetric label="周期收益率" value={performanceHistoryValue(monthlyHistory, "monthly", "月度收益率", "percent", optionalSummary(review.performance_summary.total_return_rate, formatPercent), "bar")} />
-                    <ReviewMetric label="周期盈亏" value={performanceHistoryValue(monthlyHistory, "pnl", "月度盈亏", "money", optionalSummary(review.attribution_summary.total_pnl, formatMoney), "bar")} />
-                    <ReviewMetric label="交易费用" value={performanceHistoryValue(monthlyHistory, "fee", "月度交易费用", "money", optionalSummary(review.attribution_summary.fee, formatMoney), "bar")} />
-                  </div>
-                  <p className="mt-3 text-xs text-muted-foreground">
-                    错误分布：{mistakeSummaryText(review.mistake_summary)}
-                  </p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+                    <p className="mt-3 text-xs text-muted-foreground">
+                      错误分布：{mistakeSummaryText(review.mistake_summary)}
+                    </p>
+                  </CardContent>
+                </Card>
+              ))}
+            </PagedItems>
+          </ContentLayout>
         )}
         <p className="text-xs text-muted-foreground">
           本期已纳入 {mistakeReviews.length} 条错误记录。
@@ -592,7 +589,7 @@ function XirrEvidence({ analytics }: { analytics: PerformanceAnalyticsRead }) {
       aria-labelledby="performance-xirr-title"
       className="rounded-lg border border-border/70 bg-background p-3"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <InlineGroup align="start" justify="between" spacing="default">
         <div>
           <h3 className="text-sm font-semibold" id="performance-xirr-title">
             XIRR 现金流证据
@@ -603,19 +600,12 @@ function XirrEvidence({ analytics }: { analytics: PerformanceAnalyticsRead }) {
           </p>
         </div>
         <StatusPill tone={statusTone}>{statusLabel[xirr.status]}</StatusPill>
-      </div>
+      </InlineGroup>
 
       {displayedCashFlows.length > 0 ? (
         <div className="mt-3 overflow-x-auto">
           <Table aria-label="XIRR 现金流证据">
-            <TableHeader>
-              <TableRow>
-                <TableHead>时间</TableHead>
-                <TableHead>事件</TableHead>
-                <TableHead>本位币现金流</TableHead>
-                <TableHead>时间证据</TableHead>
-              </TableRow>
-            </TableHeader>
+            <TableColumns columns={["时间", "事件", "本位币现金流", "时间证据"]} />
             <TableBody>
               {displayedCashFlows.map((cashFlow) => (
                 <TableRow
@@ -772,7 +762,7 @@ function BrinsonAttribution({
   return (
     <Card>
       <CardHeader className="gap-3 p-4 sm:p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <InlineGroup align="start" justify="between" spacing="default">
           <div>
             <CardTitle className="text-base">Brinson 主动收益归因</CardTitle>
             <CardDescription className="mt-1 max-w-3xl text-xs leading-5">
@@ -781,7 +771,7 @@ function BrinsonAttribution({
             </CardDescription>
           </div>
           <StatusPill tone={statusTone}>{statusLabel}</StatusPill>
-        </div>
+        </InlineGroup>
         <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
           <span>
             {attribution.covered_observation_count} /{" "}
@@ -793,7 +783,7 @@ function BrinsonAttribution({
           <span>{attribution.model_version}</span>
         </div>
       </CardHeader>
-      <CardContent className="grid gap-4">
+      <CardContent layout="grid">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
           <ReviewMetric
             label="区间主动收益"
@@ -855,42 +845,44 @@ function BrinsonIndustryTable({
   }
   return (
     <div className="overflow-x-auto">
-      <Table aria-label="Brinson 行业主动收益贡献">
-        <TableHeader>
-          <TableRow>
-            <TableHead>行业</TableHead>
-            <TableHead className="text-right">配置</TableHead>
-            <TableHead className="text-right">选择</TableHead>
-            <TableHead className="text-right">交互</TableHead>
-            <TableHead className="text-right">合计</TableHead>
-            <TableHead className="text-right">覆盖日</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {items.map((item) => (
-            <TableRow key={item.industry}>
-              <TableCell className="whitespace-nowrap font-medium">
-                {item.industry}
-              </TableCell>
-              <TableCell className="whitespace-nowrap text-right font-mono text-xs">
-                {formatPercent(item.allocation_effect)}
-              </TableCell>
-              <TableCell className="whitespace-nowrap text-right font-mono text-xs">
-                {formatPercent(item.selection_effect)}
-              </TableCell>
-              <TableCell className="whitespace-nowrap text-right font-mono text-xs">
-                {formatPercent(item.interaction_effect)}
-              </TableCell>
-              <TableCell className="whitespace-nowrap text-right font-mono text-xs font-semibold">
-                {formatPercent(item.total_effect)}
-              </TableCell>
-              <TableCell className="whitespace-nowrap text-right text-xs text-muted-foreground">
-                {item.observation_count}
-              </TableCell>
+      <PagedItems items={items} label="行业主动收益贡献">{(visible) => (
+        <Table aria-label="Brinson 行业主动收益贡献">
+          <TableHeader>
+            <TableRow>
+              <TableHead>行业</TableHead>
+              <TableHead className="text-right">配置</TableHead>
+              <TableHead className="text-right">选择</TableHead>
+              <TableHead className="text-right">交互</TableHead>
+              <TableHead className="text-right">合计</TableHead>
+              <TableHead className="text-right">覆盖日</TableHead>
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+          </TableHeader>
+          <TableBody>
+            {visible.map((item) => (
+              <TableRow key={item.industry}>
+                <TableCell className="whitespace-nowrap font-medium">
+                  {item.industry}
+                </TableCell>
+                <TableCell className="whitespace-nowrap text-right font-mono text-xs">
+                  {formatPercent(item.allocation_effect)}
+                </TableCell>
+                <TableCell className="whitespace-nowrap text-right font-mono text-xs">
+                  {formatPercent(item.selection_effect)}
+                </TableCell>
+                <TableCell className="whitespace-nowrap text-right font-mono text-xs">
+                  {formatPercent(item.interaction_effect)}
+                </TableCell>
+                <TableCell className="whitespace-nowrap text-right font-mono text-xs font-semibold">
+                  {formatPercent(item.total_effect)}
+                </TableCell>
+                <TableCell className="whitespace-nowrap text-right text-xs text-muted-foreground">
+                  {item.observation_count}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}</PagedItems>
     </div>
   );
 }
@@ -949,7 +941,7 @@ function FactorReturnAttribution({
   return (
     <Card>
       <CardHeader className="gap-3 p-4 sm:p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <InlineGroup align="start" justify="between" spacing="default">
           <div>
             <CardTitle className="text-base">持有期因子归因</CardTitle>
             <CardDescription className="mt-1 max-w-3xl text-xs leading-5">
@@ -958,7 +950,7 @@ function FactorReturnAttribution({
             </CardDescription>
           </div>
           <StatusPill tone={statusTone}>{statusLabel}</StatusPill>
-        </div>
+        </InlineGroup>
         <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
           <span>
             {attribution.covered_observation_count} /{" "}
@@ -978,7 +970,7 @@ function FactorReturnAttribution({
             ))}
         </div>
       </CardHeader>
-      <CardContent className="grid gap-4">
+      <CardContent layout="grid">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <ReviewMetric
             label="归因对账收益"
@@ -999,7 +991,7 @@ function FactorReturnAttribution({
             value={formatOptionalPercent(attribution.residual_contribution)}
           />
         </div>
-        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+        <ContentLayout layout="summary" spacing="roomy">
           <ReturnContributionList
             items={attribution.factor_contributions}
             title="风格与自研因子"
@@ -1036,7 +1028,7 @@ function FactorReturnAttribution({
               </div>
             </dl>
           </div>
-        </div>
+        </ContentLayout>
         {attribution.findings.length > 0 ? (
           <Alert>
             <AlertTitle>因子归因覆盖提示</AlertTitle>
@@ -1195,62 +1187,23 @@ function DimensionAttributionList({
 }
 
 function MonthlyReturnMatrix({ analytics }: { analytics: PerformanceAnalyticsRead }) {
-  const years = [...new Set(analytics.monthly_returns.map((item) => item.year))].sort(
-    (left, right) => right - left,
-  );
-  const values = new Map(
-    analytics.monthly_returns.map((item) => [`${item.year}-${item.month}`, item]),
-  );
-
-  if (years.length === 0) {
-    return null;
+  if (!analytics.monthly_returns.length) return null;
+  const values = new Map<string, number>();
+  const details = new Map<string, string>();
+  for (const item of analytics.monthly_returns) {
+    const key = `${item.year}-${String(item.month).padStart(2, "0")}`;
+    values.set(key, Number(item.return_rate));
+    details.set(key, `${item.observation_count} 个交易日，净盈亏 ${formatMoney(item.net_pnl)}，现金流 ${formatMoney(item.cash_flow)}`);
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-border/70 bg-background">
-      <div className="border-b border-border/70 px-4 py-3">
-        <h4 className="text-sm font-semibold text-foreground">月度收益矩阵</h4>
-        <p className="mt-1 text-xs text-muted-foreground">
-          每月按已对账日收益几何链接；当月尚未结束时显示月度累计值。
-        </p>
-      </div>
-      <Table aria-label="月度收益矩阵" className="min-w-[860px]">
-        <TableHeader>
-          <TableRow>
-            <TableHead>年份</TableHead>
-            {Array.from({ length: 12 }, (_, index) => (
-              <TableHead className="text-center" key={index + 1}>
-                {index + 1} 月
-              </TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {years.map((year) => (
-            <TableRow key={year}>
-              <TableCell className="font-medium">{year}</TableCell>
-              {Array.from({ length: 12 }, (_, index) => {
-                const item = values.get(`${year}-${index + 1}`);
-                return (
-                  <TableCell className="p-1 text-center" key={index + 1}>
-                    {item ? (
-                      <span
-                        className={`inline-flex min-w-14 justify-center rounded-md px-2 py-1 text-xs font-medium ${monthlyReturnClass(item.return_rate)}`}
-                        title={`${item.observation_count} 个交易日，净盈亏 ${formatMoney(item.net_pnl)}`}
-                      >
-                        {formatPercent(item.return_rate)}
-                      </span>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">—</span>
-                    )}
-                  </TableCell>
-                );
-              })}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+    <Card variant="flat" density="compact">
+      <CardHeading level={4} title="月度收益矩阵"
+        description="每月按已对账日收益几何链接，未结束月份显示累计值。选择收益率查看净盈亏和现金流。" />
+      <CardContent className="px-0">
+        <ReturnCalendar returns={values} details={details} label="月度收益矩阵" />
+      </CardContent>
+    </Card>
   );
 }
 
@@ -1264,17 +1217,6 @@ function mistakeCount(review: MonthlyReviewRead) {
     }
     return sum;
   }, 0);
-}
-
-function monthlyReturnClass(value: string) {
-  const numericValue = Number(value);
-  if (numericValue > 0) {
-    return "bg-success/10 text-success";
-  }
-  if (numericValue < 0) {
-    return "bg-destructive/10 text-destructive";
-  }
-  return "bg-muted text-muted-foreground";
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

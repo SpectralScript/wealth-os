@@ -1,7 +1,10 @@
 "use client";
 
+import { CardGrid } from "@/components/layout/page-layout";
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useQuery } from "@tanstack/react-query";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { FactGrid } from "@/components/ui/fact-grid";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
@@ -49,15 +52,15 @@ export function StrategyBoardSpecialData({ code, symbol, name, tradeDate, priceP
   const { earnings, peers, events } = observation.data ?? {};
   return <Card>
     <CardHeader>
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <InlineGroup justify="between">
         <CardTitle asChild><h2>{titles[scope]}</h2></CardTitle>
         <Button type="button" variant="outline" size="sm" disabled={waitingForPrice || observation.isFetching} onClick={() => void observation.refetch()}>
           刷新专项数据
         </Button>
-      </div>
+      </InlineGroup>
       <CardDescription>{name} · {symbol}</CardDescription>
     </CardHeader>
-    <CardContent className="flex min-w-0 flex-col gap-4">
+    <CardContent layout="stack">
       {observation.isPending ? <LoadingState>正在读取策略专项数据</LoadingState> : null}
       {observation.isError ? <ApiErrorAlert error={observation.error} onRetry={() => void observation.refetch()} /> : null}
       {earnings ? <EarningsData data={earnings} target={{ name, symbol }} /> : null}
@@ -76,13 +79,13 @@ function EarningsData({ data, target }: { data: OpenApiSchemas["EarningsBoardRea
   const actual: HistoryMetric = { key: "annualEps", label: "实际基本 EPS", unit: "eps" };
   const expected: HistoryMetric = { key: "expectedEps", label: "卖方预测中位数", unit: "eps" };
   return <>
-    <div className="grid gap-4 lg:grid-cols-2">
+    <CardGrid embedded aria-label="策略专项数据" layout="pair">
       <Card variant="inset" density="compact">
         <CardHeader className="gap-1">
           <CardTitle asChild><h3 className="text-sm">全年 EPS 预期差</h3></CardTitle>
           <CardDescription>{year?.period ?? sourceStatus[data.annual_status]}{year?.first_information_on ? ` · 首次披露 ${year.first_information_on}` : ""}</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-3">
+        <CardContent layout="stack" spacing="compact">
           <p className="text-2xl font-semibold tracking-tight tabular-nums">{history(annual, {
             key: "surprise", label: "全年 EPS 预期差", unit: "percent",
           })(surprise == null ? "—" : formatSignedPercent(surprise))}</p>
@@ -98,7 +101,7 @@ function EarningsData({ data, target }: { data: OpenApiSchemas["EarningsBoardRea
           <CardTitle asChild><h3 className="text-sm">单季度标准化盈余惊喜（SUE）</h3></CardTitle>
           <CardDescription>{quarter?.period ?? sourceStatus[data.quarterly_status]}{quarter?.published_on ? ` · 披露 ${quarter.published_on}` : ""}</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-3">
+        <CardContent layout="stack" spacing="compact">
           <p className="text-2xl font-semibold tracking-tight tabular-nums">{history(quarterly, {
             key: "sue", label: "标准化盈余惊喜（SUE）", unit: "number",
           })(formatBoardValue(number(quarter?.sue)))}</p>
@@ -111,7 +114,7 @@ function EarningsData({ data, target }: { data: OpenApiSchemas["EarningsBoardRea
             format={(value) => `${value} 期`} maximum={8} />
         </CardContent>
       </Card>
-    </div>
+    </CardGrid>
     <p className="text-sm text-muted-foreground">来源为 TuShare 利润表、业绩预告、快报及卖方研报。全年预期取首次披露前 180 日内每家机构最新一份预测，至少需要 3 家，预期 EPS 低于 0.01 元时不计算比例。单季 SUE 使用已披露的可比 EPS。供应商历史财报可能包含后续修订。</p>
   </>;
 }
@@ -143,7 +146,7 @@ function PeerData({ data, target, reversal }: { data: OpenApiSchemas["PeerBoardR
         </div> : null}
         <p className="text-xs text-muted-foreground">{reversal ? "越靠前，过去的负残差偏离越大。" : "越靠前，过去的个股残差动量越强。"}</p>
       </figure>
-      <div className="flex flex-col gap-4">
+      <ContentLayout>
         <FactGrid facts={[
           { label: score, value: history(subject, { key: reversal ? "reversalScore" : "momentumScore", label: score, unit: "number" })(formatBoardValue(result?.score)) },
           { label: "行业成分与连续归属样本", value: history(subject, { key: "members", label: "行业成分数", unit: "count" },
@@ -153,7 +156,7 @@ function PeerData({ data, target, reversal }: { data: OpenApiSchemas["PeerBoardR
           history: history(subject, { key: "verifiedSessions", label: "已核验交易日数", unit: "count" }),
         }]}
           maximum={data.required_sessions} format={(value) => `${value} 日`} />
-      </div>
+      </ContentLayout>
     </div>
     {!result ? <p className="text-sm text-muted-foreground">{sourceStatus[data.status === "ok" ? "partial" : data.status]}。至少需要 5 只有完整同行数据的证券。</p> : null}
     <p className="text-sm text-muted-foreground">按观察日生效的申万成分和同日行情计算，市场基准为沪深300。名次分母为实际纳入回归的证券数。并列分数使用相同名次。</p>
@@ -165,10 +168,10 @@ function EventData({ data, target }: { data: OpenApiSchemas["EventBoardRead"]; t
   const themes = data.themes ?? [];
   return <>
     <section className="flex min-w-0 flex-col gap-2" aria-label="公司公告时间线">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <InlineGroup justify="between">
         <h3 className="text-sm font-semibold">近 30 日公司公告（最多 12 条）</h3>
         {history({ ...target, scope: "events" }, { key: "announcements", label: "公告披露数量", unit: "count" })("查看历次公告")}
-      </div>
+      </InlineGroup>
       {announcements.length ? <ol className="ml-1.5 flex flex-col gap-4 border-l pl-4">
         {announcements.map((row) => <li key={row.id} className="relative flex min-w-0 flex-col gap-1 text-sm">
           <span aria-hidden="true" className="absolute -left-[21px] top-1 size-2 rounded-full bg-primary ring-2 ring-card" />
@@ -183,7 +186,7 @@ function EventData({ data, target }: { data: OpenApiSchemas["EventBoardRead"]; t
     <section className="flex min-w-0 flex-col gap-2" aria-label="关联题材扩散">
       <h3 className="text-sm font-semibold">关联题材扩散</h3>
       <p className="text-xs text-muted-foreground">{data.theme_date ? `${data.theme_date} · ` : ""}从行情工作区配置的题材指数成分查找关联，已核对 {data.scanned_themes ?? 0} / {data.configured_themes || "—"} 个题材。公告为公司披露，扩散为成分股价格表现。</p>
-      {themes.length ? <div className="grid gap-3 sm:grid-cols-2">
+      {themes.length ? <ContentLayout layout="pair" spacing="compact">
         {themes.map(({ theme, member_count }) => {
           const subject = { scope: "theme", symbol: theme.symbol, name: theme.name } as const;
           return <Card key={theme.symbol} variant="inset" density="compact">
@@ -204,7 +207,7 @@ function EventData({ data, target }: { data: OpenApiSchemas["EventBoardRead"]; t
             })(`广度近 5 日 ${theme.internals?.above_ma20_change_5 == null ? "—" : formatPoints(theme.internals.above_ma20_change_5)}`)}</Badge>
           </CardContent>
         </Card>; })}
-      </div> : <p className="text-sm text-muted-foreground">{data.theme_status === "empty" ? "当前已核对的题材成分中暂无该标的" : sourceStatus[data.theme_status]}</p>}
+      </ContentLayout> : <p className="text-sm text-muted-foreground">{data.theme_status === "empty" ? "当前已核对的题材成分中暂无该标的" : sourceStatus[data.theme_status]}</p>}
     </section>
   </>;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -122,7 +123,7 @@ export function MarketStockGroups({ active }: { active: boolean }) {
     <Plus aria-hidden="true" />新建股票分组
   </Button>;
 
-  return <div className="grid min-w-0 gap-4">
+  return <ContentLayout layout="grid">
     <Card>
     <MarketBoardHeader title="自定义板块行情" meta={tradeDate ? `${tradeDate} 收盘` : undefined}
       actions={<><SectorPeriodSelect value={period} onChange={setPeriod} />{createButton}</>} />
@@ -174,5 +175,5 @@ export function MarketStockGroups({ active }: { active: boolean }) {
     </Card>
     {tradeDate && rows.length ? <SectorRotationComparison group={comparison} period={period} tradeDate={tradeDate}
       rankDates={data?.rank_dates ?? []} comparisonDates={data?.comparison_dates ?? []} reference={reference} stockGroups /> : null}
-  </div>;
+  </ContentLayout>;
 }

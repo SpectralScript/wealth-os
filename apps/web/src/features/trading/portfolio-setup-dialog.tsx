@@ -3,6 +3,7 @@
 import { ArrowRight } from "lucide-react";
 import { FormEvent, useState } from "react";
 
+import { InputField } from "@/components/ui/input-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -102,26 +103,20 @@ export function PortfolioSetupDialog({
           ) : null}
 
           <FieldGroup>
-            <Field>
-              <FieldLabel htmlFor="portfolio-setup-name">投资组合名称</FieldLabel>
-              <Input
-                autoComplete="off"
-                id="portfolio-setup-name"
-                maxLength={120}
-                onChange={(event) => setPortfolioName(event.target.value)}
-                value={portfolioName}
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="portfolio-setup-account-name">模拟账户名称</FieldLabel>
-              <Input
-                autoComplete="off"
-                id="portfolio-setup-account-name"
-                maxLength={120}
-                onChange={(event) => setAccountName(event.target.value)}
-                value={accountName}
-              />
-            </Field>
+            <InputField label="投资组合名称"
+              autoComplete="off"
+              id="portfolio-setup-name"
+              maxLength={120}
+              onChange={(event) => setPortfolioName(event.target.value)}
+              value={portfolioName}
+            />
+            <InputField label="模拟账户名称"
+              autoComplete="off"
+              id="portfolio-setup-account-name"
+              maxLength={120}
+              onChange={(event) => setAccountName(event.target.value)}
+              value={accountName}
+            />
             <Field>
               <FieldLabel htmlFor="portfolio-setup-cash">初始模拟资金</FieldLabel>
               <Input

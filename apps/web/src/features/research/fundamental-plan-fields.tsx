@@ -1,9 +1,9 @@
 import { useId } from "react";
 
+import { DatePickerField } from "@/components/ui/date-picker-field";
+import { InputField, TextareaField } from "@/components/ui/input-field";
 import { Button } from "@/components/ui/button";
-import { DatePicker } from "@/components/ui/date-picker";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { SelectField } from "@/components/ui/select-field";
 import { strategyDisplayCode } from "@/features/strategies/strategy-display";
@@ -131,11 +131,11 @@ export function FundamentalPlanFields({ draft, onChange, evidence, disabled }: {
       options={{ none: "不登记基本面方案", A1: `${strategyDisplayCode("A1")} · 公告后漂移`, A2: `${strategyDisplayCode("A2")} · 产业景气重估` }}
       onChange={(mode) => patch({ mode: mode as FundamentalDraft["mode"] })} />
     {draft.mode !== "none" ? <>
-      <FieldGroup className="grid gap-2 sm:grid-cols-2">
-        <Field><FieldLabel htmlFor={`${id}-as-of`}>研究截止日</FieldLabel><DatePicker id={`${id}-as-of`} aria-label="研究截止日"
-          value={draft.day} onChange={(day) => patch({ day })} disabled={disabled} /></Field>
-        <Field><FieldLabel htmlFor={`${id}-time`}>截止时间（北京时间）</FieldLabel><Input id={`${id}-time`} type="time" step={1}
-          value={draft.time} onChange={(event) => patch({ time: event.target.value })} required disabled={disabled} /></Field>
+      <FieldGroup layout="pair" className="gap-2">
+        <DatePickerField label="研究截止日" id={`${id}-as-of`} aria-label="研究截止日"
+        value={draft.day} onChange={(day) => patch({ day })} disabled={disabled} />
+        <InputField label="截止时间（北京时间）" id={`${id}-time`} type="time" step={1}
+        value={draft.time} onChange={(event) => patch({ time: event.target.value })} required disabled={disabled} />
       </FieldGroup>
       {draft.mode === "A1" ? <>
         <SelectField id={`${id}-experiment`} label="实验版本" value={draft.experiment} disabled={disabled} options={Object.fromEntries(Object.entries(a1Methods).map(([key, label]) => [key, `${strategyDisplayCode(key)} · ${label}`]))}
@@ -143,14 +143,14 @@ export function FundamentalPlanFields({ draft, onChange, evidence, disabled }: {
         <SelectField id={`${id}-confirmation-rule`} label="价格确认规则" value={draft.a1Confirmation} disabled={disabled}
           options={{ post_earnings_v2: "首日强势或后续五会话突破", legacy_excess: "原实验的首日行业超额" }}
           onChange={(value) => patch({ a1Confirmation: value as FundamentalDraft["a1Confirmation"] })} />
-        <FieldGroup className="grid gap-3 sm:grid-cols-2">
-          <Field><FieldLabel htmlFor={`${id}-symbol`}>证券代码</FieldLabel><Input id={`${id}-symbol`} value={draft.symbol} maxLength={9}
-            placeholder="600000.SH" required disabled={disabled} onChange={(event) => patch({ symbol: event.target.value })} /></Field>
-          <Field><FieldLabel htmlFor={`${id}-period`}>报告期末</FieldLabel><DatePicker id={`${id}-period`} aria-label="报告期末"
-            value={draft.period} disabled={disabled} onChange={(period) => patch({ period })} /></Field>
+        <FieldGroup layout="pair">
+          <InputField label="证券代码" id={`${id}-symbol`} value={draft.symbol} maxLength={9}
+          placeholder="600000.SH" required disabled={disabled} onChange={(event) => patch({ symbol: event.target.value })} />
+          <DatePickerField label="报告期末" id={`${id}-period`} aria-label="报告期末"
+          value={draft.period} disabled={disabled} onChange={(period) => patch({ period })} />
         </FieldGroup>
-        <Field><FieldLabel htmlFor={`${id}-industry`}>行业对照</FieldLabel><Input id={`${id}-industry`} value={draft.industry} required
-          maxLength={120} disabled={disabled} onChange={(event) => patch({ industry: event.target.value })} /></Field>
+        <InputField label="行业对照" id={`${id}-industry`} value={draft.industry} required
+        maxLength={120} disabled={disabled} onChange={(event) => patch({ industry: event.target.value })} />
         <Field data-invalid={Boolean(draft.packet.trim()) && !parsePacket(draft.packet)}>
           <FieldLabel htmlFor={`${id}-packet`}>固定公告、季度 EPS 与会话资料</FieldLabel>
           <Textarea id={`${id}-packet`} className="font-mono" rows={7} value={draft.packet} maxLength={350_000}
@@ -163,7 +163,7 @@ export function FundamentalPlanFields({ draft, onChange, evidence, disabled }: {
               governance_evidence_id: null, liquidity_evidence_id: null, cohort: null }, null, 2),
           })}>填入字段模板</Button>
         </Field>
-        {draft.a1Confirmation === "post_earnings_v2" ? <FieldGroup className="grid gap-3 sm:grid-cols-2">
+        {draft.a1Confirmation === "post_earnings_v2" ? <FieldGroup layout="pair">
           <SelectField id={`${id}-a1-regime`} label="研究时点市场环境" value={draft.a1Regime ?? "none"} disabled={disabled}
             options={{ none: "待核实", ...regimes }} onChange={(value) => patch({ a1Regime: value === "none" ? null : value as A1["market_regime"] })} />
           {([
@@ -191,7 +191,7 @@ function A2Fields({ id, draft, patch, evidence, disabled }: {
   const oppose = evidence.filter((item) => item.direction === "oppose");
   const quant = support.filter((item) => item.source.kind === "quant");
   return <>
-    <FieldGroup className="grid gap-2 sm:grid-cols-2">
+    <FieldGroup layout="pair" className="gap-2">
       <SelectField id={`${id}-control`} label="对照实验" value={draft.control} disabled={disabled} options={Object.fromEntries(Object.entries(a2Methods).map(([key, label]) => [key, `${strategyDisplayCode(key)} · ${label}`]))}
         onChange={(control) => patch({ control: control as A2["control"] })} />
       {!draft.industrial ? <SelectField id={`${id}-phase`} label="产业生命周期" value={draft.industryPhase || "pending"} disabled={disabled}
@@ -204,10 +204,9 @@ function A2Fields({ id, draft, patch, evidence, disabled }: {
         const row = draft.links[stage] ?? { measurement: "" };
         const update = (change: Partial<LinkDraft>) => patch({ links: { ...draft.links, [stage]: { ...row, ...change } } });
         return <FieldGroup key={stage} className="gap-2">
-          <Field><FieldLabel htmlFor={`${id}-${stage}-measure`}>{title}</FieldLabel>
-            <Textarea id={`${id}-${stage}-measure`} placeholder="记录可核对的经营指标与时间口径" rows={2} maxLength={1000}
-              value={row.measurement} disabled={disabled} onChange={(event) => update({ measurement: event.target.value })} /></Field>
-          <FieldGroup className="grid gap-2 sm:grid-cols-2">
+          <TextareaField label={title} id={`${id}-${stage}-measure`} placeholder="记录可核对的经营指标与时间口径" rows={2} maxLength={1000}
+            value={row.measurement} disabled={disabled} onChange={(event) => update({ measurement: event.target.value })} />
+          <FieldGroup layout="pair" className="gap-2">
             <EvidenceChoice id={`${id}-${stage}-support`} label="支持事实" value={row.support_id ?? ""} options={support} disabled={disabled}
               onChange={(support_id) => update({ support_id })} />
             <EvidenceChoice id={`${id}-${stage}-oppose`} label="反方证据" value={row.oppose_id ?? ""} options={oppose} disabled={disabled}
@@ -226,7 +225,7 @@ function A2Fields({ id, draft, patch, evidence, disabled }: {
       onChange={(key, value) => patch({ exits: { ...draft.exits, [key]: value } })} />
     {!draft.industrial ? <details className="border-t border-border pt-2">
       <summary className="cursor-pointer text-sm font-medium">右侧确认记录</summary>
-      <FieldGroup className="mt-3 grid gap-3 sm:grid-cols-2">{Object.entries(confirmationLabels).map(([metric, label]) => (
+      <FieldGroup layout="pair" className="mt-3">{Object.entries(confirmationLabels).map(([metric, label]) => (
         <EvidenceChoice key={metric} id={`${id}-confirm-${metric}`} label={label} value={draft.confirmations[metric] ?? ""}
           options={quant} disabled={disabled} onChange={(value) => patch({ confirmations: { ...draft.confirmations, [metric]: value ?? "" } })} />
       ))}</FieldGroup>
@@ -240,7 +239,7 @@ function TextGroup({ id, title, labels, values, onChange, disabled }: {
 }) {
   return <details className="border-t border-border pt-2">
     <summary className="cursor-pointer text-sm font-medium">{title}</summary>
-    <FieldGroup className="mt-3 grid gap-3 sm:grid-cols-2">{Object.entries(labels).map(([key, label]) => (
+    <FieldGroup layout="pair" className="mt-3">{Object.entries(labels).map(([key, label]) => (
       <Field key={key}><FieldLabel htmlFor={`${id}-${key}`}>{label}</FieldLabel>
         <Textarea id={`${id}-${key}`} rows={2} maxLength={1000} value={values[key] ?? ""} disabled={disabled}
           onChange={(event) => onChange(key, event.target.value)} />

@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 from pydantic import Field, StringConstraints, model_validator
 
 from app.domain.adjustment_proposals import Digest
-from app.domain.investment_decisions import DecisionSummary
+from app.domain.investment_decisions import DecisionSummary, FrozenOpportunity
 from app.domain.portfolio_opening import Memo, OpeningFields
 from app.domain.portfolio_performance import (
     PerformanceBenchmark,
@@ -121,6 +121,7 @@ class OutcomeEvidence(OpeningFields):
     )
     portfolio_id: Id
     account_id: Id
+    opportunity: FrozenOpportunity | None = None
     decision: DecisionSummary
     decision_evidence_hash: Digest
     decision_retired_at: datetime | None = None

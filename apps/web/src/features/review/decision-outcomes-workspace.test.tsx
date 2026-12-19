@@ -38,7 +38,7 @@ it("复核版本更新时保留草稿，显式切换并重新预览后才使用�
     actions: [], reversed_posting_ids: [], evidence, evidence_hash: "preview-hash",
   } satisfies OutcomeRead;
   vi.mocked(fetchActualPortfolios).mockResolvedValue([{ id: "portfolio", name: "组合" }] as Awaited<ReturnType<typeof fetchActualPortfolios>>);
-  vi.mocked(fetchActualAccounts).mockResolvedValue([{ id: "account", name: "账户" }] as Awaited<ReturnType<typeof fetchActualAccounts>>);
+  vi.mocked(fetchActualAccounts).mockResolvedValue([{ id: "account", portfolio_id: "portfolio", name: "账户" }] as Awaited<ReturnType<typeof fetchActualAccounts>>);
   vi.mocked(fetchDecisions).mockResolvedValue({ items: [decision] });
   vi.mocked(fetchDecision).mockResolvedValue(decision);
   vi.mocked(fetchOutcomes).mockResolvedValueOnce({ items: [] }).mockResolvedValue({ items: [saved] });

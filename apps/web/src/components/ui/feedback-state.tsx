@@ -9,7 +9,7 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Inbox, LoaderCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type EmptyStateActionItem = {
@@ -65,6 +65,7 @@ export function EmptyState({
   return (
     <Empty className="w-full gap-3 rounded-lg border border-border bg-muted/30 px-4 py-7 sm:px-6 sm:py-8">
       <EmptyHeader>
+        <Inbox aria-hidden className="mb-1 size-6 text-muted-foreground" />
         <EmptyTitle className="text-[0.9375rem] font-semibold leading-snug">{title}</EmptyTitle>
         {children ? <EmptyDescription>{children}</EmptyDescription> : null}
       </EmptyHeader>
@@ -97,7 +98,7 @@ function renderEmptyActionItems(actionItems: EmptyStateActionItem[] | undefined,
 export function LoadingState({ children, inline = false }: LoadingStateProps) {
   return (
     <div role="status" className={cn("flex min-w-0 items-center gap-2 text-sm text-muted-foreground", !inline && "w-full rounded-md border border-border bg-muted/25 px-4 py-3")}>
-      <Skeleton className="size-2 shrink-0 rounded-full bg-primary/30" aria-hidden="true" />
+      <LoaderCircle className="size-4 shrink-0 text-primary motion-safe:animate-spin" aria-hidden="true" />
       <span className="min-w-0 [overflow-wrap:anywhere]">{children}</span>
     </div>
   );

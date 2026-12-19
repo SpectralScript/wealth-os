@@ -23,6 +23,29 @@ const nextConfig: NextConfig = {
     // 开发比较会逐份校验相邻源码与固定制品，允许本地代理等待验真结果。
     experimental: { proxyTimeout: 120_000 },
   } : {}),
+  async redirects() {
+    // 保留旧收藏夹中的账户、批次和评估参数。仅合并已有承接页面的入口。
+    return Object.entries({
+      "/research/watchlists": "/market/watchlist",
+      "/quant/projects": "/quant/experiments",
+      "/quant/projects/new": "/quant/experiments",
+      "/quant/models": "/quant/experiments",
+      "/quant/artifacts": "/tasks/runs",
+      "/portfolio/positions": "/portfolio/accounts",
+      "/portfolio/targets": "/decisions/proposals",
+      "/decisions/reconciliation": "/decisions/external-facts",
+      "/risk/exceptions": "/risk/exposures",
+      "/risk/issues": "/risk/exposures",
+      "/risk/alerts": "/risk/exposures",
+      "/reviews/periodic": "/reviews/decisions",
+      "/reviews/actions": "/reviews/decisions",
+      "/reviews/attribution": "/portfolio/performance",
+      "/tasks/notifications": "/tasks/attention",
+      "/settings/onboarding": "/home",
+      "/settings/system": "/tasks/overview",
+      "/settings/connections": "/data/sources",
+    }).map(([source, destination]) => ({ source, destination, permanent: false }));
+  },
   async rewrites() {
     return [
       {

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { foundationModuleDefinitions, workspaceMetadata } from "@/components/layout/foundation-modules";
+import { SettingsStatusWorkspace } from "@/features/settings/settings-status-workspace";
 import { ModuleFoundationWorkspace } from "@/features/foundation/module-foundation-workspace";
 
 export const generateMetadata = workspaceMetadata("settings");
@@ -15,5 +16,8 @@ export default async function SettingsWorkspacePage({
     notFound();
   }
 
+  if (workspace === "security" || workspace === "activity" || workspace === "backups") {
+    return <SettingsStatusWorkspace workspace={workspace} />;
+  }
   return <ModuleFoundationWorkspace activeWorkspace={workspace} moduleKey="settings" />;
 }

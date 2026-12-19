@@ -13,6 +13,7 @@ from app.domain.adjustment_proposals import AdjustmentSubmission
 from app.domain.data_preparation import DataPreparationSubmission
 from app.domain.dataset_execution import DatasetSubmission
 from app.domain.dataset_readiness import DatasetCheckSubmission
+from app.domain.execution_identity import content_hash
 from app.domain.factor_execution import FactorEvaluationSubmission
 from app.domain.fixed_backtest import FixedBacktestSubmission
 from app.domain.model_baseline import ModelBaselineSubmission
@@ -27,7 +28,7 @@ from app.domain.program_run import (
     RunnerType,
     create_or_reuse_program_run,
 )
-from app.domain.risk_execution import OPERATION, ExecutionSubmission, content_hash
+from app.domain.risk_execution import OPERATION, ExecutionSubmission
 from app.domain.strategy_runs import StrategyRunSubmission
 
 

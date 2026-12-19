@@ -19,9 +19,9 @@ from app.domain.advantage_research import (
     EdgeEstimateRead,
     EdgeValidationStatus,
 )
+from app.domain.execution_identity import content_hash
 from app.domain.program_run import IdempotencyConflictError
 from app.domain.research_judgments import CHINA
-from app.domain.risk_execution import content_hash
 from app.infrastructure.wealth_quant.advantage_research import analyze_advantage, native_plan
 from app.models.advantage_study import AdvantageStudy
 from app.services.auth import write_audit

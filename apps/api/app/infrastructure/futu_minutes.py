@@ -13,23 +13,15 @@ from zlib import compress, decompress
 from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, TypeAdapter
-from wealth_quant.features.chart_intraday_volume_price import (
-    MinuteReferences,
-    analyze_minute_volume_price,
-    minute_volume_price_references,
+
+from app.db.session import SessionLocal
+from app.infrastructure.managed_data import (
+    DataReadAdmission,
+    DataSourceNotAdmittedError,
+    require_standard_data_admission,
 )
-from wealth_quant.features.chart_volume_price import VolumePriceBar
-from wealth_quant.features.intraday_turnover import (
-    MinuteVolumeReference,
-    local_minute,
-    minute_amplitude,
-    minute_volume_references,
-    session_cumulative,
-    traded_average_price,
-    volume_change,
-    volume_change_percentile,
-)
-from wealth_quant.providers.futu_openapi import (
+from app.infrastructure.managed_futu import admitted_futu_provider
+from app.infrastructure.wealth_quant.contracts.futu import (
     MAX_KLINE_BARS,
     FutuAdjustment,
     FutuDailyBar,
@@ -41,14 +33,20 @@ from wealth_quant.providers.futu_openapi import (
     futu_market_zone,
     futu_regular_sessions,
 )
-
-from app.db.session import SessionLocal
-from app.infrastructure.managed_data import (
-    DataReadAdmission,
-    DataSourceNotAdmittedError,
-    require_standard_data_admission,
+from app.infrastructure.wealth_quant.contracts.intraday import (
+    MinuteReferences,
+    MinuteVolumeReference,
+    VolumePriceBar,
+    analyze_minute_volume_price,
+    local_minute,
+    minute_amplitude,
+    minute_volume_price_references,
+    minute_volume_references,
+    session_cumulative,
+    traded_average_price,
+    volume_change,
+    volume_change_percentile,
 )
-from app.infrastructure.managed_futu import admitted_futu_provider
 from app.infrastructure.wealth_quant.market_cache import _read_cache, _write_cache, refresh_lock
 from app.infrastructure.wealth_quant.market_turnover import (
     project_turnover_averages,
@@ -756,7 +754,8 @@ def _minute_moving_averages(
     if not trend or not rows:
         return [None] * len(rows)
     import pandas as pd  # type: ignore[import-untyped]
-    from wealth_quant.features.computation.technical_indicators import rolling_close_mean
+
+    from app.infrastructure.wealth_quant.contracts.intraday import rolling_close_mean
 
     positions: list[int] = []
     closes: list[float | None] = []

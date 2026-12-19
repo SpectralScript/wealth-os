@@ -4,7 +4,8 @@ from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, FiniteFloat
-from wealth_quant.providers.futu_openapi import FutuTradeSide
+
+from app.infrastructure.wealth_quant.contracts.quotes import FutuTradeSide
 
 FutuDepthStatus = Literal[
     "ready", "unavailable", "permission", "limited", "not_loaded", "unsupported",

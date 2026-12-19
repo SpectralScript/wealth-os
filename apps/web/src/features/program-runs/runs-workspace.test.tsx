@@ -205,6 +205,20 @@ describe("基本运行控制台", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(trigger));
   });
+  it("详情独立展示并保留返回列表的筛选和分页位置", async () => {
+    routing.search = "?status=SUCCEEDED&before=older&runId=" + id + "&backtestRow=2";
+    mount();
+    expect(await screen.findByText("sha256:original")).toBeTruthy();
+    expect(api.fetchRuns).not.toHaveBeenCalled();
+    expect(screen.queryByText("我的运行")).toBeNull();
+    expect(screen.getByRole("link", { name: "返回运行列表" }).getAttribute("href"))
+      .toBe("/tasks/runs?status=SUCCEEDED&before=older");
+    const evidence = screen.getByText("核对冻结输入、源码与执行环境");
+    expect(evidence.closest("details")?.open).toBe(false);
+    fireEvent.click(evidence);
+    expect(evidence.closest("details")?.open).toBe(true);
+  });
+
   it("深链展示原引用、真实时间与尝试，不伪造进度", async () => {
     routing.search = "?runId=" + id;
     mount();

@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useId, useState, type FormEvent } from "react";
 
+import { InputField } from "@/components/ui/input-field";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -72,9 +73,8 @@ export function AdvantagePlanForm({ access, onCreated }: { access: JudgmentAcces
     });
   }
   return <form className="flex flex-col gap-4" onSubmit={submit}>
-    <FieldGroup className="grid gap-3 sm:grid-cols-2">
-      <Field><FieldLabel htmlFor={`${uid}-title`}>研究名称</FieldLabel>
-        <Input id={`${uid}-title`} name="title" required maxLength={160} disabled={command.isPending} /></Field>
+    <FieldGroup layout="pair">
+      <InputField label="研究名称" id={`${uid}-title`} name="title" required maxLength={160} disabled={command.isPending} />
       <Field><FieldLabel htmlFor={`${uid}-kind`}>检验类型</FieldLabel>
         <Select value={kind} onValueChange={(value) => { setKind(value as Plan["kind"]); setError(""); }} disabled={command.isPending}>
           <SelectTrigger id={`${uid}-kind`} className="w-full"><SelectValue /></SelectTrigger>
@@ -110,10 +110,8 @@ export function AdvantagePlanForm({ access, onCreated }: { access: JudgmentAcces
           </Select>
         </Field>
       </>}
-      <Field><FieldLabel htmlFor={`${uid}-benchmark`}>同期基准</FieldLabel>
-        <Input id={`${uid}-benchmark`} name="benchmark" required maxLength={160} disabled={command.isPending} /></Field>
-      <Field><FieldLabel htmlFor={`${uid}-horizon`}>持有窗口（交易日）</FieldLabel>
-        <Input id={`${uid}-horizon`} name="horizon" type="number" defaultValue={5} min={1} max={250} step={1} required disabled={command.isPending} /></Field>
+      <InputField label="同期基准" id={`${uid}-benchmark`} name="benchmark" required maxLength={160} disabled={command.isPending} />
+      <InputField label="持有窗口（交易日）" id={`${uid}-horizon`} name="horizon" type="number" defaultValue={5} min={1} max={250} step={1} required disabled={command.isPending} />
       <Field><FieldLabel htmlFor={`${uid}-design`}>验证设计</FieldLabel>
         <Select value={design} onValueChange={(value) => setDesign(value as typeof design)} disabled={command.isPending}>
           <SelectTrigger id={`${uid}-design`} className="w-full"><SelectValue /></SelectTrigger>
@@ -133,12 +131,10 @@ export function AdvantagePlanForm({ access, onCreated }: { access: JudgmentAcces
           <Input id={`${uid}-clusters`} name="minimum_clusters" type="number" min={4} max={50} step={1} defaultValue={8} disabled={command.isPending} required />
           <FieldDescription>置信区间和健康度复核所需的最低样本门槛。</FieldDescription>
         </Field>
-        <Field><FieldLabel htmlFor={`${uid}-health`}>健康度窗口（交易日）</FieldLabel>
-          <Input id={`${uid}-health`} name="health_window" type="number" min={5} max={60} step={1} defaultValue={5} disabled={command.isPending} required />
-        </Field>
+        <InputField label="健康度窗口（交易日）" id={`${uid}-health`} name="health_window" type="number" min={5} max={60} step={1} defaultValue={5} disabled={command.isPending} required />
       </> : null}
     </FieldGroup>
-    <FieldGroup className="grid gap-3 sm:grid-cols-2">
+    <FieldGroup layout="pair">
       {([
         ["universe", "历史可投母集", "证券类型、纳入条件和历史成分口径"],
         ["execution", "信号与执行口径", "形成时点、成交规则及未成交处理"],
@@ -153,7 +149,7 @@ export function AdvantagePlanForm({ access, onCreated }: { access: JudgmentAcces
       <Input id={`${uid}-params`} name="parameters" maxLength={130} aria-describedby={`${uid}-params-help`} disabled={command.isPending} />
       <FieldDescription id={`${uid}-params-help`}>已有 base 组。可用逗号分隔其他参数组名，并用相同标签输入各组因子值。</FieldDescription>
     </Field> : <section className="flex flex-col gap-3" aria-label="因子匹配范围">
-      {filters.map(({ id, code }, index) => <FieldGroup className="grid gap-3 sm:grid-cols-3" key={id}>
+      {filters.map(({ id, code }, index) => <FieldGroup layout="triple" key={id}>
         <Field><FieldLabel htmlFor={`${id}-code`}>匹配变量 {index + 1}</FieldLabel>
           <Select value={code} onValueChange={(value) => {
             setError("");
@@ -164,10 +160,8 @@ export function AdvantagePlanForm({ access, onCreated }: { access: JudgmentAcces
               <SelectItem key={row.code} value={row.code}>{row.name}</SelectItem>)}</SelectGroup></SelectContent>
           </Select>
         </Field>
-        <Field><FieldLabel htmlFor={`${id}-lower`}>下界</FieldLabel>
-          <Input id={`${id}-lower`} name={`${id}-lower`} type="number" step="any" disabled={command.isPending} /></Field>
-        <Field><FieldLabel htmlFor={`${id}-upper`}>上界</FieldLabel>
-          <Input id={`${id}-upper`} name={`${id}-upper`} type="number" step="any" disabled={command.isPending} /></Field>
+        <InputField label="下界" id={`${id}-lower`} name={`${id}-lower`} type="number" step="any" disabled={command.isPending} />
+        <InputField label="上界" id={`${id}-upper`} name={`${id}-upper`} type="number" step="any" disabled={command.isPending} />
         <Button type="button" size="sm" variant="outline" className="w-fit" disabled={command.isPending}
           onClick={() => { setError(""); setFilters((previous) => previous.filter((row) => row.id !== id)); }}>移除条件 {index + 1}</Button>
       </FieldGroup>)}

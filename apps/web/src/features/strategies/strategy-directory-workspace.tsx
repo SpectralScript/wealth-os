@@ -1,17 +1,17 @@
 "use client";
 
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
-import { PageHeader } from "@/components/layout/page-header";
-import { PageStack } from "@/components/layout/page-layout";
-import { Fact } from "@/components/ui/fact-grid";
+import { WorkspacePage } from "@/components/layout/workspace-page";
+import { Fact, FactGrid } from "@/components/ui/fact-grid";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardHeading, CardTitle } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -33,13 +33,13 @@ export function StrategyDirectoryWorkspace({ focusPlan, showAutomation = false }
   const { accessToken, user } = useSession();
   const openPlans = showAutomation || Boolean(focusPlan);
   return (
-    <PageStack>
-      <PageHeader title="策略版本" actions={accessToken && user ? <>
-        <Button asChild variant="outline"><Link href="/quant/strategy-boards">策略看板</Link></Button>
-        <Button asChild variant="outline"><Link href="/quant/routing">策略路由</Link></Button>
-        <Button asChild variant="outline"><Link href="/research/projects">交易优势研究</Link></Button>
-        <TradingEdgeSimulator key={user.id} token={accessToken} owner={user.id} />
-      </> : null} />
+    <WorkspacePage title="策略版本" actions={accessToken && user ? <>
+      <Button asChild variant="outline"><Link href="/quant/strategy-boards">策略看板</Link></Button>
+      <Button asChild variant="outline"><Link href="/quant/routing">策略路由</Link></Button>
+      <Button asChild variant="outline"><Link href="/research/projects">交易优势研究</Link></Button>
+      <TradingEdgeSimulator key={user.id} token={accessToken} owner={user.id} />
+    </> : null}
+    >
       {accessToken && user ? <>
         {openPlans && <AutomationPlansPanel key={`${user.id}:${focusPlan ?? ""}`}
           token={accessToken} owner={user.id}
@@ -49,13 +49,14 @@ export function StrategyDirectoryWorkspace({ focusPlan, showAutomation = false }
       </> : (
         <LoginRequiredState>登录后查看本人策略版本。</LoginRequiredState>
       )}
-    </PageStack>
+    </WorkspacePage>
   );
 }
 
 function Directory({ token, owner, showPlans }: { token: string; owner: string; showPlans: boolean }) {
   const client = useQueryClient();
-  const [offset, setOffset] = useState(0);
+  const [cursor, setCursor, path] = useCursorPager();
+  const offset = Number(cursor);
   const [editing, setEditing] = useState("");
   const [modelVersion, selectModelVersion] = useState("");
   const [selected, setSelected] = useState("");
@@ -77,7 +78,7 @@ function Directory({ token, owner, showPlans }: { token: string; owner: string; 
     onSuccess: async (result, action) => {
       if ("artifact" in action) {
         setSelected("");
-        setOffset(0);
+        setCursor("");
         setNotice("已登记固定策略版本。");
       } else {
         setNotice(result.enabled ? "已启用策略版本。" : "已禁用策略版本。");
@@ -110,7 +111,7 @@ function Directory({ token, owner, showPlans }: { token: string; owner: string; 
       ) : null}
       {directory.can_manage ? (
         <Card>
-          <CardHeader><CardTitle>登记策略版本</CardTitle></CardHeader>
+          <CardHeading title="登记策略版本" />
           <CardContent>
             {directory.packages.length ? (
               <form className="flex min-w-0 flex-col gap-4" onSubmit={(event) => {
@@ -158,7 +159,7 @@ function Directory({ token, owner, showPlans }: { token: string; owner: string; 
                   {!item.enabled ? "已禁用" : item.available ? "可用" : "策略包不可用"}
                 </Badge>
               </CardHeader>
-              <CardContent className="flex min-w-0 flex-col gap-4">
+              <CardContent layout="stack">
                 <StrategyIdentity version={item} />
                 {item.enabled && !item.available ? <p className="text-sm text-muted-foreground">请检查策略包和运行环境。</p> : null}
                 {directory.can_manage && item.available ? (
@@ -187,12 +188,8 @@ function Directory({ token, owner, showPlans }: { token: string; owner: string; 
             </Card>
           ))}
         </div>
-        {offset || directory.next_offset !== null ? (
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" disabled={!offset} onClick={() => setOffset(0)}>返回首页</Button>
-            <Button variant="outline" disabled={directory.next_offset === null} onClick={() => setOffset(directory.next_offset ?? 0)}>下一页</Button>
-          </div>
-        ) : null}
+        <Pager label="策略版本" path={path} next={directory.next_offset == null ? null : String(directory.next_offset)}
+          disabled={query.isFetching} onChange={setCursor} />
       </section>
       {model ? (
         <ModelDecisionPanel key={model.id} token={token} owner={owner} id={model.id}
@@ -218,7 +215,7 @@ function StrategyIdentity({ version }: { version: Pick<StrategyVersion, "artifac
   const { package: metadata, reference, source_identity: environment } = version.receipt;
   const params = Object.entries(metadata.parameter_defaults);
   return (
-    <dl className="grid min-w-0 gap-3 text-sm sm:grid-cols-2">
+    <FactGrid columns={2} className="gap-3 text-sm">
       <Fact label="策略标识">{metadata.name}</Fact>
       <Fact label="入口函数">{metadata.entry}</Fact>
       <Fact label="数据集名称">{metadata.dataset_names.join("、")}</Fact>
@@ -227,6 +224,6 @@ function StrategyIdentity({ version }: { version: Pick<StrategyVersion, "artifac
       <Fact label="运行环境">{environment}</Fact>
       <Fact label="策略包编号">{version.artifact_id}</Fact>
       <Fact label="技术引用摘要">{reference.reference_hash}</Fact>
-    </dl>
+    </FactGrid>
   );
 }

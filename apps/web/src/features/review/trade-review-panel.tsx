@@ -1,3 +1,7 @@
+import { useStockLabel, type StockLabel } from "@/features/market/stock-label";
+import { ActionLink } from "@/components/layout/action-link";
+import { InlineGroup } from "@/components/layout/inline-group";
+import { ContentLayout } from "@/components/ui/content-layout";
 import Link from "next/link";
 
 import { EvidenceList } from "@/components/layout/evidence-list";
@@ -63,6 +67,7 @@ export function TradeReviewPanel({
   onTradeFormChange,
   onSaveTradeReview,
 }: TradeReviewPanelProps) {
+  const stockLabel = useStockLabel();
   const selectedTrade = trades.find((trade) => trade.id === tradeForm.tradeId);
 
   return (
@@ -86,7 +91,7 @@ export function TradeReviewPanel({
         ) : null}
         {selectedTrade ? <SelectedTradeSummary trade={selectedTrade} /> : null}
         <Card variant="inset">
-          <CardContent className="flex flex-col gap-4 p-4">
+          <CardContent layout="stack">
             <FieldGroup className="grid gap-4 lg:grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="trade-review-trade">选择成交</FieldLabel>
@@ -101,7 +106,7 @@ export function TradeReviewPanel({
                     <SelectGroup>
                       {trades.map((trade) => (
                         <SelectItem key={trade.id} value={trade.id}>
-                          {tradeSummaryText(trade)}
+                          {tradeSummaryText(trade, stockLabel)}
                         </SelectItem>
                       ))}
                     </SelectGroup>
@@ -218,18 +223,18 @@ export function TradeReviewPanel({
             暂无交易复盘。先选择已成交记录，补充交易逻辑、执行偏差和归因结论。
           </EmptyState>
         ) : (
-          <div className="grid gap-3">
+          <ContentLayout layout="grid" spacing="compact">
             {tradeReviews.map((review) => (
               <Card variant="flat" key={review.id}>
-                <CardContent className="p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
+                <CardContent>
+                  <InlineGroup justify="between" spacing="default">
                     <h4 className="text-sm font-semibold text-foreground">
-                      {tradeReviewTitle(review, trades)}
+                      {tradeReviewTitle(review, trades, stockLabel)}
                     </h4>
                     <span className="text-xs text-muted-foreground">
                       {review.review_date} / {outcomeText(review.outcome)}
                     </span>
-                  </div>
+                  </InlineGroup>
                   <p className="mt-2 text-sm leading-6 text-muted-foreground">
                     {review.execution_notes || review.thesis || "未填写复盘。"}
                   </p>
@@ -241,7 +246,7 @@ export function TradeReviewPanel({
                 </CardContent>
               </Card>
             ))}
-          </div>
+          </ContentLayout>
         )}
       </ReviewSection>
 
@@ -265,24 +270,24 @@ export function TradeReviewPanel({
             暂无错误记录。若交易复盘发现流程错误，先标记结果归类并记录错误类型，后续用于周期总结复查。
           </EmptyState>
         ) : (
-          <div className="grid gap-3">
+          <ContentLayout layout="grid" spacing="compact">
             {mistakeReviews.map((review) => (
               <Card variant="inset" key={review.id}>
                 <CardContent className="p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
+                  <InlineGroup justify="between" spacing="default">
                     <p className="text-sm font-semibold text-foreground">
                       {mistakeTypeText(review.mistake_type)}
                     </p>
                     <StatusPill tone={mistakeSeverityTone(review.severity)}>
                       {mistakeSeverityText(review.severity)}
                     </StatusPill>
-                  </div>
+                  </InlineGroup>
                   <p className="mt-2 text-sm leading-6 text-muted-foreground">{review.description}</p>
                   <p className="mt-2 text-xs text-muted-foreground">{review.occurred_on}</p>
                 </CardContent>
               </Card>
             ))}
-          </div>
+          </ContentLayout>
         )}
       </ReviewSection>
     </>
@@ -290,6 +295,7 @@ export function TradeReviewPanel({
 }
 
 function SelectedTradeSummary({ trade }: { trade: TradeRead }) {
+  const stockLabel = useStockLabel();
   const source = buildDecisionSource(trade.source_type, trade.source_id);
   const items = [
     { label: "成交金额", value: `${formatMoney(trade.amount)} ${trade.currency}` },
@@ -310,25 +316,25 @@ function SelectedTradeSummary({ trade }: { trade: TradeRead }) {
     {
       label: "关联决策",
       value: trade.order_plan_id ? (
-        <Link href="/decisions/proposals">查看关联决策</Link>
+        <ActionLink href="/decisions/proposals">查看关联决策</ActionLink>
       ) : (
         "决策信息待补齐"
       ),
     },
     {
       label: "外部执行事实",
-      value: <Link href="/decisions/external-facts">查看券商成交</Link>,
+      value: <ActionLink href="/decisions/external-facts">查看券商成交</ActionLink>,
     },
   ];
 
   return (
     <Card className="bg-background shadow-none">
-      <CardContent className="flex flex-col gap-4 p-4">
+      <CardContent layout="stack">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
             <h4 className="text-sm font-semibold text-foreground">已选成交记录</h4>
             <p className="mt-2 break-words text-sm text-muted-foreground">
-              {trade.market} {trade.symbol} / {tradeSideText(trade.side)}
+              {trade.market} {stockLabel(trade.symbol, undefined, trade.market)} / {tradeSideText(trade.side)}
             </p>
             <p className="mt-1 text-sm font-medium text-foreground">
               {formatQuantity(trade.quantity)} 股 @ {formatMoney(trade.price)} {trade.currency}
@@ -348,7 +354,7 @@ function SelectedTradeSummary({ trade }: { trade: TradeRead }) {
   );
 }
 
-function tradeReviewTitle(review: TradeReviewRead, trades: TradeRead[]) {
+function tradeReviewTitle(review: TradeReviewRead, trades: TradeRead[], label: StockLabel) {
   const trade = trades.find((item) => item.id === review.trade_id);
-  return trade ? tradeSummaryText(trade) : review.trade_id;
+  return trade ? tradeSummaryText(trade, label) : review.trade_id;
 }

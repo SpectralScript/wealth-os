@@ -9,7 +9,7 @@ from pathlib import PurePosixPath
 from typing import Literal
 from uuid import uuid4
 
-from sqlalchemy import select, update
+from sqlalchemy import Select, select, update
 from sqlalchemy.dialects.postgresql import insert as postgres_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
@@ -17,11 +17,14 @@ from sqlalchemy.orm import Session
 from app.application.external_fact_ledger import (
     SOURCE,
     LedgerPlan,
+    apply_confirmed_shares,
     plan_bookkeeping,
     position_quantities,
     project_ledger,
     read_ledger,
+    sellable_on,
 )
+from app.application.financing_revision import Data, apply_change, correct_financing, principal
 from app.application.manual_fact_source import (
     activity_cash_delta,
     manual_activity_csv,
@@ -34,6 +37,7 @@ from app.application.portfolio_opening import (
     OpeningNotFound,
 )
 from app.core.time import CHINA_TZ, ensure_china_timezone, now_china
+from app.domain.execution_identity import content_hash
 from app.domain.external_facts import (
     MAX_STATEMENT_ROWS,
     PAGE_SIZE,
@@ -46,12 +50,13 @@ from app.domain.external_facts import (
     FactRow,
     FactSource,
     LedgerImage,
+    LedgerLot,
     LedgerPosition,
     ManualBalances,
     ManualFactBatch,
     StatementUpload,
 )
-from app.domain.risk_execution import content_hash
+from app.domain.strategy_kernel import dividend_fees
 from app.infrastructure.managed_data import (
     DataSourceNotAdmittedError,
     record_standard_data_import,
@@ -113,6 +118,30 @@ class StatementReview:
         )
 
 
+def _normalized(row: dict[str, object]) -> dict[str, object]:
+    data = row["normalized_data"]
+    if not isinstance(data, dict):
+        raise PositionLotError("已确认记录的标准化数据格式异常。")
+    return data
+
+
+def confirmed_batches(account_id: str) -> Select[tuple[ExternalFactImport]]:
+    return (
+        select(ExternalFactImport)
+        .join(ExternalLedgerPosting, ExternalLedgerPosting.import_id == ExternalFactImport.id)
+        .where(
+            ExternalFactImport.account_id == account_id,
+            ExternalFactImport.status == "confirmed",
+            ExternalLedgerPosting.action == "confirm",
+        )
+        .order_by(
+            ExternalFactImport.period_end.desc(),
+            ExternalLedgerPosting.recorded_at.desc(),
+            ExternalFactImport.id.desc(),
+        )
+    )
+
+
 class ExternalFacts:
     def __init__(self, db: Session, owner: str, roles: frozenset[str]) -> None:
         self.db = db
@@ -120,15 +149,7 @@ class ExternalFacts:
         self.opening = OpeningLedger(db, owner, roles)
 
     def latest_confirmed(self, account: Account) -> ExternalFactImport | None:
-        return self.db.scalar(
-            select(ExternalFactImport)
-            .where(
-                ExternalFactImport.account_id == account.id,
-                ExternalFactImport.status == "confirmed",
-            )
-            .order_by(ExternalFactImport.period_end.desc())
-            .limit(1)
-        )
+        return self.db.scalar(confirmed_batches(account.id).limit(1))
 
     def _item(self, account: Account, identity: str) -> ExternalFactImport:
         row = self.db.scalar(
@@ -195,7 +216,7 @@ class ExternalFacts:
             .order_by(ExternalLedgerPosting.recorded_at)
         ).all()
         command = (
-            ManualFactBatch.model_validate_json(row.source_text)
+            ManualFactBatch.model_validate_json(row.source_text, context={"archived_source": True})
             if row.source_kind == "manual"
             else None
         )
@@ -225,7 +246,21 @@ class ExternalFacts:
     def manual(self, command: ManualFactBatch, key: str) -> FactImportDetail:
         account = self._account(command.portfolio_id, command.account_id, write=True)
         return self._record(
-            account, key, "manual", f"手工录入 · {command.record_date}", command.model_dump_json()
+            account,
+            key,
+            "manual",
+            f"手工录入 · {command.record_date}",
+            command.model_dump_json(
+                exclude={"broker"}
+                if command.broker is None
+                else {
+                    "broker": {
+                        k
+                        for k in ("financing_limit", "contracts", "unpaid_interest")
+                        if getattr(command.broker, k) is None
+                    }
+                }
+            ),
         )
 
     def _record(
@@ -247,6 +282,12 @@ class ExternalFacts:
         if existing is not None:
             if existing.source_kind != kind:
                 raise OpeningConflict("同一原文已登记为其他来源。")
+            if existing.status == "blocked" and any(
+                f.get("code") == "withdrawn" for f in existing.findings
+            ):
+                return self.recheck(
+                    account.portfolio_id, account.id, existing.id, existing.review_version
+                )
             return self._detail(account, existing)
         try:
             admission = (
@@ -287,6 +328,24 @@ class ExternalFacts:
         result = self._detail(account, row)
         self.db.commit()
         return result
+
+    def withdraw(
+        self, portfolio: str, account_id: str, identity: str, expected: int
+    ) -> FactImportDetail:
+        account = self._account(portfolio, account_id, write=True)
+        row = self._item(account, identity)
+        self._require_pending(row, expected)
+        if row.status != "review":
+            raise OpeningConflict("仅待确认的批次可撤回。")
+        finding = FactFinding(
+            code="withdrawn",
+            severity="blocking",
+            message="已撤回，未入账。需要恢复时可重新核对原始记录。",
+        )
+        self._claim(row, status="blocked", findings=[*row.findings, finding.model_dump()])
+        self._audit(row, "withdrawn", "用户撤回待确认批次，保留原始凭据。")
+        self.db.commit()
+        return self._detail(account, row)
 
     def recheck(
         self, portfolio: str, account_id: str, identity: str, expected: int
@@ -510,9 +569,14 @@ class ExternalFacts:
             review.finding("currency_scope", "本轮对账支持账户原币与组合基准币种一致的账单。")
             return review
         if manual:
-            return self._review_manual(
-                account, identity, ManualFactBatch.model_validate_json(text), review
-            )
+            try:
+                command = ManualFactBatch.model_validate_json(text)
+            except ValueError:
+                review.finding(
+                    "manual_contract", "旧流水不符合当前录入规则，请按实际成交逐笔重新录入。"
+                )
+                return review
+            return self._review_manual(account, identity, command, review)
         try:
             parsed = parse_statement_for_reconciliation(
                 self.db,
@@ -581,11 +645,106 @@ class ExternalFacts:
         review.period_end = command.record_date
         if review.period_start is None:
             return review
-        if not review.period_start < command.record_date <= now_china().date():
+        check = command.broker
+        if check and (
+            account.currency != "CNY"
+            or check.baseline
+            != (review.baseline_id if review.baseline_kind == "external" else None)
+        ):
+            review.finding("broker_baseline", "仅支持人民币账户，账本变动后请刷新再核对。")
+        prior = (
+            list(self.db.scalars(confirmed_batches(account.id))) if command.replaces_trade else []
+        )
+        loan_fix = bool(
+            command.replaces_trade
+            and (
+                any(getattr(e, "financing_amount", None) for e in command.entries)
+                or any(
+                    principal(_normalized(r))
+                    for b in prior
+                    for r in b.rows
+                    if r["record_type"] == "trade"
+                    and f"{b.id}:{r['row_number']}" == command.replaces_trade
+                )
+            )
+        )
+        if check and not review.is_blocked and not loan_fix:
+            previous_check = next(
+                (
+                    _normalized(r)
+                    for b in self.db.scalars(confirmed_batches(account.id))
+                    for r in b.rows
+                    if r["record_type"] == "broker_check"
+                ),
+                {},
+            )
+            contracts = previous_check.get("contracts") or []
+            if not isinstance(contracts, list):
+                review.finding("loan_revision", "已确认的融资合约格式异常，请先核对原账单。")
+                return review
+            old = {v["contract_id"]: v for v in contracts}
+            for contract in check.contracts or []:
+                if contract.opened > command.record_date and (
+                    contract.opened > review.period_start
+                    or old.get(contract.contract_id, {}).get("opened") != str(contract.opened)
+                ):
+                    review.finding("loan_revision", "补录只能沿用账本中已经确认的后续融资合约。")
+                    return review
+            if old or (
+                previous_check
+                and not Decimal(str(previous_check["debt"]))
+                and check.contracts is not None
+            ):
+                current = check.contracts or []
+                new = {v.contract_id: v for v in current}
+                previous = sum(Decimal(str(v["principal"])) for v in old.values())
+                remaining = sum(v.principal for v in current)
+                additions = sum(v.principal for v in current if v.contract_id not in old)
+                if (
+                    remaining != previous + check.borrowed - check.repaid
+                    or additions > check.borrowed
+                ):
+                    review.finding(
+                        "loan_balance", "合约本金变动与本批借还不符，请逐笔核对未清合约。"
+                    )
+                for key, v in new.items():
+                    if key not in old:
+                        continue
+                    prev = old[key]
+                    if (
+                        str(v.opened) != prev["opened"]
+                        or v.symbol != prev["symbol"]
+                        or v.principal > Decimal(str(prev["principal"]))
+                        or str(v.maturity) != prev["maturity"]
+                        and (v.status != "extended" or str(v.maturity) < prev["maturity"])
+                    ):
+                        review.finding(
+                            "loan_revision",
+                            "合约不能修改买入信息或增加本金，延后到期须已获券商确认。",
+                        )
+                        break
+        # 补录按真实成交日校验，追加至当前账本，不能让最新确认日期倒退。
+        append = bool(check and command.record_date <= review.period_start)
+        if command.record_date > now_china().date() or (
+            not append and command.record_date <= review.period_start
+        ):
             review.finding(
                 "manual_date",
-                "录入日期须晚于当前账本日期，且不得晚于今天。请一次核对同一天的全部记录。",
+                "录入日期须晚于当前账本日期且不晚于今天。往期成交请通过实盘跟踪补录。",
             )
+        if append and command.record_date < review.period_start:
+            if not command.entries or any(
+                entry.kind not in {"trade", "cash_flow"} for entry in command.entries
+            ):
+                review.finding(
+                    "broker_period",
+                    "往期只支持补录买卖成交和出入金，其他流水请按确认顺序冲销后重录。",
+                )
+            review.period_end = review.period_start
+        if append and command.entries:
+            opening = self.opening.latest_fact(account.id)
+            if not opening or command.record_date <= opening.effective_on:
+                review.finding("broker_period", "期初已覆盖该日，请核对原始持仓。")
         if account.portfolio.status != "active" or self.has_untracked_movements(account):
             review.finding(
                 "ledger_outside_scope", "账户存在其他来源的后续事实或组合未生效，请先核对账本。"
@@ -593,47 +752,356 @@ class ExternalFacts:
         if review.is_blocked:
             return review
         try:
-            parsed = parse_manual_activity(
-                self.db,
-                account=account,
-                csv_content=manual_activity_csv(command, account.currency),
-                max_rows=MAX_STATEMENT_ROWS,
-            )
-            review.rows = [
-                FactRow.model_validate(
-                    {k: v for k, v in row.items() if k not in {"raw_data", "findings"}}
+            replaced = None
+            if command.entries:
+                parsed = parse_manual_activity(
+                    self.db,
+                    account=account,
+                    csv_content=manual_activity_csv(command, account.currency),
+                    max_rows=MAX_STATEMENT_ROWS,
                 )
-                for row in parsed["entries"]
-            ]
-            review.findings = [FactFinding.model_validate(item) for item in parsed["findings"]]
-            if review.is_blocked:
-                return review
-            manual_trade_availability(command, review.rows)
-            self._match_events(account, review.rows, review, allow_unmatched_dividend=True)
-            if review.is_blocked:
-                return review
+                review.rows = [
+                    FactRow.model_validate(
+                        {k: v for k, v in row.items() if k not in {"raw_data", "findings"}}
+                    )
+                    for row in parsed["entries"]
+                ]
+                review.findings = [FactFinding.model_validate(item) for item in parsed["findings"]]
+                if review.is_blocked:
+                    return review
+                if any(
+                    r.record_type == "trade"
+                    and datetime.fromisoformat(str(r.normalized_data["traded_at"])) > now_china()
+                    for r in review.rows
+                ):
+                    review.finding("broker_time", "成交时间不能晚于当前北京时间。")
+                    return review
+                if any(
+                    entry.kind == "cash_flow"
+                    and (
+                        entry.occurred_at > now_china()
+                        or entry.occurred_at.astimezone(CHINA_TZ).date() != command.record_date
+                    )
+                    for entry in command.entries
+                ):
+                    review.finding("broker_time", "到账时间须在记账当日，且不能晚于当前北京时间。")
+                    return review
+                manual_trade_availability(command, review.rows)
+                if append or command.replaces_trade:
+                    prior = prior or list(self.db.scalars(confirmed_batches(account.id)))
+                    replaced = self._check_late_trades(prior, command, review)
+                if review.is_blocked:
+                    return review
+                self._match_events(account, review.rows, review, allow_unmatched_dividend=True)
+                if review.is_blocked:
+                    return review
             before = read_ledger(self.db, account)
             expected = before.cash_balance + activity_cash_delta(review.rows)
+            if replaced:
+                expected -= activity_cash_delta([replaced])
+            revised = None
+            checks: list[tuple[date, Data]] = []
+            if check and (
+                loan_fix
+                or (command.record_date < review.period_end and (check.borrowed or check.repaid))
+            ):
+                checks = [
+                    (
+                        b.period_end,
+                        {
+                            **_normalized(r),
+                            "batch_id": b.id,
+                            "late_principal": [
+                                (str(t["record_date"]), principal(_normalized(t)))
+                                for t in b.rows
+                                if t["record_type"] == "trade"
+                                and str(t["record_date"]) < str(b.period_end)
+                                and not _normalized(t).get("replaces_trade")
+                                and not _normalized(t).get("projected_loan")
+                            ],
+                        },
+                    )
+                    for b in reversed(prior)
+                    for r in b.rows
+                    if r["record_type"] == "broker_check" and b.period_end
+                ]
+            if loan_fix and replaced and check:
+                original = replaced.normalized_data
+                updated = review.rows[0].normalized_data
+                if updated.get("financing_amount") is None:
+                    raise PositionLotError("请明确更正后的借还本金，现金成交请填写零。")
+                expected -= principal(original)
+                if check.interest_paid or check.financing_limit is not None or check.sellable:
+                    raise PositionLotError("更正成交时不能同时更改利息支付、融资上限或可卖数量。")
+                revised = correct_financing(
+                    checks,
+                    original,
+                    updated,
+                    replaced.record_date,
+                    command.record_date,
+                    review.period_end,
+                )
+                review.finding(
+                    "loan_revision",
+                    f"更正后融资负债 {revised['debt']} 元，"
+                    f"未付利息估算 {revised['unpaid_interest']} 元，"
+                    f"券商剩余可融额度 {revised['credit']} 元。已付利息保持不变。",
+                    warning=True,
+                )
+            if (
+                check
+                and not replaced
+                and command.record_date < review.period_end
+                and check.contracts is not None
+                and bool(check.borrowed) != bool(check.repaid)
+                and not check.interest_paid
+                and checks
+                and checks[-1][1].get("contracts") is not None
+            ):
+                added = [v for v in check.contracts if v.contract_id not in old]
+                if not check.borrowed or (
+                    len(added) == 1
+                    and added[0].opened == command.record_date
+                    and added[0].principal == check.borrowed
+                ):
+                    loan = added[0].model_dump(mode="json") if added else None
+                    change = dict(
+                        old="0",
+                        new=str(check.borrowed - check.repaid),
+                        start=str(command.record_date),
+                        end=str(command.record_date),
+                        loan=loan,
+                        rate=str(dividend_fees.BUDGET_ANNUAL_RATE),
+                    )
+                    revised = apply_change(checks, change, review.period_end)
+                    if {
+                        v["contract_id"]: Decimal(v["principal"]) for v in revised["contracts"]
+                    } != {v.contract_id: v.principal for v in check.contracts}:
+                        raise PositionLotError(
+                            "补录还款与历史合约的本金分配不一致，请核对还款合约。"
+                        )
+                    review.finding(
+                        "loan_revision",
+                        f"补录后融资负债 {revised['debt']} 元，"
+                        f"未付利息估算 {revised['unpaid_interest']} 元，"
+                        f"剩余可融额度 {revised['credit']} 元。",
+                        warning=True,
+                    )
+                    for row in review.rows:
+                        if row.record_type == "trade" and principal(row.normalized_data):
+                            row.normalized_data["projected_loan"] = True
+            if check:
+                expected += check.borrowed - check.repaid - check.interest_paid
+                if check.cash_adjustment:
+                    if expected < 0:
+                        review.finding(
+                            "manual_cash_mismatch", "流水导致现金不足，请先核对资金来源及成交费用。"
+                        )
+                        return review
+                    review.finding(
+                        "cash_adjustment",
+                        f"流水余额 {expected} 元，券商余额 {command.cash_balance} 元，"
+                        f"现金对账差额 {check.cash_adjustment:+} 元将计入账户损益。"
+                        f"差额原因是{check.adjustment_reason}。",
+                        warning=True,
+                    )
+                    expected += check.cash_adjustment
             if command.cash_balance != expected or command.available_cash > command.cash_balance:
                 review.finding(
                     "manual_cash_mismatch",
                     f"按逐笔流水计算的现金余额为 {expected} {account.currency}。"
-                    "请核对实际现金余额、可用现金及费用。",
+                    "请核对实际现金余额、可用现金、融资收支及费用。",
                 )
                 return review
             review.before = before
+            working = before.model_copy(deep=True)
+            changes = apply_confirmed_shares(self.db, working, review.rows)
+            trades = [row for row in review.rows if row.record_type == "trade"]
+            origins = self._replay_trades(working, prior, trades, replaced)
             review.plan = plan_bookkeeping(
-                before,
+                working,
                 identity=identity,
                 cash_balance=command.cash_balance,
                 available_cash=command.available_cash,
-                trades=[row for row in review.rows if row.record_type == "trade"],
+                trades=trades,
+                origins=origins,
             )
+            review.plan.allocations.extend(changes)
+            automatic = [
+                t for t in trades if id(t) not in origins and t.normalized_data.get("auto_sellable")
+            ]
+            if automatic:
+                available = sellable_on(review.plan.after, review.period_end)
+                holdings_by_id = {p.instrument_id: p for p in review.plan.after.positions}
+                for trade in automatic:
+                    data = trade.normalized_data
+                    instrument = str(data["instrument_id"])
+                    sellable = available.get(instrument, Decimal(0))
+                    data["available_quantity"] = str(sellable)
+                    if instrument in holdings_by_id:
+                        holdings_by_id[instrument].available_quantity = sellable
+            if check:
+                holdings = {p.symbol: p for p in review.plan.after.positions}
+                for symbol, qty in check.sellable.items():
+                    if symbol not in holdings or qty > holdings[symbol].quantity:
+                        review.finding(
+                            "broker_quantity",
+                            f"{symbol} 可卖数量超过实际持仓或持仓不存在，请核对成交。",
+                        )
+                        return review
+                    holdings[symbol].available_quantity = Decimal(qty)
+                data = {
+                    **check.model_dump(mode="json", exclude_none=True),
+                    "currency": account.currency,
+                }
+                if revised is not None and replaced:
+                    for key in ("contracts", "unpaid_interest", "debt", "credit"):
+                        data.pop(key, None)
+                if revised is not None:
+                    data.update(revised)
+                review.rows.append(
+                    FactRow(
+                        row_number=len(review.rows) + 2,
+                        record_type="broker_check",
+                        record_date=command.record_date,
+                        source_row_hash=content_hash(data),
+                        normalized_data=data,
+                    )
+                )
         except (BrokerStatementImportError, PositionLotError) as error:
             review.finding("manual_activity", str(error))
         except ArithmeticError:
             review.finding("manual_number", "录入含超出支持范围的数值，请核对金额及数量。")
         return review
+
+    def _check_late_trades(
+        self, prior: list[ExternalFactImport], command: ManualFactBatch, review: StatementReview
+    ) -> FactRow | None:
+        ref = command.replaces_trade
+        replaced = None
+        boundary = command.record_date
+        if ref:
+            replaced = next(
+                (
+                    FactRow.model_validate(r)
+                    for b in prior
+                    if b.source_kind == "manual"
+                    for r in b.rows
+                    if r["record_type"] == "trade" and f"{b.id}:{r['row_number']}" == ref
+                ),
+                None,
+            )
+            if not replaced or any(
+                _normalized(r).get("replaces_trade") == ref for b in prior for r in b.rows
+            ):
+                review.finding("broker_revision", "原成交不存在或已被更正，请刷新后选择当前记录。")
+                return None
+            old = replaced.normalized_data
+            new = review.rows[0].normalized_data
+            if old["instrument_id"] != new["instrument_id"]:
+                review.finding("broker_revision", "更正不能变更成交证券。")
+                return None
+            boundary = min(boundary, replaced.record_date)
+            new["replaces_trade"] = ref
+            review.finding(
+                "broker_revision",
+                f"将替换 {replaced.record_date} 成交 {old['external_id']}"
+                f"（{old['quantity']} 股 / 份，单价 {old['price']}，费用 {old['fee']}）"
+                "，并重算后续成本。",
+                warning=True,
+            )
+        if review.period_start is None or any(
+            b.source_kind != "manual" and b.period_end is None for b in prior
+        ):
+            review.finding("broker_period", "账单日期不完整，请先核对账单期间。")
+            return None
+        if any(
+            b.source_kind != "manual" and b.period_end is not None and b.period_end >= boundary
+            for b in prior
+        ):
+            review.finding("broker_period", "已有整日券商账单覆盖该日或后续日期，请先复核原账单。")
+        if boundary < review.period_start:
+            review.finding(
+                "late_trade",
+                "已按实际发生时间补录。请按当前券商账户核对余额及负债，确认后按最新账本重算。",
+                warning=True,
+            )
+        return replaced
+
+    def _replay_trades(
+        self,
+        working: LedgerImage,
+        prior: list[ExternalFactImport],
+        trades: list[FactRow],
+        replaced: FactRow | None,
+    ) -> dict[int, str]:
+        if not prior or not trades:
+            return {}
+        history = []
+        for batch in prior:
+            if batch.source_kind != "manual":
+                break
+            history.append(batch)
+        superseded = {_normalized(r).get("replaces_trade") for b in history for r in b.rows}
+        superseded.update(t.normalized_data.get("replaces_trade") for t in trades)
+        past = [
+            (b, FactRow.model_validate(r))
+            for b in reversed(history)
+            for r in b.rows
+            if r["record_type"] == "trade" and f"{b.id}:{r['row_number']}" not in superseded
+        ]
+        # 仅重建成交顺序发生变化的证券，沿用原买入批次标识与原始凭据。
+        affected = {
+            t.normalized_data["instrument_id"]
+            for t in trades
+            if replaced
+            or any(
+                r.normalized_data["instrument_id"] == t.normalized_data["instrument_id"]
+                and datetime.fromisoformat(str(r.normalized_data["traded_at"]))
+                > datetime.fromisoformat(str(t.normalized_data["traded_at"]))
+                for _, r in past
+            )
+        }
+        if not affected:
+            return {}
+        if any(
+            r["record_type"] == "corporate_action"
+            and _normalized(r).get("instrument_id") in affected
+            and Decimal(str(_normalized(r).get("actual_share_quantity") or 0))
+            for b in history
+            for r in b.rows
+        ):
+            raise PositionLotError("该证券涉及送转股，请核对权益后按批次冲销重录。")
+        if not replaced and any(
+            t.normalized_data["instrument_id"] in affected
+            and not t.normalized_data.get("projected_loan")
+            and Decimal(str(t.normalized_data.get("financing_amount") or 0))
+            for t in trades
+        ):
+            raise PositionLotError("融资借还涉及更晚成交，请按合约顺序冲销后重录。")
+        original = LedgerImage.model_validate(self.posting(history[-1], "confirm").before)
+
+        def restore[T: (LedgerPosition, LedgerLot)](current: list[T], start: list[T]) -> None:
+            current[:] = [p for p in current if p.instrument_id not in affected] + [
+                p for p in start if p.instrument_id in affected
+            ]
+
+        restore(working.positions, original.positions)
+        restore(working.lots, original.lots)
+        available = {
+            t.normalized_data["instrument_id"]: t.normalized_data["available_quantity"]
+            for t in trades
+        }
+        origins = {}
+        replay = []
+        for batch, row in past:
+            instrument = row.normalized_data["instrument_id"]
+            if instrument in affected:
+                row.normalized_data["available_quantity"] = available[instrument]
+                origins[id(row)] = batch.id
+                replay.append(row)
+        trades[:0] = replay
+        return origins
 
     def _match_and_plan(self, account: Account, identity: str, review: StatementReview) -> None:
         baseline_date = self._baseline(account, review)
@@ -712,16 +1180,20 @@ class ExternalFacts:
         *,
         allow_unmatched_dividend: bool = False,
     ) -> None:
-        past = self.db.scalars(
-            select(ExternalFactImport.rows).where(
-                ExternalFactImport.account_id == account.id,
-                ExternalFactImport.status == "confirmed",
+        past = self.db.execute(
+            confirmed_batches(account.id).with_only_columns(
+                ExternalFactImport.id, ExternalFactImport.rows, maintain_column_froms=True
             )
         ).all()
+        excluded = {
+            row["normalized_data"].get("replaces_trade") for batch in past for row in batch.rows
+        }
+        excluded.update(row.normalized_data.get("replaces_trade") for row in rows)
         used = {
             key
             for batch in past
-            for row in batch
+            for row in batch.rows
+            if f"{batch.id}:{row['row_number']}" not in excluded
             for key in self._event_keys(FactRow.model_validate(row))
         }
         in_batch: set[tuple[str, str]] = set()
@@ -740,7 +1212,7 @@ class ExternalFacts:
             if row.record_type == "corporate_action" and (
                 not allow_unmatched_dividend or row.normalized_data.get("matched_entitlement_id")
             ):
-                self._match_dividend(account, row, review)
+                self._match_dividend(account, row, review, manual=allow_unmatched_dividend)
 
     @staticmethod
     def _event_keys(row: FactRow) -> Iterable[tuple[str, str]]:
@@ -750,11 +1222,40 @@ class ExternalFacts:
         if data.get("matched_entitlement_id"):
             yield "entitlement", str(data["matched_entitlement_id"])
 
-    def _match_dividend(self, account: Account, row: FactRow, review: StatementReview) -> None:
+    def _match_dividend(
+        self, account: Account, row: FactRow, review: StatementReview, *, manual: bool
+    ) -> None:
         data = row.normalized_data
         entitlement = self.db.get(
             CorporateActionEntitlement, str(data.get("matched_entitlement_id"))
         )
+        if manual and data["corporate_action_type"] == "cash_and_stock_dividend":
+            if (
+                not entitlement
+                or entitlement.account_id != account.id
+                or entitlement.instrument_id != data["instrument_id"]
+                or entitlement.execution_mode != "broker_expected"
+                or entitlement.currency != account.currency
+                or entitlement.action_type != "cash_and_stock_dividend"
+                or entitlement.payable_date != row.record_date
+                or entitlement.share_delivery_date != row.record_date
+                or entitlement.gross_cash_amount != Decimal(str(data["actual_gross_cash"]))
+                or entitlement.estimated_tax_amount != Decimal(str(data["actual_tax"]))
+                or entitlement.share_quantity != Decimal(str(data["actual_share_quantity"]))
+                or not entitlement.evidence.get("ledger_snapshot_id")
+            ):
+                review.finding(
+                    "share_difference",
+                    "送转权益、金额、股数或日期不一致，暂停入账。",
+                    row.row_number,
+                )
+                return
+            data.update(
+                share_snapshot=entitlement.evidence["ledger_snapshot_id"],
+                share_account=account.id,
+                share_basis=str(entitlement.quantity_basis),
+            )
+            return
         if (
             entitlement is None
             or entitlement.account_id != account.id

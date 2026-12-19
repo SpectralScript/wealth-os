@@ -7,7 +7,7 @@ import { SVGRenderer } from "echarts/renderers";
 import { formatISO, parseISO, subMonths } from "date-fns";
 import { useEffect, useRef, useState } from "react";
 
-import { echartsThemeColor } from "@/lib/echarts-theme";
+import { echartsThemeColor, financialTooltip } from "@/lib/echarts-theme";
 import type { FactorICPoint } from "@/types/program-run";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
@@ -62,7 +62,7 @@ export function FactorICPlot({ dates, points, trend = false, activeDate, extent 
           startValue: dates.find((date) => recentStart && date >= recentStart) ?? dates[0], endValue: last,
           borderColor: border, textStyle: { color: muted },
         }, { type: "inside", xAxisIndex: [0, 1], zoomOnMouseWheel: "ctrl" }] : [],
-        tooltip: { trigger: "item", renderMode: "richText", confine: true },
+        tooltip: { trigger: "item", ...financialTooltip(style) },
         xAxis: metrics.map((_, index) => ({
           gridIndex: index, type: "category", data: dates,
           axisLabel: { color: muted, hideOverlap: true, formatter: (date: string) => date.slice(5) },
@@ -181,7 +181,7 @@ export function FactorDecayPlot({ points, metric, valueKey = "rank_ic", activeHo
           axisLabel: { color: axis, formatter: display },
           splitLine: { lineStyle: { color: grid } },
         },
-        tooltip: { trigger: "item", renderMode: "richText", confine: true, formatter: "{b}" },
+        tooltip: { trigger: "item", ...financialTooltip(style), formatter: "{b}" },
         series: [{
           type: "line", symbolSize: 8, connectNulls: false,
           itemStyle: { color: primary }, lineStyle: { color: primary },

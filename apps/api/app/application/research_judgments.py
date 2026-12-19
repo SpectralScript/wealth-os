@@ -16,6 +16,7 @@ from app.application.research_projects import PAGE_SIZE, ResearchProjects, utc
 from app.application.residual_reversal import ResidualReversalResearch
 from app.application.sector_rotation import SectorRotationResearch
 from app.application.sentiment_research import ShortTermSentimentResearch
+from app.domain.execution_identity import content_hash
 from app.domain.fundamental_research import FrozenFundamentalResearch
 from app.domain.leading_momentum import FrozenLeadingStudy, LeadingReview, LeadingStudyDetail
 from app.domain.leading_momentum_replay import LeadingReplayInput, LeadingReplayRead
@@ -38,7 +39,6 @@ from app.domain.research_projects import ResearchReferenceRead
 from app.domain.research_validation import FrozenResearchValidation, ResearchValidationPlan
 from app.domain.residual_reversal import FrozenReversalStudy, ReversalReview, ReversalStudyDetail
 from app.domain.residual_reversal_replay import ReversalReplayInput, ReversalReplayRead
-from app.domain.risk_execution import content_hash
 from app.domain.sector_rotation import FrozenRotationStudy, RotationReview, RotationStudyDetail
 from app.domain.sector_rotation_replay import RotationReplayInput, RotationReplayRead
 from app.domain.sentiment_replay import SentimentReplayInput, SentimentReplayRead

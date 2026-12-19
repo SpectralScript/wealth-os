@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent, type RefObject } from "react";
 
+import { InputField } from "@/components/ui/input-field";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,6 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -169,20 +169,17 @@ export function RunSubmissionDialog({
                 行列须覆盖权重中的全部资产，量化有效性由基础库校验。
               </FieldDescription>
             </Field>
-            <Field>
-              <FieldLabel htmlFor="run-annualization">年化交易日数</FieldLabel>
-              <Input
-                id="run-annualization"
-                type="number"
-                min={1}
-                max={366}
-                step={1}
-                value={annualization}
-                onChange={(e) => setAnnualization(e.target.value)}
-                required
-                disabled={pending}
-              />
-            </Field>
+            <InputField label="年化交易日数"
+              id="run-annualization"
+              type="number"
+              min={1}
+              max={366}
+              step={1}
+              value={annualization}
+              onChange={(e) => setAnnualization(e.target.value)}
+              required
+              disabled={pending}
+            />
             <Field orientation="horizontal">
               <Checkbox
                 id="run-persist"

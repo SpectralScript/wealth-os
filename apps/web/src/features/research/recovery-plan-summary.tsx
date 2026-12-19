@@ -1,8 +1,11 @@
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
 
+import { FactGrid } from "@/components/ui/fact-grid";
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { MetricHistoryButton, type HistoryDataset, type HistoryMetric } from "@/features/metrics/metric-history";
@@ -80,15 +83,15 @@ export function RecoveryDetail({ study }: { study: RecoveryStudyDetail }) {
     ] satisfies typeof items) : []),
   ];
   const counts = latest.samples;
-  return <div className="flex min-w-0 flex-col gap-3">
+  return <ContentLayout spacing="compact">
     <p className="text-muted-foreground">{formatChinaDateTime(as_of)}（北京时间） · {study.result.index} · 持有对照 {holding_windows.join("、")} 日</p>
     <p className="text-muted-foreground">用此前 {policy?.percentile_sessions ?? 120} 个完整回撤样本估计分位，{diagnostics ? "以较低分位识别深回撤。" : `门槛 ${percent(policy?.drawdown_percentile ?? 0.8)}。`}{study.review.scope === "D1" ? "新版核对宽基成分和全市场的广度共振。" : "广度使用历史时点行业成分股。"}</p>
-    <dl className="grid gap-2 sm:grid-cols-2">{items.map(([label, value, primary, comparison]) => <div key={label}>
+    <FactGrid columns={2} className="gap-2">{items.map(([label, value, primary, comparison]) => <div key={label}>
       <dt className="text-muted-foreground">{label}</dt><dd className="tabular-nums">{primary ? <MetricHistoryButton subject={history} metric={primary} comparison={comparison}>{value}</MetricHistoryButton> : value}</dd>
-    </div>)}</dl>
+    </div>)}</FactGrid>
     {counts ? <p className="text-muted-foreground">有效样本（广度 / 创新低 / 上涨）{counts.breadth_eligible} / {counts.low_eligible} / {counts.advance_eligible}，历史成分共 {counts.members} 只。</p> : null}
-    <dl className="grid gap-2 sm:grid-cols-2">{Object.entries(latest.gates).map(([key, value]) =>
-      <div className="flex flex-wrap items-center gap-2" key={key}><dt>{gates[key] ?? key}</dt><dd><Badge variant="outline">{decision(value)}</Badge></dd></div>)}</dl>
+    <FactGrid columns={2} className="gap-2">{Object.entries(latest.gates).map(([key, value]) =>
+      <InlineGroup key={key}><dt>{gates[key] ?? key}</dt><dd><Badge variant="outline">{decision(value)}</Badge></dd></InlineGroup>)}</FactGrid>
     {diagnostics && study.result.episodes.length ? <RecoveryPhaseChart result={study.result} /> : null}
     <RecoveryEpisodes result={study.result} />
     <Button type="button" size="sm" variant="outline" className="w-fit" onClick={() =>
@@ -97,7 +100,7 @@ export function RecoveryDetail({ study }: { study: RecoveryStudyDetail }) {
     {instruments.length ? <details><summary className="cursor-pointer font-medium">跟踪指数与 ETF 映射</summary>
       <ul className="mt-2 flex flex-col gap-1">{instruments.map((item) => <li key={`${item.symbol}-${item.index}-${item.tracking_from}`}>{item.name} · {item.symbol} · 跟踪 {item.index} · 生效 {item.tracking_from}</li>)}</ul>
     </details> : null}
-  </div>;
+  </ContentLayout>;
 }
 
 export function MarketRecoverySummary({ access, versionId, review }: { access: JudgmentAccess; versionId: string; review: RecoveryReview }) {
@@ -107,15 +110,15 @@ export function MarketRecoverySummary({ access, versionId, review }: { access: J
   const current = query.data?.review ?? review;
   const unavailable = current.state === "source_unavailable";
   return <section aria-label="超跌修复" className="flex min-w-0 flex-col gap-3 border-t border-border pt-3 text-sm">
-    <div className="flex flex-wrap items-center gap-2"><h4 className="font-semibold">{strategyDisplayCode(current.scope)} · {recoveryNames[current.scope]}</h4>
+    <InlineGroup><h4 className="font-semibold">{strategyDisplayCode(current.scope)} · {recoveryNames[current.scope]}</h4>
       <Badge variant={unavailable ? "destructive" : "outline"}>{states[current.state]}</Badge>
       {current.phase ? <Badge variant="secondary">{recoveryPhaseLabel(current.phase)}</Badge> : null}
       <span className="text-muted-foreground">{current.name} · {current.observed_on}</span>
-    </div>
-    <div className="flex flex-wrap gap-2">
+    </InlineGroup>
+    <InlineGroup align="stretch">
       <Button type="button" variant="outline" size="sm" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "收起修复研究" : "查看修复研究"}</Button>
       <Button asChild variant="outline" size="sm"><Link href={`/research/projects/${access.id}?evidence=${current.evidence_id}#evidence`}>核对时点来源</Link></Button>
-    </div>
+    </InlineGroup>
     {open ? <>
       {query.isPending ? <LoadingState>正在读取冻结的修复研究</LoadingState> : null}
       {query.isError ? <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} /> : null}

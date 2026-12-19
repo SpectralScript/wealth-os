@@ -356,3 +356,37 @@ def test_相同证券并发只占用一个纸面名额_原始入场和退出身�
     assert not closed["holds_paper_slot"]
     assert checked(advance(client, closed, "reviewed", "attribution"))["transitions"] == []
     assert checked(advance(client, other, "paper", "next-thesis"))["holds_paper_slot"]
+
+
+def test_决定引用本人的机会版本并保留原处置理由(desk, database):
+    from types import SimpleNamespace
+    from uuid import uuid4
+
+    from app.application.investment_decisions import InvestmentDecisions
+    from app.application.portfolio_opening import OpeningConflict, OpeningNotFound
+    from app.application.research_projects import ResearchProjects
+    from app.domain.investment_decisions import DecisionSources
+
+    client, actor, _, command = desk
+    card = checked(post(client, URL, "add", command("first")), 201)
+    sources = DecisionSources(
+        portfolio_id="p", account_id="a", proposal_id="r", opportunity_id=card["id"]
+    )
+
+    def snapshot(owner, source):
+        with Session(database) as db:
+            project = ResearchProjects(db, owner, frozenset({"admin"}), None)
+            proposals = SimpleNamespace(db=db, owner=owner, risks=SimpleNamespace(opening=None))
+            return InvestmentDecisions(proposals, SimpleNamespace(projects=project))._opportunity(
+                source, True
+            )
+
+    original = snapshot(actor.id, sources)
+    with pytest.raises(OpeningNotFound):
+        snapshot("other", sources)
+    with pytest.raises(OpeningConflict):
+        snapshot(actor.id, sources.model_copy(update={"research_project_id": uuid4()}))
+    checked(advance(client, card, "researching", "advance"))
+    changed = snapshot(actor.id, sources)
+    assert original.revision == 1 and changed.revision == 2
+    assert original.event_hash != changed.event_hash and original.reason != changed.reason

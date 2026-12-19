@@ -5,18 +5,19 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
 
+import { FactGrid } from "@/components/ui/fact-grid";
+import { InlineGroup } from "@/components/layout/inline-group";
 import { SelectField } from "@/components/ui/select-field";
 import { WorkspaceSplit } from "@/components/layout/page-layout";
-import { PageHeader } from "@/components/layout/page-header";
-import { PageStack } from "@/components/layout/page-layout";
+import { WorkspacePage } from "@/components/layout/workspace-page";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Pager } from "@/components/ui/cursor-pager";
+import { Card, CardContent, CardDescription, CardHeader, CardHeading, CardTitle } from "@/components/ui/card";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableColumns, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LoginRequiredState } from "@/features/auth/login-required-state";
 import { useSession } from "@/features/auth/session-context";
@@ -65,11 +66,11 @@ function Workspace({ access, initialAttempt, project }: { access: TrainingAccess
     void client.invalidateQueries({ queryKey: ["training-queue", access.owner] });
     void client.invalidateQueries({ queryKey: ["training-overview", access.owner] });
   }
-  return <PageStack>
-    <PageHeader title="研究训练" actionItems={[
-      { href: "/research/daily", label: "日常研究", variant: "outline" },
-      { href: "/research/projects", label: "持有研究来源", variant: "outline" },
-    ]} />
+  return <WorkspacePage title="研究训练" actionItems={[
+    { href: "/research/daily", label: "日常研究", variant: "outline" },
+    { href: "/research/projects", label: "持有研究来源", variant: "outline" },
+  ]}
+  >
     {overview.isPending && <LoadingState>正在读取路线和案例覆盖</LoadingState>}
     {overview.isError && <ApiErrorAlert error={overview.error} onRetry={() => void overview.refetch()} />}
     {info && <Tabs value={tab} onValueChange={setTab}>
@@ -116,7 +117,7 @@ function Workspace({ access, initialAttempt, project }: { access: TrainingAccess
         }} />}
       </DialogContent>
     </Dialog>
-  </PageStack>;
+  </WorkspacePage>;
 }
 
 function Curriculum({ info, onRecord }: {
@@ -131,7 +132,8 @@ function Curriculum({ info, onRecord }: {
   const sides = new Map(info.tracks.map((item) => [item.code, item]));
   return <WorkspaceSplit sidebar="left">
     <Card>
-      <CardHeader><CardTitle asChild><h2>研究方向</h2></CardTitle><CardDescription>按能力依赖安排练习。基本面研究可与核心量化方向并行。</CardDescription></CardHeader>
+      <CardHeading level={2} title="研究方向"
+        description="按能力依赖安排练习。基本面研究可与核心量化方向并行。" />
       <CardContent>
         <div className="flex flex-col items-stretch gap-1" aria-label="选择训练方向">
           {info.tracks.map((item) => <Button key={item.code} type="button" variant={item.code === track.code ? "secondary" : "ghost"}
@@ -144,9 +146,9 @@ function Curriculum({ info, onRecord }: {
       </CardContent>
     </Card>
     <Card>
-      <CardHeader><CardTitle asChild><h2>{track.title}</h2></CardTitle>
-        <CardDescription>{track.goal}</CardDescription></CardHeader>
-      <CardContent className="flex flex-col gap-3">
+      <CardHeading level={2} title={track.title}
+        description={track.goal} />
+      <CardContent layout="stack" spacing="compact">
         <p className="text-sm">{track.topics}</p>
         {!!track.prior?.length && <p className="text-sm text-muted-foreground">建议先学习 {track.prior.map((code) => sides.get(code)?.title).join("、")}</p>}
         <ol className="divide-y" aria-label="方向训练阶段">
@@ -155,11 +157,11 @@ function Curriculum({ info, onRecord }: {
             const entry = recorded.get(code);
             if (!stage) return null;
             return <li key={code} className="flex flex-col gap-2 py-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <InlineGroup justify="between">
                 <h3 className="text-sm font-medium">{trainingStageLabel(code, stage.title)}</h3>
                 {entry ? <Badge variant="secondary">已记录</Badge> : info.can_manage && code === next &&
                   <Button size="sm" type="button" variant="outline" onClick={() => onRecord({ track, stage })}>记录成果</Button>}
-              </div>
+              </InlineGroup>
               <p className="text-sm">{stage.task}</p><p className="text-sm text-muted-foreground">{stage.criterion}</p>
               {entry && <details className="text-sm">
                 <summary className="cursor-pointer">查看 {formatChinaDateTime(entry.completed_at)} 的记录</summary>
@@ -192,9 +194,9 @@ function StartPractice({ info, access, onStart, openLibrary }: {
   });
   const available = origin === "demo" ? hasDemo : eligible.some((item) => item.remaining > 0);
   return <Card>
-    <CardHeader><CardTitle asChild><h2>开始一次盲测</h2></CardTitle>
-      <CardDescription>案例从完整母集中抽取。先用可见资料作答，再解封后续结果。</CardDescription></CardHeader>
-    <CardContent className="flex flex-col gap-3">
+    <CardHeading level={2} title="开始一次盲测"
+      description="案例从完整母集中抽取。先用可见资料作答，再解封后续结果。" />
+    <CardContent layout="stack" spacing="compact">
       <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => { event.preventDefault(); if (available && !start.isPending) start.mutate(); }}>
         <div className="min-w-0 flex-1 basis-52">
           <SelectField placeholder="请选择" label="训练子策略" value={strategy} options={[{ value: "mixed", label: "跨策略盲测" }, ...info.definitions.map((row) => ({ value: row.code, label: strategyLabel(row.code, row.title) }))]}
@@ -223,7 +225,7 @@ function PracticeHistory({ info, access, archive = false, onOpen }: {
   const [state, setState] = useState("all");
   const [caseType, setCaseType] = useState("all");
   const [errorCode, setErrorCode] = useState("all");
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const select = (set: (value: string) => void) => (value: string) => { set(value); setCursor(""); };
   const records = useQuery({
     queryKey: ["training-queue", access.owner, strategy, archive, state, caseType, errorCode, cursor],
@@ -235,8 +237,8 @@ function PracticeHistory({ info, access, archive = false, onOpen }: {
     retry: false,
   });
   return <Card>
-    <CardHeader><CardTitle asChild><h2>{archive ? "已复盘案例" : "练习记录"}</h2></CardTitle></CardHeader>
-    <CardContent className="flex flex-col gap-3">
+    <CardHeading level={2} title={archive ? "已复盘案例" : "练习记录"} />
+    <CardContent layout="stack" spacing="compact">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <SelectField placeholder="请选择" label="按策略筛选" value={strategy} onChange={select(setStrategy)}
           options={[{ value: "all", label: "全部策略" }, ...info.definitions.map((row) => ({ value: row.code, label: strategyLabel(row.code, row.title) }))]} />
@@ -265,7 +267,7 @@ function PracticeHistory({ info, access, archive = false, onOpen }: {
           <TableCell>{item.outcome ? outcomes[item.outcome] : "未揭晓"}</TableCell>
         </TableRow>)}</TableBody>
       </Table>}
-      {records.data && (cursor || records.data.next_cursor) && <Pager cursor={cursor} next={records.data.next_cursor ?? null}
+      {records.data && (cursor || records.data.next_cursor) && <Pager label="训练记录" path={cursorPath} next={records.data.next_cursor ?? null}
         onChange={setCursor} disabled={records.isFetching} />}
     </CardContent>
   </Card>;
@@ -274,14 +276,14 @@ function PracticeHistory({ info, access, archive = false, onOpen }: {
 function Coverage({ info, onImport }: { info: TrainingOverview; onImport: () => void }) {
   return <Card>
     <CardHeader>
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <InlineGroup justify="between">
         <CardTitle asChild><h2>历史案例覆盖</h2></CardTitle>
         {info.can_manage && <Button type="button" variant="outline" size="sm" onClick={onImport}>导入冻结母集</Button>}
-      </div>
+      </InlineGroup>
       <CardDescription>每个子策略的初期训练目标为 {info.case_target} 个历史案例。策略认证使用独立实证标准。</CardDescription>
     </CardHeader>
     <CardContent><Table aria-label="按子策略查看案例覆盖">
-      <TableHeader><TableRow><TableHead>子策略</TableHead><TableHead>已入库</TableHead><TableHead>已复盘</TableHead></TableRow></TableHeader>
+      <TableColumns columns={["子策略", "已入库", "已复盘"]} />
       <TableBody>{info.coverage.map((item) => <TableRow key={item.strategy}>
         <TableCell>{strategyLabel(item.strategy, info.definitions.find((row) => row.code === item.strategy)?.title)}</TableCell>
         <TableCell className="tabular-nums">{item.historical} / {info.case_target}</TableCell>
@@ -293,15 +295,15 @@ function Coverage({ info, onImport }: { info: TrainingOverview; onImport: () => 
 
 function ErrorReview({ info }: { info: TrainingOverview }) {
   return <Card>
-    <CardHeader><CardTitle asChild><h2>过程归因</h2></CardTitle>
-      <CardDescription>正常概率性亏损 {info.normal_losses} 次，单独记录。一次案例可涉及多项操作或研究问题。</CardDescription></CardHeader>
+    <CardHeading level={2} title="过程归因"
+      description={<>正常概率性亏损 {info.normal_losses} 次，单独记录。一次案例可涉及多项操作或研究问题。</>} />
     <CardContent>
-      <dl className="grid gap-2 text-sm sm:grid-cols-2">
+      <FactGrid columns={2} className="gap-2 text-sm">
         {(Object.keys(trainingErrors) as (keyof typeof trainingErrors)[]).filter((code) => code !== "ERR14").map((code) =>
           <div key={code} className="flex items-center justify-between gap-3 border-b py-1">
             <dt>{trainingAttributionLabel(code)}</dt><dd className="tabular-nums">{info.errors[code as keyof typeof info.errors] ?? 0}</dd>
           </div>)}
-      </dl>
+      </FactGrid>
     </CardContent>
   </Card>;
 }

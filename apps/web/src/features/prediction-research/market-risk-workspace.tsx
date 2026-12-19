@@ -7,17 +7,18 @@ import { useId, useState } from "react";
 
 import { marketWorkspaces } from "@/components/layout/main-navigation";
 import { WorkspaceBoardTable } from "@/components/layout/workspace-board-table";
+import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { DatePicker } from "@/components/ui/date-picker";
 import { FactGrid } from "@/components/ui/fact-grid";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { FieldGroup } from "@/components/ui/field";
 import { SelectField } from "@/components/ui/select-field";
 import type { MetricPlotSeries } from "@/features/metrics/metric-series";
 import { fetchMarketRisk, type MarketRisk } from "@/lib/api/prediction-research";
+import { ReportViews } from "./report-views";
 import { ModelPublicationVersion, useModelVersion } from "./model-publication-version";
 
 export const MARKET_RISK_ANCHOR = "market-risk-forecast";
@@ -84,7 +85,9 @@ function RiskReport({ report, benchmark }: { report: Report; benchmark?: string 
         value: loss ? `${rate(loss.prediction)} · ${modelNames[loss.model]}` : "—" },
       { label: "预期最大不利变动 / 回撤", value: `${rate(adverse?.prediction)} / ${rate(drawdown?.prediction)}` },
     ]} />
-    <section className="grid gap-3" aria-label="期末收益分布">
+    {report.messages.length > 0 ? <Alert><AlertDescription>{report.messages.join(" ")}</AlertDescription></Alert> : null}
+    <ReportViews views={{
+      "期末收益分布": <section className="grid gap-3" aria-label="期末收益分布">
       <h3 className="text-sm font-semibold">期末收益分位数</h3>
       <FactGrid facts={["p10", "p25", "p50", "p75", "p90"].map((key) => {
         const row = score("quantiles", key);
@@ -93,9 +96,8 @@ function RiskReport({ report, benchmark }: { report: Report; benchmark?: string 
       <p className="text-sm text-muted-foreground">
         P10 至 P90 是分位回归给出的中间 80% 预测区间。上涨和下跌概率由独立的事件模型估计。
       </p>
-    </section>
-    {report.messages.length > 0 ? <Alert><AlertDescription>{report.messages.join(" ")}</AlertDescription></Alert> : null}
-    <section className="grid gap-3" aria-label="风险模型验证">
+    </section>,
+      "样本外对照": <section className="grid gap-3" aria-label="风险模型验证">
       <h3 className="text-sm font-semibold">样本外验证</h3>
       <FactGrid facts={[
         { label: "训练日期 / 下跌事件", value: `${report.training_dates} / ${report.training_loss_events}` },
@@ -105,7 +107,7 @@ function RiskReport({ report, benchmark }: { report: Report; benchmark?: string 
         { label: "实际低于 P10 的比例", value: rate(report.observed_p10_rate) },
         { label: "实际落入 P10 至 P90 的比例", value: rate(report.quantile_interval_coverage) },
       ]} />
-      <WorkspaceBoardTable label="市场风险模型对照" rows={report.scores} rowKey={(row) => `${row.task}:${row.model}`}
+      <WorkspaceBoardTable label="市场风险模型对照" pageSize={10} rows={report.scores} rowKey={(row) => `${row.task}:${row.model}`}
         columns={[
           { id: "task", label: "预测项目", render: (row) => taskNames[row.task] },
           { id: "model", label: "模型", render: (row) => modelNames[row.model] ?? row.model },
@@ -114,9 +116,9 @@ function RiskReport({ report, benchmark }: { report: Report; benchmark?: string 
             : `${metrics[row.metric]} ${row.metric === "mae" ? percent.format(row.score) : decimal.format(row.score)}` },
           { id: "samples", label: "样本数", numeric: true, render: (row) => row.samples },
         ]} />
-      {report.validation.length ? <VolatilityHistory points={report.validation} />
-        : <EmptyState title="暂无已成熟的样本外窗口">当前历史只满足最新一期预测的训练要求。</EmptyState>}
-    </section>
+    </section>,
+      "历史波动率": report.validation.length ? <VolatilityHistory points={report.validation} /> : null,
+    }} />
   </>;
 }
 
@@ -140,15 +142,12 @@ export function MarketRiskWorkspace({ token, owner }: { token: string; owner: st
       </div>
       <Button asChild variant="outline" size="sm"><Link href={marketWorkspaces.overview.href}>查看当前市场状态</Link></Button>
     </CardHeader>
-    <CardContent className="grid gap-4">
+    <CardContent layout="grid">
       <FieldGroup layout="filters">
         <SelectField label="风险预测周期" options={periods} value={horizon} onChange={setHorizon} />
         <SelectField label="期末下跌阈值" options={thresholds} value={threshold} onChange={setThreshold} />
-        <Field>
-          <FieldLabel htmlFor={dateId}>风险预测日期</FieldLabel>
-          <DatePicker id={dateId} aria-label="风险预测日期" value={sampleDate} onChange={setSampleDate}
-            placeholder="最新已发布结果" />
-        </Field>
+        <DatePickerField label="风险预测日期" id={dateId} aria-label="风险预测日期" value={sampleDate} onChange={setSampleDate}
+          placeholder="最新已发布结果" />
         {sampleDate ? <Button variant="outline" className="justify-self-start"
           onClick={() => setSampleDate("")}>查看最新风险预测</Button> : null}
       </FieldGroup>

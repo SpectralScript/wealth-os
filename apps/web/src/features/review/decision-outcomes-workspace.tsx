@@ -1,26 +1,28 @@
 "use client";
 
+import { DetailFlow } from "@/components/layout/detail-flow";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
-import { PageHeader } from "@/components/layout/page-header";
-import { PageStack } from "@/components/layout/page-layout";
+import { FactGrid } from "@/components/ui/fact-grid";
+import { InlineGroup } from "@/components/layout/inline-group";
+import { useAccountScope } from "@/features/portfolio/use-account-scope";
+import { AccountScopePanel } from "@/features/portfolio/account-scope-panel";
+import { WorkspacePage } from "@/components/layout/workspace-page";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Pager } from "@/components/ui/cursor-pager";
+import { Card, CardContent, CardHeader, CardHeading, CardTitle } from "@/components/ui/card";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
-import { FieldGroup } from "@/components/ui/field";
 import { LoginRequiredState } from "@/features/auth/login-required-state";
 import { useSession } from "@/features/auth/session-context";
 import { lifecycleLabel, outcomeLabel as decisionChoice } from "@/features/decisions/investment-decision-evidence";
 import { AccountSelect } from "@/features/portfolio/account-select";
 import { fetchOutcome, fetchOutcomes, type OutcomeRead } from "@/lib/api/decision-outcomes";
 import { fetchDecision, fetchDecisions, type DecisionRead } from "@/lib/api/investment-decisions";
-import { fetchActualAccounts, fetchActualPortfolios } from "@/lib/api/portfolio-opening";
 import { formatChinaDateTime } from "@/lib/time";
 
 import { DecisionOutcomeEvidence, outcomeLabel } from "./decision-outcome-evidence";
@@ -42,49 +44,26 @@ export function DecisionOutcomesWorkspace({ initial }: { initial: Selection }) {
 
 function Workspace({ initial, access }: { initial: Selection; access: Access }) {
   const [selection, setSelection] = useState(initial);
-  const portfolios = useQuery({
-    queryKey: ["actual-portfolios", access.owner],
-    queryFn: ({ signal }) => fetchActualPortfolios(access.token, signal), retry: false,
-  });
-  const portfolioOptions = portfolios.data ?? [];
-  const portfolio = selection.portfolio ? portfolioOptions.find((item) => item.id === selection.portfolio) : portfolioOptions[0];
-  const accounts = useQuery({
-    queryKey: ["actual-accounts", access.owner, portfolio?.id],
-    queryFn: ({ signal }) => fetchActualAccounts(access.token, portfolio!.id, signal),
-    enabled: Boolean(portfolio), retry: false,
-  });
-  const accountOptions = accounts.data ?? [];
-  const account = selection.account ? accountOptions.find((item) => item.id === selection.account) : accountOptions[0];
-  return <PageStack>
-    <PageHeader title="决策复盘" description="对照当时的决策和已确认的成交，记录差异和后续行动。" />
-    {portfolios.isPending && <LoadingState>正在读取真实组合</LoadingState>}
-    {portfolios.isError && <ApiErrorAlert error={portfolios.error} onRetry={() => void portfolios.refetch()} />}
-    {portfolios.isSuccess && !portfolioOptions.length && <EmptyState title="暂无真实组合"
-      action={<Button asChild variant="outline"><Link href="/portfolio/accounts">前往组合账户</Link></Button>}>
-      先登记本人账户并保存正式决定。
-    </EmptyState>}
-    {portfolioOptions.length > 0 && <Card><CardContent>
-      <FieldGroup className="grid gap-4 sm:grid-cols-2">
-        <AccountSelect id="outcome-portfolio" label="真实组合" value={portfolio?.id} options={portfolioOptions}
-          onChange={(id) => setSelection({ portfolio: id })} />
-        <AccountSelect id="outcome-account" label="真实账户" value={account?.id} options={accountOptions}
-          onChange={(id) => setSelection({ portfolio: portfolio?.id, account: id })} />
-      </FieldGroup>
-    </CardContent></Card>}
-    {portfolio && accounts.isPending && <LoadingState>正在读取真实账户</LoadingState>}
-    {portfolio && accounts.isError && <ApiErrorAlert error={accounts.error} onRetry={() => void accounts.refetch()} />}
-    {((portfolios.isSuccess && selection.portfolio && !portfolio) || (accounts.isSuccess && !account)) &&
-      portfolioOptions.length > 0 && <EmptyState title="所选账户不可用">请选择本人真实账户。</EmptyState>}
+  const accountScope = useAccountScope(access, selection);
+  const { portfolio, account } = accountScope;
+  return <WorkspacePage title="决策复盘" description="对照当时的决策和已确认的成交，记录差异和后续行动。">
+    <AccountScopePanel current="/reviews/decisions" prefix="outcome" scope={accountScope}
+      selection={selection} onChange={setSelection}>
+      <EmptyState title="暂无真实组合"
+        action={<Button asChild variant="outline"><Link href="/portfolio/accounts">前往组合账户</Link></Button>}>
+        先登记本人账户并保存正式决定。
+      </EmptyState>
+    </AccountScopePanel>
     {account && portfolio && <AccountReview key={account.id} access={access} portfolio={portfolio.id}
       account={account.id} initial={selection} />}
-  </PageStack>;
+  </WorkspacePage>;
 }
 
 function AccountReview({ access, portfolio, account, initial }: {
   access: Access; portfolio: string; account: string; initial: Selection;
 }) {
   const [selected, setSelected] = useState(initial.decision);
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const history = useQuery({
     queryKey: ["investment-decisions", access.owner, account, cursor],
     queryFn: ({ signal }) => fetchDecisions(access.token, portfolio, account, cursor, signal), retry: false,
@@ -102,7 +81,7 @@ function AccountReview({ access, portfolio, account, initial }: {
   }
   const params = new URLSearchParams({ portfolio, account });
   return <>
-    <Card><CardContent className="flex flex-col gap-3">
+    <Card><CardContent layout="stack" spacing="compact">
       {history.isPending && <LoadingState>正在读取正式决定</LoadingState>}
       {history.isError && <ApiErrorAlert error={history.error} onRetry={() => void history.refetch()} />}
       {history.isSuccess && !options.length && !selected && <EmptyState title="暂无可复盘决定"
@@ -111,7 +90,7 @@ function AccountReview({ access, portfolio, account, initial }: {
       </EmptyState>}
       {options.length > 0 && <AccountSelect id="outcome-decision" label="正式决定" options={options}
         value={selected} onChange={setSelected} />}
-      {(cursor || history.data?.next_cursor) && <Pager cursor={cursor} next={history.data?.next_cursor ?? null} onChange={setCursor} />}
+      {(cursor || history.data?.next_cursor) && <Pager label="投资决策" path={cursorPath} next={history.data?.next_cursor ?? null} disabled={history.isFetching} onChange={setCursor} />}
     </CardContent></Card>
     {selected && detail.isPending && <LoadingState>正在读取冻结决定</LoadingState>}
     {detail.isError && <ApiErrorAlert error={detail.error} onRetry={() => void detail.refetch()} />}
@@ -125,7 +104,7 @@ function DecisionReview({ decision, access, initialOutcome }: {
 }) {
   const client = useQueryClient();
   const { portfolio_id: portfolio, account_id: account } = decision.evidence;
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const [selected, setSelected] = useState(initialOutcome);
   const [draft, setDraft] = useState<{ replaces?: string }>();
   const listKey = ["decision-outcomes", access.owner, account, decision.id];
@@ -163,10 +142,10 @@ function DecisionReview({ decision, access, initialOutcome }: {
     });
   }
   return <>
-    <Card><CardHeader><CardTitle asChild><h2>原人工决定</h2></CardTitle></CardHeader>
+    <Card><CardHeading level={2} title="原人工决定" />
       <CardContent className="flex min-w-0 flex-col items-start gap-3">
-        <div className="flex flex-wrap gap-2"><Badge>{decisionChoice[decision.outcome]}</Badge>
-          <Badge variant="outline">{lifecycleLabel[decision.lifecycle]}</Badge></div>
+        <InlineGroup align="stretch"><Badge>{decisionChoice[decision.outcome]}</Badge>
+          <Badge variant="outline">{lifecycleLabel[decision.lifecycle]}</Badge></InlineGroup>
         <p className="break-words text-sm">{decision.reason}</p>
         <Button asChild variant="outline" size="sm"><Link href={`/decisions/records?${params}#confirmed-decision`}>查看原决定与输入</Link></Button>
       </CardContent>
@@ -181,13 +160,16 @@ function DecisionReview({ decision, access, initialOutcome }: {
       onCancel={() => setDraft(undefined)} onConflict={() => void current.refetch()}
       onUseLatest={current.data && draft.replaces !== latest?.id
         ? () => setDraft({ replaces: latest?.id }) : undefined} />}
+    <DetailFlow title={detail.data ? "核验 · " + formatChinaDateTime(detail.data.recorded_at) : "核验详情"} backLabel="返回核验历史" onBack={() => setSelected("")}
+      detail={identity ? <>
     {identity && detail.isPending && <LoadingState>正在读取固定复盘</LoadingState>}
     {detail.isError && <ApiErrorAlert error={detail.error} onRetry={() => void detail.refetch()} />}
     {detail.data && !shown && <EmptyState title="核验记录与所选决定不匹配">请选择该决定名下的历史记录。</EmptyState>}
     {shown && <RecordedOutcome record={shown} params={params} onPick={setSelected} />}
+      </> : null}>
     {history.isPending && Boolean(cursor) && <LoadingState>正在读取更多复盘</LoadingState>}
     {history.isError && Boolean(cursor) && <ApiErrorAlert error={history.error} onRetry={() => void history.refetch()} />}
-    {history.data && <Card><CardHeader><CardTitle asChild><h2>核验历史</h2></CardTitle></CardHeader>
+    {history.data && <Card><CardHeading level={2} title="核验历史" />
       <CardContent className="flex flex-col items-start gap-3">
         {!history.data.items.length && <p className="text-sm text-muted-foreground">暂无已保存的结果核验。</p>}
         {history.data.items.map((row) => <Button type="button" key={row.id} aria-pressed={identity === row.id}
@@ -195,9 +177,10 @@ function DecisionReview({ decision, access, initialOutcome }: {
           className="h-auto max-w-full whitespace-normal text-left">
           {formatChinaDateTime(row.recorded_at)} · {outcomeLabel[row.status]} · {row.superseded_at ? "历史" : "当前"}
         </Button>)}
-        {(cursor || history.data.next_cursor) && <Pager cursor={cursor} next={history.data.next_cursor ?? null} onChange={setCursor} />}
+        {(cursor || history.data.next_cursor) && <Pager label="复盘记录" path={cursorPath} next={history.data.next_cursor ?? null} disabled={history.isFetching} onChange={setCursor} />}
       </CardContent>
     </Card>}
+    </DetailFlow>
   </>;
 }
 
@@ -209,33 +192,33 @@ function RecordedOutcome({ record, params, onPick }: {
   const href = (id: string) => `/reviews/decisions?${params}&outcome=${id}#recorded-outcome`;
   return <>
     <Card id="recorded-outcome">
-      <CardHeader><div className="flex flex-wrap items-center gap-2">
+      <CardHeader><InlineGroup>
         <CardTitle asChild><h2 id="recorded-outcome-title" tabIndex={-1}>已保存的结果核验</h2></CardTitle>
         <Badge>{outcomeLabel[record.status]}</Badge>
         <Badge variant="outline">{record.superseded_at ? "历史版本" : "当前版本"}</Badge>
-      </div></CardHeader>
-      <CardContent className="flex min-w-0 flex-col gap-4">
+      </InlineGroup></CardHeader>
+      <CardContent layout="stack">
         {!!record.reversed_posting_ids.length && <Alert variant="destructive">
           <AlertTitle>关联成交的确认回执已冲销</AlertTitle>
           <AlertDescription>保留核验当时的成交和结论。可基于最新已确认的记录补做复核。</AlertDescription>
         </Alert>}
-        <dl className="grid gap-3 text-sm sm:grid-cols-2">
+        <FactGrid columns={2} className="gap-3 text-sm">
           <div><dt className="text-muted-foreground">核验时间</dt><dd>{formatChinaDateTime(record.recorded_at)}</dd></div>
           <div><dt className="text-muted-foreground">核验依据</dt><dd className="whitespace-pre-wrap break-words">{record.assessment}</dd></div>
           {record.difference && <div><dt className="text-muted-foreground">差异与原因</dt><dd className="whitespace-pre-wrap break-words">{record.difference}</dd></div>}
           <div><dt className="text-muted-foreground">复盘结论</dt><dd className="whitespace-pre-wrap break-words">{record.review}</dd></div>
-        </dl>
+        </FactGrid>
         {record.actions.length > 0 && <section aria-label="已记录的改进行动" className="flex min-w-0 flex-col gap-2">
           <h3 className="font-medium">改进行动</h3>
           <ul className="flex flex-col gap-2 text-sm">{record.actions.map((row) => <li key={row.id} className="break-words">
             {row.description}{row.due_on && ` · 截止 ${row.due_on}`}
           </li>)}</ul>
         </section>}
-        <div className="flex flex-wrap gap-2">
+        <InlineGroup align="stretch">
           <Button asChild variant="outline" size="sm"><Link href={href(record.id)}>核验固定链接</Link></Button>
           {prior && <Button asChild variant="outline" size="sm"><Link href={href(prior)} onNavigate={() => onPick(prior)}>查看上次核验</Link></Button>}
           {successor && <Button asChild variant="outline" size="sm"><Link href={href(successor)} onNavigate={() => onPick(successor)}>查看后续复核</Link></Button>}
-        </div>
+        </InlineGroup>
       </CardContent>
     </Card>
     <DecisionOutcomeEvidence record={record} reversed={record.reversed_posting_ids} />

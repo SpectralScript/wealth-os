@@ -1,15 +1,9 @@
+import { ContentLayout } from "@/components/ui/content-layout";
 import type { ComponentProps } from "react";
 
 import { ActionList } from "@/components/layout/action-list";
 import { StatusPill } from "@/components/ui/status-pill";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableColumns, TableRow } from "@/components/ui/table";
 import type { SettingsOverviewRead } from "@/types/settings";
 
 import { buildSettingsActionItems } from "./settings-action-model";
@@ -31,12 +25,12 @@ export function SettingsOverviewPanel({ overview }: SettingsOverviewPanelProps) 
   return (
     <>
       <SettingsSection title="状态摘要">
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <ContentLayout layout="summary" spacing="compact">
           <SettingsMetric label="账本账户" value={overview.summary.active_account_count} />
           <SettingsMetric label="活跃会话" value={overview.summary.active_session_count} />
           <SettingsMetric label="运行事项" value={overview.summary.system_issue_count} />
           <SettingsMetric label="连接入口" value="已统一" />
-        </div>
+        </ContentLayout>
       </SettingsSection>
 
       <SettingsSection
@@ -60,14 +54,7 @@ export function SettingsOverviewPanel({ overview }: SettingsOverviewPanelProps) 
         title="配置状态矩阵"
       >
         <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>管理域</TableHead>
-              <TableHead>状态</TableHead>
-              <TableHead>关键对象</TableHead>
-              <TableHead>说明</TableHead>
-            </TableRow>
-          </TableHeader>
+          <TableColumns columns={["管理域", "状态", "关键对象", "说明"]} />
           <TableBody>
             <StatusRow
               description={`${overview.user.email} · ${overview.user.role_names.join("、") || "未分配角色"}`}

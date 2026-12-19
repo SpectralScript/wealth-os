@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { ApiErrorAlert, ApiErrorDetailBlock } from "@/components/ui/api-error";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
@@ -77,7 +78,7 @@ export function ConnectionTestDetails({
                   aria-label={`${stream?.display_name ?? item.streamKey ?? "连接"}测试详情`}
                   className="min-w-0"
                 >
-                  <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
+                  <InlineGroup align="start" justify="between">
                     <div className="min-w-0">
                       <p className="break-words font-medium">
                         {stream?.display_name ?? item.streamKey ?? "数据读取检查"}
@@ -93,7 +94,7 @@ export function ConnectionTestDetails({
                         {passed ? "通过" : "未通过"}
                       </StatusPill>
                     </span>
-                  </div>
+                  </InlineGroup>
                   <dl className="mt-2 grid gap-x-4 gap-y-2 text-xs md:grid-cols-3 [&>*]:min-w-0">
                     <TestDetailItem label="检查内容" value={healthKindLabel(item.kind)} />
                     <TestDetailItem label="响应时间" value={`${item.latencyMs} 毫秒`} />

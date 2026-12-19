@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { useState } from "react";
 
 import { WorkspaceBoardHeader, WorkspaceBoardHighlights } from "@/components/layout/workspace-board-layout";
@@ -46,13 +47,13 @@ export function FactorParameterMatrix({ comparison, activeHorizon }: {
     <WorkspaceBoardHeader title="多参数评估" headingLevel={3}
       description={`${comparison.sample_start ? `自 ${comparison.sample_start} 起比较。 ` : ""}同一预测周期内，可比较的参数共用有效观测与成熟收益的交集。`}
       meta={compared < comparison.registered_count ? `${compared} / ${comparison.registered_count} 个注册设置` : `${compared} 个注册设置`} />
-    <CardContent className="grid gap-3">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <CardContent layout="grid" spacing="compact">
+      <InlineGroup align="end" justify="between" spacing="default">
         {crossSection ? <SelectField className="w-48" label="矩阵指标" value={metric}
           options={{ rank_ic: rankLabel, rank_icir: "Rank ICIR（未年化）" }}
           onChange={(value) => setMetric(value as Metric)} /> : <p className="text-sm font-medium">{rankLabel}</p>}
         <FactorHeatmapLegend extent={extent} />
-      </div>
+      </InlineGroup>
       <Table aria-label="参数与预测周期矩阵" scrollLabel="横向滚动查看不同预测周期"
         className="border-separate border-spacing-0">
         <TableHeader>

@@ -2,7 +2,8 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header
+from fastapi import APIRouter, BackgroundTasks, Depends, Header
+from sqlalchemy import select
 
 from app.api.v1.portfolios import CurrentUser, DbSession, opening_errors
 from app.application.external_facts import ExternalFacts
@@ -14,6 +15,9 @@ from app.domain.external_facts import (
     ManualFactBatch,
     StatementUpload,
 )
+from app.domain.strategy_core import published_codes
+from app.models.resonance import ResonanceRun
+from app.services.strategy_runtime.tracking import advance
 
 router = APIRouter(prefix="/external-facts", tags=["external-facts"])
 
@@ -79,16 +83,45 @@ def recheck_external_statement(
         return facts.recheck(portfolio_id, account_id, identity, payload.expected_version)
 
 
+def _refresh_live(facts: Facts, account_id: str, background: BackgroundTasks) -> None:
+    runs = facts.db.scalars(
+        select(ResonanceRun)
+        .filter_by(owner=facts.owner, account_id=account_id, mode="live")
+        .where(ResonanceRun.active_key.is_not(None), ResonanceRun.strategy.in_(published_codes()))
+    )
+    for run in runs:
+        if not run.state.get("paused"):
+            background.add_task(advance, run.id)
+
+
+@router.put("/{identity}/withdraw", summary="撤回未入账的待确认记录")
+def withdraw_external_statement(
+    identity: str,
+    portfolio_id: str,
+    account_id: str,
+    payload: FactReviewVersion,
+    background: BackgroundTasks,
+    facts: Facts,
+) -> FactImportDetail:
+    with opening_errors():
+        result = facts.withdraw(portfolio_id, account_id, identity, payload.expected_version)
+        _refresh_live(facts, account_id, background)
+        return result
+
+
 @router.put("/{identity}/confirmation", summary="人工确认账单并追加真实账本事实")
 def confirm_external_statement(
     identity: str,
     portfolio_id: str,
     account_id: str,
     payload: FactDecision,
+    background: BackgroundTasks,
     facts: Facts,
 ) -> FactImportDetail:
     with opening_errors():
-        return facts.confirm(portfolio_id, account_id, identity, payload)
+        result = facts.confirm(portfolio_id, account_id, identity, payload)
+        _refresh_live(facts, account_id, background)
+        return result
 
 
 @router.put("/{identity}/reversal", summary="追加冲销回执并恢复确认前的账本")
@@ -97,7 +130,10 @@ def reverse_external_statement(
     portfolio_id: str,
     account_id: str,
     payload: FactDecision,
+    background: BackgroundTasks,
     facts: Facts,
 ) -> FactImportDetail:
     with opening_errors():
-        return facts.reverse(portfolio_id, account_id, identity, payload)
+        result = facts.reverse(portfolio_id, account_id, identity, payload)
+        _refresh_live(facts, account_id, background)
+        return result

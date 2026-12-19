@@ -1,8 +1,12 @@
+import { useStockLabel } from "@/features/market/stock-label";
+import { PagedItems } from "@/components/ui/paged-items";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 
+import { FactGrid } from "@/components/ui/fact-grid";
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCaption, TableCell, TableColumns, TableRow } from "@/components/ui/table";
 import { businessNumberLabel } from "@/lib/business-number";
 import { strategyDisplayCode } from "@/features/strategies/strategy-display";
 import type { SentimentReplayRead, SentimentStudyDetail } from "@/lib/api/research-judgments";
@@ -93,19 +97,18 @@ export function SentimentMeasures({ result }: { result: SentimentStudyDetail["re
     ] : []),
   ];
   return <>
-    <div className="flex flex-wrap items-center gap-2">
+    <InlineGroup>
       <Badge variant="outline">{cycle ? sentimentCycleLabel(cycle.state) : row.phase ? phases[row.phase] : "状态待齐"}</Badge>
       <span className="text-muted-foreground">{(cycle?.reasons ?? row.phase_evidence).map((code) => phaseEvidence[code] ?? code).join("、")}</span>
-    </div>
-    <dl className="grid gap-3 sm:grid-cols-2">{values.map(([label, value]) =>
-      <div key={label}><dt className="text-muted-foreground">{label}</dt><dd className="tabular-nums">{value}</dd></div>)}</dl>
+    </InlineGroup>
+    <FactGrid columns={2} className="gap-3">{values.map(([label, value]) =>
+      <div key={label}><dt className="text-muted-foreground">{label}</dt><dd className="tabular-nums">{value}</dd></div>)}</FactGrid>
     <p className="text-muted-foreground">历史母集 {row.universe ?? "待齐"} 只 · 有效 {row.eligible} 只 · 停牌 {row.suspended} 只 · 晋级可核验 {row.promotion_eligible} 只 · 晋级待齐 {row.promotion_unavailable} 只</p>
     {cycle && result.observations.some((item) => item.cycle?.score != null) ? <SentimentCycleChart rows={result.observations} /> : null}
     <details><summary className="cursor-pointer font-medium">近期交易日情绪</summary>
       <Table aria-label="近期历史分组情绪">
         <TableCaption>次日反馈来自前一交易日已冻结的强势组、涨停组。</TableCaption>
-        <TableHeader><TableRow>{["会话", "有效家数", "涨停 / 跌停", "炸板", "情绪状态", ...(cycle ? ["SES"] : [])].map((name) =>
-          <TableHead key={name}>{name}</TableHead>)}</TableRow></TableHeader>
+        <TableColumns columns={["会话", "有效家数", "涨停 / 跌停", "炸板", "情绪状态", ...(cycle ? ["SES"] : [])]} />
         <TableBody>{result.observations.slice(cycle ? -45 : -25).reverse().map((item) => <TableRow key={item.day}>
           <TableCell>{item.day}</TableCell><TableCell>{item.eligible}</TableCell>
           <TableCell>{pct(item.up_rate)} / {pct(item.down_rate)}</TableCell><TableCell>{pct(item.failed_rate)}</TableCell>
@@ -115,9 +118,8 @@ export function SentimentMeasures({ result }: { result: SentimentStudyDetail["re
       </Table>
     </details>
     {row.themes.length ? <details><summary className="cursor-pointer font-medium">题材扩散与集中度</summary>
-      <Table aria-label="题材扩散"><TableHeader><TableRow>{["题材", "有效 / 已知成分", "昨日 / 今日活跃", "活跃成交份额", "盘中收益中位数",
-        ...(cycle ? ["广度 / 超额", "直接强势 / 新增强势", "核心股反馈 / 放量倍数"] : [])].map((label) =>
-        <TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader>
+      <Table aria-label="题材扩散"><TableColumns columns={["题材", "有效 / 已知成分", "昨日 / 今日活跃", "活跃成交份额", "盘中收益中位数",
+        ...(cycle ? ["广度 / 超额", "直接强势 / 新增强势", "核心股反馈 / 放量倍数"] : [])]} />
         <TableBody>{row.themes.map((item) => <TableRow key={item.theme}>
           <TableCell>{item.theme}</TableCell><TableCell>{item.observed_members} / {item.known_members}</TableCell>
           <TableCell>{item.active_previous ?? "—"} / {item.active_members}</TableCell>
@@ -136,64 +138,67 @@ export function SentimentMeasures({ result }: { result: SentimentStudyDetail["re
 export function SentimentTimeline({ result, events, project }: {
   result: SentimentStudyDetail["result"]; events: NonNullable<SentimentStudyDetail["plan"]["snapshot"]["events"]>; project: string;
 }) {
-  return <Table aria-label="短线公开事件时间线">
-    <TableCaption>对于盘中公开的事件，从下一完整交易日计算日线反馈。</TableCaption>
-    <TableHeader><TableRow>{["事件 / 题材", "发生 / 首次公开", "初始反馈", "最新扩散", "状态与来源"].map((label) =>
-      <TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader>
-    <TableBody>{result.events.map((item) => {
-      const revisions = events.filter((row) => row.event_id === item.event_id)
-        .sort((a, b) => Date.parse(a.known_at) - Date.parse(b.known_at));
-      return <TableRow key={item.event_id}>
-        <TableCell>{item.event_id}<span className="block text-muted-foreground">{item.theme}</span></TableCell>
-        <TableCell>{formatChinaDateTime(item.occurred_at)}<span className="block">{formatChinaDateTime(item.first_public_at)}</span></TableCell>
-        <TableCell>{item.initial_feedback_on ?? "待齐"}<span className="block">{pct(item.initial_median_intraday)} · {item.initial_active ?? "—"} 只</span></TableCell>
-        <TableCell>{item.latest_feedback_on ?? "待齐"}<span className="block">{item.latest_active ?? "—"} 只 · 增量 {item.excess_active ?? "—"} 只</span>
-          <span className="block text-muted-foreground">成交份额 {pct(item.latest_share)} · 盘中 {pct(item.latest_median_intraday)}</span>
-        </TableCell>
-        <TableCell className="whitespace-normal"><Badge variant="outline">{eventStates[item.state]}</Badge>
-          {result.engine_version === "sentiment-events-v2" ? <span className="block">事件强度 ESS {fmt(item.event_score)} · 反馈第 {fmt(item.reaction_age)} 日 · 事前分位 {pct(item.pre_event_percentile)}</span> : null}
-          {item.ended_on ? <span className="block">结束于 {item.ended_on}</span> : null}
-          <details className="mt-1"><summary className="cursor-pointer">判断与修订</summary>{revisions.map((row) =>
-            <div className="mt-1 text-muted-foreground" key={row.known_at}>
-              <span className="block">{formatChinaDateTime(row.known_at)} · {row.rationale}{row.cluster_id ? ` · 事件簇 ${row.cluster_id}` : ""}</span>
-              <Link className="underline underline-offset-4" href={`/research/projects/${project}?evidence=${row.evidence_id}#evidence`}>核对来源</Link>
-            </div>)}</details>
-        </TableCell>
-      </TableRow>;
-    })}
-    {!result.events.length ? <TableRow><TableCell colSpan={5}>当前切片没有可知的公开事件。</TableCell></TableRow> : null}</TableBody>
-  </Table>;
+  return <PagedItems items={result.events} label="公开事件时间线">{(visible) => (
+    <Table aria-label="短线公开事件时间线">
+      <TableCaption>对于盘中公开的事件，从下一完整交易日计算日线反馈。</TableCaption>
+      <TableColumns columns={["事件 / 题材", "发生 / 首次公开", "初始反馈", "最新扩散", "状态与来源"]} />
+      <TableBody>{visible.map((item) => {
+        const revisions = events.filter((row) => row.event_id === item.event_id)
+          .sort((a, b) => Date.parse(a.known_at) - Date.parse(b.known_at));
+        return <TableRow key={item.event_id}>
+          <TableCell>{item.event_id}<span className="block text-muted-foreground">{item.theme}</span></TableCell>
+          <TableCell>{formatChinaDateTime(item.occurred_at)}<span className="block">{formatChinaDateTime(item.first_public_at)}</span></TableCell>
+          <TableCell>{item.initial_feedback_on ?? "待齐"}<span className="block">{pct(item.initial_median_intraday)} · {item.initial_active ?? "—"} 只</span></TableCell>
+          <TableCell>{item.latest_feedback_on ?? "待齐"}<span className="block">{item.latest_active ?? "—"} 只 · 增量 {item.excess_active ?? "—"} 只</span>
+            <span className="block text-muted-foreground">成交份额 {pct(item.latest_share)} · 盘中 {pct(item.latest_median_intraday)}</span>
+          </TableCell>
+          <TableCell className="whitespace-normal"><Badge variant="outline">{eventStates[item.state]}</Badge>
+            {result.engine_version === "sentiment-events-v2" ? <span className="block">事件强度 ESS {fmt(item.event_score)} · 反馈第 {fmt(item.reaction_age)} 日 · 事前分位 {pct(item.pre_event_percentile)}</span> : null}
+            {item.ended_on ? <span className="block">结束于 {item.ended_on}</span> : null}
+            <details className="mt-1"><summary className="cursor-pointer">判断与修订</summary>{revisions.map((row) =>
+              <div className="mt-1 text-muted-foreground" key={row.known_at}>
+                <span className="block">{formatChinaDateTime(row.known_at)} · {row.rationale}{row.cluster_id ? ` · 事件簇 ${row.cluster_id}` : ""}</span>
+                <Link className="underline underline-offset-4" href={`/research/projects/${project}?evidence=${row.evidence_id}#evidence`}>核对来源</Link>
+              </div>)}</details>
+          </TableCell>
+        </TableRow>;
+      })}
+      {!result.events.length ? <TableRow><TableCell colSpan={5}>当前切片没有可知的公开事件。</TableCell></TableRow> : null}</TableBody>
+    </Table>
+  )}</PagedItems>;
 }
 
 export function SentimentCandidates({ result }: { result: SentimentStudyDetail["result"] }) {
+  const stockLabel = useStockLabel();
   const relevant = result.candidates.filter((row) => Object.values(row.variants).some((value) => value === true));
-  return <Table aria-label="短线实验候选">
-    <TableHeader><TableRow>{["证券", "相对强度 / 成交额（元）", "题材 / 事件", "通过方案与计划观察"].map((label) =>
-      <TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader>
-    <TableBody>{relevant.map((row) => <TableRow key={row.symbol}>
-      <TableCell>{row.symbol}</TableCell><TableCell>{pct(row.relative_strength)} / {fmt(row.turnover_yuan)}</TableCell>
-      <TableCell>{row.themes.join("、") || "—"}<span className="block text-muted-foreground">{row.event_id ?? ""}</span></TableCell>
-      <TableCell>{Object.entries(row.variants).filter(([, value]) => value).map(([key]) =>
-        key in sentimentModules ? `${strategyDisplayCode(key)} · ${sentimentModules[key as keyof typeof sentimentModules]}` : sentimentVariantLabel(key)).join("、")}
-        {row.score != null ? <span className="block">收盘候选分 FScore {fmt(row.score)}{row.score >= 80 ? " · 重点观察" : ""}</span> : null}
-        {row.signal_at ? <span className="block">{row.planned_open_at ? formatChinaDateTime(row.planned_open_at) : "后续会话待齐"}</span> : null}
-        <span className="block text-muted-foreground">{Object.entries(row.gates).filter(([, value]) => value !== true)
-          .map(([key, value]) => `${gates[key] ?? key}${value == null ? "待齐" : "未满足"}`).join("、")}</span>
-      </TableCell>
-    </TableRow>)}
-    {!relevant.length ? <TableRow><TableCell colSpan={4}>当前截面暂无符合实验规则的候选。</TableCell></TableRow> : null}</TableBody>
-  </Table>;
+  return <PagedItems items={relevant} label="短线实验候选">{(visible) => (
+    <Table aria-label="短线实验候选">
+      <TableColumns columns={["证券", "相对强度 / 成交额（元）", "题材 / 事件", "通过方案与计划观察"]} />
+      <TableBody>{visible.map((row) => <TableRow key={row.symbol}>
+        <TableCell>{stockLabel(row.symbol)}</TableCell><TableCell>{pct(row.relative_strength)} / {fmt(row.turnover_yuan)}</TableCell>
+        <TableCell>{row.themes.join("、") || "—"}<span className="block text-muted-foreground">{row.event_id ?? ""}</span></TableCell>
+        <TableCell>{Object.entries(row.variants).filter(([, value]) => value).map(([key]) =>
+          key in sentimentModules ? `${strategyDisplayCode(key)} · ${sentimentModules[key as keyof typeof sentimentModules]}` : sentimentVariantLabel(key)).join("、")}
+          {row.score != null ? <span className="block">收盘候选分 FScore {fmt(row.score)}{row.score >= 80 ? " · 重点观察" : ""}</span> : null}
+          {row.signal_at ? <span className="block">{row.planned_open_at ? formatChinaDateTime(row.planned_open_at) : "后续会话待齐"}</span> : null}
+          <span className="block text-muted-foreground">{Object.entries(row.gates).filter(([, value]) => value !== true)
+            .map(([key, value]) => `${gates[key] ?? key}${value == null ? "待齐" : "未满足"}`).join("、")}</span>
+        </TableCell>
+      </TableRow>)}
+      {!relevant.length ? <TableRow><TableCell colSpan={4}>当前截面暂无符合实验规则的候选。</TableCell></TableRow> : null}</TableBody>
+    </Table>
+  )}</PagedItems>;
 }
 
 export function SentimentReplayTables({ result, horizon, variant }: {
   result: Pick<SentimentReplayRead, "comparisons" | "outcomes">; horizon: number; variant: string;
 }) {
+  const stockLabel = useStockLabel();
   const rows = result.outcomes.filter((row) => row.variant === variant && row.executions.some((fill) => fill.entry));
   return <>
     <Table aria-label="短线成本后对照">
       <TableCaption>用每笔独立研究资金计量。均值计入已确定的现金结果，未知成交单列。</TableCaption>
-      <TableHeader><TableRow>{["方案", "母集 / 尝试", "已入场 / 已清仓", "现金 / 未结", "平均净收益", "隔夜反馈", "配对净收益差"].map((label) =>
-        <TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader>
+      <TableColumns columns={["方案", "母集 / 尝试", "已入场 / 已清仓", "现金 / 未结", "平均净收益", "隔夜反馈", "配对净收益差"]} />
       <TableBody>{result.comparisons.filter((item) => item.horizon === horizon).map((row) => <TableRow key={row.variant}>
         <TableCell>{sentimentVariantLabel(row.variant)}</TableCell><TableCell>{row.population} / {row.attempted}</TableCell>
         <TableCell>{row.entered} / {row.completed}</TableCell><TableCell>{row.cash} / {row.unresolved}</TableCell>
@@ -205,14 +210,13 @@ export function SentimentReplayTables({ result, horizon, variant }: {
     </Table>
     <Table aria-label="定时纸面订单">
       <TableCaption>触及买入涨停或卖出跌停时，排队资料用于显示可观察容量，成交研判单列。</TableCaption>
-      <TableHeader><TableRow>{["证券 / 方向", "计划时点", "报价 / 可见股数", "队列证据", "模拟成交 / 状态", "未结与费用"].map((label) =>
-        <TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader>
+      <TableColumns columns={["证券 / 方向", "计划时点", "报价 / 可见股数", "队列证据", "模拟成交 / 状态", "未结与费用"]} />
       <TableBody>{rows.flatMap((row) => {
         const fill = row.executions.find((item) => item.horizon === horizon);
         if (!fill) return [];
         return [fill.entry, ...(fill.exit_attempts?.length ? fill.exit_attempts : [fill.exit])].filter((entry) => entry != null).map((order) =>
           <TableRow key={`${row.symbol}-${order.side}-${order.at}`}>
-            <TableCell>{row.symbol} · {order.side === "buy" ? "买入" : "卖出"}
+            <TableCell>{stockLabel(row.symbol)} · {order.side === "buy" ? "买入" : "卖出"}
               {order.side === "buy" && row.confirmation ? <details><summary className="cursor-pointer">
                 {row.confirmation.admitted === true ? "盘中确认通过" : row.confirmation.admitted === false ? "盘中确认未通过" : "确认资料待齐"}
               </summary><span className="block">{formatChinaDateTime(row.confirmation.known_at)} {row.confirmation.source_version}</span>

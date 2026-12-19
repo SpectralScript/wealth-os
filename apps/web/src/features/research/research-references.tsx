@@ -4,11 +4,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Pager } from "@/components/ui/cursor-pager";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { fetchResearchReferences, setMaterialAvailability, withdrawResearchReference, type ResearchReference } from "@/lib/api/research-projects";
@@ -24,7 +25,7 @@ export function ResearchReferences({ id, token, owner, canManage }: {
   id: string; token: string; owner: string; canManage: boolean;
 }) {
   const client = useQueryClient();
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const [adding, setAdding] = useState(false);
   const [withdrawing, setWithdrawing] = useState<ResearchReference>();
   const [status, setStatus] = useState("");
@@ -55,9 +56,9 @@ export function ResearchReferences({ id, token, owner, canManage }: {
   return (
     <Card id="references" className="scroll-mt-32">
       <CardHeader>
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <InlineGroup justify="between" spacing="default">
           <CardTitle asChild><h2 ref={heading} tabIndex={-1}>材料与量化引用</h2></CardTitle>
-          <div className="flex flex-wrap gap-2">
+          <InlineGroup align="stretch">
             <Button type="button" variant="outline" disabled={query.isFetching} onClick={() => void query.refetch()}>
               刷新引用状态
             </Button>
@@ -66,10 +67,10 @@ export function ResearchReferences({ id, token, owner, canManage }: {
                 {adding ? "关闭登记表单" : "登记引用"}
               </Button>
             ) : null}
-          </div>
-        </div>
+          </InlineGroup>
+        </InlineGroup>
       </CardHeader>
-      <CardContent className="flex min-w-0 flex-col gap-4">
+      <CardContent layout="stack">
         {adding && canManage ? <ResearchReferenceForm id={id} owner={owner} token={token} onSaved={() => {
           setAdding(false);
           setCursor("");
@@ -88,7 +89,7 @@ export function ResearchReferences({ id, token, owner, canManage }: {
             {page.items.map((reference) => (
               <li key={reference.id} className="flex min-w-0 flex-col gap-2 py-4">
                 <ReferenceSummary reference={reference} />
-                <div className="flex flex-wrap gap-2">
+                <InlineGroup align="stretch">
                   <ReferenceLink reference={reference} />
                   {canManage && reference.state !== "withdrawn" ? <>
                     {reference.kind !== "quant" ? (
@@ -104,12 +105,12 @@ export function ResearchReferences({ id, token, owner, canManage }: {
                       setWithdrawing(reference);
                     }}>撤回引用</Button>
                   </> : null}
-                </div>
+                </InlineGroup>
               </li>
             ))}
           </ul>
         ) : null}
-        {page && (cursor || page.next_cursor) ? <Pager cursor={cursor} next={page.next_cursor} onChange={setCursor} disabled={query.isFetching} /> : null}
+        {page && (cursor || page.next_cursor) ? <Pager label="研究引用" path={cursorPath} next={page.next_cursor} onChange={setCursor} disabled={query.isFetching} /> : null}
       </CardContent>
       <Dialog open={Boolean(withdrawing)} onOpenChange={(open) => { if (!open && !change.isPending) setWithdrawing(undefined); }}>
         <DialogContent onCloseAutoFocus={(event) => {
@@ -138,10 +139,10 @@ function ReferenceSummary({ reference }: { reference: ResearchReference }) {
   const typeLabel = reference.operation ? researchOperationLabels[reference.operation]
     : reference.kind === "zotero" ? "Zotero" : "Obsidian";
   return <>
-    <div className="flex flex-wrap items-center gap-2">
+    <InlineGroup>
       <h3 className="break-words font-semibold">{reference.title}</h3>
       <Badge variant={reference.state === "unavailable" ? "destructive" : "secondary"}>{states[reference.state]}</Badge>
-    </div>
+    </InlineGroup>
     <p className="text-sm text-muted-foreground">{typeLabel} · 可得于 {formatChinaDateTime(reference.known_at)}</p>
     {reference.artifact_hash ? <p className="break-all text-xs text-muted-foreground">原生结果 {reference.artifact_hash}</p> : null}
     {reference.kind === "quant" && reference.state === "unavailable" ? <p className="text-sm">原量化结果或访问权限已变化。引用记录仍可追溯。</p> : null}

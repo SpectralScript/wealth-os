@@ -1,12 +1,14 @@
+import { InputField, TextareaField } from "@/components/ui/input-field";
 import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
 import { useId, type FormEvent } from "react";
 
+import { FactGrid } from "@/components/ui/fact-grid";
+import { InlineGroup } from "@/components/layout/inline-group";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { judgeFusionCase, type FusionCase, type FusionDetail, type FusionJudgment } from "@/lib/api/research-fusion";
@@ -53,11 +55,11 @@ export function FusionCaseReview({ access, study, item, onSaved }: {
     {item.risk_veto_reason ? <p className="whitespace-pre-wrap break-words text-sm">风险依据 {item.risk_veto_reason}</p> : null}
     <ul aria-label="冻结研究材料" className="divide-y">
       {item.evidence.map((entry, index) => <li key={entry.id ?? index} className="flex flex-col gap-1 py-2">
-        <div className="flex flex-wrap items-center gap-2">
+        <InlineGroup>
           <span className="font-medium">{entry.title}</span><Badge variant="outline">{evidenceCategories[entry.category]}</Badge>
           {entry.category !== "question" ? <Badge variant="outline">{entry.direction === "support" ? "支持" : "反对"}</Badge> : null}
           {entry.available ? null : <Badge variant="destructive">来源不可用</Badge>}
-        </div>
+        </InlineGroup>
         <p className="whitespace-pre-wrap break-words text-sm">{entry.statement}</p>
         <p className="text-sm text-muted-foreground">{entry.known_at ? formatChinaDateTime(entry.known_at) :
           `形成前 ${new Intl.NumberFormat("zh-CN").format(entry.lag_minutes)} 分钟可知`}
@@ -67,13 +69,13 @@ export function FusionCaseReview({ access, study, item, onSaved }: {
     </ul>
     {completed ? <>
       <p className="font-medium">{decisions[completed.decision]} · {completed.minutes} 分钟 · {formatChinaDateTime(completed.recorded_at)}</p>
-      <dl className="grid gap-2 text-sm sm:grid-cols-2">{audit.map(([key, label]) => <div key={key}>
+      <FactGrid columns={2} className="gap-2 text-sm">{audit.map(([key, label]) => <div key={key}>
         <dt className="text-muted-foreground">{label} · {findings[completed.audit[key].status]}</dt>
         <dd className="whitespace-pre-wrap break-words">{completed.audit[key].rationale}</dd>
       </div>)}
         <div><dt className="text-muted-foreground">最强反方</dt><dd className="whitespace-pre-wrap break-words">{completed.counterargument}</dd></div>
         <div><dt className="text-muted-foreground">待验证问题</dt><dd className="whitespace-pre-wrap break-words">{completed.open_question}</dd></div>
-      </dl>
+      </FactGrid>
     </> : null}
     {!completed && item.state !== "awaiting" ? <p className="text-sm text-muted-foreground">判断窗口已关闭，记录为缺席。</p> : null}
     {access.canManage && item.state === "awaiting" ? <form onSubmit={save} className="flex flex-col gap-3">
@@ -93,11 +95,9 @@ export function FusionCaseReview({ access, study, item, onSaved }: {
             <FieldDescription id={`${uid}-${key}-help`}>{help}</FieldDescription>
           </Field>
         </FieldGroup>)}
-        <FieldGroup className="grid gap-3 sm:grid-cols-2">
-          <Field><FieldLabel htmlFor={`${uid}-counter`}>最强反方观点</FieldLabel>
-            <Textarea name="counterargument" id={`${uid}-counter`} required rows={2} maxLength={1000} disabled={saving.isPending} /></Field>
-          <Field><FieldLabel htmlFor={`${uid}-question`}>待验证问题</FieldLabel>
-            <Textarea name="open_question" id={`${uid}-question`} required rows={2} maxLength={1000} disabled={saving.isPending} /></Field>
+        <FieldGroup layout="pair">
+          <TextareaField label="最强反方观点" name="counterargument" id={`${uid}-counter`} required rows={2} maxLength={1000} disabled={saving.isPending} />
+          <TextareaField label="待验证问题" name="open_question" id={`${uid}-question`} required rows={2} maxLength={1000} disabled={saving.isPending} />
           <Field><FieldLabel htmlFor={`${uid}-decision`}>独立判断</FieldLabel>
             <Select name="decision" defaultValue="defer" disabled={saving.isPending}>
               <SelectTrigger id={`${uid}-decision`} className="w-full"><SelectValue /></SelectTrigger>
@@ -106,8 +106,7 @@ export function FusionCaseReview({ access, study, item, onSaved }: {
             </Select>
             <FieldDescription>纳入需核实来源与真实性，并至少有两个不同来源的事实。</FieldDescription>
           </Field>
-          <Field><FieldLabel htmlFor={`${uid}-minutes`}>实际研究时长（分钟）</FieldLabel>
-            <Input id={`${uid}-minutes`} name="minutes" type="number" min={1} max={1440} step={1} required disabled={saving.isPending} /></Field>
+          <InputField label="实际研究时长（分钟）" id={`${uid}-minutes`} name="minutes" type="number" min={1} max={1440} step={1} required disabled={saving.isPending} />
         </FieldGroup>
       </FieldGroup>
       {saving.isError ? <ApiErrorAlert error={saving.error} /> : null}

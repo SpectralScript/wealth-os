@@ -1,8 +1,12 @@
 "use client";
 
+import { useStockLabel } from "@/features/market/stock-label";
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 
+import { FactGrid } from "@/components/ui/fact-grid";
+import { InlineGroup } from "@/components/layout/inline-group";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -45,24 +49,24 @@ function ScopedRegimeReading({ state, scope, tradeDate }: { state: Sector; scope
       subject: { ...subject, scope: "price", kind: security ? scope : "index" } satisfies HistorySubject },
     ...(!security ? [{ key: "relativeLog20", label: "20 日较中证全指对数收益差", value: state.relative_log_return20, subject }] : []),
   ];
-  return <div className="grid min-w-0 gap-3">
-    <div className="flex flex-wrap items-center gap-2" aria-live="polite">
+  return <ContentLayout layout="grid" spacing="compact">
+    <InlineGroup aria-live="polite">
       <h4 className="min-w-0 font-medium">{state.name}{state.symbol !== state.name ? ` · ${state.symbol}` : ""}</h4>
       <StatusTags scope={scope} labels={state.labels} />
       {tradeDate ? <time dateTime={tradeDate} className="text-xs tabular-nums text-muted-foreground">{tradeDate} 收盘</time> : null}
-    </div>
-    <dl className="grid gap-2 text-sm sm:grid-cols-3">{measures.map(({ key, label, value, subject }) => <div key={key}>
+    </InlineGroup>
+    <FactGrid columns={3} className="gap-2 text-sm">{measures.map(({ key, label, value, subject }) => <div key={key}>
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="tabular-nums"><MetricHistoryButton subject={subject} metric={{ key, label, unit: "percent" }}>
         {display(value)}
       </MetricHistoryButton></dd>
-    </div>)}</dl>
+    </div>)}</FactGrid>
     <RegimeRules key={`${scope}:${state.symbol}`} label="局部状态判定"
       active={state.labels.find((code) => code !== "M0")}
       entries={localRegimeCodes.map((code) => ({ code, name: scopedRegimeLabel(code, scope),
         rules: Object.values(state.rules?.[code] ?? {}),
         status: state.labels.includes(code) ? ["当日命中", "ok"] : undefined }))} />
-  </div>;
+  </ContentLayout>;
 }
 
 export function MarketSectorRegimes({ sectors, themes, tradeDate, market }: {
@@ -86,13 +90,13 @@ export function MarketSectorRegimes({ sectors, themes, tradeDate, market }: {
         <CardTitle asChild><h3 id="market-sector-regime-title">行业与题材状态</h3></CardTitle>
         <CardDescription>板块按自身趋势、成分股广度和排名独立判断。全市场当前为 {marketV5Label(market)}。</CardDescription>
       </CardHeader>
-      <CardContent className="grid min-w-0 gap-3">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="板块范围">
+      <CardContent layout="grid" spacing="compact">
+        <InlineGroup align="stretch" role="group" aria-label="板块范围">
           <Button type="button" size="sm" variant={scope === "industry" ? "secondary" : "outline"}
             aria-pressed={scope === "industry"} onClick={() => changeScope("industry")}>申万一级行业</Button>
           <Button type="button" size="sm" variant={scope === "theme" ? "secondary" : "outline"}
             aria-pressed={scope === "theme"} onClick={() => changeScope("theme")}>题材</Button>
-        </div>
+        </InlineGroup>
         {rows.length ? <>
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4" role="group" aria-label="按局部状态筛选">
             {distributionCodes.map((code) => {
@@ -156,6 +160,7 @@ export function MarketSecurityRegime({ token, owner, tradeDate, market }: {
 function SecurityLookup({ token, owner, tradeDate, initial, market }: {
   token: string; owner?: string; tradeDate?: string | null; initial: Lookup; market: string;
 }) {
+  const stockLabel = useStockLabel();
   const id = useId();
   const [draft, setDraft] = useState(initial.symbol);
   const [kind, setKind] = useState(initial.kind);
@@ -178,7 +183,7 @@ function SecurityLookup({ token, owner, tradeDate, initial, market }: {
         <CardTitle asChild><h3 id="market-security-regime-title">证券局部状态</h3></CardTitle>
         <CardDescription>以同一收盘日的有效价格历史判断局部上行、修复或下行。{market === "M6" ? "系统性风险已否决新增研究机会。" : "局部状态仍受全市场风险约束。"}</CardDescription>
       </CardHeader>
-      <CardContent className="grid min-w-0 gap-3">
+      <CardContent layout="grid" spacing="compact">
         <form onSubmit={(event) => {
           event.preventDefault();
           if (valid) setSelection({ symbol: input, kind });
@@ -202,7 +207,7 @@ function SecurityLookup({ token, owner, tradeDate, initial, market }: {
           </FieldGroup>
         </form>
         {selection.symbol && !unsupported && !isBeijingStock(selection.symbol) && (query.isPending ?
-          tradeDate ? <LoadingState>正在读取 {selection.symbol} 的收盘状态</LoadingState> :
+          tradeDate ? <LoadingState>正在读取 {stockLabel(selection.symbol)} 的收盘状态</LoadingState> :
             <EmptyState title="等待全市场收盘快照" /> :
           query.isError ? <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} /> :
           sameDay && data?.state ? <ScopedRegimeReading state={data.state} scope={selection.kind} tradeDate={data.trade_date} /> :

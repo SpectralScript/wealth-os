@@ -1,19 +1,21 @@
 "use client";
 
+import { DatePickerField } from "@/components/ui/date-picker-field";
+import { InputField } from "@/components/ui/input-field";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useId, useState } from "react";
 
+import { FactGrid } from "@/components/ui/fact-grid";
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Pager } from "@/components/ui/cursor-pager";
-import { DatePicker } from "@/components/ui/date-picker";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { FieldGroup } from "@/components/ui/field";
 import { changeAutomationAvailability, fetchAutomationPlan, fetchAutomationPlans, previewAutomationPlan, type AutomationPlan, type AutomationPreview } from "@/lib/api/automation-plans";
 import { ApiClientError } from "@/lib/api/core";
 
@@ -39,7 +41,7 @@ export function AutomationPlansPanel({ token, owner, canManage, initiallyExpande
 }) {
   const [expanded, setExpanded] = useState(initiallyExpanded || Boolean(focusPlan));
   const [creating, setCreating] = useState(false);
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const [notice, setNotice] = useState("");
   const client = useQueryClient();
   const key = ["automation-plans", owner];
@@ -65,13 +67,13 @@ export function AutomationPlansPanel({ token, owner, canManage, initiallyExpande
   });
   return <Card id="automation-plans" className="scroll-mt-28">
     <CardHeader>
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <InlineGroup justify="between">
         <CardTitle>运行计划</CardTitle>
         {focusPlan ? <Button asChild variant="outline"><Link href="/quant/strategies?automation=1#automation-plans">查看全部计划</Link></Button> : null}
         <Button variant="outline" aria-expanded={expanded} aria-controls="automation-plan-list" onClick={() => setExpanded(!expanded)}>
           {expanded ? "收起运行计划" : "查看运行计划"}
         </Button>
-      </div>
+      </InlineGroup>
       {expanded ? <CardDescription>按交易日历预检固定策略的计算请求。时区为北京时间（UTC+8）。</CardDescription> : null}
     </CardHeader>
     <CardContent id="automation-plan-list" hidden={!expanded} className={expanded ? "flex min-w-0 flex-col gap-4" : undefined}>
@@ -96,7 +98,7 @@ export function AutomationPlansPanel({ token, owner, canManage, initiallyExpande
             availability.mutate(plan);
           }} />
       ))}
-      {query.data && (cursor || query.data.next_cursor) ? <Pager cursor={cursor} next={query.data.next_cursor} onChange={setCursor} disabled={query.isFetching} /> : null}
+      {query.data && (cursor || query.data.next_cursor) ? <Pager label="自动计划" path={cursorPath} next={query.data.next_cursor} onChange={setCursor} disabled={query.isFetching} /> : null}
     </CardContent>
   </Card>;
 }
@@ -117,19 +119,19 @@ function PlanCard({ plan, token, owner, canManage, busy, toggle, initiallyOpenNo
   const frequency = spec.frequency === "trading_daily" ? "每个交易日" : `每周${["一", "二", "三", "四", "五"][Number(spec.weekday) - 1]}`;
   return <Card className="min-w-0" role="region" aria-labelledby={`${id}-title`}>
     <CardHeader>
-      <div className="flex flex-wrap items-center gap-2">
+      <InlineGroup>
         <CardTitle id={`${id}-title`} className="break-all">{spec.name}</CardTitle>
         <Badge variant={plan.enabled ? "default" : "secondary"}>{plan.enabled ? "已启用" : "已停用"}</Badge>
-      </div>
+      </InlineGroup>
       <CardDescription>{frequency} · {spec.scheduled_time} 至 {spec.deadline} · {spec.calendar_id === "sse_a_share" ? "上交所" : "深交所"}</CardDescription>
     </CardHeader>
-    <CardContent className="flex min-w-0 flex-col gap-4">
-      <dl className="grid gap-2 text-sm sm:grid-cols-2">
+    <CardContent layout="stack">
+      <FactGrid columns={2} className="gap-2 text-sm">
         <div><dt className="text-muted-foreground">固定申请</dt><dd>{spec.application_id.slice(0, 8)} · {plan.application_hash.slice(7, 15)}</dd></div>
         <div><dt className="text-muted-foreground">固定日历版本</dt><dd className="break-all">{spec.calendar_version_id}</dd></div>
         <div><dt className="text-muted-foreground">资源预算</dt><dd>{spec.budget.wall_seconds} 秒 · {spec.budget.memory_mb} MiB</dd></div>
-      </dl>
-      <div className="flex flex-wrap gap-2">
+      </FactGrid>
+      <InlineGroup align="stretch">
         {canManage ? <>
           <Button type="button" variant="outline" disabled={busy} onClick={toggle}>{plan.enabled ? "停用计划" : "启用计划"}</Button>
           <Button type="button" variant="outline" aria-expanded={opened} onClick={() => setOpened(!opened)}>预检计算请求</Button>
@@ -141,7 +143,7 @@ function PlanCard({ plan, token, owner, canManage, busy, toggle, initiallyOpenNo
           onClick={() => setNoticeOpen(!noticeOpen)}>
           {noticeOpen ? "收起异常通知" : "查看异常通知"}
         </Button>
-      </div>
+      </InlineGroup>
       <section id={`${id}-notices`} aria-label="周期异常" hidden={!noticeOpen}>
         {noticeOpen ? <AutomationNotices token={token} owner={owner} planId={plan.id}
           onOccurrence={(occurrenceId) => {
@@ -155,17 +157,11 @@ function PlanCard({ plan, token, owner, canManage, busy, toggle, initiallyOpenNo
         event.preventDefault();
         if (date && clock && !preview.isPending) preview.mutate(`${date}T${clock}:00+08:00`);
       }}>
-        <FieldGroup className="grid gap-4 sm:grid-cols-2">
-          <Field>
-            <FieldLabel htmlFor={`${id}-date`}>预检日期</FieldLabel>
-            <DatePicker id={`${id}-date`} aria-label="预检日期" value={date} disabled={preview.isPending}
-              onChange={(value) => { setDate(value); preview.reset(); }} />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor={`${id}-time`}>预检时刻（北京时间）</FieldLabel>
-            <Input id={`${id}-time`} type="time" value={clock} required disabled={preview.isPending}
-              onChange={(event) => { setClock(event.target.value); preview.reset(); }} />
-          </Field>
+        <FieldGroup layout="pair">
+          <DatePickerField label="预检日期" id={`${id}-date`} aria-label="预检日期" value={date} disabled={preview.isPending}
+            onChange={(value) => { setDate(value); preview.reset(); }} />
+          <InputField label="预检时刻（北京时间）" id={`${id}-time`} type="time" value={clock} required disabled={preview.isPending}
+            onChange={(event) => { setClock(event.target.value); preview.reset(); }} />
         </FieldGroup>
         <Button type="submit" className="w-fit" disabled={!date || !clock || preview.isPending}>{preview.isPending ? "正在预检" : "查看预检结果"}</Button>
         {preview.isError ? <ApiErrorAlert error={preview.error} /> : null}

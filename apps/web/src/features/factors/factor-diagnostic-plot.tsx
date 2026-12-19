@@ -6,7 +6,7 @@ import { init, use as register } from "echarts/core";
 import { SVGRenderer } from "echarts/renderers";
 import { useEffect, useRef, useState } from "react";
 
-import { echartsThemeColor } from "@/lib/echarts-theme";
+import { echartsThemeColor, financialTooltip } from "@/lib/echarts-theme";
 
 register([BarChart, LineChart, ScatterChart, DataZoomComponent, GridComponent, LegendComponent, TooltipComponent, SVGRenderer]);
 
@@ -38,7 +38,7 @@ export function FactorDiagnosticPlot({ plot }: { plot: DiagnosticPlot }) {
         type: "value", splitLine: { lineStyle: { color: border } }, axisLabel,
       };
       const grid = { left: 54, right: 22, top: 22, bottom: 24 };
-      const tooltip = { confine: true, renderMode: "richText" };
+      const tooltip = financialTooltip(style);
       if (plot.kind === "scatter") {
         chart.setOption({
           animation: false, color: colors, grid,

@@ -1,4 +1,5 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { FactGrid } from "@/components/ui/fact-grid";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import type { ExperimentPreview } from "@/lib/api/model-experiments";
 import { predictionLabelName } from "@/lib/api/prediction-research";
 
@@ -34,13 +35,11 @@ export function ExperimentReceipt({ snapshot, saved = false }: {
   ];
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{saved ? plan.name : "预检通过"}</CardTitle>
-        <CardDescription>{saved ? "已保存实验规格" : "确认区间和用途后保存实验规格。"}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex min-w-0 flex-col gap-4">
+      <CardHeading title={saved ? plan.name : "预检通过"}
+        description={saved ? "已保存实验规格" : "确认区间和用途后保存实验规格。"} />
+      <CardContent layout="stack">
         <p className="whitespace-pre-wrap break-words text-sm">{plan.objective}</p>
-        <dl className="grid min-w-0 gap-3 text-sm sm:grid-cols-2">
+        <FactGrid columns={2} className="gap-3 text-sm">
           <div><dt className="text-muted-foreground">锁定的数据集</dt><dd className="break-words">{snapshot.dataset_name}</dd></div>
           <div><dt className="text-muted-foreground">特征</dt><dd className="break-words">{receipt.feature_fields.join("、")}</dd></div>
           <div><dt className="text-muted-foreground">标签</dt><dd className="break-words">{predictionLabelName(plan.label)}</dd></div>
@@ -49,7 +48,7 @@ export function ExperimentReceipt({ snapshot, saved = false }: {
           </div>
           <div><dt className="text-muted-foreground">历史口径</dt><dd className="break-all">{historyLabels[receipt.history_mode] ?? receipt.history_mode}</dd></div>
           <div><dt className="text-muted-foreground">冻结时点</dt><dd className="break-all">{receipt.dataset_as_of}</dd></div>
-        </dl>
+        </FactGrid>
         <ul aria-label="训练、验证和锁定测试" className="grid min-w-0 gap-3 sm:grid-cols-3">
           {partitions.map(({ key, label, purpose }) => {
             const partition = receipt[key];

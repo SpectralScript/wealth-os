@@ -1,16 +1,20 @@
 "use client";
 
+import { ReviewButton } from "@/features/signals/review-button";
+import { todayChinaIsoDate } from "@/lib/time";
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
 
-import { Fact } from "@/components/ui/fact-grid";
+import { InlineGroup } from "@/components/layout/inline-group";
+import { Fact, FactGrid } from "@/components/ui/fact-grid";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { LoadingState } from "@/components/ui/feedback-state";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableColumns, TableRow } from "@/components/ui/table";
 import { revenueLabels } from "@/features/strategies/strategy-evidence-labels";
 import { marketV5Label } from "@/features/market/market-mechanisms";
 import { strategyLabel } from "@/features/strategies/strategy-board-config";
@@ -45,16 +49,29 @@ export function OpportunityCard({ identifier, access, onChanged, onOpen }: {
   if (query.isError) return <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} />;
   const card = query.data;
   const source = card.original;
+  const decision = new URLSearchParams({ opportunity: card.id });
+  if (card.links.risk) {
+    decision.set("portfolio", card.links.risk.portfolio_id);
+    decision.set("account", card.links.risk.account_id);
+  }
   const project = `/research/projects/${source.project_id}`;
-  return <div className="flex min-w-0 flex-col gap-5">
+  return <ContentLayout spacing="roomy">
     <section className="flex flex-col gap-3" aria-labelledby="daily-card-title">
-      <div className="flex flex-wrap items-center gap-2">
+      <InlineGroup>
         <h3 id="daily-card-title" className="break-words text-base font-semibold">{source.headline}</h3>
         <Badge variant="secondary">{opportunityStates[card.state]}</Badge>
+        {source.observed_at && <ReviewButton symbol={source.symbol} name={source.instrument_name}
+          event={{day:todayChinaIsoDate(new Date(source.observed_at)),label:"研究登记",reason:source.headline}}/>}
+        <Button asChild size="sm" variant="outline">
+          <Link href={`/decisions/records?${decision}`}>在决策中引用</Link>
+        </Button>
+        <Button asChild size="sm" variant="outline">
+          <Link href={"/strategies/signals?symbol="+encodeURIComponent(card.symbol)}>核对同标的计划</Link>
+        </Button>
         {card.qualified_for_research && <Badge variant="outline">可继续人工研究</Badge>}
-      </div>
+      </InlineGroup>
       <p className="text-sm text-muted-foreground">{source.instrument_name} · {source.symbol} · {formatChinaDateTime(source.observed_at)} 登记</p>
-      <dl className="grid min-w-0 gap-3 sm:grid-cols-2">
+      <FactGrid columns={2} className="gap-3">
         <Fact label="主策略与盈利机制">{strategyLabel(source.primary)} · {revenueLabels[source.revenue_source]}</Fact>
         <Fact label="辅助研究标签">{source.auxiliary?.map((code) => strategyLabel(code)).join("、") || "未登记"}</Fact>
         <Fact label="发现时市场环境">{source.observed_market.environment
@@ -71,41 +88,41 @@ export function OpportunityCard({ identifier, access, onChanged, onOpen }: {
         <Fact label="初期反馈与持有窗口">{source.feedback_sessions} / {source.holding_sessions} 个交易日</Fact>
         <Fact label="退出规则">{source.exit_rule}</Fact>
         {source.planned_protection_arm && <Fact label="预注册保护分支">{source.planned_protection_arm}</Fact>}
-      </dl>
+      </FactGrid>
       {source.predecessor_id && <Button type="button" variant="outline" size="sm"
         onClick={() => onOpen(source.predecessor_id!)}>查看本项目上一张已结束的证据卡</Button>}
     </section>
     <section className="flex flex-col gap-2" aria-labelledby="daily-check-heading">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <InlineGroup justify="between">
         <h3 id="daily-check-heading" className="text-sm font-semibold">研究机会审核</h3>
         <p className="text-sm tabular-nums text-muted-foreground">{card.checks.filter((item) => item.status === "passed").length}/{card.checks.length} 通过</p>
-      </div>
+      </InlineGroup>
       <CheckTable items={card.checks} />
       <Proofs project={project} links={card.links} records={card.proofs} />
       {card.state === "review" && card.paper_allowed && <p className="text-sm text-muted-foreground">当前证据允许登记纸面跟踪。</p>}
       {card.edge && <div className="rounded-md border p-3">
         <h4 className="text-sm font-medium">{card.edge.title}</h4>
-        <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <FactGrid columns={4} className="mt-2 gap-2">
           <Fact label="匹配／有效样本">{card.edge.sample_count} / {card.edge.effective_samples.toLocaleString("zh-CN", { maximumFractionDigits: 1 })}</Fact>
           <Fact label="净收益期望">{percent(card.edge.net_expectancy)}</Fact>
           <Fact label="尾部损失">{percent(card.edge.tail_loss)}</Fact>
           <Fact label="优势健康度">{card.edge.health ? healthNames[card.edge.health] : "待估计"}</Fact>
-        </dl>
+        </FactGrid>
       </div>}
       {card.paper_result && <div className="rounded-md border p-3">
         <h4 className="text-sm font-medium">{outcomeNames[card.paper_result.status]}</h4>
-        {card.paper_result.filled_at && <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {card.paper_result.filled_at && <FactGrid columns={4} className="mt-2 gap-2">
           <Fact label="模拟入场">{formatChinaDateTime(card.paper_result.filled_at)}</Fact>
           <Fact label="成交数量／剩余">{card.paper_result.quantity} / {card.paper_result.remaining ?? "—"}</Fact>
           <Fact label="模拟退出">{formatChinaDateTime(card.paper_result.exited_at)}</Fact>
           <Fact label="成本后收益">{percent(card.paper_result.net_return)}</Fact>
-        </dl>}
-        {card.paper_result.feedback && <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        </FactGrid>}
+        {card.paper_result.feedback && <FactGrid columns={4} className="mt-2 gap-2">
           <Fact label="初期反馈窗口">{card.paper_result.feedback.sessions} 个交易日</Fact>
           <Fact label="已覆盖会话">{card.paper_result.feedback.ranges_observed}</Fact>
           <Fact label="最大有利变动">{riskUnits(card.paper_result.feedback.mfe_r)}</Fact>
           <Fact label="最大不利变动">{riskUnits(card.paper_result.feedback.mae_r)}</Fact>
-        </dl>}
+        </FactGrid>}
       </div>}
     </section>
     {card.can_manage && card.state !== "reviewed" && <section className="flex flex-col gap-3" aria-label="更新研究机会">
@@ -134,12 +151,12 @@ export function OpportunityCard({ identifier, access, onChanged, onOpen }: {
           </details>
         </li>)}
       </ul>
-      {(before || card.next_before) && <div className="flex flex-wrap gap-2">
+      {(before || card.next_before) && <InlineGroup align="stretch">
         <Button type="button" variant="outline" size="sm" disabled={!before} onClick={() => setBefore(null)}>较新的记录</Button>
         <Button type="button" variant="outline" size="sm" disabled={!card.next_before} onClick={() => setBefore(card.next_before)}>较早的记录</Button>
-      </div>}
+      </InlineGroup>}
     </section>
-  </div>;
+  </ContentLayout>;
 }
 
 function Proofs({ project, records = [], links }: {
@@ -168,7 +185,7 @@ function Proofs({ project, records = [], links }: {
 
 function CheckTable({ items }: { items: Opportunity["checks"] }) {
   return <Table aria-label="证据审核明细">
-    <TableHeader><TableRow><TableHead>核对事项</TableHead><TableHead>状态</TableHead><TableHead>依据</TableHead></TableRow></TableHeader>
+    <TableColumns columns={["核对事项", "状态", "依据"]} />
     <TableBody>{items.map((item) => <TableRow key={item.code}>
       <TableCell>{checkLabels[item.code]}</TableCell>
       <TableCell><Badge variant={item.status === "blocked" ? "destructive" : item.status === "passed" ? "secondary" : "outline"}>

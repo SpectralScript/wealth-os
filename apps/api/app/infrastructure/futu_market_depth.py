@@ -4,7 +4,11 @@ from collections.abc import Callable
 from datetime import datetime, timedelta
 
 from pydantic import BaseModel, TypeAdapter
-from wealth_quant.providers.futu_openapi import (
+
+from app.infrastructure import futu_minutes
+from app.infrastructure.managed_data import DataReadAdmission, DataSourceNotAdmittedError
+from app.infrastructure.managed_futu import admitted_futu_provider
+from app.infrastructure.wealth_quant.contracts.futu import (
     FutuInstrumentKind,
     FutuOpenAPIError,
     FutuQuoteProvider,
@@ -12,10 +16,6 @@ from wealth_quant.providers.futu_openapi import (
     futu_market_zone,
     futu_regular_sessions,
 )
-
-from app.infrastructure import futu_minutes
-from app.infrastructure.managed_data import DataReadAdmission, DataSourceNotAdmittedError
-from app.infrastructure.managed_futu import admitted_futu_provider
 from app.infrastructure.wealth_quant.market_cache import _read_cache, _write_cache, refresh_lock
 from app.schemas.futu_market_depth import (
     FutuDepthPart,

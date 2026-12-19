@@ -5,8 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
 
-import { PageHeader } from "@/components/layout/page-header";
-import { PageStack } from "@/components/layout/page-layout";
+import { WorkspacePage } from "@/components/layout/workspace-page";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { LoadingState } from "@/components/ui/feedback-state";
@@ -33,12 +32,12 @@ const aliases = { "market-validation-form": "validation" };
 export function MarketResearchWorkspace() {
   const view = useMarketWorkspaceView(views, aliases);
   const [showCloseExample, setShowCloseExample] = useState(false);
-  return <PageStack>
-    <PageHeader title="市场状态验证" actions={
-      <Button asChild size="sm" variant="outline"><Link href="/market/overview#market-opportunity-title">
-        <ArrowLeft aria-hidden="true" />收盘策略路由
-      </Link></Button>
-    } />
+  return <WorkspacePage title="市场状态验证" actions={
+    <Button asChild size="sm" variant="outline"><Link href="/market/overview#market-opportunity-title">
+      <ArrowLeft aria-hidden="true" />收盘策略路由
+    </Link></Button>
+  }
+  >
     <Tabs value={view.value} onValueChange={view.setValue} activationMode="manual" className="min-w-0">
       <MarketWorkspaceTabs label="行情研究视图" views={views} pageNavigation />
       <TabsContent value="validation" className="mt-4">
@@ -58,5 +57,5 @@ export function MarketResearchWorkspace() {
       </TabsContent>
       <TabsContent value="principles" className="mt-4"><Principles /></TabsContent>
     </Tabs>
-  </PageStack>;
+  </WorkspacePage>;
 }

@@ -1,13 +1,15 @@
 "use client";
 
+import { ActionLink } from "@/components/layout/action-link";
 import { Activity, ArrowUpRight, ClipboardCheck, Eye, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { useId, useState } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardHeading, CardTitle } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
@@ -85,8 +87,8 @@ export function StrategyRouteStatus({ data, prominent = false }: { data: Strateg
         {data.market ? <span>{marketV5Label(data.market)}</span> : null}
         {labels.length ? <span>同日标签 {labels.map(marketV5Label).join("、")}</span> : null}
         {data.market_risk ? <span>市场风险 {riskLabel}</span> : null}
-        <Link className="underline underline-offset-4" href={marketRegimeDetailHref}>查看市场依据</Link>
-        <Link className="underline underline-offset-4" href="/portfolio/positions">查看真实持仓</Link>
+        <ActionLink href={marketRegimeDetailHref}>查看市场依据</ActionLink>
+        <ActionLink href="/portfolio/accounts">查看真实持仓</ActionLink>
       </div>
     </AlertDescription>
   </Alert>;
@@ -96,7 +98,7 @@ export function StrategyRouteStatus({ data, prominent = false }: { data: Strateg
     <section aria-label="市场状态与路由结论">
       <div className="grid min-w-0 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <div className={cn("grid min-w-0 content-start gap-3 px-4 py-5 sm:px-6 sm:py-6",
-          riskPaused ? "bg-danger/[0.045]" : marketPending ? "bg-warning/[0.04]" : "bg-gradient-to-br from-primary/[0.10] to-card")}>
+          riskPaused ? "bg-danger/[0.045]" : marketPending ? "bg-warning/[0.04]" : "bg-card")}>
           <div className="flex min-w-0 items-center gap-2 text-sm font-medium text-muted-foreground">
             <Activity aria-hidden="true" className={cn("size-4 shrink-0", riskPaused ? "text-danger" : marketPending ? "text-warning" : "text-primary")} />
             {marketPending && data.market ? "最近识别的市场状态" : "当前市场状态"}
@@ -119,11 +121,11 @@ export function StrategyRouteStatus({ data, prominent = false }: { data: Strateg
         </div>
       </div>
       <CardFooter className="flex-wrap gap-1 border-t py-2.5 sm:px-5">
-        <Button asChild variant="ghost" size="sm" className="text-primary"><Link href={marketRegimeDetailHref}>
+        <Button asChild variant="outline" size="sm"><Link href={marketRegimeDetailHref}>
           查看市场依据<ArrowUpRight aria-hidden="true" />
         </Link></Button>
         {data.matrix?.length ? <Button asChild variant="ghost" size="sm"><a href="#strategy-fit-matrix">查看适配矩阵</a></Button> : null}
-        <Button asChild variant="ghost" size="sm"><Link href="/portfolio/positions">查看真实持仓</Link></Button>
+        <Button asChild variant="ghost" size="sm"><Link href="/portfolio/accounts">查看真实持仓</Link></Button>
       </CardFooter>
     </section>
   </Card>;
@@ -174,15 +176,15 @@ export function CurrentStrategyMarketFit({ data, compact = false }: { data: Stra
   return <Card asChild variant={compact ? "flat" : undefined}>
     <section aria-label="当前市场适配">
       <CardHeader className="gap-1.5">
-        <div className="flex flex-wrap items-center gap-2">
+        <InlineGroup>
           <CardTitle asChild><Heading>当前市场适配</Heading></CardTitle>
           <Badge variant="outline">{marketV5Label(row.market)}</Badge>
-        </div>
+        </InlineGroup>
         <CardDescription>{hardPause ? holdingsNote : "研究优先级按全市场主状态展示。新增机会仍须核对局部行业、策略认证和风险，并由人工复核。"}</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-2.5">
         <StrategyMarketFit row={row} definitions={data.definitions} boardLinks />
-        {compact ? <Link href={strategyFitMatrixHref} className="w-fit text-sm text-primary underline-offset-4 hover:underline">查看六种环境的适配矩阵</Link> : null}
+        {compact ? <ActionLink href={strategyFitMatrixHref}>查看六种环境的适配矩阵</ActionLink> : null}
       </CardContent>
     </section>
   </Card>;
@@ -196,12 +198,10 @@ export function StrategyFitMatrix({ data }: { data: StrategyResearchRoute }) {
   const currentLabel = data.market_blocker === "market_data" || data.market_blocker === "market_confirmation" ? "最近识别" : "当前状态";
   const riskPaused = data.market_blocker === "market_risk" || data.market === "M6";
   return <Card id="strategy-fit-matrix" className="scroll-mt-24">
-    <CardHeader>
-      <CardTitle asChild><h2>市场适配矩阵</h2></CardTitle>
-      <CardDescription>矩阵用于比较初始研究优先级。「{familyShortLabels.stock_reversal}」与「{familyShortLabels.sentiment_events}」在完成独立认证前仅供实验研究。{holdingsNote}</CardDescription>
-    </CardHeader>
-    <CardContent className="grid gap-3">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <CardHeading level={2} title="市场适配矩阵"
+      description={<>矩阵用于比较初始研究优先级。「{familyShortLabels.stock_reversal}」与「{familyShortLabels.sentiment_events}」在完成独立认证前仅供实验研究。{holdingsNote}</>} />
+    <CardContent layout="grid" spacing="compact">
+      <InlineGroup align="end" justify="between" spacing="default">
         <Field className="w-full sm:max-w-64">
           <FieldLabel htmlFor={id}>对照其他市场环境</FieldLabel>
           <Select value={compared?.market ?? noComparison} onValueChange={setComparison}>
@@ -217,7 +217,7 @@ export function StrategyFitMatrix({ data }: { data: StrategyResearchRoute }) {
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="适配状态图例">
           {fitOrder.map((fit) => <FitBadge key={fit} fit={fit} />)}
         </div>
-      </div>
+      </InlineGroup>
       {compared ? <div className="grid gap-2" role="region" aria-label="市场情景对照">
         <p className="text-sm font-medium">情景对照 · {marketV5Label(compared.market)}</p>
         <StrategyMarketFit row={compared} definitions={data.definitions} />

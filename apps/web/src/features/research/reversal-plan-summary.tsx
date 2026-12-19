@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
@@ -27,16 +28,16 @@ export function ReversalSummary({ access, versionId, review }: { access: Judgmen
   const current = query.data?.review ?? review;
   const unavailable = review.state === "source_unavailable" || current.state === "source_unavailable";
   return <section aria-label="个股残差反转" className="flex min-w-0 flex-col gap-3 border-t border-border pt-3 text-sm">
-    <div className="flex flex-wrap items-center gap-2"><h4 className="font-semibold">{strategyDisplayCode(current.scope)} · {reversalNames[current.scope]}</h4>
+    <InlineGroup><h4 className="font-semibold">{strategyDisplayCode(current.scope)} · {reversalNames[current.scope]}</h4>
       <Badge variant={unavailable ? "destructive" : "outline"}>{unavailable ? states.source_unavailable : states[current.state]}</Badge>
       <span className="text-muted-foreground">{current.formed_on} · {current.model_count} 只可估计 · {unavailable ? 0 : current.candidate_count} 个候选</span>
-    </div>
-    <div className="flex flex-wrap gap-2">
+    </InlineGroup>
+    <InlineGroup align="stretch">
       <Button type="button" variant="outline" size="sm" aria-expanded={open} onClick={() => setOpen((previous) => !previous)}>
         {open ? "收起反转研究" : "查看反转研究"}
       </Button>
       <Button asChild variant="outline" size="sm"><Link href={`/research/projects/${access.id}?evidence=${current.evidence_id}#evidence`}>核对量价来源</Link></Button>
-    </div>
+    </InlineGroup>
     {open ? <>
       {query.isPending ? <LoadingState>正在读取反转研究</LoadingState> : null}
       {query.isError ? <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} /> : null}

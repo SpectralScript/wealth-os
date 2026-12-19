@@ -1,8 +1,11 @@
+import { useStockLabel } from "@/features/market/stock-label";
+import { ActionLink } from "@/components/layout/action-link";
 import Link from "next/link";
 
-import { Fact } from "@/components/ui/fact-grid";
+import { InlineGroup } from "@/components/layout/inline-group";
+import { Fact, FactGrid } from "@/components/ui/fact-grid";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableColumns, TableRow } from "@/components/ui/table";
 import { MetricHistoryButton, type HistoryDataset, type HistoryMetric } from "@/features/metrics/metric-history";
 import { metricPoints, reportNumber } from "@/features/metrics/metric-history-data";
 import { strategyLabel } from "@/features/strategies/strategy-board-config";
@@ -20,6 +23,7 @@ const decimal = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 3 });
 const metric = (value: string | number | null | undefined, format = percent) => value == null ? "待齐" : format.format(Number(value));
 
 export function FundamentalPlanSummary({ item, projectUrl }: { item: ResearchHypothesis; projectUrl: string }) {
+  const stockLabel = useStockLabel();
   const plan = item.fundamental_plan;
   const review = item.fundamental_review;
   if (!plan || !review) return null;
@@ -46,15 +50,15 @@ export function FundamentalPlanSummary({ item, projectUrl }: { item: ResearchHyp
     : `${strategyLabel(plan.mode)} · ${plan.control.startsWith("A2-") ? `${strategyDisplayCode(plan.control)} · ` : ""}${a2Methods[plan.control] ?? review.method}`;
   const evidence = (identifier: string, label: string) => <Link className="underline underline-offset-4" href={`${projectUrl}?evidence=${identifier}#evidence`}>{label}</Link>;
   return <section aria-label="基本面研究" className="flex min-w-0 flex-col gap-3 border-t border-border pt-3 text-sm">
-    <div className="flex flex-wrap items-center gap-2">
+    <InlineGroup>
       <h4 className="font-semibold">{method}</h4>
       <Badge variant={review.state === "contested" ? "destructive" : "outline"}>{fundamentalReviewLabels[review.state]}</Badge>
-    </div>
+    </InlineGroup>
     <p className="text-muted-foreground">研究截止 {formatChinaDateTime(plan.as_of)}（北京时间）</p>
     {review.blockers.length ? <ul className="flex flex-col gap-1 text-muted-foreground">{review.blockers.map((reason) => <li key={reason}>{reason}</li>)}</ul> : null}
     {plan.mode === "A1" && earnings ? <>
       <dl className="grid gap-x-5 gap-y-2 sm:grid-cols-2">
-        <Fact label="证券与报告期" value={`${plan.symbol} · ${plan.period}`} />
+        <Fact label="证券与报告期" value={`${stockLabel(plan.symbol)} · ${plan.period}`} />
         <Fact label="行业对照" value={plan.industry_benchmark} />
         <Fact label="首次实质披露" value={earnings.first_disclosure_id ?? "待核实"} />
         <Fact label="首次披露可知时间（北京时间）" value={earnings.event_available_at ? formatChinaDateTime(earnings.event_available_at) : "待核实"} />
@@ -83,27 +87,27 @@ export function FundamentalPlanSummary({ item, projectUrl }: { item: ResearchHyp
       </span>)}</div>
       {quality ? <details>
         <summary className="cursor-pointer font-medium">盈利质量核对</summary>
-        <dl className="mt-2 grid gap-2 sm:grid-cols-2">
+        <FactGrid columns={2} className="mt-2 gap-2">
           <Fact label="经营现金流与净利润之比" value={metric(quality.cash_flow_to_profit)} />
           <Fact label="扣非净利润（元）" value={metric(quality.recurring_profit, decimal)} />
           <Fact label="应收账款增长" value={metric(quality.receivables_growth)} />
           <Fact label="存货增长" value={metric(quality.inventory_growth)} />
           <Fact label="毛利率变化" value={metric(quality.gross_margin_change)} />
           <Fact label="ROIC 变化" value={metric(quality.roic_change)} />
-        </dl>
+        </FactGrid>
       </details> : null}
       {earnings.holding_windows?.length ? <p className="text-muted-foreground">持有实验使用 {earnings.holding_windows.join("、")} 个交易日，实际成交在回测中核对。</p> : null}
     </> : null}
     {plan.mode === "A2" ? <>
       {plan.assessment ? <>
-        <dl className="grid gap-3 sm:grid-cols-3">
+        <FactGrid columns={3} className="gap-3">
           <Fact label="产业阶段" value={plan.assessment.stage ? industrialStages[plan.assessment.stage] : "待判断"} />
           <Fact label="产业六维评分（满分 100）" value={metric(item.industrial_assessment?.industry_score, decimal)} />
           <Fact label="公司六维评分（满分 100）" value={metric(item.industrial_assessment?.company_score, decimal)} />
-        </dl>
+        </FactGrid>
         {item.industrial_assessment?.valuation ? <>
           <Table aria-label="三情景与反向估值">
-            <TableHeader><TableRow><TableHead>估值情景</TableHead><TableHead>情景股价（元）</TableHead><TableHead>相对参考价</TableHead><TableHead>当前股价隐含 EPS（元）</TableHead><TableHead>隐含 EPS 增幅</TableHead></TableRow></TableHeader>
+            <TableColumns columns={["估值情景", "情景股价（元）", "相对参考价", "当前股价隐含 EPS（元）", "隐含 EPS 增幅"]} />
             <TableBody>{(Object.keys(scenarioNames) as Array<keyof typeof scenarioNames>).map((key) => {
               const scenario = item.industrial_assessment?.valuation?.scenarios[key];
               return <TableRow key={key}><TableCell>{scenarioNames[key]}</TableCell><TableCell>{metric(scenario?.price, decimal)}</TableCell>
@@ -111,13 +115,13 @@ export function FundamentalPlanSummary({ item, projectUrl }: { item: ResearchHyp
                 <TableCell>{metric(scenario?.implied_eps_growth)}</TableCell></TableRow>;
             })}</TableBody>
           </Table>
-          <dl className="grid gap-3 sm:grid-cols-2"><Fact label="基准上涨空间／悲观下行空间（倍）" value={metric(item.industrial_assessment.valuation.base_to_bear, decimal)} />
-            <Fact label="基准情景盈利增长" value={metric(item.industrial_assessment.valuation.base_eps_growth)} /></dl>
+          <FactGrid columns={2} className="gap-3"><Fact label="基准上涨空间／悲观下行空间（倍）" value={metric(item.industrial_assessment.valuation.base_to_bear, decimal)} />
+            <Fact label="基准情景盈利增长" value={metric(item.industrial_assessment.valuation.base_eps_growth)} /></FactGrid>
           {plan.assessment.valuation?.evidence_id ? evidence(plan.assessment.valuation.evidence_id, "查看估值依据") : null}
         </> : null}
         <details>
           <summary className="cursor-pointer font-medium">评分与右侧确认依据</summary>
-          <dl className="mt-2 grid gap-2 sm:grid-cols-2">
+          <FactGrid columns={2} className="mt-2 gap-2">
             {[...Object.entries(plan.assessment.industry ?? {}), ...Object.entries(plan.assessment.company ?? {})].map(([key, row]) => <div key={key}>
               <dt>{(key in industryDimensions ? industryDimensions[key as keyof typeof industryDimensions] : companyDimensions[key as keyof typeof companyDimensions])} · {row.level} 分</dt>
               <dd className="break-words text-muted-foreground">{row.measurement} {row.evidence_id ? evidence(row.evidence_id, "查看事实") : null}</dd>
@@ -125,14 +129,14 @@ export function FundamentalPlanSummary({ item, projectUrl }: { item: ResearchHyp
             {Object.entries(plan.assessment.trend ?? {}).map(([key, row]) => <div key={key}>
               <dt>{trendMetrics[key as keyof typeof trendMetrics]}</dt><dd>{metric(row.value)} · {item.industrial_assessment?.trend_checks?.[key] ? "通过" : "待复核"} · {evidence(row.evidence_id, "查看固定结果")}</dd>
             </div>)}
-          </dl>
+          </FactGrid>
         </details>
       </> : <dl><Fact label="产业生命周期" value={plan.industry_phase ? industryPhases[plan.industry_phase] : "待判断"} /></dl>}
       <ol className="divide-y">{Object.entries(chainLabels).map(([key, title]) => {
         const row = plan.links?.[key];
         const status = review.links?.[key] ?? "pending";
         return <li key={key} className="py-2">
-          <div className="flex flex-wrap items-center gap-2"><span className="font-medium">{title}</span><Badge variant="outline">{linkStates[status]}</Badge></div>
+          <InlineGroup><span className="font-medium">{title}</span><Badge variant="outline">{linkStates[status]}</Badge></InlineGroup>
           {row ? <p className="my-1 whitespace-pre-wrap break-words text-muted-foreground">{row.measurement}</p> : null}
           <div className="flex flex-wrap gap-3">{row?.support_id ? evidence(row.support_id, "查看支持事实") : null}
             {row?.oppose_id ? evidence(row.oppose_id, "查看反方证据") : null}</div>
@@ -141,13 +145,13 @@ export function FundamentalPlanSummary({ item, projectUrl }: { item: ResearchHyp
       {(plan.confirmations ?? []).map((row) => <p key={row.metric}>{evidence(row.evidence_id, confirmationLabels[row.metric])}</p>)}
       <details>
         <summary className="cursor-pointer font-medium">研究维度与持有退出条件</summary>
-        <dl className="mt-2 grid gap-2 sm:grid-cols-2">{(!plan.assessment ? Object.entries(dimensionLabels) : []).map(([key, label]) => (
+        <FactGrid columns={2} className="mt-2 gap-2">{(!plan.assessment ? Object.entries(dimensionLabels) : []).map(([key, label]) => (
           <Fact key={key} label={label} value={plan.dimensions?.[key] ?? "待填写"} />
         ))}{Object.entries(exitLabels).map(([key, label]) => (
           <Fact key={key} label={label} value={plan.exit_rules?.[key] ?? "待填写"} />
-        ))}</dl>
+        ))}</FactGrid>
       </details>
-      <Link className="w-fit underline underline-offset-4" href={`${projectUrl}#holding-studies`}>继续持有与退出实验</Link>
+      <ActionLink href={`${projectUrl}#holding-studies`}>继续持有与退出实验</ActionLink>
     </> : null}
   </section>;
 }

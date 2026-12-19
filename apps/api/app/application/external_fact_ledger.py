@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from uuid import NAMESPACE_URL, uuid5
 
@@ -73,6 +73,99 @@ class LedgerPlan:
     bought: list[LedgerLot]
 
 
+def apply_confirmed_shares(
+    db: Session, before: LedgerImage, rows: list[FactRow]
+) -> list[dict[str, object]]:
+    """仅复核同日到账、登记日批次未变的现金加送转权益。保留原总成本与可卖数。"""
+    from app.models.ledger import PositionLotLedgerSnapshot
+
+    changes = []
+    for row in rows:
+        data = row.normalized_data
+        if row.record_type != "corporate_action" or not data.get("share_snapshot"):
+            continue
+        instrument = str(data["instrument_id"])
+        if any(
+            r.record_type == "trade" and r.normalized_data["instrument_id"] == instrument
+            for r in rows
+        ):
+            raise PositionLotError("送转到账日该证券同时有成交，请先核对批次。")
+        original = {
+            lot_id: quantity
+            for lot_id, quantity in db.execute(
+                select(
+                    PositionLotLedgerSnapshot.source_position_lot_id,
+                    PositionLotLedgerSnapshot.remaining_quantity,
+                ).where(
+                    PositionLotLedgerSnapshot.ledger_snapshot_id == data["share_snapshot"],
+                    PositionLotLedgerSnapshot.source_account_id == data["share_account"],
+                    PositionLotLedgerSnapshot.instrument_id == instrument,
+                    PositionLotLedgerSnapshot.remaining_quantity > 0,
+                )
+            )
+        }
+        lots = [lot for lot in before.lots if lot.instrument_id == instrument]
+        basis = Decimal(str(data["share_basis"]))
+        if (
+            not lots
+            or sum(original.values()) != basis
+            or original != {lot.id: lot.remaining_quantity for lot in lots}
+        ):
+            raise PositionLotError("登记日至到账日持仓批次已变化，暂停送转入账。")
+        shares = Decimal(str(data["actual_share_quantity"]))
+        pos = next(p for p in before.positions if p.instrument_id == instrument)
+        if pos.quantity != basis or basis + shares > 10**8:
+            raise PositionLotError("登记日持仓与到账前数量不符或送转后数量超限。")
+        left = shares
+        for i, lot in enumerate(lots):
+            delta = (
+                left
+                if i == len(lots) - 1
+                else (shares * lot.remaining_quantity / basis).quantize(Decimal(".0001"))
+            )
+            if delta < 0 or delta > left:
+                raise PositionLotError("送转数量无法按登记日批次分配。")
+            lot.original_quantity += delta
+            lot.remaining_quantity += delta
+            left -= delta
+            changes.append(
+                {
+                    "row_number": row.row_number,
+                    "source_row_hash": row.source_row_hash,
+                    "lot_id": lot.id,
+                    "side": "share_delivery",
+                    "quantity": str(delta),
+                    "cost_basis": "0",
+                }
+            )
+        pos.quantity += shares
+        pos.average_cost = (sum(lot.remaining_cost_basis for lot in lots) / pos.quantity).quantize(
+            MONEY_STEP
+        )
+        pos.market_value = (pos.quantity * pos.last_price).quantize(MONEY_STEP)
+        if pos.average_cost <= 0 or pos.market_value > 10**12:
+            raise PositionLotError("送转后的成本或市值超出支持范围。")
+    return changes
+
+
+def same_day_trading(symbol: str) -> bool:
+    return symbol.upper().split(".")[0] == "511010"
+
+
+def sellable_on(image: LedgerImage, day: date) -> dict[str, Decimal]:
+    """按剩余批次计算，日内卖出已由先进先出扣除。"""
+    locked: dict[str, Decimal] = defaultdict(lambda: ZERO)
+    for lot in image.lots:
+        if ensure_china_timezone(lot.opened_at).date() >= day:
+            locked[lot.instrument_id] += lot.remaining_quantity
+    return {
+        p.instrument_id: p.quantity
+        if same_day_trading(p.symbol)
+        else p.quantity - locked[p.instrument_id]
+        for p in image.positions
+    }
+
+
 def plan_bookkeeping(
     before: LedgerImage,
     *,
@@ -81,6 +174,7 @@ def plan_bookkeeping(
     available_cash: Decimal,
     trades: list[FactRow],
     closing: list[LedgerPosition] | None = None,
+    origins: dict[int, str] | None = None,
 ) -> LedgerPlan:
     lots = [lot.model_copy() for lot in before.lots]
     totals: dict[str, Decimal] = defaultdict(lambda: ZERO)
@@ -90,8 +184,14 @@ def plan_bookkeeping(
         raise PositionLotError("当前持仓与开放成本批次的数量不一致。")
     allocations: list[dict[str, object]] = []
     bought: list[LedgerLot] = []
+    automatic = {
+        str(t.normalized_data["instrument_id"])
+        for t in trades
+        if t.normalized_data.get("auto_sellable") and id(t) not in (origins or {})
+    }
     ordered_trades = sorted(trades, key=lambda item: (_trade_time(item), item.row_number))
     for trade in ordered_trades:
+        origin = (origins or {}).get(id(trade), identity)
         data = trade.normalized_data
         instrument = str(data["instrument_id"])
         quantity = Decimal(str(data["quantity"]))
@@ -99,7 +199,7 @@ def plan_bookkeeping(
             cost = Decimal(str(data["gross_amount"])) + Decimal(str(data["fee"]))
             traded_at = _trade_time(trade)
             lot = LedgerLot(
-                id=str(uuid5(NAMESPACE_URL, f"wealth-os:{identity}:{trade.source_row_hash}")),
+                id=str(uuid5(NAMESPACE_URL, f"wealth-os:{origin}:{trade.source_row_hash}")),
                 instrument_id=instrument,
                 opened_at=traded_at,
                 created_at=traded_at,
@@ -109,7 +209,8 @@ def plan_bookkeeping(
                 remaining_cost_basis=cost,
             )
             lots.append(lot)
-            bought.append(lot)
+            if origin == identity:
+                bought.append(lot)
             quantity_costs = [(lot, quantity, cost)]
         else:
             inventory = sorted(
@@ -120,12 +221,23 @@ def plan_bookkeeping(
                 ),
                 key=lambda lot: (lot.opened_at, lot.created_at, lot.id),
             )
+            if instrument in automatic and not same_day_trading(str(data["symbol"])):
+                inventory = [
+                    lot
+                    for lot in inventory
+                    if ensure_china_timezone(lot.opened_at).date() < trade.record_date
+                ]
+                if sum(lot.remaining_quantity for lot in inventory) < quantity:
+                    raise PositionLotError(
+                        f"{data['symbol']} 卖出超过当日可卖数量，当日买入的股票下一交易日才可卖出。"
+                    )
             quantity_costs = plan_fifo_consumption(inventory, quantity)
             for lot, consumed, cost in quantity_costs:
                 lot.remaining_quantity -= consumed
                 lot.remaining_cost_basis -= cost
         allocations.extend(
             {
+                **({"applies_to": origin} if origin != identity else {}),
                 "row_number": trade.row_number,
                 "source_row_hash": trade.source_row_hash,
                 "lot_id": lot.id,
@@ -191,7 +303,7 @@ def _manual_positions(
         data = latest_trade.get(instrument)
         if data is None:
             assert prior is not None
-            rows.append(prior)
+            rows.append(prior.model_copy())
             continue
         price = Decimal(str(data["price"]))
         if quantity > 10**8 or costs[instrument] > 10**12 or quantity * price > 10**12:
@@ -278,6 +390,11 @@ def project_ledger(
                 else "closed"
             )
         else:
+            if lot_row.original_quantity != state.original_quantity:
+                lot_row.original_quantity = state.original_quantity
+                lot_row.unit_cost = (state.original_cost_basis / state.original_quantity).quantize(
+                    UNIT_COST_STEP
+                )
             lot_row.remaining_quantity = state.remaining_quantity
             lot_row.remaining_cost_basis = state.remaining_cost_basis
             lot_row.status = "open"

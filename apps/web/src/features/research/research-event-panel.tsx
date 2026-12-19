@@ -1,21 +1,17 @@
+import { useStockLabel } from "@/features/market/stock-label";
+import { ContentLayout } from "@/components/ui/content-layout";
 import Link from "next/link";
 import { useState } from "react";
 import type { FormEvent } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyActionGroup, EmptyState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableColumns, TableRow } from "@/components/ui/table";
 import type { NewsArticleRead } from "@/types/news";
 
 import { eventTypeText, formatDateTime } from "./research-format";
@@ -27,9 +23,9 @@ type ResearchEventPanelProps = {
   searching?: boolean;
 };
 
-function linkedInstrumentsText(article: NewsArticleRead) {
+function linkedInstrumentsText(article: NewsArticleRead, label: (symbol: string) => string) {
   return (
-    article.instrument_links.map((link) => `${link.market} / ${link.symbol}`).join("、") ||
+    article.instrument_links.map((link) => `${link.market} / ${label(link.symbol)}`).join("、") ||
     "未关联标的"
   );
 }
@@ -39,6 +35,7 @@ function originalDocumentUrl(article: NewsArticleRead) {
 }
 
 export function ResearchEventPanel({ articles, onSearch, searching = false }: ResearchEventPanelProps) {
+  const stockLabel = useStockLabel();
   const [query, setQuery] = useState("");
   const highImportanceCount = articles.filter((article) => article.importance >= 7).length;
   const sourceCount = new Set(articles.map((article) => article.source.code)).size;
@@ -56,12 +53,12 @@ export function ResearchEventPanel({ articles, onSearch, searching = false }: Re
   return (
     <>
       <ResearchSection title="指标摘要">
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <ContentLayout layout="summary" spacing="compact">
           <ResearchMetric label="事件线索" value={articles.length} />
           <ResearchMetric label="高重要性" value={highImportanceCount} />
           <ResearchMetric label="信息来源" value={sourceCount} />
           <ResearchMetric label="关联标的" value={linkedInstrumentCount} />
-        </div>
+        </ContentLayout>
       </ResearchSection>
 
       <ResearchSection
@@ -93,19 +90,19 @@ export function ResearchEventPanel({ articles, onSearch, searching = false }: Re
             </FieldGroup>
           </form>
         ) : null}
-        <div className="flex flex-col gap-3">
+        <ContentLayout spacing="compact">
           {articles.map((article) => (
             <Card variant="flat" key={article.id}>
-              <CardContent className="p-4">
+              <CardContent>
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                   <div>
-                    <div className="flex flex-wrap items-center gap-2">
+                    <InlineGroup>
                       <Badge variant="secondary">{article.source.code}</Badge>
                       <Badge variant="secondary">{eventTypeText(article.event_type)}</Badge>
                       <Badge variant={article.importance >= 7 ? "destructive" : "outline"}>
                         重要性 {article.importance}
                       </Badge>
-                    </div>
+                    </InlineGroup>
                     <h3 className="mt-3 text-base font-semibold text-foreground">{article.title}</h3>
                     {article.summary ? (
                       <p className="mt-2 text-sm leading-6 text-muted-foreground">
@@ -152,7 +149,7 @@ export function ResearchEventPanel({ articles, onSearch, searching = false }: Re
               暂无事件线索。先同步公告和新闻，再把高重要性事件关联到观察标的，避免研究只看价格不看催化。
             </EmptyState>
           ) : null}
-        </div>
+        </ContentLayout>
       </ResearchSection>
 
       <ResearchSection
@@ -160,14 +157,7 @@ export function ResearchEventPanel({ articles, onSearch, searching = false }: Re
         title="事件影响范围"
       >
         <Table aria-label="事件影响范围" className="min-w-[720px]">
-          <TableHeader>
-            <TableRow>
-              <TableHead>事件</TableHead>
-              <TableHead>关联标的</TableHead>
-              <TableHead>来源</TableHead>
-              <TableHead>时间</TableHead>
-            </TableRow>
-          </TableHeader>
+          <TableColumns columns={["事件", "关联标的", "来源", "时间"]} />
           <TableBody>
             {articles.map((article) => (
               <TableRow key={article.id}>
@@ -177,7 +167,7 @@ export function ResearchEventPanel({ articles, onSearch, searching = false }: Re
                     {article.source_document?.title ?? eventTypeText(article.event_type)}
                   </div>
                 </TableCell>
-                <TableCell>{linkedInstrumentsText(article)}</TableCell>
+                <TableCell>{linkedInstrumentsText(article, stockLabel)}</TableCell>
                 <TableCell>{article.source.name}</TableCell>
                 <TableCell>{formatDateTime(article.published_at)}</TableCell>
               </TableRow>

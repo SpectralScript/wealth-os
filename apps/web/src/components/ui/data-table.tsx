@@ -5,7 +5,7 @@ import { useMemo, useState, type ComponentProps, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { TablePagination } from "@/components/ui/table-pagination";
+import { defaultPageSizes, TablePagination } from "@/components/ui/table-pagination";
 import { cn } from "@/lib/utils";
 
 export type TableSortValue = number | string | boolean | null | undefined;
@@ -19,6 +19,7 @@ type Column<Row, Id extends string> = {
   className?: string;
   firstDirection?: TableSortDirection;
   numeric?: boolean;
+  sortable?: boolean;
 };
 
 const collator = new Intl.Collator("zh-CN", { numeric: true, sensitivity: "base" });
@@ -54,10 +55,22 @@ export function TableSortHead({ direction, onSort, children, ...props }: Compone
   </TableHead>;
 }
 
-export function useTablePager(total: number, pageSize: number | undefined, resetKey?: string, controlledPage?: number, onPageChange?: (page: number) => void) {
-  const [state, setState] = useState({ key: resetKey, page: 0 });
+export function useListPagination(total: number, initialSize: number, resetKey?: string, initialIndex = 0) {
+  const [pageSize, setSize] = useState(initialSize);
+  const { index: page, start, setPage } = useTablePager(total, pageSize, resetKey, undefined, undefined, initialIndex);
+  return {
+    start, pageSize, setPage, page,
+    props: { total, page, pageSize, onPageChange: setPage, onPageSizeChange: (value: number) => {
+      setSize(value);
+      setPage(0);
+    }, pageSizeOptions: [initialSize, ...defaultPageSizes] },
+  };
+}
+
+export function useTablePager(total: number, pageSize: number | undefined, resetKey?: string, controlledPage?: number, onPageChange?: (page: number) => void, initialIndex = 0) {
+  const [state, setState] = useState({ key: resetKey, page: pageSize ? Math.floor(initialIndex / pageSize) : 0 });
   const pages = pageSize ? Math.max(1, Math.ceil(total / pageSize)) : 1;
-  const index = Math.min(controlledPage ?? (state.key === resetKey ? state.page : 0), pages - 1);
+  const index = Math.max(0, Math.min(controlledPage ?? (state.key === resetKey ? state.page : 0), pages - 1));
   if (controlledPage == null && (state.key !== resetKey || state.page !== index)) {
     setState({ key: resetKey, page: index });
   }
@@ -115,10 +128,11 @@ export function DataTable<Row, Id extends string = string>({
   return <>
     <Table {...props}>
       <TableHeader className={headerClassName}><TableRow className={headerRowClassName}>
-        {columns.map(({ id, label, value, firstDirection, className, numeric }, index) => {
+        {columns.map(({ id, label, value, firstDirection, className, numeric, sortable }, index) => {
           const column = id ?? index;
           const direction = sort?.column === column ? sort.direction : undefined;
-          const canSort = serverPage ? Boolean(serverPage.onSortChange) && id != null : Boolean(value) && (!controlledSort || id != null);
+          const canSort = sortable !== false && (serverPage
+            ? Boolean(serverPage.onSortChange) && id != null : Boolean(value) && (!controlledSort || id != null));
           return <TableSortHead key={column} className={className} numeric={numeric} direction={direction} onSort={canSort ? () => {
             const next = direction === "ascending" ? "descending" : direction === "descending" ? "ascending" :
               firstDirection ?? "ascending";
@@ -133,8 +147,8 @@ export function DataTable<Row, Id extends string = string>({
     </Table>
     {size && pageSize && total > (serverPage || showPagination ? 0 : Math.min(size, pageSize)) ? <TablePagination label={props["aria-label"]}
       page={pager.index} pageCount={pager.pages} pageSize={size} total={total} disabled={serverPage?.pending}
-      pageSizeOptions={pageSizeOptions}
-      onPageChange={pager.setPage} onPageSizeChange={(next) => {
+      pageSizeOptions={pageSizeOptions ?? [pageSize, ...defaultPageSizes]}
+      onPageChange={pager.setPage} onPageSizeChange={(serverPage || controlledPageSize != null) && !onPageSizeChange ? undefined : (next) => {
         if (onPageSizeChange) onPageSizeChange(next);
         else { setSelectedSize(next); pager.setPage(0); }
       }} /> : null}

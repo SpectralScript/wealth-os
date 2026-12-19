@@ -13,11 +13,11 @@ from app.application.program_runs import (
 )
 from app.core.config import get_settings
 from app.core.time import now_china
+from app.domain.execution_identity import canonical
 from app.domain.model_baseline import OPERATION as BASELINE_OPERATION
 from app.domain.model_baseline import ModelBaselineInput
 from app.domain.model_validation import OPERATION, ModelValidationInput, ModelValidationSubmission
 from app.domain.program_run import ProgramRunStatus, ProgramRunTransitionError
-from app.domain.risk_execution import canonical
 from app.infrastructure.program_runs.catalog import FixedEnvironmentCatalog
 from app.infrastructure.program_runs.model_baseline import require_baseline_access
 from app.infrastructure.program_runs.repository import SqlExecutionRepository

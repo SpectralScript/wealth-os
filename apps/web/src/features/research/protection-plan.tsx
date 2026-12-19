@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useId, useState, type FormEvent } from "react";
 
+import { InputField, TextareaField } from "@/components/ui/input-field";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -8,7 +9,6 @@ import { LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { createRequestId } from "@/lib/api/core";
 import type { HoldingDetail } from "@/lib/api/holding-research";
 import { fetchProtectionPreset, freezeProtectionStudy, type ProtectionPlan, type ProtectionPolicy } from "@/lib/api/protection-research";
@@ -78,11 +78,9 @@ function PlanFields({ access, holding, policy, objective, done }: {
     });
   }
   return <form onSubmit={submit} className="flex flex-col gap-4">
-    <FieldGroup className="grid gap-3 sm:grid-cols-2">
-      <Field><FieldLabel htmlFor={`${id}-title`}>退出实验名称</FieldLabel>
-        <Input id={`${id}-title`} name="title" maxLength={160} required disabled={mutation.isPending} /></Field>
-      <Field><FieldLabel htmlFor={`${id}-objective`}>该策略的退出依据</FieldLabel>
-        <Textarea id={`${id}-objective`} name="objective" maxLength={1000} rows={2} required defaultValue={objective} disabled={mutation.isPending} /></Field>
+    <FieldGroup layout="pair">
+      <InputField label="退出实验名称" id={`${id}-title`} name="title" maxLength={160} required disabled={mutation.isPending} />
+      <TextareaField label="该策略的退出依据" id={`${id}-objective`} name="objective" maxLength={1000} rows={2} required defaultValue={objective} disabled={mutation.isPending} />
       <Field><FieldLabel htmlFor={`${id}-horizon`}>共同持有上限</FieldLabel>
         <Select value={horizon} onValueChange={setHorizon} disabled={mutation.isPending}>
           <SelectTrigger id={`${id}-horizon`} className="w-full"><SelectValue /></SelectTrigger>
@@ -109,7 +107,7 @@ function PlanFields({ access, holding, policy, objective, done }: {
     </section>
     <section className="flex flex-col gap-3" aria-label="利润保护参数">
       <h4 className="text-sm font-medium">{protectionExitLabel("X4")}对照</h4>
-      {trails.map((row, index) => <FieldGroup key={row.id} className="grid gap-3 sm:grid-cols-3">
+      {trails.map((row, index) => <FieldGroup key={row.id} layout="triple">
         <Field><FieldLabel htmlFor={`${row.id}-start`}>方案 {index + 1} 激活（R）</FieldLabel>
           <Input id={`${row.id}-start`} name={`${row.id}-start`} type="number" min={0} max={20} step="any"
             defaultValue={row.activation_r} required disabled={mutation.isPending} /></Field>

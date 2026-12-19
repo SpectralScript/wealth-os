@@ -1,6 +1,7 @@
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ApiClientError } from "@/lib/api/core";
 import type { TokenResponse, UserRead } from "@/types/auth";
 
 import { AuthProvider, getAccessTokenRefreshDelay, useSession } from "./session-context";
@@ -125,6 +126,43 @@ describe("AuthProvider 主动续期", () => {
     expect(window.localStorage.getItem("wealthquant.refresh_token")).toBe(
       "refresh-token-2",
     );
+  });
+
+  it("临时网络故障保留登录信息，重试验证成功后才显示工作区", async () => {
+    window.localStorage.setItem("wealthquant.access_token", "access");
+    window.localStorage.setItem("wealthquant.refresh_token", "refresh");
+    apiMocks.fetchMe.mockRejectedValueOnce(new TypeError()).mockResolvedValueOnce(user);
+    render(<AuthProvider><SessionProbe /></AuthProvider>);
+    const retry = await screen.findByRole("button", { name: "重试" });
+    expect(screen.queryByText("authenticated")).toBeNull();
+    expect(apiMocks.refreshSession).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem("wealthquant.refresh_token")).toBe("refresh");
+    fireEvent.click(retry);
+    expect(await screen.findByText("authenticated")).toBeTruthy();
+  });
+
+  it("其他页面已更新登录信息时重新验证，忽略旧请求的失败", async () => {
+    window.localStorage.setItem("wealthquant.access_token", "old-access");
+    window.localStorage.setItem("wealthquant.refresh_token", "old-refresh");
+    apiMocks.fetchMe.mockImplementationOnce(async () => {
+      window.localStorage.setItem("wealthquant.access_token", "new-access");
+      window.localStorage.setItem("wealthquant.refresh_token", "new-refresh");
+      throw new TypeError();
+    }).mockResolvedValueOnce(user);
+    render(<AuthProvider><SessionProbe /></AuthProvider>);
+    expect(await screen.findByText("new-access")).toBeTruthy();
+    expect(apiMocks.refreshSession).not.toHaveBeenCalled();
+  });
+
+  it("验证及续期都明确拒绝后清除失效会话", async () => {
+    window.localStorage.setItem("wealthquant.access_token", "expired");
+    window.localStorage.setItem("wealthquant.refresh_token", "rejected");
+    const rejected = await ApiClientError.fromResponse(new Response("{}", { status: 401 }));
+    apiMocks.fetchMe.mockRejectedValueOnce(rejected);
+    apiMocks.refreshSession.mockRejectedValueOnce(rejected);
+    render(<AuthProvider><SessionProbe /></AuthProvider>);
+    expect(await screen.findByText("anonymous")).toBeTruthy();
+    expect(window.localStorage.getItem("wealthquant.refresh_token")).toBeNull();
   });
 
   it("无法解析的 token 不会触发紧密重试", () => {

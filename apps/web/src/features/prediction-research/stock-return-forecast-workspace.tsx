@@ -1,22 +1,26 @@
 "use client";
 
+import { ReportViews } from "./report-views";
+
+import { useStockLabel } from "@/features/market/stock-label";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 
-import { PageHeader } from "@/components/layout/page-header";
-import { PageStack } from "@/components/layout/page-layout";
+import { WorkspacePage } from "@/components/layout/workspace-page";
+import { StockList } from "@/features/market/stock-list";
 import { WorkspaceBoardDelta, WorkspaceBoardTable } from "@/components/layout/workspace-board-table";
+import { DatePickerField } from "@/components/ui/date-picker-field";
+import { InputField } from "@/components/ui/input-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { DatePicker } from "@/components/ui/date-picker";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { FactGrid } from "@/components/ui/fact-grid";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { FieldGroup } from "@/components/ui/field";
 import { SelectField } from "@/components/ui/select-field";
-import { PagePagination } from "@/components/ui/table-pagination";
+import { useListPagination } from "@/components/ui/data-table";
+import { TablePagination } from "@/components/ui/table-pagination";
 import { LoginRequiredState } from "@/features/auth/login-required-state";
 import { useSession } from "@/features/auth/session-context";
 import { readMarketIndustryDirectory } from "@/features/market/market-monitor-client";
@@ -31,7 +35,6 @@ const percent = new Intl.NumberFormat("zh-CN", { style: "percent", maximumFracti
 const signed = new Intl.NumberFormat("zh-CN", {
   style: "percent", signDisplay: "exceptZero", maximumFractionDigits: 2,
 });
-const pageSize = 25;
 
 function ReturnValue({ value }: { value: number | null }) {
   return value == null ? "—" : <WorkspaceBoardDelta value={value}>{signed.format(value)}</WorkspaceBoardDelta>;
@@ -43,8 +46,8 @@ function ReturnComparison({ title, report, empty }: {
   empty: string;
 }) {
   return <Card>
-    <CardHeader><CardTitle asChild><h2>{title}</h2></CardTitle></CardHeader>
-    <CardContent className="grid gap-4">
+    <CardHeading level={2} title={title} />
+    <CardContent layout="grid">
       {report ? <>
         <FactGrid facts={[
           { label: "留出期训练锚点", value: report.training_cutoff },
@@ -66,6 +69,7 @@ function ReturnComparison({ title, report, empty }: {
 }
 
 export function StockReturnForecastWorkspace() {
+  const stockLabel = useStockLabel();
   const { accessToken, user } = useSession();
   const dateId = useId();
   const searchId = useId();
@@ -73,7 +77,6 @@ export function StockReturnForecastWorkspace() {
   const [sampleDate, setSampleDate] = useState("");
   const [pickedHistory, setHistory] = useState<string | null>(null);
   const [search, setSearch] = useState("");
-  const [page, setPage] = useState(0);
   const inventory = useQuery({
     queryKey: ["model-publications", user?.id],
     queryFn: ({ signal }) => fetchModelPublications(accessToken!, signal),
@@ -101,26 +104,23 @@ export function StockReturnForecastWorkspace() {
   });
   const hierarchyCount = forecast?.rows.filter((row) => row.hierarchical != null).length ?? 0;
   const code = search.trim().toUpperCase();
-  const matches = (code ? forecast?.rows.filter((row) => row.entity_id.includes(code)) : forecast?.rows) ?? [];
-  const currentPage = Math.min(page, Math.max(0, Math.ceil(matches.length / pageSize) - 1));
+  const matches = (code ? forecast?.rows.filter((row) => stockLabel(row.entity_id).toUpperCase().includes(code)) : forecast?.rows) ?? [];
+  const { page: currentPage, pageSize, setPage, props: pagination } = useListPagination(matches.length, 25);
   const offset = currentPage * pageSize;
   const rows = matches.slice(offset, offset + pageSize);
 
-  return <PageStack>
-    <PageHeader title="S03 · 个股绝对收益预测"
-      description="预测股票未来收盘到收盘的复权收益，比较直接回归与市场、行业、个股三级合成。"
-      actionItems={[{ href: PREDICTION_RESEARCH_PATH, label: "返回研究决策中心", variant: "outline" }]} />
+  return <WorkspacePage title="S03 · 个股绝对收益预测"
+    description="预测股票未来收盘到收盘的复权收益，比较直接回归与市场、行业、个股三级合成。"
+    actionItems={[{ href: PREDICTION_RESEARCH_PATH, label: "返回预测研究", variant: "outline" }]}
+  >
     {!accessToken || !user ? <LoginRequiredState>登录后查看已授权的个股收益研究。</LoginRequiredState> : <>
       <Card>
-        <CardContent className="grid gap-4">
+        <CardContent layout="grid">
           <FieldGroup layout="filters">
             <SelectField label="预测周期" options={periods} value={horizon}
               onChange={(value) => { setHorizon(value); setPage(0); }} />
-            <Field>
-              <FieldLabel htmlFor={dateId}>预测截面</FieldLabel>
-              <DatePicker id={dateId} aria-label="预测截面" value={sampleDate}
-                onChange={(value) => { setSampleDate(value); setPage(0); }} placeholder="最新已发布结果" />
-            </Field>
+            <DatePickerField label="预测截面" id={dateId} aria-label="预测截面" value={sampleDate}
+              onChange={(value) => { setSampleDate(value); setPage(0); }} placeholder="最新已发布结果" />
             <SelectField label="行业归属口径" options={historyModes} value={history}
               onChange={(value) => { setHistory(value); setPage(0); }} />
             {sampleDate ? <Button variant="outline" className="self-end justify-self-start"
@@ -150,26 +150,20 @@ export function StockReturnForecastWorkspace() {
                 : <EmptyState title="暂无收益预测">{query.data?.message}</EmptyState>}
         </CardContent>
       </Card>
-      {forecast ? <>
-        <ReturnComparison title={retrospective ? "共同股票样本回顾对照" : "共同股票样本外对照"}
-          report={forecast.matched_validation} empty="暂无两套模型均可验证的成熟样本" />
-        <ReturnComparison title={retrospective ? "直接回归覆盖样本回顾" : "直接回归覆盖样本验证"}
-          report={forecast.direct_validation} empty="暂无可验证的成熟收益样本" />
+      {forecast ? <ReportViews standalone views={{
+        "个股预测与分解": (
         <Card>
-          <CardHeader><CardTitle asChild><h2>股票收益预测与分解</h2></CardTitle></CardHeader>
-          <CardContent className="grid gap-4">
+          <CardHeading level={2} title="股票收益预测与分解" />
+          <CardContent layout="grid">
             <FieldGroup layout="filters">
-              <Field>
-                <FieldLabel htmlFor={searchId}>搜索股票代码</FieldLabel>
-                <Input id={searchId} type="search" value={search} placeholder="如 600519"
-                  onChange={(event) => { setSearch(event.target.value); setPage(0); }} />
-              </Field>
+              <InputField label="搜索股票名称或代码" id={searchId} type="search" value={search} placeholder="输入名称或代码"
+                onChange={(event) => { setSearch(event.target.value); setPage(0); }} />
             </FieldGroup>
             {rows.length ? <>
-              <WorkspaceBoardTable label="股票收益预测" rows={rows} rowKey={(row) => row.entity_id}
+              <StockList scope="forecast-return" label="股票收益预测" rows={rows} rowKey={(row) => row.entity_id}
                 resetKey={`${currentPage}:${forecast.sample_date}:${history}:${horizon}`}
                 columns={[
-                  { id: "code", label: "股票代码", render: (row) => row.entity_id },
+                  { id: "code", label: "股票", render: (row) => stockLabel(row.entity_id) },
                   { id: "industry", label: "申万一级行业", render: (row) => row.industry_code
                     ? directory.data?.level_one?.[row.industry_code] ?? row.industry_code : "—" },
                   { id: "direct", label: "直接回归", numeric: true, render: (row) => <ReturnValue value={row.direct} /> },
@@ -178,13 +172,20 @@ export function StockReturnForecastWorkspace() {
                   { id: "group", label: "行业相对市场", numeric: true, render: (row) => <ReturnValue value={row.industry_excess} /> },
                   { id: "stock", label: "股票相对行业", numeric: true, render: (row) => <ReturnValue value={row.stock_excess} /> },
                 ]} />
-              <PagePagination label="股票收益预测" page={currentPage} hasNext={offset + pageSize < matches.length}
-                description={`${number.format(offset + 1)}–${number.format(offset + rows.length)} / ${number.format(matches.length)} 只`}
-                onPageChange={setPage} />
-            </> : <EmptyState title="没有匹配的股票代码" />}
+              <TablePagination label="股票收益预测" {...pagination} />
+            </> : <EmptyState title="没有匹配的股票" />}
           </CardContent>
         </Card>
-      </> : null}
+        ),
+        "共同股票样本": (
+        <ReturnComparison title={retrospective ? "共同股票样本回顾对照" : "共同股票样本外对照"}
+          report={forecast.matched_validation} empty="暂无两套模型均可验证的成熟样本" />
+        ),
+        "直接回归样本": (
+        <ReturnComparison title={retrospective ? "直接回归覆盖样本回顾" : "直接回归覆盖样本验证"}
+          report={forecast.direct_validation} empty="暂无可验证的成熟收益样本" />
+        ),
+      }} /> : null}
     </>}
-  </PageStack>;
+  </WorkspacePage>;
 }

@@ -5,7 +5,6 @@ from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Path, Query
 from sqlalchemy.orm import Session
-from wealth_quant.features.market_anomalies import AnomalyCode
 
 from app.api.dependencies.data_platform import get_data_platform_principal
 from app.api.dependencies.data_platform import require_market_viewer as _market_viewer
@@ -21,19 +20,20 @@ from app.application.program_runs import ExecutionNotFoundError
 from app.application.source_control_contracts import CatalogPrincipal
 from app.core.time import now_china
 from app.db.session import get_db
+from app.domain.execution_identity import content_hash
 from app.domain.financial_objects import (
     FinancialMembershipRead,
     has_only_beijing_stocks,
     is_beijing_exchange_index,
     is_beijing_stock,
 )
-from app.domain.risk_execution import content_hash
 from app.infrastructure.managed_data import (
     DataSourceNotAdmittedError,
     record_standard_data_import,
     require_standard_data_admission,
 )
 from app.infrastructure.managed_tushare import enabled_tushare_source
+from app.infrastructure.wealth_quant.contracts.market import AnomalyCode, Family
 from app.infrastructure.wealth_quant.global_macro import read_global_macro
 from app.infrastructure.wealth_quant.market_activity import (
     read_market_activity,
@@ -86,6 +86,7 @@ from app.infrastructure.wealth_quant.market_industry_directory import (
 )
 from app.infrastructure.wealth_quant.market_instrument_search import (
     read_listing_board,
+    read_security_names,
     search_market_instruments,
     search_market_stocks,
 )
@@ -123,6 +124,7 @@ from app.infrastructure.wealth_quant.market_structure import (
 )
 from app.infrastructure.wealth_quant.market_theme_indices import is_theme_index
 from app.infrastructure.wealth_quant.market_turnover import VOLUME_PRICE_CONTEXT_RULES
+from app.infrastructure.wealth_quant.market_uptrend_evaluation import read_market_uptrend_evaluation
 from app.infrastructure.wealth_quant.market_validation import (
     market_validation_input_schema,
     run_market_validation,
@@ -147,7 +149,15 @@ from app.schemas.instrument_market_details import (
     MarketDetailSection,
 )
 from app.schemas.market_activity import MarketActivityRead
-from app.schemas.market_anomalies import AnomalyScopeFilter, MarketAnomaliesRead
+from app.schemas.market_anomalies import (
+    AnomalyScopeFilter,
+    AnomalySort,
+    AnomalySortDirection,
+    BoxBreakoutFilter,
+    MarketAnomaliesRead,
+    MarketUptrendEvaluationRead,
+    UptrendPhaseFilter,
+)
 from app.schemas.market_breadth import (
     BreadthBenchmarkSymbol,
     MarketBreadthHistoryRead,
@@ -163,6 +173,8 @@ from app.schemas.market_instrument_search import (
     InstrumentSearchScope,
     MarketInstrumentSearchRead,
     MarketListingBoardRead,
+    RegisteredStockNameRead,
+    SecurityNameDirectoryRead,
 )
 from app.schemas.market_intraday import MarketIntradayRead
 from app.schemas.market_monitor import (
@@ -211,6 +223,7 @@ from app.schemas.stock_clustering import (
 from app.schemas.stock_listing import StockListingBoard
 from app.schemas.strategy_history import StrategyHistoryRead, StrategyHistoryScope
 from app.schemas.strategy_observations import StrategyBoardDataRead
+from app.services.market import list_registered_stock_names
 
 router = APIRouter(prefix="/market-monitor", tags=["markets"])
 router.include_router(futu_router)
@@ -375,8 +388,41 @@ def get_market_anomalies(
     q: Annotated[str | None, Query(max_length=50)] = None,
     offset: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=100)] = 30,
+    family: Family | None = None,
+    breakout_stage: BoxBreakoutFilter | None = None,
+    rebound_stage: BoxBreakoutFilter | None = None,
+    weekly_pullback_stage: BoxBreakoutFilter | None = None,
+    uptrend_phase: UptrendPhaseFilter | None = None,
+    sort_by: AnomalySort | None = None,
+    direction: AnomalySortDirection = "desc",
 ) -> MarketAnomaliesRead:
-    return read_market_anomalies(trade_date, scope, code, q, offset, limit, user.id)
+    return read_market_anomalies(
+        trade_date,
+        scope,
+        code,
+        q,
+        offset,
+        limit,
+        user.id,
+        family=family,
+        breakout_stage=breakout_stage,
+        rebound_stage=rebound_stage,
+        weekly_pullback_stage=weekly_pullback_stage,
+        uptrend_phase=uptrend_phase,
+        sort_by=sort_by,
+        direction=direction,
+        forecast_reader=read_market_uptrend_evaluation,
+    )
+
+
+@router.get(
+    "/anomalies/uptrend-evaluation",
+    response_model=MarketUptrendEvaluationRead,
+    dependencies=[Depends(_market_viewer)],
+    summary="查看稳涨概率与前瞻收益评估",
+)
+def get_market_uptrend_evaluation() -> MarketUptrendEvaluationRead:
+    return read_market_uptrend_evaluation()
 
 
 @router.get(
@@ -399,8 +445,16 @@ def get_stock_clusters(
     include_overview: bool = False,
 ) -> StockClusterList:
     return read_stock_clusters(
-        trade_date, industry=industry, theme=theme, strength=strength, min_members=min_members,
-        keyword=q, offset=offset, limit=limit, sort_by=sort_by, direction=direction,
+        trade_date,
+        industry=industry,
+        theme=theme,
+        strength=strength,
+        min_members=min_members,
+        keyword=q,
+        offset=offset,
+        limit=limit,
+        sort_by=sort_by,
+        direction=direction,
         include_overview=include_overview,
     )
 
@@ -421,7 +475,13 @@ def get_stock_cluster(
     direction: ClusterSortDirection = "desc",
 ) -> StockClusterDetail:
     result = read_stock_cluster(
-        trade_date, cluster_id, focus, offset, limit, sort_by=sort_by, direction=direction,
+        trade_date,
+        cluster_id,
+        focus,
+        offset,
+        limit,
+        sort_by=sort_by,
+        direction=direction,
     )
     if result is None:
         raise HTTPException(status_code=404, detail="该交易日未找到此聚类。")
@@ -572,27 +632,43 @@ def get_market_structure(background_tasks: BackgroundTasks) -> MarketStructureRe
     excluded = beijing_only_boards(source, snapshot.trade_date) if source else set()
 
     def bind_indices(
-        group: SectorGroupRead | None, *, defines_membership: bool = False,
+        group: SectorGroupRead | None,
+        *,
+        defines_membership: bool = False,
     ) -> SectorGroupRead | None:
         if group is None:
             return None
         rows = [
-            row.model_copy(update={"board_index": sector_board_index(
-                row.symbol, row.name, published=row.index_published is not False,
-                defines_membership=defines_membership,
-            )}) for row in group.rows if row.symbol not in excluded
+            row.model_copy(
+                update={
+                    "board_index": sector_board_index(
+                        row.symbol,
+                        row.name,
+                        published=row.index_published is not False,
+                        defines_membership=defines_membership,
+                    )
+                }
+            )
+            for row in group.rows
+            if row.symbol not in excluded
         ]
         dropped = len(group.rows) - len(rows)
-        return group.model_copy(update={
-            "rows": rows,
-            "expected": max(0, group.expected - dropped) if group.expected is not None else None,
-        })
+        return group.model_copy(
+            update={
+                "rows": rows,
+                "expected": max(0, group.expected - dropped)
+                if group.expected is not None
+                else None,
+            }
+        )
 
-    return snapshot.model_copy(update={
-        "industries": bind_indices(snapshot.industries),
-        "industry_level_two": bind_indices(snapshot.industry_level_two),
-        "themes": bind_indices(snapshot.themes, defines_membership=True),
-    })
+    return snapshot.model_copy(
+        update={
+            "industries": bind_indices(snapshot.industries),
+            "industry_level_two": bind_indices(snapshot.industry_level_two),
+            "themes": bind_indices(snapshot.themes, defines_membership=True),
+        }
+    )
 
 
 @router.get(
@@ -637,7 +713,8 @@ def get_market_stock_theme_directory(
     return directory.model_copy(
         update={
             "by_stock": {
-                code: topics for code, topics in directory.by_stock.items()
+                code: topics
+                for code, topics in directory.by_stock.items()
                 if not is_beijing_stock(code)
             },
             "themes": {code: row for code, row in directory.themes.items() if code not in excluded},
@@ -694,7 +771,9 @@ def get_market_listing_board(
     summary="查看行业或题材板块的证券归属与关联指数",
 )
 def get_sector_board_constituents(
-    kind: SectorBoardKind, symbol: MarketSymbol, background_tasks: BackgroundTasks,
+    kind: SectorBoardKind,
+    symbol: MarketSymbol,
+    background_tasks: BackgroundTasks,
 ) -> BoardConstituentsRead:
     _validate_board_symbol(symbol)
     board = read_sector_board(kind, symbol)
@@ -747,6 +826,32 @@ def get_market_stock_search(
     q: Annotated[str, Query(min_length=1, max_length=80)],
 ) -> StockSearchRead:
     return search_market_stocks(q)
+
+
+@router.get(
+    "/instruments/security-names",
+    dependencies=[Depends(_market_viewer)],
+    summary="读取沪深历史股票和场内基金的目录简称",
+)
+def get_security_names() -> SecurityNameDirectoryRead:
+    return read_security_names()
+
+
+@router.get(
+    "/instruments/stock-names",
+    dependencies=[Depends(_market_viewer)],
+    summary="读取登记股票或全部登记证券的市场、交易所、代码与名称",
+)
+def get_registered_stock_names(
+    db: Annotated[Session, Depends(get_db)],
+    include_securities: bool = False,
+) -> list[RegisteredStockNameRead]:
+    return [
+        RegisteredStockNameRead(market=market, exchange=exchange, symbol=symbol, name=name)
+        for market, exchange, symbol, name in list_registered_stock_names(
+            db, include_securities=include_securities
+        )
+    ]
 
 
 @router.get(
@@ -891,13 +996,23 @@ def get_market_history_page(
         if before is not None or period != "day" or adjustment != "raw":
             raise HTTPException(422, "报价摘要只支持当前未复权日行情。")
         return market_history_page(
-            symbol, kind, None, live_day=live_day, summary_only=True,
+            symbol,
+            kind,
+            None,
+            live_day=live_day,
+            summary_only=True,
             include_volume_forecast=include_volume_forecast,
         )
     if live_day and before is None:
         return market_history_page(
-            symbol, kind, before, trend=trend, period=period, adjustment=adjustment,
-            adjustment_anchor=adjustment_anchor, live_day=True,
+            symbol,
+            kind,
+            before,
+            trend=trend,
+            period=period,
+            adjustment=adjustment,
+            adjustment_anchor=adjustment_anchor,
+            live_day=True,
         )
     if adjustment != "raw":
         return market_history_page(
@@ -1074,14 +1189,15 @@ def get_market_page_quotes(request: MarketPageQuotesRequest) -> MarketPageQuotes
     source = enabled_tushare_source()
     excluded = beijing_only_boards(source) if source else set()
     targets = [
-        target for target in request.targets
-        if target.kind != "index" or (
-            target.symbol not in excluded and not is_beijing_exchange_index(target.symbol)
-        )
+        target
+        for target in request.targets
+        if target.kind != "index"
+        or (target.symbol not in excluded and not is_beijing_exchange_index(target.symbol))
     ]
     return (
         read_market_page_quotes(request.model_copy(update={"targets": targets}))
-        if targets else MarketPageQuotesRead()
+        if targets
+        else MarketPageQuotesRead()
     )
 
 

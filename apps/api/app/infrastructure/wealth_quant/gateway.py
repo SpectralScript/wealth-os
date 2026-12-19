@@ -89,6 +89,7 @@ from app.domain.adjustment_proposals import (
     AdjustmentResult,
     Scenario,
 )
+from app.domain.execution_identity import content_hash
 from app.domain.fixed_backtest import ARTIFACT_KIND as BACKTEST_ARTIFACT_KIND
 from app.domain.fixed_backtest import (
     FixedBacktestCreate,
@@ -102,7 +103,6 @@ from app.domain.model_experiments import ModelExperimentPlan, ModelExperimentRec
 from app.domain.model_validation import ModelDevelopmentValidation, ModelValidationInput
 from app.domain.portfolio_admission import AdmissionResult, AdmissionSource, AdmissionStudyRequest
 from app.domain.portfolio_risk import CASH_ASSET
-from app.domain.risk_execution import content_hash
 from app.domain.strategy_applications import (
     PortfolioInput,
     StrategyPolicySnapshot,
@@ -905,8 +905,13 @@ class WealthQuantGateway(QuantGateway):
         )
 
     def preview_factor(
-        self, name: str, *, workspace_key: str, allowed_versions: tuple[str, ...],
-        bounds: tuple[date, date] | None, authorized_symbols: tuple[str, ...],
+        self,
+        name: str,
+        *,
+        workspace_key: str,
+        allowed_versions: tuple[str, ...],
+        bounds: tuple[date, date] | None,
+        authorized_symbols: tuple[str, ...],
         expanded: bool = False,
         closed_through: date | None = None,
         object_type: str | None = None,
@@ -921,8 +926,11 @@ class WealthQuantGateway(QuantGateway):
         self._require_risk_operation()
         try:
             return preview(
-                self._runtime_root, name, workspace_key=workspace_key,
-                allowed_versions=allowed_versions, bounds=bounds,
+                self._runtime_root,
+                name,
+                workspace_key=workspace_key,
+                allowed_versions=allowed_versions,
+                bounds=bounds,
                 authorized_symbols=authorized_symbols,
                 execution_identity=self._loaded_environment_id,
                 expanded=expanded,
@@ -938,23 +946,39 @@ class WealthQuantGateway(QuantGateway):
             raise QuantGatewayArtifactError("因子自动预览未完成，请检查标准数据。") from error
 
     def model_publications(
-        self, *, workspace_key: str, allowed_versions: tuple[str, ...], through: date,
-        authorization: str, task: str | None = None, horizon: int | None = None,
-        variant: str | None = None, publication_id: str | None = None,
-        include_result: bool = False, limit: int = 100,
+        self,
+        *,
+        workspace_key: str,
+        allowed_versions: tuple[str, ...],
+        through: date,
+        authorization: str,
+        task: str | None = None,
+        horizon: int | None = None,
+        variant: str | None = None,
+        publication_id: str | None = None,
+        include_result: bool = False,
+        limit: int = 100,
     ) -> list[dict[str, Any]]:
         from app.infrastructure.wealth_quant.prediction_research import publications
 
         self._require_risk_operation()
         return publications(
-            self._runtime_root, workspace_key=workspace_key, allowed_versions=allowed_versions,
-            through=through, authorization=authorization, task=task, horizon=horizon,
-            variant=variant, publication_id=publication_id,
-            include_result=include_result, limit=limit,
+            self._runtime_root,
+            workspace_key=workspace_key,
+            allowed_versions=allowed_versions,
+            through=through,
+            authorization=authorization,
+            task=task,
+            horizon=horizon,
+            variant=variant,
+            publication_id=publication_id,
+            include_result=include_result,
+            limit=limit,
         )
 
     def factor_input_readiness(
-        self, sources: tuple[tuple[str, tuple[str, ...]], ...],
+        self,
+        sources: tuple[tuple[str, tuple[str, ...]], ...],
     ) -> dict[str, list[str]]:
         from app.infrastructure.wealth_quant.factor_publications import input_readiness
 
@@ -965,9 +989,14 @@ class WealthQuantGateway(QuantGateway):
             raise QuantGatewayArtifactError("授权标准输入目录暂不可读。") from error
 
     def factor_publications(
-        self, kind: FactorPublicationKind, *, workspace_key: str,
-        allowed_versions: tuple[str, ...], bounds: tuple[date, date] | None,
-        authorized_symbols: tuple[str, ...], subject: str | None = None,
+        self,
+        kind: FactorPublicationKind,
+        *,
+        workspace_key: str,
+        allowed_versions: tuple[str, ...],
+        bounds: tuple[date, date] | None,
+        authorized_symbols: tuple[str, ...],
+        subject: str | None = None,
         identifier: str | None = None,
     ) -> Sequence[Mapping[str, object]]:
         from app.infrastructure.wealth_quant.factor_publications import read
@@ -975,9 +1004,14 @@ class WealthQuantGateway(QuantGateway):
         self._require_risk_operation()
         try:
             return read(
-                self._runtime_root, kind, workspace_key=workspace_key,
-                allowed_versions=allowed_versions, bounds=bounds,
-                authorized_symbols=authorized_symbols, subject=subject, identifier=identifier,
+                self._runtime_root,
+                kind,
+                workspace_key=workspace_key,
+                allowed_versions=allowed_versions,
+                bounds=bounds,
+                authorized_symbols=authorized_symbols,
+                subject=subject,
+                identifier=identifier,
             )
         except (OSError, ValueError, RuntimeError) as error:
             raise QuantGatewayArtifactError("因子研究报告读取失败，请核对发布制品。") from error

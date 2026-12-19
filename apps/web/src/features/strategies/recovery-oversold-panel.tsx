@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
 import { MetricHistoryButton, type HistoryMetric, type HistorySubject } from "@/features/metrics/metric-history";
@@ -118,11 +119,11 @@ export function RecoveryOversoldPanel({ result, history }: { result: Assessment;
 
   return <Card asChild variant="inset" density="compact">
     <section id="recovery-oversold" className="scroll-mt-24" aria-labelledby={id}>
-      <CardContent className="grid min-w-0 gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <CardContent layout="grid" spacing="compact">
+        <InlineGroup justify="between">
           <CardTitle asChild><h3 id={id}>{recoveryPhaseLabel("PH0")} · 判定面板</h3></CardTitle>
           <p className="text-xs text-muted-foreground">本阶段仅用于超跌观察</p>
-        </div>
+        </InlineGroup>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1" aria-live="polite">
           <StatusPill tone={passed === true ? "ok" : passed === false ? "neutral" : "degraded"}>{conclusion}</StatusPill>
           <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">

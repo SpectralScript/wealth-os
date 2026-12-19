@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,7 @@ import { RunPhase } from "@/features/program-runs/run-presenters";
 import { createRequestId } from "@/lib/api/core";
 import { dispatchStrategy, fetchStrategyRuns, type StrategyApplication } from "@/lib/api/strategy-applications";
 
-import { Pager } from "@/components/ui/cursor-pager";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 
 export function runHref(runId: string) {
   return `/tasks/runs?operation=strategy.run&runId=${encodeURIComponent(runId)}#run-detail`;
@@ -25,7 +25,7 @@ export function StrategyApplicationRuns({ token, owner, application, canDispatch
 }) {
   const client = useQueryClient();
   const requestKey = useRef<string | null>(null);
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const key = ["strategy-application-runs", owner, application.id];
   const list = useQuery({
     queryKey: [...key, cursor],
@@ -67,12 +67,12 @@ export function StrategyApplicationRuns({ token, owner, application, canDispatch
     {list.data?.items.length ? <ul className="flex min-w-0 flex-col gap-2">
       {list.data.items.map((run) => <li key={run.run_id} className="flex flex-wrap items-center gap-2">
         <RunPhase phase={run.phase} />
-        <Button asChild variant="link" className="h-auto p-0">
+        <Button asChild variant="outline" size="sm" className="h-auto min-h-9 max-w-full whitespace-normal">
           <Link href={runHref(run.run_id)}>查看运行 {run.run_id.slice(0, 8)}</Link>
         </Button>
       </li>)}
     </ul> : null}
     {list.data && (cursor || list.data.next_cursor)
-      ? <Pager cursor={cursor} next={list.data.next_cursor} onChange={setCursor} /> : null}
+      ? <Pager label="策略运行" path={cursorPath} next={list.data.next_cursor} disabled={list.isFetching} onChange={setCursor} /> : null}
   </section>;
 }

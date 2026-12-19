@@ -1,32 +1,26 @@
 "use client";
 
+import { instrumentLink } from "@/features/market/instrument-link";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
+import { PagedItems } from "@/components/ui/paged-items";
+import { CardGrid } from "@/components/layout/page-layout";
+import { ActionLink } from "@/components/layout/action-link";
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { factorComparisonHref } from "@/lib/api/factor-comparisons";
 import { useState } from "react";
 
-import { Fact } from "@/components/ui/fact-grid";
+import { InlineGroup } from "@/components/layout/inline-group";
+import { Fact, FactGrid } from "@/components/ui/fact-grid";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardHeading, CardTitle } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { useNotifications } from "@/components/ui/notification";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableColumns, TableRow } from "@/components/ui/table";
 import { ApiClientError, createRequestId } from "@/lib/api/core";
 import {
   cancelRun,
@@ -68,7 +62,8 @@ export function RunDetailPanel({
 }) {
   const queryClient = useQueryClient();
   const { notify } = useNotifications();
-  const [eventBefore, setEventBefore] = useState<string>();
+  const [eventCursor, setEventBefore, eventPath] = useCursorPager();
+  const eventBefore = eventCursor || undefined;
   const [keys] = useState(() => ({
     cancel: createRequestId(),
     retry: createRequestId(),
@@ -149,16 +144,16 @@ export function RunDetailPanel({
     : undefined;
   const value = result.isSuccess ? result.data.result : data.result_projection;
   return (
-    <div className="flex min-w-0 flex-col gap-5">
+    <ContentLayout spacing="roomy">
       <Card>
         <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <InlineGroup justify="between" spacing="default">
             <CardTitle>{run.operation === "model.validate" ? "模型开发验证详情" : run.operation === "model.baseline" ? "基线训练详情" : run.operation === "backtest.fixed" ? "固定回测详情" : "运行详情"}</CardTitle>
             <RunPhase phase={run.phase} />
-          </div>
+          </InlineGroup>
           <CardDescription className="break-all">{run.operation === "strategy.run" ? "宿主 ProgramRun · " : ""}{runId}</CardDescription>
         </CardHeader>
-        <CardContent className="flex min-w-0 flex-col gap-5">
+        <CardContent layout="stack" spacing="roomy">
           {run.phase === "cancelling" ? (
             <Alert>
               <AlertTitle>等待确认退出</AlertTitle>
@@ -213,7 +208,7 @@ export function RunDetailPanel({
               </Link>
             </p>
           ) : null}
-          <div className="flex flex-wrap gap-2" aria-label="运行操作">
+          <InlineGroup align="stretch" aria-label="运行操作">
             {run.can_cancel ? (
               <Button
                 variant="outline"
@@ -268,7 +263,7 @@ export function RunDetailPanel({
             >
               刷新详情
             </Button>
-          </div>
+          </InlineGroup>
           {command.isPending ? (
             <p role="status" className="text-sm text-muted-foreground">
               正在提交操作，请稍候…
@@ -304,10 +299,8 @@ export function RunDetailPanel({
         </>
       ) : null}
       <Card>
-        <CardHeader>
-          <CardTitle>结果</CardTitle>
-          <CardDescription>
-            {result.isSuccess
+        <CardHeading title="结果"
+          description={result.isSuccess
               ? "原始结果的内容与引用已验证一致。"
               : value
                 ? "以下是本次运行保存的结果摘要。"
@@ -315,32 +308,30 @@ export function RunDetailPanel({
                   ? run.has_result
                     ? "原始结果已保存，可修复缺失的展示。"
                     : "本次运行未保留可展示的结果。"
-                  : "结果仅在执行成功后可用。"}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex min-w-0 flex-col gap-4">
+                  : "结果仅在执行成功后可用。"} />
+        <CardContent layout="stack">
           {strategySnapshot?.model_binding ? <StrategyModelFacts binding={strategySnapshot.model_binding} /> : null}
           {value ? (
-            run.operation === "data.prepare" ? <dl className="grid gap-3 text-sm sm:grid-cols-2">
+            run.operation === "data.prepare" ? <FactGrid columns={2} className="gap-3 text-sm">
               <Fact label="标准数据类型">{String(value.data_name)}</Fact>
               <Fact label="历史保真度">当前重述</Fact>
               <Fact label="固定版本">{String(value.version_id)}</Fact>
               <Fact label="原始计划">{String(value.plan_id)}</Fact>
               <Fact label="物理记录">{String(value.physical_rows)} 行</Fact>
-              <Fact label="查看已授权数据"><Link className="underline" href="/data/assets?item=cn_a_daily_bars&feature=storage">查看固定数据版本</Link></Fact>
-            </dl> : run.operation === "dataset.create" ? <dl className="grid min-w-0 gap-3 text-sm sm:grid-cols-2">
+              <Fact label="查看已授权数据"><ActionLink href="/data/assets?item=cn_a_daily_bars&feature=storage">查看固定数据版本</ActionLink></Fact>
+            </FactGrid> : run.operation === "dataset.create" ? <FactGrid columns={2} className="gap-3 text-sm">
               <Fact label="锁定的数据集">{String(value.dataset_id)}</Fact>
               <Fact label="宿主输入配置">{String(value.configuration_id)}</Fact>
               <Fact label="历史保真度">{String(value.history_mode)}</Fact>
               <Fact label="冻结区间">{String(value.start)} 至 {String(value.end)}</Fact>
-              <Fact label="查看输入数据"><Link className="underline" href="/data/assets?item=cn_a_daily_bars&feature=inputs">在输入配置中核对该数据集</Link></Fact>
-            </dl> : run.operation === "dataset.check" ? <dl className="grid min-w-0 gap-3 text-sm sm:grid-cols-2">
+              <Fact label="查看输入数据"><ActionLink href="/data/assets?item=cn_a_daily_bars&feature=inputs">在输入配置中核对该数据集</ActionLink></Fact>
+            </FactGrid> : run.operation === "dataset.check" ? <FactGrid columns={2} className="gap-3 text-sm">
               <div><dt>验证范围</dt><dd>所选股票池与特征；未运行模型或策略</dd></div>
               <div><dt>输入检查结果</dt><dd>{value.ready === true ? "已通过质量检查" : "暂无有效的检查结果"}</dd></div>
               <div className="sm:col-span-2"><dt>锁定的数据集</dt><dd className="break-all font-mono text-xs">{String(value.dataset_id)}</dd></div>
               <div className="sm:col-span-2"><dt>质量规则校验值</dt><dd className="break-all font-mono text-xs">{String(value.policy_hash)}</dd></div>
               <div className="sm:col-span-2"><dt>来源快照</dt><dd className="break-all font-mono text-xs">{String(value.snapshot_id)}</dd></div>
-            </dl> : run.operation === "factor.evaluate" ? (
+            </FactGrid> : run.operation === "factor.evaluate" ? (
               <>
                 {run.status === "SUCCEEDED" && run.has_result ? <Button asChild variant="outline" size="sm" className="w-fit"><Link href={factorComparisonHref(runId)}>用于比较</Link></Button> : null}
                 {result.isSuccess ? (
@@ -353,7 +344,7 @@ export function RunDetailPanel({
                 )}
               </>
             ) : run.operation === "model.baseline" ? (
-              <dl className="grid min-w-0 gap-3 text-sm sm:grid-cols-2">
+              <FactGrid columns={2} className="gap-3 text-sm">
                 <Fact label="训练样本">{String(value.training_count)}</Fact>
                 <Fact label="验证区间预测">{String(value.prediction_count)}</Fact>
                 <Fact label="训练数据集">{String(value.training_dataset_id)}</Fact>
@@ -362,7 +353,7 @@ export function RunDetailPanel({
                 <Fact label="预测表摘要">{String(value.prediction_hash)}</Fact>
                 <Fact label="模型文件校验值">{String((value.model_reference as Record<string, unknown> | undefined)?.artifact_hash ?? "")}</Fact>
                 <Fact label="预测文件校验值">{String((value.prediction_reference as Record<string, unknown> | undefined)?.artifact_hash ?? "")}</Fact>
-              </dl>
+              </FactGrid>
             ) : run.operation === "model.validate" ? <ModelValidationFacts value={value} />
             : run.operation === "strategy.run" ? (
               <>
@@ -396,14 +387,14 @@ export function RunDetailPanel({
             </EmptyState>
           )}
           {data.result_reference ? (result.isSuccess && reportOperation(run.operation) ? null : (
-            <dl className="grid gap-3 text-sm sm:grid-cols-2">
+            <FactGrid columns={2} className="gap-3 text-sm">
               <Fact label="内容标识">
                 {String(data.result_reference.artifact_hash)}
               </Fact>
               <Fact label="清单标识">
                 {String(data.result_reference.manifest_hash)}
               </Fact>
-            </dl>
+            </FactGrid>
           )) : (
             <p className="text-xs text-muted-foreground">
               {run.operation === "dataset.check" ? "本次仅检查已锁定的输入数据。标签是否已有完整的后续收益、市场覆盖是否齐全，以及数据在历史时点是否可用，仍需单独验证。" : run.operation === "dataset.create" ? "数据集由 WealthQuant 保存，Wealth OS 记录锁定的配置和输入编号。研究质量需另行验证。" : run.operation === "data.prepare" ? "标准数据由 WealthQuant 保存。任务中断后，可按原有计划继续发布。" : run.persist_result
@@ -413,64 +404,52 @@ export function RunDetailPanel({
           )}
         </CardContent>
       </Card>
-      <div className="grid min-w-0 gap-5 xl:grid-cols-2">
+      <CardGrid aria-label="运行过程" layout="pair">
         <Card className="min-w-0">
-          <CardHeader>
-            <CardTitle>尝试记录</CardTitle>
-            <CardDescription>
-              每次重跑独立计数；恢复已保存结果保留原尝试。
-            </CardDescription>
-          </CardHeader>
+          <CardHeading title="尝试记录"
+            description="每次重跑独立计数；恢复已保存结果保留原尝试。" />
           <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>尝试</TableHead>
-                  <TableHead>状态</TableHead>
-                  <TableHead>开始 / 结束</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.attempts.map((attempt) => (
-                  <TableRow key={attempt.number}>
-                    <TableCell>{attempt.number}</TableCell>
-                    <TableCell>
-                      <Badge variant="secondary">
-                        {
+            <PagedItems items={data.attempts} label="尝试记录">{(visible) => (
+              <Table>
+                <TableColumns columns={["尝试", "状态", "开始 / 结束"]} />
+                <TableBody>
+                  {visible.map((attempt) => (
+                    <TableRow key={attempt.number}>
+                      <TableCell>{attempt.number}</TableCell>
+                      <TableCell>
+                        <Badge variant="secondary">
                           {
-                            QUEUED: "排队",
-                            RUNNING: "执行",
-                            SUCCEEDED: "成功",
-                            FAILED: "失败",
-                            CANCELLED: "取消",
-                          }[attempt.status]
-                        }
-                      </Badge>
-                      {attempt.failure_code ? (
-                        <p className="mt-1 break-all text-xs">
-                          {attempt.failure_code}
-                        </p>
-                      ) : null}
-                    </TableCell>
-                    <TableCell className="text-xs">
-                      {formatChinaDateTime(attempt.started_at)}
-                      <br />
-                      {formatChinaDateTime(attempt.finished_at)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                            {
+                              QUEUED: "排队",
+                              RUNNING: "执行",
+                              SUCCEEDED: "成功",
+                              FAILED: "失败",
+                              CANCELLED: "取消",
+                            }[attempt.status]
+                          }
+                        </Badge>
+                        {attempt.failure_code ? (
+                          <p className="mt-1 break-all text-xs">
+                            {attempt.failure_code}
+                          </p>
+                        ) : null}
+                      </TableCell>
+                      <TableCell className="text-xs">
+                        {formatChinaDateTime(attempt.started_at)}
+                        <br />
+                        {formatChinaDateTime(attempt.finished_at)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}</PagedItems>
           </CardContent>
         </Card>
         <Card className="min-w-0">
-          <CardHeader>
-            <CardTitle>运行事件</CardTitle>
-            <CardDescription>
-              仅含本人可见的宿主事件，不包含进程原始输出。
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex min-w-0 flex-col gap-4">
+          <CardHeading title="运行事件"
+            description="仅含本人可见的宿主事件，不包含进程原始输出。" />
+          <CardContent layout="stack">
             {events.isPending ? (
               <LoadingState>正在读取运行事件…</LoadingState>
             ) : events.isError ? (
@@ -495,76 +474,54 @@ export function RunDetailPanel({
                 ))}
               </ol>
             )}
-            <div className="flex flex-wrap gap-2">
-              {eventBefore ? (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setEventBefore(undefined)}
-                >
-                  返回最新事件
-                </Button>
-              ) : null}
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={!events.data?.next_cursor}
-                onClick={() =>
-                  setEventBefore(events.data?.next_cursor ?? undefined)
-                }
-              >
-                更早事件
-              </Button>
-            </div>
+            <Pager label="运行事件" path={eventPath} next={events.data?.next_cursor} disabled={events.isFetching}
+              onChange={setEventBefore} />
           </CardContent>
         </Card>
-      </div>
-      <div className="grid min-w-0 gap-5 xl:grid-cols-2">
-        <Card className="min-w-0">
-          <CardHeader>
-            <CardTitle>冻结输入</CardTitle>
-            <CardDescription>本次计算与重试使用同一份输入。</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all text-xs">
-              {JSON.stringify(data.input_snapshot, null, 2)}
-            </pre>
-          </CardContent>
-        </Card>
-        <Card className="min-w-0">
-          <CardHeader>
-            <CardTitle>执行环境与身份</CardTitle>
-            <CardDescription>
-              通过固定环境调用 WealthQuant 基础库。
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <dl className="grid gap-3 sm:grid-cols-2">
-              <Fact label="量化库">
-                WealthQuant {data.environment.wealth_quant_version}
-              </Fact>
-              <Fact label="Python 与平台">
-                {data.environment.python} · {data.environment.platform}
-              </Fact>
-              <Fact label="运行校验值">{data.fingerprint}</Fact>
-              <Fact label="环境配置">{data.environment.profile_id}</Fact>
-              {data.environment.dependency_mode === "source" ? (
-                <>
-                  <Fact label="源码提交">{data.environment.source_commit}</Fact>
-                  <Fact label="源码内容摘要">{data.environment.source_tree_sha256}</Fact>
-                  <Fact label="开发依赖锁">{data.environment.dependency_lock_sha256}</Fact>
-                </>
-              ) : (
-                <Fact label="历史 wheel 摘要">{data.environment.wheel_sha256}</Fact>
-              )}
-              <Fact label="恢复次数 / 结果摘要版本">
-                {data.recovery_attempts} / {data.projection_version}
-              </Fact>
-            </dl>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+      </CardGrid>
+      <details>
+        <summary>核对冻结输入、源码与执行环境</summary>
+        <CardGrid aria-label="输入与执行环境" layout="pair">
+          <Card className="min-w-0">
+            <CardHeading title="冻结输入"
+              description="本次计算与重试使用同一份输入。" />
+            <CardContent>
+              <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all text-xs">
+                {JSON.stringify(data.input_snapshot, null, 2)}
+              </pre>
+            </CardContent>
+          </Card>
+          <Card className="min-w-0">
+            <CardHeading title="执行环境与身份"
+              description="通过固定环境调用 WealthQuant 基础库。" />
+            <CardContent>
+              <FactGrid columns={2} className="gap-3">
+                <Fact label="量化库">
+                  WealthQuant {data.environment.wealth_quant_version}
+                </Fact>
+                <Fact label="Python 与平台">
+                  {data.environment.python} · {data.environment.platform}
+                </Fact>
+                <Fact label="运行校验值">{data.fingerprint}</Fact>
+                <Fact label="环境配置">{data.environment.profile_id}</Fact>
+                {data.environment.dependency_mode === "source" ? (
+                  <>
+                    <Fact label="源码提交">{data.environment.source_commit}</Fact>
+                    <Fact label="源码内容摘要">{data.environment.source_tree_sha256}</Fact>
+                    <Fact label="开发依赖锁">{data.environment.dependency_lock_sha256}</Fact>
+                  </>
+                ) : (
+                  <Fact label="历史 wheel 摘要">{data.environment.wheel_sha256}</Fact>
+                )}
+                <Fact label="恢复次数 / 结果摘要版本">
+                  {data.recovery_attempts} / {data.projection_version}
+                </Fact>
+              </FactGrid>
+            </CardContent>
+          </Card>
+        </CardGrid>
+      </details>
+    </ContentLayout>
   );
 }
 
@@ -584,7 +541,7 @@ function RiskValues({ value }: { value: Record<string, unknown> }) {
         )
       : "未提供";
   return (
-    <div className="flex min-w-0 flex-col gap-5">
+    <ContentLayout spacing="roomy">
       <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {Object.entries(fields).map(([key, label]) => (
           <Fact key={key} label={label}>
@@ -596,22 +553,17 @@ function RiskValues({ value }: { value: Record<string, unknown> }) {
       typeof contributions === "object" &&
       !Array.isArray(contributions) ? (
         <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>资产</TableHead>
-              <TableHead>方差贡献</TableHead>
-            </TableRow>
-          </TableHeader>
+          <TableColumns columns={["资产", "方差贡献"]} />
           <TableBody>
             {Object.entries(contributions).map(([asset, amount]) => (
               <TableRow key={asset}>
-                <TableCell>{asset}</TableCell>
+                <TableCell>{instrumentLink(asset)}</TableCell>
                 <TableCell>{format(amount)}</TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
       ) : null}
-    </div>
+    </ContentLayout>
   );
 }

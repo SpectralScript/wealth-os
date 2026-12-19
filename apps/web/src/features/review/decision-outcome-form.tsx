@@ -1,16 +1,19 @@
 "use client";
 
+import { useStockLabel } from "@/features/market/stock-label";
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
+import { DatePickerField } from "@/components/ui/date-picker-field";
+import { TextareaField } from "@/components/ui/input-field";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardHeading, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Pager } from "@/components/ui/cursor-pager";
-import { DatePicker } from "@/components/ui/date-picker";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -109,7 +112,7 @@ export function DecisionOutcomeForm({ token, owner, decision, replaces, onSaved,
         <CardTitle asChild><h2>{replaces ? "追加复核" : "核验执行结果"}</h2></CardTitle>
         <Button type="button" variant="outline" size="sm" disabled={busy} onClick={onCancel}>取消复核</Button>
       </CardHeader>
-      <CardContent className="flex min-w-0 flex-col gap-4">
+      <CardContent layout="stack">
         {onUseLatest && <Alert>
           <AlertTitle>已保存的复核版本已更新</AlertTitle>
           <AlertDescription className="flex flex-col items-start gap-2">
@@ -142,16 +145,14 @@ export function DecisionOutcomeForm({ token, owner, decision, replaces, onSaved,
     {preview.data && <>
       <DecisionOutcomeEvidence record={preview.data} />
       <Card>
-        <CardHeader><CardTitle asChild><h2>保存人工复盘</h2></CardTitle></CardHeader>
+        <CardHeading level={2} title="保存人工复盘" />
         <CardContent>
           <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); submit(); }}>
-            <FieldGroup className="grid gap-4 sm:grid-cols-2">
-              <Field><FieldLabel htmlFor="outcome-assessment">核验依据</FieldLabel>
-                <Textarea id="outcome-assessment" value={assessment} maxLength={1000} required disabled={busy}
-                  onChange={(event) => setAssessment(event.target.value)} /></Field>
-              <Field><FieldLabel htmlFor="outcome-difference">{needsDifference ? "差异与原因" : "差异与原因（可选）"}</FieldLabel>
-                <Textarea id="outcome-difference" value={difference} maxLength={1000} required={needsDifference} disabled={busy}
-                  onChange={(event) => setDifference(event.target.value)} /></Field>
+            <FieldGroup layout="pair">
+              <TextareaField label="核验依据" id="outcome-assessment" value={assessment} maxLength={1000} required disabled={busy}
+                onChange={(event) => setAssessment(event.target.value)} />
+              <TextareaField label={needsDifference ? "差异与原因" : "差异与原因（可选）"} id="outcome-difference" value={difference} maxLength={1000} required={needsDifference} disabled={busy}
+                onChange={(event) => setDifference(event.target.value)} />
               <Field className="sm:col-span-2"><FieldLabel htmlFor="outcome-review">复盘结论</FieldLabel>
                 <Textarea id="outcome-review" value={review} maxLength={1000} required disabled={busy}
                   onChange={(event) => setReview(event.target.value)} /></Field>
@@ -161,9 +162,8 @@ export function DecisionOutcomeForm({ token, owner, decision, replaces, onSaved,
                 <Field><FieldLabel htmlFor={`outcome-action-${row.key}`}>改进行动 {index + 1}</FieldLabel>
                   <Input id={`outcome-action-${row.key}`} value={row.description} maxLength={1000} required disabled={busy}
                     onChange={(event) => updateAction(row.key, { description: event.target.value })} /></Field>
-                <Field><FieldLabel htmlFor={`outcome-due-${row.key}`}>期限（可选）</FieldLabel>
-                  <DatePicker aria-label={`行动 ${index + 1} 期限`} id={`outcome-due-${row.key}`} value={row.due_on}
-                    onChange={(value) => updateAction(row.key, { due_on: value })} disabled={busy} /></Field>
+                <DatePickerField label="期限（可选）" aria-label={`行动 ${index + 1} 期限`} id={`outcome-due-${row.key}`} value={row.due_on}
+                  onChange={(value) => updateAction(row.key, { due_on: value })} disabled={busy} />
                 <Button type="button" variant="outline" className="sm:mt-6" disabled={busy}
                   onClick={() => setActions((rows) => rows.filter((item) => item.key !== row.key))}>移除行动 {index + 1}</Button>
               </FieldGroup>)}
@@ -187,7 +187,8 @@ type Scope = { token: string; owner: string; portfolio: string; account: string 
 function TradePicker({ token, owner, portfolio, account, decision, selected, onSelected, disabled }: Scope & {
   decision: DecisionRead; selected: TradeChoice[]; onSelected: (next: TradeChoice[]) => void; disabled: boolean;
 }) {
-  const [cursor, setCursor] = useState("");
+  const stockLabel = useStockLabel();
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const [batchId, setBatchId] = useState("");
   const query = useQuery({
     queryKey: ["outcome-batches", owner, account, cursor],
@@ -204,7 +205,7 @@ function TradePicker({ token, owner, portfolio, account, decision, selected, onS
   const eligible = batch.data?.rows.filter((row) => row.record_type === "trade"
     && Date.parse(String(row.normalized_data.traded_at)) >= Date.parse(decision.confirmed_at)) ?? [];
   const params = new URLSearchParams({ portfolio, account });
-  return <div className="flex flex-col gap-3">
+  return <ContentLayout spacing="compact">
     {query.isPending && <LoadingState>正在读取确认账单</LoadingState>}
     {query.isError && <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} />}
     {query.isSuccess && !options.length && <EmptyState title="当前页无已确认账单"
@@ -212,7 +213,7 @@ function TradePicker({ token, owner, portfolio, account, decision, selected, onS
       先确认本人账户的券商账单。
     </EmptyState>}
     <AccountSelect id="outcome-batch" label="已确认账单批次" value={batchId} options={options} onChange={setBatchId} disabled={disabled} />
-    {(cursor || query.data?.next_cursor) && <Pager cursor={cursor} next={query.data?.next_cursor ?? null}
+    {(cursor || query.data?.next_cursor) && <Pager label="外部事实" path={cursorPath} next={query.data?.next_cursor ?? null}
       onChange={(value) => { setCursor(value); setBatchId(""); }} disabled={disabled} />}
     {batchId && batch.isPending && <LoadingState>正在读取已确认成交</LoadingState>}
     {batch.isError && <ApiErrorAlert error={batch.error} onRetry={() => void batch.refetch()} />}
@@ -220,7 +221,7 @@ function TradePicker({ token, owner, portfolio, account, decision, selected, onS
     {posting && eligible.map((row) => {
       const id = `outcome-trade-${row.row_number}`;
       const chosen = selected.some((item) => item.posting_id === posting.id && item.row_number === row.row_number);
-      const label = `第 ${row.row_number} 行 · ${row.normalized_data.symbol} · ${row.normalized_data.side === "buy" ? "买入" : "卖出"} ${row.normalized_data.quantity}`;
+      const label = `第 ${row.row_number} 行 · ${stockLabel(String(row.normalized_data.symbol ?? "—"))} · ${row.normalized_data.side === "buy" ? "买入" : "卖出"} ${row.normalized_data.quantity}`;
       return <Field key={id} orientation="horizontal">
         <Checkbox id={id} checked={chosen} disabled={disabled || (!chosen && selected.length >= 12)}
           onCheckedChange={(checked) => onSelected(checked === true
@@ -238,41 +239,41 @@ function TradePicker({ token, owner, portfolio, account, decision, selected, onS
         </li>)}
       </ul>
     </div>}
-  </div>;
+  </ContentLayout>;
 }
 
 function ValuationPicker({ token, owner, portfolio, account, selected, value, onChange, disabled }: Scope & {
   selected: TradeChoice[]; value: string; onChange: (id: string) => void; disabled: boolean;
 }) {
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const query = useQuery({
     queryKey: ["outcome-valuations", owner, account, cursor],
     queryFn: ({ signal }) => fetchValuations(token, portfolio, account, cursor || null, signal), retry: false,
   });
   const options = (query.data?.items ?? []).filter((row) => selected.some((item) => item.posting_id === row.checkpoint_id))
     .map((row) => ({ id: row.id, name: `${formatChinaDateTime(row.valued_at)} · ${row.id.slice(0, 8)}` }));
-  return <div className="flex flex-col gap-3">
+  return <ContentLayout spacing="compact">
     {query.isError && <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} />}
     <AccountSelect id="outcome-valuation" label="执行后估值（可选）" value={value || none}
       options={[{ id: none, name: "本次只核对成交" }, ...options]}
       onChange={(id) => onChange(id === none ? "" : id)} disabled={disabled || query.isPending} />
-    {(cursor || query.data?.next_cursor) && <Pager cursor={cursor} next={query.data?.next_cursor ?? null}
+    {(cursor || query.data?.next_cursor) && <Pager label="估值记录" path={cursorPath} next={query.data?.next_cursor ?? null}
       onChange={(next) => { onChange(""); setCursor(next); }} disabled={disabled} />}
-  </div>;
+  </ContentLayout>;
 }
 
 function BenchmarkPicker({ token, owner, benchmark, symbol, onBenchmark, onSymbol, disabled }: Scope & {
   benchmark: string; symbol: string; onBenchmark: (id: string) => void; onSymbol: (value: string) => void; disabled: boolean;
 }) {
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const query = useQuery({
     queryKey: ["outcome-benchmark-versions", owner, cursor],
     queryFn: ({ signal }) => new DataPlatformClient(token).listFixedDataVersions("cn_index_daily_bars", cursor || null, signal),
     retry: false,
   });
-  return <div className="flex flex-col gap-3">
+  return <ContentLayout spacing="compact">
     {query.isError && <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} />}
-    <FieldGroup className="grid gap-4 sm:grid-cols-2">
+    <FieldGroup layout="pair">
       <AccountSelect id="outcome-benchmark" label="固定价格指数版本（可选）" value={benchmark || none}
         options={[{ id: none, name: "本次不附区间归因" }, ...(query.data?.items ?? []).map((row) => ({ id: row.id, name: row.label }))]}
         onChange={(id) => onBenchmark(id === none ? "" : id)} disabled={disabled || query.isPending} />
@@ -282,7 +283,7 @@ function BenchmarkPicker({ token, owner, benchmark, symbol, onBenchmark, onSymbo
         <FieldDescription>使用该固定价格指数版本中的代码。</FieldDescription>
       </Field>}
     </FieldGroup>
-    {(cursor || query.data?.next_cursor) && <Pager cursor={cursor} next={query.data?.next_cursor ?? null}
+    {(cursor || query.data?.next_cursor) && <Pager label="数据版本" path={cursorPath} next={query.data?.next_cursor ?? null}
       onChange={(next) => { onBenchmark(""); setCursor(next); }} disabled={disabled} />}
-  </div>;
+  </ContentLayout>;
 }

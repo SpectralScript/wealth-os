@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { WorkspaceBoardTable } from "@/components/layout/workspace-board-table";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { FactGrid } from "@/components/ui/fact-grid";
 import { FieldGroup } from "@/components/ui/field";
 import { SelectField } from "@/components/ui/select-field";
@@ -43,14 +43,10 @@ export function MarketDirectionValidation({ report, activeHorizon }: {
   const forwardMetrics = Object.entries(report.forward.periods.find((row) => row.horizon === activeHorizon)?.metrics ?? {});
   if (!period) return null;
   return <Card variant="inset" density="compact">
-    <CardHeader>
-      <CardTitle asChild><h3>M02 分周期优化与前瞻验证</h3></CardTitle>
-      <CardDescription>
-        共同样本从 {period.test_from} 至 {period.test_through}，覆盖 {count.format(common?.dates ?? 0)} 个中证全指预测日。
-        历史对照沿用 1、5、20、60 日各自的固定判定门槛。
-      </CardDescription>
-    </CardHeader>
-    <CardContent className="grid min-w-0 gap-4">
+    <CardHeading title="M02 分周期优化与前瞻验证"
+      description={<>共同样本从 {period.test_from} 至 {period.test_through}，覆盖 {count.format(common?.dates ?? 0)} 个中证全指预测日。
+        历史对照沿用 1、5、20、60 日各自的固定判定门槛。</>} />
+    <CardContent layout="grid">
       <WorkspaceBoardTable label="四周期前瞻留档" rows={report.forward.periods}
         rowKey={(row) => String(row.horizon)} columns={[
           { id: "horizon", label: "周期", render: (row) => `${row.horizon} 日` },

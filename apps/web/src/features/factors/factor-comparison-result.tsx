@@ -1,10 +1,14 @@
 "use client";
 
+import { useStockLabel } from "@/features/market/stock-label";
+import { ActionLink } from "@/components/layout/action-link";
+import { InlineGroup } from "@/components/layout/inline-group";
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { useId, useState } from "react";
 
 import { WorkspaceBoardHeader, WorkspaceBoardHighlights } from "@/components/layout/workspace-board-layout";
+import { TextareaField } from "@/components/ui/input-field";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
@@ -13,8 +17,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Textarea } from "@/components/ui/textarea";
+import { Table, TableBody, TableCell, TableColumns, TableHead, TableRow } from "@/components/ui/table";
 import { saveComparisonView, type ComparisonSave, type FactorComparison } from "@/lib/api/factor-comparisons";
 
 import { comparisonRows, loadComparisonExport } from "./factor-export";
@@ -43,11 +46,11 @@ export function FactorComparisonResult({ token, owner, result, refreshing }: {
   return (
     <Card>
       <WorkspaceBoardHeader title="固定结果比较" />
-      <CardContent className="flex min-w-0 flex-col gap-4">
-        <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+      <CardContent layout="stack">
+        <ContentLayout layout="pair">
           <RunIdentity label="左侧" run={left} />
           <RunIdentity label="右侧" run={right} />
-        </div>
+        </ContentLayout>
         {differences.length ? (
           <Alert>
             <AlertTitle>当前两条评估不可比</AlertTitle>
@@ -70,15 +73,16 @@ export function FactorComparisonResult({ token, owner, result, refreshing }: {
 }
 
 function RunIdentity({ label, run }: { label: string; run: FactorComparison["left"] }) {
+  const stockLabel = useStockLabel();
   return (
     <Card variant="inset" density="compact">
       <CardHeader><CardTitle className="break-all">{label} · {run.factor}</CardTitle></CardHeader>
       <CardContent className="grid min-w-0 gap-1.5 text-sm">
       <p className="break-words text-muted-foreground">{run.start} 至 {run.end}（不含） · {run.horizon} 个交易日</p>
-      <p className="break-words text-muted-foreground">{run.symbols.join("、")} · {run.direction === 1 ? "正向" : "反向"} · {run.groups} 组</p>
-      <Link className="w-fit break-all text-primary underline underline-offset-4" href={`/tasks/runs?operation=factor.evaluate&status=SUCCEEDED&runId=${run.run_id}#run-detail`}>
+      <p className="break-words text-muted-foreground">{run.symbols.map((code) => stockLabel(code)).join("、")} · {run.direction === 1 ? "正向" : "反向"} · {run.groups} 组</p>
+      <ActionLink href={`/tasks/runs?operation=factor.evaluate&status=SUCCEEDED&runId=${run.run_id}#run-detail`}>
         查看{label}原运行 · {run.run_id.slice(0, 8)}
-      </Link>
+      </ActionLink>
       </CardContent>
     </Card>
   );
@@ -138,8 +142,7 @@ function ComparisonForm({ token, owner, result, refreshing }: {
       </Card> : null}
       {rows.length ? (
         <Table aria-label="可比因子指标" scrollLabel="横向滚动查看全部比较指标">
-          <TableHeader><TableRow><TableHead>指标</TableHead><TableHead numeric>左侧</TableHead>
-            <TableHead numeric>右侧</TableHead><TableHead numeric>差值</TableHead></TableRow></TableHeader>
+          <TableColumns columns={["指标", { label: "左侧", numeric: true }, { label: "右侧", numeric: true }, { label: "差值", numeric: true }]} />
           <TableBody>{rows.map(({ key, label, unit, left: leftValue, right: rightValue }) => (
             <TableRow key={key}>
               <TableHead scope="row" className="whitespace-normal">{label}</TableHead>
@@ -160,15 +163,12 @@ function ComparisonForm({ token, owner, result, refreshing }: {
             </SelectGroup></SelectContent>
           </Select>
         </Field>
-        <Field>
-          <FieldLabel htmlFor={`${id}-note`}>筛选依据（可选）</FieldLabel>
-          <Textarea id={`${id}-note`} value={filters.note} maxLength={1000} disabled={save.isPending} onChange={(event) => setFilter("note", event.target.value)} />
-        </Field>
+        <TextareaField label="筛选依据（可选）" id={`${id}-note`} value={filters.note} maxLength={1000} disabled={save.isPending} onChange={(event) => setFilter("note", event.target.value)} />
       </FieldGroup>
-      <div className="flex flex-wrap items-center gap-3">
+      <InlineGroup spacing="default">
         <Button type="submit" disabled={save.isPending || refreshing}>{save.isPending ? "正在保存…" : "保存筛选视图"}</Button>
         {save.isSuccess || saved ? <p role="status" className="text-sm text-muted-foreground">{save.isSuccess ? "筛选视图和判断已保存。" : "已载入上次保存的筛选视图。"}</p> : null}
-      </div>
+      </InlineGroup>
       {save.isError ? <ApiErrorAlert error={save.error} /> : null}
       <JsonDownloadButton
         key={`${filters.metric_group}:${filters.available_only}`}

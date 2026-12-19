@@ -1,11 +1,14 @@
 "use client";
 
+import { CardGrid } from "@/components/layout/page-layout";
+import { ContentLayout } from "@/components/ui/content-layout";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardHeading, CardTitle } from "@/components/ui/card";
 import { LoadingState } from "@/components/ui/feedback-state";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -62,22 +65,18 @@ const scenarios: Record<MarketMechanism, {
 };
 
 export function MarketEnvironmentPrinciples() {
-  return <div className="grid min-w-0 gap-3">
+  return <ContentLayout layout="grid" spacing="compact">
     <p className="text-sm text-muted-foreground">市场环境是一段时间内相对稳定的交易行为与价格统计特征。</p>
-    <section aria-label="市场环境的三个层次" className="grid gap-3 md:grid-cols-3">
+    <CardGrid aria-label="市场环境的三个层次" layout="triple">
       <Card variant="flat">
-        <CardHeader className="px-3 py-2">
-          <CardTitle asChild className="text-sm"><h3>市场驱动力</h3></CardTitle>
-        </CardHeader>
+        <CardHeading size="small" title="市场驱动力" />
         <CardContent className="grid gap-2 px-3 pb-3 pt-0 text-sm text-muted-foreground">
           <p>经济周期、货币政策、产业变化、企业盈利和重大事件可作为解读背景，具体归因需要独立证据。</p>
-          <Button asChild variant="link" size="sm" className="h-auto w-fit p-0"><Link href="/research/events" prefetch={false}>查看事件研究</Link></Button>
+          <Button asChild variant="outline" size="sm" className="w-fit h-auto min-h-9 max-w-full whitespace-normal"><Link href="/research/events" prefetch={false}>查看事件研究</Link></Button>
         </CardContent>
       </Card>
       <Card variant="flat">
-        <CardHeader className="px-3 py-2">
-          <CardTitle asChild className="text-sm"><h3>参与者行为</h3></CardTitle>
-        </CardHeader>
+        <CardHeading size="small" title="参与者行为" />
         <CardContent className="px-3 pb-3 pt-0 text-sm text-muted-foreground">
           <p>资金配置、风险偏好、跟随交易和获利兑现可形成可检验的行为假设，需结合订单或其他可追溯证据验证。</p>
         </CardContent>
@@ -89,18 +88,18 @@ export function MarketEnvironmentPrinciples() {
         </CardHeader>
         <CardContent className="grid gap-2 px-3 pb-3 pt-0 text-sm text-muted-foreground">
           <p>用价格趋势、广度、成交额、板块强弱、波动率、涨跌停与赚钱效应识别市场状态，再由已确认状态和风险约束研究路由。</p>
-          <Button asChild variant="link" size="sm" className="h-auto w-fit p-0"><Link href="/market/overview#market-state-title" prefetch={false}>核对收盘证据</Link></Button>
+          <Button asChild variant="outline" size="sm" className="w-fit h-auto min-h-9 max-w-full whitespace-normal"><Link href="/market/overview#market-state-title" prefetch={false}>核对收盘证据</Link></Button>
         </CardContent>
       </Card>
-    </section>
+    </CardGrid>
 
     <Card variant="flat" className="min-w-0">
       <Tabs defaultValue="trend" activationMode="manual">
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 px-3 py-2">
-          <div className="flex flex-wrap items-center gap-2">
+          <InlineGroup>
             <CardTitle asChild className="text-sm"><h3>价格机制与策略适用条件</h3></CardTitle>
             <Badge variant="outline">模拟走势</Badge>
-          </div>
+          </InlineGroup>
           <TabsList aria-label="价格机制示意">
             {mechanismIds.map(id => <TabsTrigger key={id} value={id}>{mechanismNames[id]}</TabsTrigger>)}
           </TabsList>
@@ -131,5 +130,5 @@ export function MarketEnvironmentPrinciples() {
       <p>按环境对照净收益、回撤与成交成本，检验过滤规则能否减少策略的低胜算阶段。</p>
       <Button asChild variant="outline" size="sm"><Link href="/market/validation" prefetch={false}>样本外验证</Link></Button>
     </div>
-  </div>;
+  </ContentLayout>;
 }

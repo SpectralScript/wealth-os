@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { WorkspaceBoardDelta, WorkspaceBoardTable } from "@/components/layout/workspace-board-table";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { FactGrid } from "@/components/ui/fact-grid";
 import { FieldGroup } from "@/components/ui/field";
 import { SelectField } from "@/components/ui/select-field";
@@ -55,11 +55,9 @@ export function IndustryExecutionStudy({ study, names }: {
     return value == null ? "—" : ratio.format(value);
   };
   return <Card>
-    <CardHeader>
-      <CardTitle asChild><h3>收盘收益与次日执行评估</h3></CardTitle>
-      <CardDescription>{study.policy}</CardDescription>
-    </CardHeader>
-    <CardContent className="grid gap-4">
+    <CardHeading title="收盘收益与次日执行评估"
+      description={study.policy} />
+    <CardContent layout="grid">
       <FactGrid facts={[
         { label: "历史回放", value: `${study.replay_start} 至 ${study.as_of}` },
         { label: "市场预测来源", value: study.source_market },

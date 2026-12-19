@@ -13,6 +13,7 @@ from app.application.program_runs import (
     ExecutionRepository,
     query_execution,
 )
+from app.domain.execution_identity import content_hash
 from app.domain.program_run import (
     FailureCategory,
     IdempotencyConflictError,
@@ -21,7 +22,6 @@ from app.domain.program_run import (
     ProgramRunTransitionError,
     RunFailure,
 )
-from app.domain.risk_execution import content_hash
 
 TRANSIENT_CODES = frozenset(
     {"worker_lease_expired", "execution_timeout", "capacity_unavailable", "recovery_unavailable"}

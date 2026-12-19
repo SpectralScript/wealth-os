@@ -68,7 +68,8 @@ export function InstrumentQuoteSummary({ target, bar, quote, subject, quoteStatu
       {text}
     </MetricHistoryButton>;
   const item = (metric: Metric, text: string, history?: HistorySubject | HistoryDataset) =>
-    <div key={metric.key} className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
+    <div key={metric.key} className={cn("inline-flex items-baseline gap-1.5 whitespace-nowrap",
+      ["total_mv", "turnover_rate", "open"].includes(metric.key) && "lg:border-l lg:pl-4")}>
       <dt className="text-muted-foreground">{metric.label}</dt>
       <dd className="font-medium">{render(metric, text, history)}</dd>
     </div>;
@@ -86,8 +87,8 @@ export function InstrumentQuoteSummary({ target, bar, quote, subject, quoteStatu
     ? { scope: "quotes", kind: target.kind, symbol: target.symbol, name: target.name, asOf: observed } : undefined;
   const valuationValues = valuationHistory ? new Map(valuation?.fields?.map(({ code, value }) => [code, value])) : undefined;
   const valuationKeys = target.kind === "index"
-    ? ["pe_ttm", "total_mv", "float_mv", "turnover_rate", "pb"] as const
-    : ["pe_ttm", "total_mv", "circ_mv", "turnover_rate", "pb", "dv_ttm", "volume_ratio"] as const;
+    ? ["pe_ttm", "pb", "total_mv", "float_mv", "turnover_rate"] as const
+    : ["pe_ttm", "pb", "dv_ttm", "total_mv", "circ_mv", "turnover_rate", "volume_ratio"] as const;
   const valuationText = failed ? valuationIssue.unavailable : valuation && valuation.status !== "ok" ? valuationIssue[valuation.status]
     : valuation?.status === "ok" && !observed ? "暂无可核对日期的估值与换手数据" : null;
 
@@ -134,9 +135,9 @@ export function InstrumentQuoteSummary({ target, bar, quote, subject, quoteStatu
         })}
       </dl> : null}
     </div>
-    {supportsValuation ? <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 border-t border-border/70 pt-0.5">
+    {supportsValuation ? <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 border-t border-border/70 pt-1">
       {observed && isMobile ? <Popover>
-        <PopoverTrigger asChild><Button variant="ghost" size="sm" className="h-6 gap-1 px-1 text-xs">
+        <PopoverTrigger asChild><Button variant="outline" size="sm" className="gap-1">
           估值与换手
         </Button></PopoverTrigger>
         <PopoverContent aria-label="估值与换手详情" align="start" className="grid max-w-[calc(100vw-2rem)] gap-2 p-3">

@@ -6,16 +6,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 
-import { PageHeader } from "@/components/layout/page-header";
+import { InlineGroup } from "@/components/layout/inline-group";
+import { WorkspacePage } from "@/components/layout/workspace-page";
 import { PageSectionLinks } from "@/components/layout/page-section-links";
-import { PageStack } from "@/components/layout/page-layout";
+import { InputField, TextareaField } from "@/components/ui/input-field";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Pager } from "@/components/ui/cursor-pager";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { LoginRequiredState } from "@/features/auth/login-required-state";
 import { useSession } from "@/features/auth/session-context";
@@ -80,12 +80,12 @@ function DeferredResearchPanel({ access, kind }: { access: JudgmentAccess; kind:
   const [opened, setOpened] = useState(false);
   const { id, title, Workspace } = deferredStudies[kind];
   return <Card id={id} className="scroll-mt-24">
-    <CardHeader><div className="flex flex-wrap items-center justify-between gap-2">
+    <CardHeader><InlineGroup justify="between">
       <CardTitle asChild><h2>{title}</h2></CardTitle>
       <Button type="button" variant="outline" aria-expanded={opened} onClick={() => setOpened((value) => !value)}>
         {opened ? "收起研究" : "打开研究"}
       </Button>
-    </div></CardHeader>
+    </InlineGroup></CardHeader>
     {kind === "fusion" && !opened ? <CardContent className="text-sm text-muted-foreground">
       先记录当时可见的量化信号和人工判断，再用历史盲测或前向跟踪比较纯量化、量化加人工筛选和独立主观判断。
     </CardContent> : null}
@@ -113,7 +113,7 @@ export function ResearchProjectsWorkspace({ mode, projectId, evidenceId, hypothe
 
 function ProjectList({ access, mode }: { access: Access; mode: ListMode }) {
   const presentation = projectLists[mode];
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const query = useQuery({
     queryKey: [...projectListKey(access.owner), cursor],
     queryFn: ({ signal }) => fetchResearchProjects(access.token, cursor, signal),
@@ -121,12 +121,11 @@ function ProjectList({ access, mode }: { access: Access; mode: ListMode }) {
   });
   const page = query.data;
   return (
-    <PageStack>
-      <PageHeader
-        title={presentation.title}
-        description={presentation.description}
-        actionItems={[...(access.canManage ? [mode === "list" ? createLink : { ...createLink, variant: "outline" as const }] : []), dailyLink]}
-      />
+    <WorkspacePage
+      title={presentation.title}
+      description={presentation.description}
+      actionItems={[...(access.canManage ? [mode === "list" ? createLink : { ...createLink, variant: "outline" as const }] : []), dailyLink]}
+    >
       <PageSectionLinks variant="tabs" label="研究项目视图" items={projectViews}
         activeHref={projectViews.find((view) => view.mode === mode)?.href} />
       {query.isPending ? <LoadingState>正在读取研究项目</LoadingState> : null}
@@ -154,8 +153,8 @@ function ProjectList({ access, mode }: { access: Access; mode: ListMode }) {
           </CardContent>
         </Card>
       ) : null}
-      {page && (cursor || page.next_cursor) ? <Pager cursor={cursor} next={page.next_cursor} onChange={setCursor} disabled={query.isFetching} /> : null}
-    </PageStack>
+      {page && (cursor || page.next_cursor) ? <Pager label="研究项目" path={cursorPath} next={page.next_cursor} onChange={setCursor} disabled={query.isFetching} /> : null}
+    </WorkspacePage>
   );
 }
 
@@ -164,11 +163,17 @@ function WatchProjectForm({ access, origin }: { access: Access; origin: ProjectO
     queryKey: strategyWatchKey(access.owner, origin.strategy),
     queryFn: ({ signal }) => readStrategyWatch(access.token, origin.strategy, signal),
   });
-  if (watch.isPending) return <LoadingState>正在核对策略和跟踪标的</LoadingState>;
-  if (watch.isError) return <ApiErrorAlert error={watch.error} onRetry={() => void watch.refetch()} />;
-  const target = watch.data.targets.find((row) => row.instrument_id === origin.instrument_id);
-  if (!target) return <PageStack><EmptyState title="该标的已移出策略看板"
-    action={<Button asChild variant="outline"><Link href={boardPath(origin.strategy)}>返回策略看板</Link></Button>} /></PageStack>;
+  const target = watch.data?.targets.find((row) => row.instrument_id === origin.instrument_id);
+  if (watch.isPending || watch.isError || !target) {
+    return (
+      <WorkspacePage title="新建研究项目" description={strategyLabel(origin.strategy)}
+        actionItems={[{ href: boardPath(origin.strategy), label: "返回策略看板" }]}>
+        {watch.isPending ? <LoadingState>正在核对策略和跟踪标的</LoadingState>
+          : watch.isError ? <ApiErrorAlert error={watch.error} onRetry={() => void watch.refetch()} />
+          : <EmptyState title="该标的已移出策略看板" />}
+      </WorkspacePage>
+    );
+  }
   return <ProjectForm access={access} watch={{ origin, target }} />;
 }
 
@@ -197,27 +202,24 @@ function ProjectForm({ access, watch }: {
   }
 
   return (
-    <PageStack>
-      <PageHeader title="新建研究项目"
-        description={watch ? strategyLabel(watch.origin.strategy) : undefined}
-        actionItems={[watch ? { ...backLink, href: boardPath(watch.origin.strategy), label: "返回策略看板" } : backLink]} />
+    <WorkspacePage title="新建研究项目"
+      description={watch ? strategyLabel(watch.origin.strategy) : undefined}
+      actionItems={[watch ? { ...backLink, href: boardPath(watch.origin.strategy), label: "返回策略看板" } : backLink]}
+    >
       {access.canManage ? (
         <Card className="max-w-3xl">
           <CardContent className="pt-6">
             <form onSubmit={submit} className="flex flex-col gap-4">
               <FieldGroup>
-                <Field><FieldLabel htmlFor="project-title">项目名称</FieldLabel>
-                  <Input id="project-title" name="title" required maxLength={160} disabled={command.isPending}
-                    defaultValue={watch ? `${strategyLabel(watch.origin.strategy)} · ${watch.target.name}`.slice(0, 160) : undefined} /></Field>
-                <Field><FieldLabel htmlFor="project-focus">关注对象</FieldLabel>
-                  <Input id="project-focus" name="focus" required maxLength={160} disabled={command.isPending}
-                    defaultValue={watch ? `${watch.target.name}（${watch.target.quote_symbol ?? watch.target.symbol}）`.slice(0, 160) : undefined} /></Field>
+                <InputField label="项目名称" id="project-title" name="title" required maxLength={160} disabled={command.isPending}
+                  defaultValue={watch ? `${strategyLabel(watch.origin.strategy)} · ${watch.target.name}`.slice(0, 160) : undefined} />
+                <InputField label="关注对象" id="project-focus" name="focus" required maxLength={160} disabled={command.isPending}
+                  defaultValue={watch ? `${watch.target.name}（${watch.target.quote_symbol ?? watch.target.symbol}）`.slice(0, 160) : undefined} />
                 <Field><FieldLabel htmlFor="project-question">研究问题</FieldLabel>
                   <Textarea aria-describedby="project-question-example" id="project-question" name="question" required maxLength={1000} disabled={command.isPending} />
                   <FieldDescription id="project-question-example">例如，过去三年的现金分红是否由经营现金流覆盖？</FieldDescription>
                 </Field>
-                <Field><FieldLabel htmlFor="project-scope">研究范围（可选）</FieldLabel>
-                  <Textarea id="project-scope" name="scope" maxLength={1000} disabled={command.isPending} /></Field>
+                <TextareaField label="研究范围（可选）" id="project-scope" name="scope" maxLength={1000} disabled={command.isPending} />
               </FieldGroup>
               {command.isError ? <ApiErrorAlert error={command.error} /> : null}
               <Button type="submit" className="w-fit" disabled={command.isPending}>
@@ -227,7 +229,7 @@ function ProjectForm({ access, watch }: {
           </CardContent>
         </Card>
       ) : <EmptyState title="当前账号只有查看权限">可返回项目列表查看已保存的研究。</EmptyState>}
-    </PageStack>
+    </WorkspacePage>
   );
 }
 
@@ -242,19 +244,18 @@ function ProjectDetail({ access, id, evidenceId, hypothesisId, conclusionId, eve
   const project = query.isError ? undefined : query.data;
   const judgments = { id, token: access.token, owner: access.owner, canManage: Boolean(project?.can_manage) };
   return (
-    <PageStack>
-      <PageHeader
-        title={project?.title ?? "研究项目"}
-        description={project
-          ? [project.strategy_origin ? strategyLabel(project.strategy_origin.strategy) : null, project.focus, project.question].filter(Boolean).join(" · ")
-          : undefined}
-        actionItems={project ? [
-          backLink, { ...dailyLink, href: `/research/daily?project=${project.id}`, label: "本项目研究机会" }, factorValidationLink,
-          ...(project.strategy_origin ? [{
-            href: boardPath(project.strategy_origin.strategy), label: "来源策略看板", variant: "outline" as const,
-          }] : []),
-        ] : [backLink]}
-      />
+    <WorkspacePage
+      title={project?.title ?? "研究项目"}
+      description={project
+        ? [project.strategy_origin ? strategyLabel(project.strategy_origin.strategy) : null, project.focus, project.question].filter(Boolean).join(" · ")
+        : undefined}
+      actionItems={project ? [
+        backLink, { ...dailyLink, href: `/research/daily?project=${project.id}`, label: "本项目研究机会" }, factorValidationLink,
+        ...(project.strategy_origin ? [{
+          href: boardPath(project.strategy_origin.strategy), label: "来源策略看板", variant: "outline" as const,
+        }] : []),
+      ] : [backLink]}
+    >
       {query.isPending ? <LoadingState>正在读取研究项目</LoadingState> : null}
       {query.isError ? <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} /> : null}
       {project?.scope ? <p className="break-words text-sm text-muted-foreground">研究范围 · {project.scope}</p> : null}
@@ -270,6 +271,6 @@ function ProjectDetail({ access, id, evidenceId, hypothesisId, conclusionId, eve
         <DeferredResearchPanel access={judgments} kind="holding" />
         <ResearchConclusions key={conclusionId ?? "conclusions"} access={judgments} focused={conclusionId} />
       </> : null}
-    </PageStack>
+    </WorkspacePage>
   );
 }

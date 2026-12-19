@@ -160,10 +160,13 @@ def _run_preview(cache: Redis, key: str, *, quick: bool) -> None:
                 )
             result = InputConfigurations(SessionLocal, get_quant_gateway()).preview_factor(
                 principal, request.factor, object_type=request.object_type, expanded=not quick,
-                **({"quick_market": True} if quick else {}),
+                quick_market=quick,
             )
             if result["state"] != "pending":
                 cache.delete(f"{key}:waiting", failure)
+            if not quick and result.get("sample_profile") == "sampled":
+                # 达到合并容量上限后，避免每次前端轮询都重复发起全市场合并。
+                cache.set(failure, "1", ex=600)
             if quick and result.get("sample_profile") in {"sampled", "recent"}:
                 if not _request_refresh(cache, key):
                     cache.set(_failure_key(key, False), "1", ex=30)

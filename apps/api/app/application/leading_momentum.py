@@ -3,10 +3,10 @@
 from datetime import datetime
 
 from app.application.research_projects import ResearchProjects, utc
+from app.domain.execution_identity import content_hash
 from app.domain.leading_momentum import FrozenLeadingStudy, LeadingPlan, LeadingReview
 from app.domain.leading_momentum_replay import LeadingReplayInput, LeadingReplayRead
 from app.domain.research_judgments import CHINA
-from app.domain.risk_execution import content_hash
 from app.infrastructure.wealth_quant.leading_momentum import evaluate_leading, replay_leading
 
 

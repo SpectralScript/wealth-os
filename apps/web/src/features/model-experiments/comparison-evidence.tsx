@@ -1,10 +1,11 @@
+import { PagedItems } from "@/components/ui/paged-items";
 import Link from "next/link";
 import { useId, useState } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Card, CardContent, CardHeader, CardHeading, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableColumns, TableRow } from "@/components/ui/table";
 import type { ComparisonPreview } from "@/lib/api/model-comparisons";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
@@ -71,19 +72,21 @@ function SideEvidence({ side, title, showMetrics }: { side: Side; title: string;
           </Link>
         </Button>
       </CardHeader>
-      <CardContent className="flex min-w-0 flex-col gap-3">
+      <CardContent layout="stack" spacing="compact">
         <dl className="grid gap-2 text-sm">
           {facts.map(([label, value]) => (
             <div key={label}><dt className="text-muted-foreground">{label}</dt><dd>{value}</dd></div>
           ))}
         </dl>
         {showMetrics ? (
-          <Table aria-label={`${title}的独立逐会话统计`}>
-            <TableHeader><TableRow><TableHead>会话</TableHead><TableHead>配对</TableHead><TableHead>Rank IC</TableHead></TableRow></TableHeader>
-            <TableBody>{report.session_metrics.map((metric) => (
-              <TableRow key={metric.session}><TableCell>{metric.session}</TableCell><TableCell>{metric.paired_rows}</TableCell><TableCell>{rankIC(metric)}</TableCell></TableRow>
-            ))}</TableBody>
-          </Table>
+          <PagedItems items={report.session_metrics} label="逐会话统计">{(visible) => (
+            <Table aria-label={`${title}的独立逐会话统计`}>
+              <TableColumns columns={["会话", "配对", "Rank IC"]} />
+              <TableBody>{visible.map((metric) => (
+                <TableRow key={metric.session}><TableCell>{metric.session}</TableCell><TableCell>{metric.paired_rows}</TableCell><TableCell>{rankIC(metric)}</TableCell></TableRow>
+              ))}</TableBody>
+            </Table>
+          )}</PagedItems>
         ) : null}
         <Button type="button" variant="outline" className="self-start" aria-expanded={showReferences} aria-controls={id}
           onClick={() => setShowReferences((open) => !open)}>
@@ -103,8 +106,8 @@ export function ComparisonEvidence({ value }: { value: ComparisonPreview }) {
   const comparable = value.differences.length === 0;
   return (
     <Card>
-      <CardHeader><CardTitle>开发验证对照</CardTitle></CardHeader>
-      <CardContent className="flex min-w-0 flex-col gap-4">
+      <CardHeading title="开发验证对照" />
+      <CardContent layout="stack">
         <Alert>
           <AlertTitle>{comparable ? "开发验证口径一致" : "当前口径不可直接比较"}</AlertTitle>
           <AlertDescription>
@@ -120,17 +123,17 @@ export function ComparisonEvidence({ value }: { value: ComparisonPreview }) {
           <SideEvidence side={value.candidate} title="候选" showMetrics={!comparable} />
         </div>
         {comparable ? (
-          <Table aria-label="同口径逐会话统计">
-            <TableHeader><TableRow>
-              <TableHead>会话</TableHead><TableHead>配对</TableHead><TableHead>基线 Rank IC</TableHead><TableHead>候选 Rank IC</TableHead>
-            </TableRow></TableHeader>
-            <TableBody>{value.baseline.report.session_metrics.map((metric, index) => (
-              <TableRow key={metric.session}>
-                <TableCell>{metric.session}</TableCell><TableCell>{metric.paired_rows}</TableCell>
-                <TableCell>{rankIC(metric)}</TableCell><TableCell>{rankIC(value.candidate.report.session_metrics[index])}</TableCell>
-              </TableRow>
-            ))}</TableBody>
-          </Table>
+          <PagedItems items={value.baseline.report.session_metrics} label="同口径逐会话统计">{(visible, offset) => (
+            <Table aria-label="同口径逐会话统计">
+              <TableColumns columns={["会话", "配对", "基线 Rank IC", "候选 Rank IC"]} />
+              <TableBody>{visible.map((metric, index) => (
+                <TableRow key={metric.session}>
+                  <TableCell>{metric.session}</TableCell><TableCell>{metric.paired_rows}</TableCell>
+                  <TableCell>{rankIC(metric)}</TableCell><TableCell>{rankIC(value.candidate.report.session_metrics[offset + index])}</TableCell>
+                </TableRow>
+              ))}</TableBody>
+            </Table>
+          )}</PagedItems>
         ) : null}
         <p className="text-sm text-muted-foreground">
           当前证据来自单个开发折，完整可靠度证据不足。锁定测试只展示范围和成员摘要。

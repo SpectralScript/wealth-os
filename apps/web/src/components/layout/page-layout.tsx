@@ -1,6 +1,7 @@
 import { Slot } from "@radix-ui/react-slot";
-import type { ReactNode } from "react";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
+import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 type LayoutProps = {
@@ -8,12 +9,15 @@ type LayoutProps = {
   className?: string;
 };
 
-export function PageContainer({ children, className }: LayoutProps) {
+export function PageContainer({ children, className, width = "default" }: LayoutProps & {
+  width?: "default" | "full";
+}) {
   return (
     <div
       data-slot="page-container"
       className={cn(
-        "mx-auto w-full min-w-0 max-w-[88rem]",
+        "mx-auto w-full min-w-0",
+        width === "full" ? "max-w-none [--workspace-gutter:1rem]" : "max-w-[88rem]",
         className,
       )}
     >
@@ -30,19 +34,39 @@ export function PageStack({ children, className }: LayoutProps) {
   );
 }
 
-export function CardGrid({ children, className, align = "stretch" }: LayoutProps & { align?: "start" | "stretch" }) {
+type GroupProps = ComponentPropsWithoutRef<"section">;
+
+export function WorkspaceGroup({ children, className, ...props }: GroupProps) {
   return (
-    <div
-      data-slot="workspace-grid"
-      className={cn(
-        "grid min-w-0 [&>*]:min-w-0",
-        align === "stretch" ? "items-stretch [&>*]:h-full" : "items-start",
-        className,
-      )}
-    >
-      {children}
-    </div>
+    <Card asChild className={className}>
+      <section data-workspace-group="stack" {...props}>{children}</section>
+    </Card>
   );
+}
+
+type CardGridProps = GroupProps & {
+  align?: "start" | "stretch";
+  layout?: "pair" | "triple" | "directory" | "metrics" | "fields" | "aside" | "summary" | "breadth";
+  embedded?: boolean;
+};
+
+export function CardGrid({ children, className, align = "stretch", layout, embedded, ...props }: CardGridProps) {
+  const grid = (
+    <section data-workspace-group="grid" {...props}>
+      <div
+        data-slot="workspace-grid"
+        data-grid-layout={layout}
+        className={cn(
+          "grid min-w-0 [&>*]:min-w-0",
+          align === "stretch" ? "items-stretch [&>*]:h-full" : "items-start",
+          className,
+        )}
+      >
+        {children}
+      </div>
+    </section>
+  );
+  return embedded ? grid : <Card asChild>{grid}</Card>;
 }
 
 const splitColumns = {

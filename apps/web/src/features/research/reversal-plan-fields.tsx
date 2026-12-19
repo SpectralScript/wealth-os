@@ -1,5 +1,6 @@
 import { useId } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -83,7 +84,7 @@ export function ReversalPlanFields({ draft, evidence, onChange, disabled, onLoad
       label="冻结量价与事前事件（JSON）"
       help="使用当时可知的复权高低价和收盘价。个股残差反转研究在个股观察中登记经营风险审核。事件冲击修复研究在事件中关联原始证据及其可知时间，每次修订沿用原事件编号和发生时间。"
       onChange={(packet) => patch({ packet })} onError={(packet) => patch({ packet })} />
-    <div className="flex flex-wrap gap-2">
+    <InlineGroup align="stretch">
       <Button type="button" variant="outline" size="sm" disabled={disabled || Boolean(draft.packet)} onClick={() => patch({
         packet: JSON.stringify({ ...template, events: draft.scope === "E1" ? [] : [{
           event_id: "", symbol: "", occurred_at: "", known_at: "", kind: "clarified_information",
@@ -93,7 +94,7 @@ export function ReversalPlanFields({ draft, evidence, onChange, disabled, onLoad
       {onLoad ? <Button type="button" variant="outline" size="sm" disabled={disabled || loading || Boolean(draft.packet)} onClick={onLoad}>
         {loading ? "正在读取上一版" : "载入上一版资料"}
       </Button> : null}
-    </div>
+    </InlineGroup>
     {draft.scope === "E2" && facts.length ? <details>
       <summary className="cursor-pointer text-sm font-medium">本页事实编号与事件类型</summary>
       <ul className="mt-2 flex flex-col gap-1 text-sm">{facts.map((item) => <li key={item.id}>

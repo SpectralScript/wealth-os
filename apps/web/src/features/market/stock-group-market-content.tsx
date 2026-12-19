@@ -1,5 +1,6 @@
 "use client";
 
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Minus, Pencil } from "lucide-react";
 import { useMemo, useRef, useState, type ReactNode } from "react";
@@ -9,7 +10,7 @@ import {
   WorkspaceDetailIdentity, WorkspaceDetailTabs, WorkspaceDetailTitle,
 } from "@/components/layout/workspace-detail-layout";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { FactGrid } from "@/components/ui/fact-grid";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
@@ -200,8 +201,8 @@ export function StockGroupMarketContent({ target, period, trend, tab, viewports,
           <InstrumentConstituentsPanel target={calculated ? target.board : target} view={constituents} onChange={setConstituents} onOpen={onOpen} />
         </TabsContent>
         <TabsContent value="profile" className="mt-0">
-          <Card variant="flat"><CardHeader><CardTitle asChild className="text-base"><h3>基本资料</h3></CardTitle></CardHeader>
-            <CardContent className="grid gap-3">
+          <Card variant="flat"><CardHeading title="基本资料" />
+            <CardContent layout="grid" spacing="compact">
               <FactGrid facts={[
                 { label: "板块", value: title },
                 { label: "成分股", value: calculated && dailyHead?.member_count == null ? "—" : `${dailyHead?.member_count ?? symbols.length} 只 A 股` },
@@ -218,10 +219,10 @@ export function StockGroupMarketContent({ target, period, trend, tab, viewports,
           </Card>
         </TabsContent>
         <TabsContent value="metrics" className="mt-0 grid gap-3 lg:grid-cols-2">
-          <div className="grid min-w-0 gap-3">
+          <ContentLayout layout="grid" spacing="compact">
             <MarketTechnicalCard quote={latest} analytics={dailyHead?.analytics} loading={daily.isPending} history={dataset} priceHistory={dataset} />
             <TrendQualityCard quote={latest} loading={daily.isPending} history={dataset} />
-          </div>
+          </ContentLayout>
           <PriceMetricCards day={latest?.trade_date} kind="index" subject={dataset} values={metrics}
             pending={daily.isPending} failed={daily.isError} onRetry={() => void daily.refetch()} />
         </TabsContent>

@@ -1,21 +1,24 @@
 "use client";
 
+import { LoadMore } from "@/components/ui/table-pagination";
+import { ActionLink } from "@/components/layout/action-link";
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useId, useState } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
+import { TextareaField } from "@/components/ui/input-field";
 import { Fact } from "@/components/ui/fact-grid";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Textarea } from "@/components/ui/textarea";
+import { Table, TableBody, TableCell, TableColumns, TableRow } from "@/components/ui/table";
 import { ApiClientError } from "@/lib/api/core";
 import { fetchRuns } from "@/lib/api/program-runs";
 import { fetchStrategyComparison, saveStrategyReview, type StrategyComparisonRead, type StrategyReviewRead, type StrategyReviewSave } from "@/lib/api/strategy-comparison";
@@ -55,11 +58,9 @@ export function StrategyComparison({ token, owner, baseline }: { token: string; 
 
   return (
     <Card id="strategy-comparison" className="scroll-mt-48">
-      <CardHeader>
-        <CardTitle>策略比较与人工复核</CardTitle>
-        <CardDescription>当前固定回测作为基线。请选择本人另一份已保存的回测作为对照。</CardDescription>
-      </CardHeader>
-      <CardContent className="flex min-w-0 flex-col gap-4">
+      <CardHeading title="策略比较与人工复核"
+        description="当前固定回测作为基线。请选择本人另一份已保存的回测作为对照。" />
+      <CardContent layout="stack">
         {selecting ? <VariantPicker token={token} owner={owner} baseline={baseline}
           onChoose={choose} onClose={() => setSelecting(false)} />
           : <Button variant="outline" className="w-fit" onClick={() => setSelecting(true)}>
@@ -127,12 +128,11 @@ function VariantPicker({ token, owner, baseline, onChoose, onClose }: {
           </Select>
         </Field>
       </FieldGroup> : null}
-      <div className="flex flex-wrap gap-2">
+      <InlineGroup align="stretch">
         <Button type="submit" disabled={!choice}>核对可比性</Button>
-        {runs.hasNextPage ? <Button type="button" variant="outline" disabled={runs.isFetchingNextPage}
-          onClick={() => void runs.fetchNextPage()}>载入更多回测</Button> : null}
+        <LoadMore query={runs} label="载入更多回测" />
         <Button type="button" variant="ghost" onClick={onClose}>收起选择</Button>
-      </div>
+      </InlineGroup>
     </form>
   );
 }
@@ -144,10 +144,10 @@ function ComparisonReport({ result, token, onSaved, refresh, refreshing }: {
   const differences = result.conditions.filter((condition) => !condition.matches);
   return (
     <section aria-label="固定策略比较" className="flex min-w-0 flex-col gap-4">
-      <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+      <ContentLayout layout="pair" spacing="compact">
         <ComparisonSide label="基线" side={result.baseline} />
         <ComparisonSide label="对照" side={result.variant} />
-      </div>
+      </ContentLayout>
       {!result.comparable ? (
         <>
           <Alert><AlertTitle>两份回测的条件不一致</AlertTitle>
@@ -204,15 +204,15 @@ function ComparisonSide({ label, side }: { label: string; side: StrategyComparis
         ))}
         <Fact label="原始结果校验值">{side.artifact_hash}</Fact>
       </dl>
-      <Link href={`/tasks/runs?operation=backtest.fixed&runId=${encodeURIComponent(side.run_id)}#run-detail`}
-        className="w-fit text-sm text-primary underline underline-offset-4">查看{label}运行</Link>
+      <ActionLink href={`/tasks/runs?operation=backtest.fixed&runId=${encodeURIComponent(side.run_id)}#run-detail`}
+       >查看{label}运行</ActionLink>
     </section>
   );
 }
 
 function ConditionTable({ rows }: { rows: StrategyComparisonRead["conditions"] }) {
   return <Table aria-label="固定条件核对" className="table-fixed text-xs sm:text-sm [&_td]:px-1.5 [&_th]:px-1.5">
-    <TableHeader><TableRow><TableHead>条件</TableHead><TableHead>基线</TableHead><TableHead>对照</TableHead></TableRow></TableHeader>
+    <TableColumns columns={["条件", "基线", "对照"]} />
     <TableBody>{rows.map((row) => (
       <TableRow key={row.key}>
         <TableCell className="whitespace-normal">{row.label}</TableCell>
@@ -235,7 +235,7 @@ const metrics = [
 
 function MetricTable({ baseline, variant }: { baseline: Metrics; variant: Metrics }) {
   return <Table aria-label="可比绩效" className="text-xs sm:text-sm [&_td]:px-2 [&_th]:px-2">
-    <TableHeader><TableRow><TableHead>指标</TableHead><TableHead>基线</TableHead><TableHead>对照</TableHead></TableRow></TableHeader>
+    <TableColumns columns={["指标", "基线", "对照"]} />
     <TableBody>{metrics.map(({ key, title, format }) => (
       <TableRow key={key}>
         <TableCell>{title}</TableCell>
@@ -286,17 +286,14 @@ function ReviewForm({ result, token, onSaved, refresh, refreshing }: {
             </SelectGroup></SelectContent>
           </Select>
         </Field>
-        <Field>
-          <FieldLabel htmlFor={`${id}-reason`}>复核理由</FieldLabel>
-          <Textarea id={`${id}-reason`} value={reason} onChange={(event) => setReason(event.target.value)}
-            maxLength={1000} required disabled={save.isPending} />
-        </Field>
+        <TextareaField label="复核理由" id={`${id}-reason`} value={reason} onChange={(event) => setReason(event.target.value)}
+          maxLength={1000} required disabled={save.isPending} />
       </FieldGroup>
-      <div className="flex flex-wrap items-center gap-2">
+      <InlineGroup>
         <Button type="submit" disabled={!decision || !reason.trim() || save.isPending || refreshing || conflict}>保存人工结论</Button>
         {save.isPending ? <span role="status" className="text-sm text-muted-foreground">正在保存人工结论…</span> : null}
         {conflict ? <Button type="button" variant="outline" onClick={() => { save.reset(); refresh(); }}>重新读取比较</Button> : null}
-      </div>
+      </InlineGroup>
       {save.isError ? <ApiErrorAlert error={save.error} /> : null}
     </form>
   );

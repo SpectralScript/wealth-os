@@ -16,7 +16,7 @@ from app.api.v1.automation_plans import automation_plans, router
 from app.application.automation_plans import AutomationPlans
 from app.application.program_runs import ExecutionNotFoundError
 from app.application.source_control_contracts import CatalogPrincipal
-from app.domain.risk_execution import canonical
+from app.domain.execution_identity import canonical
 from app.domain.strategy_applications import StrategyPreflight
 from app.models import AuditLog, ProgramRunRecord, StrategyExecutionApplication, StrategyVersion
 

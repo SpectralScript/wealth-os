@@ -16,8 +16,8 @@ from app.application.source_control_contracts import CatalogPrincipal
 from app.application.strategy_applications import StrategyApplications
 from app.application.strategy_versions import StrategyVersions
 from app.db.session import get_db
+from app.domain.execution_identity import canonical
 from app.domain.model_adoption import StrategyModelBinding
-from app.domain.risk_execution import canonical
 from app.domain.strategy_applications import StrategyExecutionPlan
 from app.domain.strategy_runs import StrategyRunInput
 from app.models import AuditLog, StrategyModelDecision, User

@@ -467,7 +467,7 @@ reset_development_database() {
 
   echo "正在停止 development 数据库调用方……"
   "${COMPOSE_COMMAND[@]}" stop \
-    api data-worker data-scheduler research-worker research-scheduler
+    api data-worker data-scheduler research-worker signal-worker research-scheduler
   "${COMPOSE_COMMAND[@]}" up -d --wait postgres
   postgres_container="$("${COMPOSE_COMMAND[@]}" ps -q postgres)" ||
     fail "无法解析 development PostgreSQL 容器"

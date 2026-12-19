@@ -115,8 +115,8 @@ def run() -> dict[str, object]:
             return {"error": "artifact_invalid"}
         values = payload["input"]
         if model_validation:
+            from app.domain.execution_identity import canonical
             from app.domain.model_validation import ModelValidationInput
-            from app.domain.risk_execution import canonical
 
             return {
                 "result": gateway.run_model_validation(
@@ -126,8 +126,8 @@ def run() -> dict[str, object]:
                 )
             }
         if baseline:
+            from app.domain.execution_identity import canonical
             from app.domain.model_baseline import ModelBaselineInput
-            from app.domain.risk_execution import canonical
 
             return {
                 "result": gateway.run_model_baseline(
@@ -136,8 +136,8 @@ def run() -> dict[str, object]:
                 )
             }
         if fixed_backtest:
+            from app.domain.execution_identity import canonical
             from app.domain.fixed_backtest import FixedBacktestInput
-            from app.domain.risk_execution import canonical
 
             return {
                 "result": gateway.run_fixed_backtest(
@@ -147,7 +147,7 @@ def run() -> dict[str, object]:
                 )
             }
         if strategy_run:
-            from app.domain.risk_execution import canonical
+            from app.domain.execution_identity import canonical
             from app.domain.strategy_runs import StrategyRunInput
             from app.infrastructure.strategy_packages import StrategyPackages
 
@@ -171,14 +171,14 @@ def run() -> dict[str, object]:
                     )
                 }
         if factor_evaluation:
-            from app.domain.risk_execution import canonical
+            from app.domain.execution_identity import canonical
 
             return {
                 "result": gateway.evaluate_factor(QuantFactorEvaluationRequest(canonical(values)))
             }
         if profile["operation"] == "dataset.check":
             from app.domain.dataset_readiness import require_frozen_policy
-            from app.domain.risk_execution import canonical
+            from app.domain.execution_identity import canonical
 
             report = gateway.require_dataset_ready(
                 QuantDatasetInspectionRequest(

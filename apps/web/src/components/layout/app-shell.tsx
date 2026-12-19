@@ -12,10 +12,10 @@ export function AppShell({ children }: AppShellProps) {
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-10 border-b border-border bg-background/95 backdrop-blur">
-        <PageContainer className="flex h-14 items-center justify-between gap-4">
-          <Link className="flex min-w-0 items-center gap-3" href="/">
+        <PageContainer className="flex h-[var(--workspace-bar-height)] items-center justify-between gap-2">
+          <Link className="flex min-w-0 items-center gap-1 sm:gap-2" href="/">
             <BrandMark className="size-9" />
-            <span className="truncate text-sm font-semibold text-foreground">WealthOS</span>
+            <span className="truncate font-semibold tracking-tight sm:text-xl">WealthOS</span>
           </Link>
           <nav className="flex shrink-0 items-center gap-2" aria-label="公开页面入口">
             <Button asChild size="sm" variant="ghost">

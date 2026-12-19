@@ -1,11 +1,12 @@
 import { useState } from "react";
 
 import { WorkspaceBoardTable, type WorkspaceBoardColumn } from "@/components/layout/workspace-board-table";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { FactGrid } from "@/components/ui/fact-grid";
 import { FieldGroup } from "@/components/ui/field";
 import { SelectField } from "@/components/ui/select-field";
-import { PagePagination } from "@/components/ui/table-pagination";
+import { useListPagination } from "@/components/ui/data-table";
+import { TablePagination } from "@/components/ui/table-pagination";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 import { ModelMetricBars } from "./model-metric-bars";
 
@@ -24,19 +25,16 @@ const securitiesColumns: WorkspaceBoardColumn<Security>[] = [
   { id: "return", label: "预期绝对收益", numeric: true, render: (row) => percent(row.expected_return) },
   { id: "p10", label: "收益下 10% 分位估计", numeric: true, render: (row) => percent(row.return_p10) },
 ];
-const pageSize = 10;
 
 export function StockSelectionOptimization({ report }: { report: Report }) {
   const [horizon, setHorizon] = useState("120");
-  const [page, setPage] = useState(0);
   const selected = report.horizons.find((row) => String(row.horizon) === horizon) ?? report.horizons[0];
   const forecasts = selected?.ranked ?? [];
+  const { page, pageSize, setPage, props: pagination } = useListPagination(forecasts.length, 10);
 
   return <Card id="s01-optimization" className="scroll-mt-4">
-    <CardHeader>
-      <CardTitle asChild><h2>规模偏差与中长期选股研究</h2></CardTitle>
-      <CardDescription>{report.conclusion}</CardDescription>
-    </CardHeader>
+    <CardHeading level={2} title="规模偏差与中长期选股研究"
+      description={report.conclusion} />
     <CardContent className="grid gap-6">
       <section aria-label="20 日排序优化" className="grid gap-3">
         <h3 className="font-medium">20 日排序优化</h3>
@@ -97,7 +95,7 @@ export function StockSelectionOptimization({ report }: { report: Report }) {
         ]} />
         <h4 className="font-medium">中长期前 60 名</h4>
         <WorkspaceBoardTable label="中长期前 60 名收益与风险" rows={forecasts.slice(page * pageSize, (page + 1) * pageSize)} rowKey={(row) => row.symbol} columns={securitiesColumns} />
-        <PagePagination label="中长期排名" page={page} hasNext={(page + 1) * pageSize < forecasts.length} onPageChange={setPage} />
+        <TablePagination label="中长期排名" {...pagination} />
         {selected.examples.length ? <>
           <h4 className="font-medium">六只诊断股票</h4>
           <WorkspaceBoardTable label="诊断股票的各周期收益与风险" rows={selected.examples} rowKey={(row) => row.symbol} columns={securitiesColumns} />

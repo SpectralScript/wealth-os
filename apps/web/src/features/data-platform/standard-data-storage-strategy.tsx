@@ -1,6 +1,8 @@
+import { ContentLayout } from "@/components/ui/content-layout";
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Badge } from "@/components/ui/badge";
 import { dataLayerLabels } from "./data-layer-labels";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import type { StandardDataItemRead } from "@/types/data-platform";
 
 const SHAPE_LABELS = {
@@ -59,14 +61,14 @@ export function StandardDataStorageStrategyDetails({
   }
 
   const content = (
-    <div className="flex flex-col gap-4">
+    <ContentLayout>
       <div>
         <p className="mb-2 text-xs text-muted-foreground">数据库唯一主键</p>
-        <div className="flex flex-wrap gap-2">
+        <InlineGroup align="stretch">
           {strategy.primary_key_fields.map((fieldName) => (
             <FieldBadge fieldName={fieldName} item={item} key={fieldName} />
           ))}
-        </div>
+        </InlineGroup>
       </div>
 
       <div className="grid gap-3 lg:grid-cols-2">
@@ -84,29 +86,29 @@ export function StandardDataStorageStrategyDetails({
         />
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <ContentLayout layout="pair" spacing="compact">
         <StrategyFact label="存储形态" value={SHAPE_LABELS[strategy.shape]} />
         <StrategyFact label="写入方式" value={WRITE_MODE_LABELS[strategy.write_mode]} />
         <StrategyFact label="覆盖完整性" value={COVERAGE_LABELS[strategy.coverage_mode]} />
         <StrategyFact label="物理时间切分" value={PARTITION_LABELS[strategy.partition_granularity]} />
         <StrategyFact label="分区业务时区" value={strategy.partition_timezone} />
         <StrategyFact label="分区加载模式" value={LOAD_MODE_LABELS[strategy.load_mode]} />
-      </div>
+      </ContentLayout>
 
       <div>
         <p className="mb-2 text-xs text-muted-foreground">存储查询索引字段</p>
-        <div className="flex flex-wrap gap-2">
+        <InlineGroup align="stretch">
           {strategy.lookup_index_fields.map((fieldName) => (
             <FieldBadge fieldName={fieldName} item={item} key={fieldName} variant="outline" />
           ))}
-        </div>
+        </InlineGroup>
       </div>
 
       <div className="grid gap-3 lg:grid-cols-2">
         <StrategyFact label="重复发现与幂等写入" value={strategy.duplicate_detection} />
         <StrategyFact label={`本地查缺与${dataLayerLabels.source_replica}拉取`} value={strategy.missing_range_rule} />
       </div>
-    </div>
+    </ContentLayout>
   );
 
   if (!surface) {
@@ -115,12 +117,8 @@ export function StandardDataStorageStrategyDetails({
 
   return (
     <Card className={className}>
-      <CardHeader>
-        <CardTitle>主键与分区规则</CardTitle>
-        <CardDescription>
-          逻辑请求分区最多 3 维；物理文件优先按时间桶组织，业务主键只负责行级唯一性。
-        </CardDescription>
-      </CardHeader>
+      <CardHeading title="主键与分区规则"
+        description="逻辑请求分区最多 3 维；物理文件优先按时间桶组织，业务主键只负责行级唯一性。" />
       <CardContent>{content}</CardContent>
     </Card>
   );
@@ -140,7 +138,7 @@ function PartitionRule({
   return (
     <div className="flex flex-col gap-2 rounded-lg bg-muted/50 p-3">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <div className="flex flex-wrap gap-2">
+      <InlineGroup align="stretch">
         {fields.length ? (
           fields.map((fieldName) => (
             <FieldBadge fieldName={fieldName} item={item} key={fieldName} variant="outline" />
@@ -148,7 +146,7 @@ function PartitionRule({
         ) : (
           <Badge variant="outline">不切物理目录</Badge>
         )}
-      </div>
+      </InlineGroup>
       <p className="text-sm leading-6">{rule}</p>
     </div>
   );

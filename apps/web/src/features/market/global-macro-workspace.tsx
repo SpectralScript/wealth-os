@@ -1,13 +1,15 @@
 "use client";
 
+import { ActionLink } from "@/components/layout/action-link";
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, RotateCw } from "lucide-react";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useId, useState } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { WorkspaceSplit } from "@/components/layout/page-layout";
+import { WorkspaceGroup, WorkspaceSplit } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
@@ -86,7 +88,7 @@ export function GlobalMacroWorkspace() {
   const data = query.data;
   const retry = () => void query.refetch();
 
-  return <div className="grid min-w-0 gap-4">
+  return <ContentLayout layout="grid">
     <Card>
       <MarketBoardHeader title="全球市场数据" />
       <MarketBoardControls actions={<Button type="button" variant="outline" size="sm" onClick={retry}
@@ -103,7 +105,7 @@ export function GlobalMacroWorkspace() {
           </Field>
         </FieldGroup>} />
     </Card>
-    <div className="grid min-w-0 gap-4">
+    <ContentLayout layout="grid">
       {query.isPending ? <LoadingState>正在读取全球市场数据…</LoadingState> : null}
       {query.isError ? <DataPlatformErrorState error={query.error} onRetry={retry} /> : null}
       {data?.issues?.length ? <Alert><AlertDescription className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -111,7 +113,7 @@ export function GlobalMacroWorkspace() {
           status === "unconfigured" ? "来源尚未启用" : status === "delayed" ? "上次可用数据" : "暂不可用"
         }</span>)}
         {data.issues.some((item) => item.status === "unconfigured") ?
-          <Link href="/data/sources" className="text-primary hover:underline">查看数据源</Link> : null}
+          <ActionLink href="/data/sources">查看数据源</ActionLink> : null}
       </AlertDescription></Alert> : null}
       {data?.status === "unavailable" ? <EmptyState title="暂无可用的宏观数据"
         action={<Button variant="outline" size="sm" onClick={retry}>重新加载</Button>} /> : null}
@@ -127,8 +129,8 @@ export function GlobalMacroWorkspace() {
         {tab === "futures" ? <FuturesPanel data={data} /> : null}
         {tab === "balance" ? <SeriesPanel title="央行资产与负债" series={data.series ?? []} /> : null}
       </> : null}
-    </div>
-  </div>;
+    </ContentLayout>
+  </ContentLayout>;
 }
 
 function macroHistory(series: Series, value: string) {
@@ -153,7 +155,7 @@ function AssetOverview({ quotes, series }: { quotes: Quote[]; series: Series[] }
     { name: "纽约黄金期货", quote: quotes.find((item) => item.code === "GC") },
     { name: "WTI 原油期货", quote: quotes.find((item) => item.code === "CL") },
   ];
-  return <>
+  return <WorkspaceGroup aria-label="全球资产行情">
     <Card className="overflow-hidden">
       <MarketBoardHeader title="主要资产速览" />
       <MarketBoardHighlights className="sm:grid-cols-5" items={headline.map(({ name, quote, series: item }) => ({
@@ -188,7 +190,7 @@ function AssetOverview({ quotes, series }: { quotes: Quote[]; series: Series[] }
             { id: "code", label: "代码", value: (row) => row.code, detail: true, render: (row) => row.code },
           ]} />
     </Card> : null}
-  </>;
+  </WorkspaceGroup>;
 }
 
 function SourceLink({ href, label }: { href: string; label: string }) {
@@ -223,10 +225,10 @@ function SeriesPanel({ title, series }: { title: string; series: Series[] }) {
         </DataTable>
       </div>
       {current && latest ? <section className="grid min-w-0 gap-2 border-t pt-3 lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <InlineGroup justify="between">
           <h3 className="text-sm font-semibold">{current.name}</h3>
           <SourceLink href={current.source_url} label={`${current.source} · ${current.frequency}`} />
-        </div>
+        </InlineGroup>
         <p className="text-sm tabular-nums">
           <strong>{macroHistory(current, format(latest.value, current.unit))}</strong>
           <time className="ml-2 text-xs text-muted-foreground" dateTime={latest.date}>{latest.date}</time>
@@ -323,11 +325,11 @@ function FuturesPanel({ data }: { data: Macro }) {
 }
 
 function TreasuryTable({ structure }: { structure: Structure }) {
-  return <>
+  return <WorkspaceGroup aria-label="国债期现与合约">
     <Card>
       <MarketBoardHeader title="中金所国债期现结构" meta={structure.date}
         description="现券采用同日中债收益率，期货采用结算价。跨期价差为次近月减近月。" />
-      <CardContent className="min-w-0">
+      <CardContent>
         <DataTable rows={structure.rows} aria-label="国债期现结构" density="compact" scrollLabel="滚动查看国债期现结构"
           headerClassName="[&_th]:whitespace-nowrap" columns={[
           { label: "品种期限", value: (row) => row.tenor_years },
@@ -350,7 +352,7 @@ function TreasuryTable({ structure }: { structure: Structure }) {
     </Card>
     <Card>
       <MarketBoardHeader title="各交割月合约" meta={<SourceLink href="https://tushare.pro/document/2?doc_id=138" label="TuShare · 中金所日行情" />} />
-      <CardContent className="min-w-0">
+      <CardContent>
         <DataTable rows={structure.contracts} aria-label="国债期货合约" pageSize={12} density="compact" scrollLabel="滚动查看国债期货合约"
           headerClassName="[&_th]:whitespace-nowrap" columns={[
             { label: "合约", value: (row) => row.symbol },
@@ -369,5 +371,5 @@ function TreasuryTable({ structure }: { structure: Structure }) {
         </DataTable>
       </CardContent>
     </Card>
-  </>;
+  </WorkspaceGroup>;
 }

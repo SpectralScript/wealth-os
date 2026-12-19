@@ -58,6 +58,7 @@ class ReleasePreflightTests(unittest.TestCase):
         for role, field, value in (
             ("data-worker", "APP_VERSION", "0.0.1"),
             ("research-scheduler", "CELERY_RESEARCH_QUEUE", "other"),
+            ("signal-worker", "CELERY_RESEARCH_QUEUE", "other"),
             ("data-scheduler", "REDIS_URL", "redis://redis:6379/1"),
         ):
             with self.subTest(role=role, field=field):
@@ -85,6 +86,7 @@ class ReleasePreflightTests(unittest.TestCase):
     def test_拒绝缺失或漂移的工作进程准入(self):
         for role in (
             "research-worker",
+            "signal-worker",
             "research-scheduler",
             "data-worker",
             "data-scheduler",

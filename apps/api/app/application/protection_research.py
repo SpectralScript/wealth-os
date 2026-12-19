@@ -1,7 +1,7 @@
 """在原持有回放上登记退出试验，重新参与关联独立研究。"""
 
 from collections.abc import Callable
-from datetime import datetime
+from datetime import date, datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy import select, update
@@ -10,7 +10,9 @@ from app.application.holding_research import HoldingResearch
 from app.application.program_runs import ExecutionNotFoundError
 from app.application.research_judgments import ResearchJudgments, current_time
 from app.application.research_projects import ResearchProjects, utc
+from app.domain.execution_identity import content_hash
 from app.domain.holding_research import (
+    HoldingBarInput,
     HoldingCohortInput,
     HoldingCreate,
     HoldingReplayInput,
@@ -29,7 +31,7 @@ from app.domain.protection_research import (
     ReentryRead,
 )
 from app.domain.research_judgments import CHINA
-from app.domain.risk_execution import content_hash
+from app.domain.sentiment_replay import SentimentDailyMarkInput
 from app.infrastructure.wealth_quant.protection_research import (
     evaluate_protection,
     native_exit_policy,
@@ -427,15 +429,19 @@ class ProtectionResearch:
         symbol: str, sold: datetime, bought: datetime, old: HoldingStudy, new: HoldingStudy
     ) -> bool:
         start, end = sold.astimezone(CHINA).date(), bought.astimezone(CHINA).date()
-        known = {}
-        days = set()
+        known: dict[date, bool] = {}
+        days: set[date] = set()
         for row in (old, new):
             if row.cohort is None or row.packet is None:
                 return False
             cohort = HoldingCohortInput.model_validate(row.cohort)
             archived = HoldingReplayInput.model_validate(row.packet)
             days.update(day for day in cohort.calendar if start <= day <= end)
-            for record in (*archived.daily, *archived.marks):
+            records: tuple[HoldingBarInput | SentimentDailyMarkInput, ...] = (
+                *archived.daily,
+                *archived.marks,
+            )
+            for record in records:
                 if record.symbol == symbol and start <= record.day <= end:
                     known[record.day] = known.get(record.day, False) or record.corporate_action
         return {start, end} <= days <= known.keys() and not any(known.values())

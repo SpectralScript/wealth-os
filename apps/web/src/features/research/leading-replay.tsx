@@ -1,12 +1,14 @@
+import { useStockLabel } from "@/features/market/stock-label";
 import { useMutation } from "@tanstack/react-query";
 import { useId, useState, type FormEvent } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
+import { InputField } from "@/components/ui/input-field";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCaption, TableCell, TableColumns, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { businessNumberLabel } from "@/lib/business-number";
 import { strategyLabel } from "@/features/strategies/strategy-board-config";
@@ -48,6 +50,7 @@ function decode(value: string): LeadingReplayInput | undefined {
 }
 
 export function LeadingReplay({ access, versionId, study }: { access: JudgmentAccess; versionId: string; study: LeadingStudyDetail }) {
+  const stockLabel = useStockLabel();
   const id = useId();
   const [packet, setPacket] = useState("");
   const [invalid, setInvalid] = useState("");
@@ -68,14 +71,12 @@ export function LeadingReplay({ access, versionId, study }: { access: JudgmentAc
     <summary className="cursor-pointer font-medium">后续反馈与成本后回放</summary>
     <form className="mt-3 flex flex-col gap-3" onSubmit={submit}>
       <FieldGroup className="gap-3">
-        <Field><FieldLabel htmlFor={`${id}-file`}>读取回放资料文件（可选）</FieldLabel>
-          <Input id={`${id}-file`} type="file" accept=".json,application/json" disabled={run.isPending} onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (!file) return;
-            if (file.size > maxSize) { setInvalid("回放资料文件限 10 MB。"); return; }
-            void file.text().then((value) => { setPacket(value); setInvalid(""); }, () => setInvalid("无法读取文件。"));
-          }} />
-        </Field>
+        <InputField label="读取回放资料文件（可选）" id={`${id}-file`} type="file" accept=".json,application/json" disabled={run.isPending} onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (!file) return;
+          if (file.size > maxSize) { setInvalid("回放资料文件限 10 MB。"); return; }
+          void file.text().then((value) => { setPacket(value); setInvalid(""); }, () => setInvalid("无法读取文件。"));
+        }} />
         <Field data-invalid={Boolean(invalid)}><FieldLabel htmlFor={`${id}-packet`}>后续观察和原价（JSON）</FieldLabel>
           <Textarea id={`${id}-packet`} className="font-mono" rows={5} value={packet} maxLength={maxSize} required disabled={run.isPending}
             aria-describedby={`${id}-help`} onChange={(event) => { setPacket(event.target.value); setInvalid(""); }} />
@@ -97,13 +98,13 @@ export function LeadingReplay({ access, versionId, study }: { access: JudgmentAc
           <FieldDescription id={`${id}-stress-help`}>佣金和税费仍按回放资料和历史规则计入。</FieldDescription>
         </Field> : null}
       </FieldGroup>
-      <div className="flex flex-wrap gap-2">
+      <InlineGroup align="stretch">
         <Button type="button" size="sm" variant="outline" disabled={Boolean(packet) || run.isPending} onClick={() => setPacket(JSON.stringify({
           evidence_id: study.plan.evidence_id, as_of: "", sessions: study.plan.snapshot.calendar.filter((day) => day > study.result.formed_on),
           market: [], sectors: {}, stocks: {}, instruments: [], execution: [],
         }, null, 2))}>填入资料模板</Button>
         <Button type="submit" size="sm" disabled={run.isPending || !packet.trim()}>{run.isPending ? "正在回放" : "运行对照"}</Button>
-      </div>
+      </InlineGroup>
     </form>
     {run.isError ? <ApiErrorAlert error={run.error} /> : null}
     {run.data ? <div className="mt-4 flex min-w-0 flex-col gap-3" aria-live="polite">
@@ -119,9 +120,9 @@ export function LeadingReplay({ access, versionId, study }: { access: JudgmentAc
         <summary className="cursor-pointer font-medium">{strategyLabel("C1")} · 同截面共享资金</summary>
         <p className="mt-2">{cohortStates[cohort.state]} · 候选 {cohort.candidates} · 参与 {cohort.opened} · 成本后 {pct(cohort.net_return)}</p>
         {Object.keys(cohort.positions ?? {}).length ? <p className="text-muted-foreground">未退出 {Object.entries(cohort.positions ?? {}).map(([symbol, amount]) =>
-          `${symbol} ${amount} 股`).join("、")}</p> : null}
+          `${stockLabel(symbol)} ${amount} 股`).join("、")}</p> : null}
         <Table aria-label={`${strategyLabel("C1")} · 组合逐日权益`}>
-          <TableHeader><TableRow><TableHead>交易日</TableHead><TableHead>模拟权益（元）</TableHead><TableHead>现金（元）</TableHead></TableRow></TableHeader>
+          <TableColumns columns={["交易日", "模拟权益（元）", "现金（元）"]} />
           <TableBody>{cohort.equity.map((row) => <TableRow key={row.day}><TableCell>{row.day}</TableCell>
             <TableCell className="tabular-nums">{number.format(Number(row.equity))}</TableCell>
             <TableCell className="tabular-nums">{number.format(Number(row.cash))}</TableCell>
@@ -133,7 +134,7 @@ export function LeadingReplay({ access, versionId, study }: { access: JudgmentAc
           <Comparison rows={run.data.comparison.filter((row) => factorGroups.has(row.variant) && String(row.horizon) === horizon)} name="残差动量五分组" />
         </details> : null}
       <details><summary className="cursor-pointer font-medium">ATR 偏离分组</summary><Comparison rows={run.data.extension_comparison.filter((row) => String(row.horizon) === horizon)} name="ATR 偏离分组" /></details>
-      <Table aria-label="早期残差反馈与失效复核"><TableHeader><TableRow>{["证券", "2 日残差", "3 日残差", "回踩结果", "复核依据"].map((label) => <TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader>
+      <Table aria-label="早期残差反馈与失效复核"><TableColumns columns={["证券", "2 日残差", "3 日残差", "回踩结果", "复核依据"]} />
         <TableBody>{run.data.feedback.map((row) => <TableRow key={row.symbol}><TableCell>{row.symbol}</TableCell>
           <TableCell className="tabular-nums">{pct(row.abnormal["2"])}</TableCell><TableCell className="tabular-nums">{pct(row.abnormal["3"])}</TableCell>
           <TableCell>{row.pullback_state ? paths[row.pullback_state] ?? "待核对" : "—"}</TableCell>
@@ -141,7 +142,7 @@ export function LeadingReplay({ access, versionId, study }: { access: JudgmentAc
         </TableRow>)}</TableBody>
       </Table>
       <details><summary className="cursor-pointer font-medium">信号与成交明细</summary>
-        <Table aria-label="信号与成交明细"><TableHeader><TableRow>{["证券与方案", "信号形成", "计划入场 / 退出", "成交股数", "结果", ...(core ? ["退出复核"] : [])].map((label) => <TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader>
+        <Table aria-label="信号与成交明细"><TableColumns columns={["证券与方案", "信号形成", "计划入场 / 退出", "成交股数", "结果", ...(core ? ["退出复核"] : [])]} />
           <TableBody>{run.data.outcomes.map((row) => {
             const event = row.executions.find((item) => String(item.horizon) === horizon);
             return <TableRow key={`${row.symbol}-${row.variant}`}><TableCell>{row.symbol} · {variants[row.variant] ?? row.variant}</TableCell>
@@ -165,7 +166,7 @@ export function LeadingReplay({ access, versionId, study }: { access: JudgmentAc
 function Comparison({ rows, name }: { rows: LeadingReplayRead["comparison"]; name: string }) {
   return <Table aria-label={name}>
     <TableCaption>净收益以每个独立事件的初始资金为分母。均值含已完成事件及已确定的现金结果。</TableCaption>
-    <TableHeader><TableRow>{["方案", "样本", "已退出", "现金", "未结", "净收益均值", "实际费用（元）"].map((label) => <TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader>
+    <TableColumns columns={["方案", "样本", "已退出", "现金", "未结", "净收益均值", "实际费用（元）"]} />
     <TableBody>{rows.map((row) => <TableRow key={row.variant}><TableCell>{variants[row.variant] ?? groupNames[row.variant] ?? row.variant}</TableCell><TableCell>{row.observations}</TableCell>
       <TableCell>{row.closed}</TableCell><TableCell>{row.cash}</TableCell><TableCell>{row.unresolved}</TableCell>
       <TableCell className="tabular-nums">{pct(row.net_mean)}</TableCell><TableCell className="tabular-nums">{number.format(Number(row.fees))}</TableCell>

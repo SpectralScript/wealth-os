@@ -4,15 +4,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
-import { Fact } from "@/components/ui/fact-grid";
+import { DatePickerField } from "@/components/ui/date-picker-field";
+import { InputField } from "@/components/ui/input-field";
+import { Fact, FactGrid } from "@/components/ui/fact-grid";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { DatePicker } from "@/components/ui/date-picker";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiClientError } from "@/lib/api/core";
@@ -28,7 +28,7 @@ import {
 import type { StrategyVersion } from "@/lib/api/strategy-versions";
 
 import { StrategyApplicationRuns } from "./strategy-application-runs";
-import { Pager } from "@/components/ui/cursor-pager";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 
 type Session = { token: string; owner: string };
 
@@ -40,7 +40,7 @@ export function StrategyExecutionPanel({ token, owner, version, onClose }: Sessi
   const heading = useRef<HTMLDivElement>(null);
   useEffect(() => heading.current?.focus(), []);
   const client = useQueryClient();
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const [bindings, setBindings] = useState<Record<string, StrategyDatasetOption>>({});
   const [date, setDate] = useState("");
   const [time, setTime] = useState("12:00");
@@ -112,7 +112,7 @@ export function StrategyExecutionPanel({ token, owner, version, onClose }: Sessi
         <CardTitle ref={heading} tabIndex={-1}>配置策略执行 · {manifest.title} {manifest.version}</CardTitle>
         <Button type="button" variant="outline" disabled={busy} onClick={onClose}>关闭执行配置</Button>
       </CardHeader>
-      <CardContent className="flex min-w-0 flex-col gap-4">
+      <CardContent layout="stack">
         {datasets.isPending ? <LoadingState>正在读取锁定的数据集</LoadingState> : null}
         {datasets.isError ? <ApiErrorAlert error={datasets.error} onRetry={() => void datasets.refetch()} /> : null}
         {datasets.data && !datasets.data.items.length && !cursor ? (
@@ -148,24 +148,15 @@ export function StrategyExecutionPanel({ token, owner, version, onClose }: Sessi
                 );
               })}
               {cursor || datasets.data.next_cursor ? (
-                <Pager cursor={cursor} next={datasets.data.next_cursor} onChange={setCursor} disabled={busy} />
+                <Pager label="策略数据集" path={cursorPath} next={datasets.data.next_cursor} onChange={setCursor} disabled={busy} />
               ) : null}
               <div className="grid min-w-0 gap-4 sm:grid-cols-3">
-                <Field>
-                  <FieldLabel htmlFor={`${id}-date`}>逻辑日期（UTC）</FieldLabel>
-                  <DatePicker id={`${id}-date`} aria-label="逻辑日期（UTC）" value={date}
-                    onChange={(value) => change(() => setDate(value))} disabled={busy} />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor={`${id}-time`}>逻辑时刻（UTC）</FieldLabel>
-                  <Input id={`${id}-time`} type="time" step="1" required value={time} disabled={busy}
-                    onChange={(event) => change(() => setTime(event.target.value))} />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor={`${id}-seed`}>随机种子</FieldLabel>
-                  <Input id={`${id}-seed`} inputMode="numeric" maxLength={10} required value={seed} disabled={busy}
-                    onChange={(event) => change(() => setSeed(event.target.value))} />
-                </Field>
+                <DatePickerField label="逻辑日期（UTC）" id={`${id}-date`} aria-label="逻辑日期（UTC）" value={date}
+                  onChange={(value) => change(() => setDate(value))} disabled={busy} />
+                <InputField label="逻辑时刻（UTC）" id={`${id}-time`} type="time" step="1" required value={time} disabled={busy}
+                  onChange={(event) => change(() => setTime(event.target.value))} />
+                <InputField label="随机种子" id={`${id}-seed`} inputMode="numeric" maxLength={10} required value={seed} disabled={busy}
+                  onChange={(event) => change(() => setSeed(event.target.value))} />
               </div>
               {hasDefaults ? (
                 <Field>
@@ -235,14 +226,14 @@ export function StrategySnapshot({ result }: { result: StrategyPreflight }) {
   return <section aria-label="策略执行固定输入" className="flex min-w-0 flex-col gap-4">
     <div>
       <h3 className="text-base font-semibold">计划配置</h3>
-      <dl className="grid gap-2 text-sm sm:grid-cols-2">
+      <FactGrid columns={2} className="gap-2 text-sm">
         <Fact label="选定版本">{snapshot.receipt.package.title} · {snapshot.receipt.package.version} · 修订 {plan.strategy_revision}</Fact>
         <Fact label="请求覆盖">{JSON.stringify(plan.parameter_overrides ?? {})}</Fact>
-      </dl>
+      </FactGrid>
     </div>
     <div>
       <h3 className="text-base font-semibold">本次固定快照</h3>
-      <dl className="grid gap-2 text-sm sm:grid-cols-2">
+      <FactGrid columns={2} className="gap-2 text-sm">
         <Fact label="快照摘要">{result.snapshot_hash}</Fact>
         <Fact label="逻辑时间">{snapshot.logical_time}</Fact>
         <Fact label="生效参数">{JSON.stringify(snapshot.parameters)}</Fact>
@@ -256,12 +247,12 @@ export function StrategySnapshot({ result }: { result: StrategyPreflight }) {
           <Fact label="固定模型摘要">{snapshot.model_binding.model_hash}</Fact>
           <Fact label="固定预测摘要">{snapshot.model_binding.prediction_hash}</Fact>
         </> : null}
-      </dl>
+      </FactGrid>
     </div>
     {datasets.map(([slot, item]) => (
       <div key={slot}>
         <h4 className="text-sm font-semibold">Dataset · {slot}</h4>
-        <dl className="grid gap-2 text-sm sm:grid-cols-2">
+        <FactGrid columns={2} className="gap-2 text-sm">
           <Fact label="固定数据">{item.name} · {item.dataset_id}</Fact>
           <Fact label="技术快照">{item.snapshot_id}</Fact>
           <Fact label="可知时点">{item.as_of}</Fact>
@@ -274,18 +265,18 @@ export function StrategySnapshot({ result }: { result: StrategyPreflight }) {
               ))}
             </ul>
           </Fact>
-        </dl>
+        </FactGrid>
       </div>
     ))}
     <div>
       <h4 className="text-sm font-semibold">只读组合快照</h4>
-      {snapshot.portfolio ? <dl className="grid gap-2 text-sm sm:grid-cols-2">
+      {snapshot.portfolio ? <FactGrid columns={2} className="gap-2 text-sm">
         <Fact label="组合时点">{snapshot.portfolio.as_of}</Fact>
         <Fact label="组合视图摘要">{snapshot.portfolio.view_hash}</Fact>
         <Fact label="持仓数量">{JSON.stringify(snapshot.portfolio.positions)}</Fact>
         <Fact label="现金">{JSON.stringify(snapshot.portfolio.cash)}</Fact>
         <Fact label="暴露摘要">{JSON.stringify(snapshot.portfolio.exposures)}</Fact>
-      </dl> : <p className="text-sm text-muted-foreground">本次使用无组合上下文。</p>}
+      </FactGrid> : <p className="text-sm text-muted-foreground">本次使用无组合上下文。</p>}
     </div>
   </section>;
 }

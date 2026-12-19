@@ -1,13 +1,12 @@
 """策略 ProgramRun 的固定申请与有界展示契约。"""
 
-import json
 import re
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from app.domain.risk_execution import canonical, content_hash
+from app.domain.execution_identity import canonical, execution_request_hash
 from app.domain.strategy_applications import StrategyPreflight
 
 OPERATION = "strategy.run"
@@ -56,13 +55,11 @@ class StrategyRunSubmission:
 
     @property
     def request_hash(self) -> str:
-        return content_hash(
-            {
-                "operation": self.operation,
-                "input": json.loads(self.input_json),
-                "environment_profile_id": self.environment_profile_id,
-                "persist_result": True,
-            }
+        return execution_request_hash(
+            self.operation,
+            self.input_json,
+            self.environment_profile_id,
+            persist_result=self.persist_result,
         )
 
 

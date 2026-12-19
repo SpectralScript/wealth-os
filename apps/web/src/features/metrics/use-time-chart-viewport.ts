@@ -10,7 +10,7 @@ import { chartCategoryPositions, chartCategoryTime, chartDayLabel, chartDayTime,
 type ZoomEvent = { start?: number; end?: number; startValue?: number | string; endValue?: number | string };
 const dayMillis = 86_400_000;
 
-export function useTimeChartViewport(range: ChartDateRange, categories: readonly string[], history?: IndicatorHistoryControls) {
+export function useTimeChartViewport(range: ChartDateRange, categories: readonly string[], history?: IndicatorHistoryControls, fullRange = false) {
   const calendarStart = chartDayTime(range.start);
   const latest = chartDayTime(range.end);
   const calendarEnd = Math.max(latest, calendarStart + dayMillis);
@@ -26,7 +26,7 @@ export function useTimeChartViewport(range: ChartDateRange, categories: readonly
     ? chartCategoryPositions(times, window)
     : clampChartWindow(window, min, max),
   [times, min, max]);
-  const visible = fixed ? { start: min, end: max } : toAxis(selection ?? { start: recent, end: calendarEnd });
+  const visible = fixed ? { start: min, end: max } : toAxis(selection ?? { start: fullRange ? calendarStart : recent, end: calendarEnd });
   const latestState = useRef({ min, max, step, times, categories, history, visible, fixed });
   latestState.current = { min, max, step, times, categories, history, visible, fixed };
 
@@ -67,6 +67,13 @@ export function useTimeChartViewport(range: ChartDateRange, categories: readonly
     return Number.isFinite(value) ? chartDayLabel(times.length ? chartCategoryTime(times, value) : value) : undefined;
   }, []);
 
+  function selectRange(chart: ReturnType<typeof init> | undefined, start: string) {
+    if (!chart || fixed) return;
+    const window = toAxis({ start: chartDayTime(start), end: latest });
+    chart.dispatchAction({ type: "dataZoom", dataZoomId: "timeline", startValue: window.start, endValue: window.end });
+    report(window);
+  }
+
   function navigate(chart: ReturnType<typeof init> | undefined, key: string) {
     if (!chart) return;
     if (fixed) {
@@ -95,5 +102,5 @@ export function useTimeChartViewport(range: ChartDateRange, categories: readonly
     start: grouped ? categories[visible.start] : chartDayLabel(Math.min(visible.start, latest)),
     end: grouped ? categories[visible.end] : chartDayLabel(Math.min(visible.end, latest)),
   };
-  return { min, max, dates, dateAtAxis, handleZoom, navigate, zoomOptions, requestOlderAtEdge };
+  return { min, max, dates, selectRange, dateAtAxis, handleZoom, navigate, zoomOptions, requestOlderAtEdge };
 }

@@ -1,29 +1,27 @@
 "use client";
 
+import { useStockLabel } from "@/features/market/stock-label";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Star } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
 import { marketBoardSection, marketIndexSections, marketWatchlistPage, marketWorkspaces } from "@/components/layout/main-navigation";
-import { PageHeader } from "@/components/layout/page-header";
-import { PageStack } from "@/components/layout/page-layout";
+import { WorkspacePage } from "@/components/layout/workspace-page";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { useTablePager } from "@/components/ui/data-table";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { useNotifications } from "@/components/ui/notification";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { PagePagination } from "@/components/ui/table-pagination";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { StockList } from "@/features/market/stock-list";
 import { useSession } from "@/features/auth/session-context";
 import { ApiClientError } from "@/lib/api/core";
 import { updateWatchlist, watchlistStockSymbol, type MarketFavorite, type StockWatchlist, type StockWatchlistMember } from "@/lib/api/watchlists";
 
 import { useInstrumentMarketDialog } from "./instrument-market-dialog";
 import { MarketFavoriteButton, useMarketFavorites } from "./market-favorite-action";
-import { MarketPageQuoteCell, marketPageQuoteKey, pageQuoteTarget, useMarketPageQuotes } from "./market-page-quotes";
+import { MarketPageQuoteReadout, MarketPageQuotes, marketPageQuoteKey, pageQuoteTarget, type MarketPageQuote } from "./market-page-quotes";
 import { cacheStockGroup, stockGroupKey, useStockGroups } from "./market-stock-group-state";
 import { MarketWorkspaceTabs } from "./market-workspace-layout";
 
@@ -72,6 +70,7 @@ function quoteTarget(row: FavoriteRow) {
 }
 
 export function MarketFavoritesWorkspace() {
+  const stockLabel = useStockLabel();
   const { accessToken, user } = useSession();
   const { notify } = useNotifications();
   const client = useQueryClient();
@@ -86,9 +85,6 @@ export function MarketFavoritesWorkspace() {
     .filter((row) => view === "all" || categories[row.kind] === view)
     .sort((left, right) => Date.parse("item" in right ? right.item.created_at : right.created_at)
       - Date.parse("item" in left ? left.item.created_at : left.created_at));
-  const pager = useTablePager(rows.length, pageSize, view);
-  const shown = rows.slice(pager.start, pager.start + pageSize);
-  const quotes = useMarketPageQuotes(shown.flatMap((row) => quoteTarget(row) ?? []));
   const removeStock = useMutation({
     scope: { id: `market-default-stock-group:${account}` },
     mutationFn: (row: LegacyFavorite) => updateWatchlist(accessToken!, group!.id, {
@@ -119,14 +115,14 @@ export function MarketFavoritesWorkspace() {
 
   const loading = stockGroups.isPending || favorites.isPending;
   const partial = stockGroups.isError || favorites.isError;
-  return <PageStack>
-    <PageHeader title={marketWatchlistPage.label}
-      actionItems={[{ href: marketWorkspaces.instruments.href, label: `查看${marketWorkspaces.instruments.label}`, variant: "outline" },
-        { href: marketWorkspaces.indices.href, label: `查看${marketWorkspaces.indices.label}`, variant: "outline" }]} />
+  return <WorkspacePage title={marketWatchlistPage.label}
+    actionItems={[{ href: marketWorkspaces.instruments.href, label: `查看${marketWorkspaces.instruments.label}`, variant: "outline" },
+      { href: marketWorkspaces.indices.href, label: `查看${marketWorkspaces.indices.label}`, variant: "outline" }]}
+  >
     <Tabs value={view} activationMode="manual" onValueChange={(value) => setView(value as View)}>
       <MarketWorkspaceTabs label="自选分类" views={views} />
       <TabsContent value={view} className="mt-3">
-        <Card density="compact"><CardContent className="grid gap-3">
+        <Card density="compact"><CardContent layout="grid" spacing="compact">
           {stockGroups.isError ? <ApiErrorAlert error={stockGroups.error} onRetry={() => void stockGroups.refetch()} /> : null}
           {favorites.isError ? <ApiErrorAlert error={favorites.error} onRetry={() => void favorites.refetch()} /> : null}
           {loading ? <LoadingState inline>正在读取自选</LoadingState> : null}
@@ -137,40 +133,39 @@ export function MarketFavoritesWorkspace() {
                 : [{ label: `查看${marketBoardSection.label}`, href: marketBoardSection.href }]}>
             在行情详情或板块列表点亮星标后，可在这里跟踪。
           </EmptyState> : null}
-          {shown.length ? <>
-            <Table aria-label="自选对象" scrollLabel="自选对象表格滚动区" density="compact" className="min-w-[24rem]">
-              <TableHeader><TableRow>
-                <TableHead scope="col">名称</TableHead><TableHead scope="col" numeric>最新价或点位 / 涨跌幅</TableHead>
-                <TableHead scope="col">类型</TableHead><TableHead scope="col" className="text-right">自选</TableHead>
-              </TableRow></TableHeader>
-              <TableBody>{shown.map((row) => {
-                const target = quoteTarget(row);
+          {rows.length ? <StockList<FavoriteRow & { quote?: MarketPageQuote }> label="自选对象" scope="favorites"
+            rows={rows} pageSize={pageSize} resetKey={view} fixedIds={["star"]} summary={`共 ${rows.length} 项`}
+            symbol={view === "all" || view === "security" ? row => row.kind === "stock" ? row.symbol : undefined : undefined}
+            rowKey={row => `${row.kind}:${"item" in row ? row.item.id : row.symbol}`}
+            columns={[
+              { id: "name", label: "名称", value: row => row.name, render: row => {
                 const href = row.kind === "other" ? `${marketWorkspaces.instruments.href}?q=${encodeURIComponent(row.symbol)}` : null;
-                return <TableRow key={`${row.kind}:${"item" in row ? row.item.id : row.symbol}`}>
-                  <TableHead scope="row" className="min-w-24">
+                return <>
                     <Button asChild={Boolean(href)} variant="link" size="sm" className="h-auto whitespace-normal p-0 text-left"
                       onClick={href ? undefined : () => open(row)}>
-                      {href ? <Link href={href}>{row.name}</Link> : row.name}
+                      {href ? <Link href={href}>{row.name}</Link> : row.kind === "stock" && row.name === row.symbol ? stockLabel(row.symbol) : row.name}
                     </Button>
                     {row.kind !== "stock-group" && row.name !== row.symbol
                       ? <span className="block text-xs text-muted-foreground">{row.symbol}</span> : null}
-                  </TableHead>
-                  <MarketPageQuoteCell quote={target ? quotes[marketPageQuoteKey(target.kind, target.symbol)] : undefined} fund={target?.kind === "fund"} />
-                  <TableCell className="text-xs">{labels[row.kind]}</TableCell>
-                  <TableCell className="text-right">
-                    {"item" in row ? <Button type="button" size="icon" variant="ghost" className="size-7 text-primary"
+                </>;
+              } },
+              { id: "quote", label: "最新价或点位 / 涨跌幅", numeric: true,
+                render: row => <MarketPageQuoteReadout quote={row.quote} fund={row.kind === "fund"} /> },
+              { id: "kind", label: "类型", value: row => labels[row.kind], render: row => labels[row.kind] },
+              { id: "star", label: "自选", numeric: true, render: row =>
+"item" in row ? <Button type="button" size="icon" variant="ghost" className="size-7 text-primary"
                       aria-label={`移出自选 · ${row.name}`} title="移出自选" disabled={removeStock.isPending}
                       onClick={() => removeStock.mutate(row)}><Star className="fill-current" aria-hidden="true" /></Button>
-                      : <MarketFavoriteButton target={row} iconOnly />}
-                  </TableCell>
-                </TableRow>;
-              })}</TableBody>
-            </Table>
-            <PagePagination label="自选对象" page={pager.index} hasNext={pager.index + 1 < pager.pages}
-              description={`第 ${pager.index + 1} 页，共 ${rows.length} 项`} onPageChange={pager.setPage} />
-          </> : null}
+                      : <MarketFavoriteButton target={row} iconOnly /> },
+            ]}
+            renderPage={(shown, renderRow) => <MarketPageQuotes targets={shown.flatMap(row => quoteTarget(row) ?? [])}>
+              {quotes => shown.map(row => {
+                const target = quoteTarget(row);
+                return renderRow({ ...row, quote: target ? quotes[marketPageQuoteKey(target.kind, target.symbol)] : undefined });
+              })}
+            </MarketPageQuotes>} /> : null}
         </CardContent></Card>
       </TabsContent>
     </Tabs>
-  </PageStack>;
+  </WorkspacePage>;
 }

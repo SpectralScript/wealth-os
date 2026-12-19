@@ -9,6 +9,7 @@ from sqlalchemy import select, update
 from app.application.program_runs import ExecutionNotFoundError
 from app.application.research_judgments import ResearchJudgments, current_time
 from app.application.research_projects import ResearchProjects, utc
+from app.domain.execution_identity import content_hash
 from app.domain.holding_research import (
     HoldingCohortInput,
     HoldingCreate,
@@ -21,7 +22,6 @@ from app.domain.holding_research import (
 )
 from app.domain.program_run import IdempotencyConflictError
 from app.domain.research_judgments import CHINA
-from app.domain.risk_execution import content_hash
 from app.infrastructure.wealth_quant.holding_research import evaluate_holding, freeze_policy
 from app.models.holding_study import HoldingObservation, HoldingStudy
 from app.services.auth import write_audit
@@ -366,8 +366,11 @@ class HoldingResearch:
         cohort = HoldingCohortInput.model_validate(row.cohort)
         if not cohort.as_of <= packet.as_of <= now:
             raise ValueError("回放截止须晚于候选快照且不晚于当前。")
+        frozen_at = row.cohort_frozen_at
+        if frozen_at is None:
+            raise ValueError("缺少候选母集冻结时间，无法核对持有回放。")
         if plan.design == "prospective" and any(
-            item.observed_at < utc(row.cohort_frozen_at) for item in packet.confirmations
+            item.observed_at < utc(frozen_at) for item in packet.confirmations
         ):
             raise ValueError("前向确认须在候选母集冻结后出现。")
         if latest:

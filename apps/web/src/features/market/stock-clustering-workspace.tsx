@@ -1,24 +1,26 @@
 "use client";
 
+import { ContentLayout } from "@/components/ui/content-layout";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useDeferredValue, useId, useRef, useState } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { WorkspaceSplit } from "@/components/layout/page-layout";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { DataTable, type TableSort } from "@/components/ui/data-table";
+import type { TableSort } from "@/components/ui/data-table";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SelectField } from "@/components/ui/select-field";
-import { TableCell, TableRow } from "@/components/ui/table";
+import { StockList } from "./stock-list";
 import { useSession } from "@/features/auth/session-context";
 import { getJson } from "@/lib/api/core";
 import { cn } from "@/lib/utils";
@@ -40,18 +42,8 @@ const groupPageSize = 20;
 const memberPageSize = 30;
 const pageSizeOptions = [10, 20, 30, 50];
 const groupReturns = [{ id: "excess1", label: "1 日超额" }, { id: "excess5", label: "5 日超额" }, { id: "excess20", label: "20 日超额" }] as const;
-const memberColumns = [
-  { id: "name", label: "股票" },
-  { id: "excess1", label: "1 日超额", numeric: true, firstDirection: "descending" },
-  { id: "industry", label: "申万行业" },
-  { id: "theme_count", label: "已核验题材", firstDirection: "descending" },
-  { id: "similarity", label: "综合相似", numeric: true, firstDirection: "descending" },
-  { id: "price_similarity", label: "走势相似", numeric: true, firstDirection: "descending" },
-  { id: "theme_similarity", label: "题材相似", numeric: true, firstDirection: "descending" },
-  { id: "industry_similarity", label: "行业相似", numeric: true, firstDirection: "descending" },
-] as const;
 type GroupSort = TableSort<"name" | "member_count" | "correlation" | "strength" | "member_change" | (typeof groupReturns)[number]["id"]>;
-type MemberSort = TableSort<(typeof memberColumns)[number]["id"]>;
+type MemberSort = TableSort<string>;
 const percent = new Intl.NumberFormat("zh-CN", { style: "percent", maximumFractionDigits: 0 });
 const count = new Intl.NumberFormat("zh-CN");
 const correlation = new Intl.NumberFormat("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -240,18 +232,18 @@ export function StockClusteringWorkspace() {
           </span> : null}
         </> : undefined} />
       {feedback ? <CardContent>{feedback}</CardContent> : coverage && q ? (
-        <CardContent className="grid gap-3">
+        <CardContent layout="grid" spacing="compact">
             <section aria-label="股票定位结果" className="grid gap-2">
               <h3 className="text-sm font-medium">股票定位结果</h3>
               {list.isPlaceholderData || search.trim() !== q ? <LoadingState>正在查找股票…</LoadingState>
-                : data?.matches?.length ? <div className="flex flex-wrap gap-2">
+                : data?.matches?.length ? <InlineGroup align="stretch">
                   {data.matches.map((match) => match.cluster_id
                     ? <Button key={match.symbol} type="button" size="sm" variant="outline" aria-haspopup="dialog"
                       onClick={(event) => open(event.currentTarget, match.cluster_id!, match.cluster_name ?? match.name, match.symbol)}>
                       {match.name} {match.symbol} · {match.cluster_name}
                     </Button>
                     : <Badge key={match.symbol} variant="secondary">{match.name} {match.symbol} · {matchStatuses[match.status]}</Badge>)}
-                </div> : <p className="text-sm text-muted-foreground">该交易日未找到匹配的股票。</p>}
+                </InlineGroup> : <p className="text-sm text-muted-foreground">该交易日未找到匹配的股票。</p>}
             </section>
         </CardContent>
       ) : null}
@@ -334,7 +326,7 @@ function ClusterInspection({ selection }: { selection: Selection }) {
   const { summary, members, comparison, path_dates, added, removed, total } = result.data;
   const lastPage = Math.max(0, Math.ceil(total / size) - 1);
   if (!result.isPlaceholderData && page > lastPage) setPage(lastPage);
-  return <div className="grid min-w-0 gap-4">
+  return <ContentLayout layout="grid">
     <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3 lg:grid-cols-6">
       <div><dt className="text-muted-foreground">代表股票</dt><dd>{summary.representative_name}</dd></div>
       <div><dt className="text-muted-foreground">组内相关系数</dt><dd className="tabular-nums">{correlation.format(summary.correlation)}</dd></div>
@@ -377,33 +369,33 @@ function ClusterInspection({ selection }: { selection: Selection }) {
       {added.length ? <details><summary>新增 {added.length} 只</summary><p>{added.join("、")}</p></details> : null}
       {removed.length ? <details><summary>移出 {removed.length} 只</summary><p>{removed.join("、")}</p></details> : null}
     </div> : null}
-    <div className="grid gap-2">
+    <ContentLayout layout="grid" spacing="tight">
       <h3 className="font-medium">成员与归组依据</h3>
       <p className="text-sm text-muted-foreground">相似度以代表股票为参照。点击走势相似度可查看分段相关系数及同组联动占比。</p>
-      <DataTable aria-label="聚类成员" scrollLabel="滚动查看成员归组依据" density="compact" className="min-w-[60rem]"
-        aria-busy={result.isPlaceholderData} rows={members} columns={memberColumns}
+      <StockList scope="cluster-members" label="聚类成员" className="min-w-[60rem]"
+        symbol={row => row.symbol} tradeDate={selection.day} rowKey={row => row.symbol}
+        aria-busy={result.isPlaceholderData} rows={members}
         pageSize={memberPageSize} controlledPageSize={size} pageSizeOptions={pageSizeOptions}
         pageIndex={page} onPageChange={setPage} onPageSizeChange={(next) => { setSize(next); setPage(0); }}
-        serverPage={{ total, sort, onSortChange: setSort, pending: result.isPlaceholderData }}>
-        {(shown) => shown.map((row) => <TableRow key={row.symbol} className={cn(row.symbol === selection.focus && "bg-muted/60")}>
-          <TableCell><Button type="button" variant="link" className="h-auto p-0 text-left" disabled={!chart}
+        serverPage={{ total, sort, onSortChange: setSort, pending: result.isPlaceholderData }}
+        columns={[
+          { id: "name", label: "股票", cellClassName: row => row.symbol === selection.focus ? "bg-muted" : undefined, render: row => <><Button type="button" variant="link" className="h-auto p-0 text-left" disabled={!chart}
             onClick={() => chart?.open({ kind: "stock", symbol: row.symbol, name: row.name }, "chart")}>
             {row.name}
-          </Button><p className="text-xs text-muted-foreground">{row.symbol}{row.symbol === summary.representative ? " · 代表" : ""}</p></TableCell>
-          <TableCell numeric className={marketTone(row.excess1 ?? null)}>{formatMarketPercent(row.excess1 ?? null)}</TableCell>
-          <TableCell>{[row.level_one, row.level_two].filter(Boolean).join(" · ") || "—"}</TableCell>
-          <TableCell>{row.themes.length ? <div className="max-w-44">
+          </Button><p className="text-xs text-muted-foreground">{row.symbol}{row.symbol === summary.representative ? " · 代表" : ""}</p></> },
+          { id: "excess1", label: "1 日超额", numeric: true, firstDirection: "descending", render: row => <span className={marketTone(row.excess1 ?? null)}>{formatMarketPercent(row.excess1 ?? null)}</span> },
+          { id: "industry", label: "申万行业", render: row => [row.level_one, row.level_two].filter(Boolean).join(" · ") || "—" },
+          { id: "theme_count", label: "已核验题材", firstDirection: "descending", render: row => row.themes.length ? <div className="max-w-44">
             {row.themes.length > 3 ? <Popover><PopoverTrigger asChild>
               <Button type="button" variant="link" className="h-auto whitespace-normal p-0 text-left">{row.themes.slice(0, 3).join("、")} 等 {row.themes.length} 个</Button>
             </PopoverTrigger><PopoverContent aria-label={`${row.name}的已核验题材`} className="max-h-64 overflow-y-auto text-sm">{row.themes.join("、")}</PopoverContent></Popover>
               : row.themes.join("、")}
-          </div> : "—"}</TableCell>
-          <TableCell numeric>{percent.format(row.similarity)}</TableCell>
-          <TableCell numeric><MemberPriceEvidence row={row} /></TableCell>
-          <TableCell numeric>{row.theme_similarity == null ? "—" : percent.format(row.theme_similarity)}</TableCell>
-          <TableCell numeric>{row.industry_similarity == null ? "—" : percent.format(row.industry_similarity)}</TableCell>
-        </TableRow>)}
-      </DataTable>
-    </div>
-  </div>;
+          </div> : "—" },
+          { id: "similarity", label: "综合相似", numeric: true, firstDirection: "descending", render: row => percent.format(row.similarity) },
+          { id: "price_similarity", label: "走势相似", numeric: true, firstDirection: "descending", render: row => <MemberPriceEvidence row={row} /> },
+          { id: "theme_similarity", label: "题材相似", numeric: true, firstDirection: "descending", render: row => row.theme_similarity == null ? "—" : percent.format(row.theme_similarity) },
+          { id: "industry_similarity", label: "行业相似", numeric: true, firstDirection: "descending", render: row => row.industry_similarity == null ? "—" : percent.format(row.industry_similarity) },
+        ]} />
+    </ContentLayout>
+  </ContentLayout>;
 }

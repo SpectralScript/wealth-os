@@ -1,11 +1,11 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useId, useState, type FormEvent } from "react";
 
+import { InputField } from "@/components/ui/input-field";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
-import { Pager } from "@/components/ui/cursor-pager";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
@@ -35,7 +35,7 @@ const protocols = [
 
 export function FusionPlanForm({ access, onCreated }: { access: JudgmentAccess; onCreated: (row: FusionStudy) => void }) {
   const id = useId();
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const [hypothesis, setHypothesis] = useState("");
   const [mode, setMode] = useState<FusionPlan["mode"]>("blind");
   const [strategy, setStrategy] = useState<FusionPlan["strategy"]>("A2");
@@ -64,9 +64,8 @@ export function FusionPlanForm({ access, onCreated }: { access: JudgmentAccess; 
     });
   }
   return <form onSubmit={submit} className="flex flex-col gap-4">
-    <FieldGroup className="grid gap-3 sm:grid-cols-2">
-      <Field><FieldLabel htmlFor={`${id}-title`}>研究名称</FieldLabel>
-        <Input id={`${id}-title`} name="title" required maxLength={160} disabled={creation.isPending} /></Field>
+    <FieldGroup layout="pair">
+      <InputField label="研究名称" id={`${id}-title`} name="title" required maxLength={160} disabled={creation.isPending} />
       <Field><FieldLabel htmlFor={`${id}-hypothesis`}>有效假设版本</FieldLabel>
         <Select value={hypothesis} onValueChange={setHypothesis} disabled={creation.isPending || !active.length}>
           <SelectTrigger id={`${id}-hypothesis`} className="w-full"><SelectValue placeholder="选择有效假设" /></SelectTrigger>
@@ -74,7 +73,7 @@ export function FusionPlanForm({ access, onCreated }: { access: JudgmentAccess; 
         </Select>
         {hypotheses.isError ? <ApiErrorAlert error={hypotheses.error} onRetry={() => void hypotheses.refetch()} /> : null}
         {hypotheses.data && !active.length ? <FieldDescription>本页暂无有效假设。<a href="#hypotheses" className="underline underline-offset-4">查看研究假设</a></FieldDescription> : null}
-        {hypotheses.data && (cursor || hypotheses.data.next_cursor) ? <Pager cursor={cursor} next={hypotheses.data.next_cursor}
+        {hypotheses.data && (cursor || hypotheses.data.next_cursor) ? <Pager label="研究假设" path={cursorPath} next={hypotheses.data.next_cursor}
           onChange={(value) => { setHypothesis(""); setCursor(value); }} disabled={hypotheses.isFetching || creation.isPending} /> : null}
       </Field>
       <Field><FieldLabel htmlFor={`${id}-strategy`}>子策略</FieldLabel>
@@ -97,8 +96,7 @@ export function FusionPlanForm({ access, onCreated }: { access: JudgmentAccess; 
         <FieldDescription id={`${id}-calendar-help`}>按 YYYY-MM-DD 每行一日，录入完整交易日与最后一笔结算日。前向方案从未来交易日开始。</FieldDescription>
         {error ? <FieldError>{error}</FieldError> : null}
       </Field>
-      <Field><FieldLabel htmlFor={`${id}-horizon`}>形成至结算（交易日）</FieldLabel>
-        <Input id={`${id}-horizon`} name="horizon" type="number" min={1} max={250} step={1} defaultValue={5} required disabled={creation.isPending} /></Field>
+      <InputField label="形成至结算（交易日）" id={`${id}-horizon`} name="horizon" type="number" min={1} max={250} step={1} defaultValue={5} required disabled={creation.isPending} />
     </FieldGroup>
     <details className="text-sm">
       <summary className="cursor-pointer font-medium">策略研究依赖</summary>
@@ -108,7 +106,7 @@ export function FusionPlanForm({ access, onCreated }: { access: JudgmentAccess; 
         <TableCell>{label}</TableCell>{values.map((value, i) => <TableCell key={i}>{value}</TableCell>)}
       </TableRow>)}</TableBody></Table>
     </details>
-    <FieldGroup className="grid gap-3 sm:grid-cols-2">
+    <FieldGroup layout="pair">
       {protocols.map(([name, label, help]) => <Field key={name}>
         <FieldLabel htmlFor={`${id}-${name}`}>{label}</FieldLabel>
         <Textarea id={`${id}-${name}`} name={name} rows={2} maxLength={1000} required disabled={creation.isPending} aria-describedby={`${id}-${name}-help`} />

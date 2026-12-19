@@ -12,7 +12,7 @@ from app.application.quant_gateway import (
     QuantGatewayInputError,
 )
 from app.domain.dataset_readiness import freeze_policy
-from app.domain.risk_execution import canonical
+from app.domain.execution_identity import canonical
 from app.infrastructure.wealth_quant.data_preparation import preflight
 from app.infrastructure.wealth_quant.dataset_execution import dataset_root, project
 from app.infrastructure.wealth_quant.factor_page_state import (

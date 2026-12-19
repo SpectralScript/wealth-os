@@ -7,7 +7,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from shutil import copytree
 from tempfile import TemporaryDirectory
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from app.application.quant_gateway import QuantGatewayArtifactError, QuantGatewayInputError
 from app.domain.model_baseline import BaselineReceipt, validate_baseline_result
@@ -86,6 +86,9 @@ def run(
     from wealth_quant.errors import WealthQuantError
 
     frozen = inputs.baseline.experiment
+    label: Final = "forward_adjusted_return_1d"
+    if frozen.plan.label != label:
+        raise QuantGatewayInputError("验证标签与冻结协议不一致。")
     if frozen.receipt.source_identity != identity:
         raise QuantGatewayInputError("验证与冻结基线源码身份不同。")
     try:
@@ -133,7 +136,7 @@ def run(
             prediction_dataset_id=baseline.prediction_dataset_id,
             labeled_validation_dataset_id=labeled_id,
             split_plan_hash=receipt.split_plan_hash,
-            label=frozen.plan.label,
+            label=label,
             feature_fields=receipt.feature_fields,
             history_mode=receipt.history_mode,
             training=receipt.training,

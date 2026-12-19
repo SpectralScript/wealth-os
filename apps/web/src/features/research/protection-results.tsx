@@ -1,12 +1,15 @@
+import { PagedItems } from "@/components/ui/paged-items";
+import { ContentLayout } from "@/components/ui/content-layout";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useId, useState } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCaption, TableCell, TableColumns, TableRow } from "@/components/ui/table";
 import type { ProtectionDetail } from "@/lib/api/protection-research";
 import { formatChinaDateTime } from "@/lib/time";
 
@@ -41,9 +44,7 @@ function armLabel(arm: string, trails: ProtectionDetail["policy"]["trails"]) {
   return sample ? `${exits.join("＋")} · ${sample.activation_r}R 激活 · ${sample.atr_multiple} ATR` : `${arm} · 退出方案待核对`;
 }
 
-function Headers({ values }: { values: string[] }) {
-  return <TableHeader><TableRow>{values.map((value) => <TableHead scope="col" key={value}>{value}</TableHead>)}</TableRow></TableHeader>;
-}
+
 
 export function ProtectionResults({ study, access, onChange }: {
   study: ProtectionDetail; access: JudgmentAccess; onChange: () => void;
@@ -60,13 +61,13 @@ export function ProtectionResults({ study, access, onChange }: {
   const trail = arm.startsWith("trail_") ? Number(arm.replace("trail_", "")) - 1 : -1;
   const firstProtect = row?.trace.find((point) => point.lines[trail]?.breach)?.day;
   return <section className="flex min-w-0 flex-col gap-4" aria-label="退出实验结果">
-    <div className="flex flex-wrap items-center gap-2">
+    <InlineGroup>
       <Badge variant="outline">{study.origin === "synthetic" ? "合成样本" : "项目来源样本"}</Badge>
       <span className="text-sm text-muted-foreground">原候选 {report.candidate_count} 项 · 已模拟入场 {report.entered} 项</span>
-    </div>
+    </InlineGroup>
     <Table aria-label="退出机制比较">
       <TableCaption>组合按每个已入场事件预留同额资金，用逐日净值计算回撤和最差 5% 的日均收益。配对差以仅使用 {protectionExitLabel("X1")}退出的方案为基线。</TableCaption>
-      <Headers values={["方案", `规则触发 / ${protectionExitLabel("X1")}`, "已清仓 / 未结", "单事件净收益", "配对增量 / 样本",
+      <TableColumns columns={["方案", `规则触发 / ${protectionExitLabel("X1")}`, "已清仓 / 未结", "单事件净收益", "配对增量 / 样本",
         "MFE 捕获率 / 平均 PGR", "退出后恢复率 / 样本", "组合净收益", "组合最大回撤", "尾部日均收益", "净值覆盖"]} />
       <TableBody>{report.comparisons.map((item) => <TableRow key={item.arm}>
         <TableCell>{armLabel(item.arm, study.policy.trails)}</TableCell><TableCell>{item.early} / {item.x1}</TableCell>
@@ -77,7 +78,7 @@ export function ProtectionResults({ study, access, onChange }: {
         <TableCell>{item.portfolio.covered_sessions} / {item.portfolio.sessions}</TableCell>
       </TableRow>)}</TableBody>
     </Table>
-    <div className="grid gap-3 sm:grid-cols-2">
+    <ContentLayout layout="pair" spacing="compact">
       <Field><FieldLabel htmlFor={`${id}-case`}>持有事件</FieldLabel>
         <Select value={caseId} onValueChange={(value) => { setCaseId(value); setReenter(false); }}>
           <SelectTrigger id={`${id}-case`} className="w-full"><SelectValue /></SelectTrigger>
@@ -90,7 +91,7 @@ export function ProtectionResults({ study, access, onChange }: {
           <SelectContent><SelectGroup>{report.comparisons.map((item) =>
             <SelectItem key={item.arm} value={item.arm}>{armLabel(item.arm, study.policy.trails)}</SelectItem>)}</SelectGroup></SelectContent>
         </Select></Field>
-    </div>
+    </ContentLayout>
     {row && outcome ? <>
       <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
         {[
@@ -114,20 +115,22 @@ export function ProtectionResults({ study, access, onChange }: {
         }))} />
         <Button type="button" variant="outline" size="sm" className="w-fit" aria-expanded={tabular}
           onClick={() => setTabular((value) => !value)}>{tabular ? "收起逐日证据" : "核对逐日状态与证据"}</Button>
-        {tabular ? <Table aria-label="逐日持有状态和保护线">
-          <Headers values={["会话", "状态", "收盘 / 峰值", "ATR", "当期 / 下期保护线", "PGR / 普通回撤", "六维证据"]} />
-          <TableBody>{row.trace.map((point) => <TableRow key={point.day}>
-            <TableCell>{point.day}</TableCell><TableCell>{protectionStateLabel(point.state)}</TableCell>
-            <TableCell>{point.price_continuous ? `${fmt(point.close)} / ${fmt(point.peak)}` : "权益口径中断"}</TableCell><TableCell>{fmt(point.atr)}</TableCell>
-            <TableCell>{fmt(point.lines[trail]?.previous)} / {fmt(point.lines[trail]?.next_line)}</TableCell>
-            <TableCell>{pct(point.giveback)} / {pct(point.price_drawdown)}</TableCell>
-            <TableCell className="whitespace-normal">
-              {Object.entries(point.dims).map(([key, status]) => `${label(key)} ${label(status)}`).join(" · ") || "待核对"}
-              {point.evidence_id ? <span className="block"><Link className="underline underline-offset-4"
-                href={`/research/projects/${access.id}?evidence=${point.evidence_id}#evidence`}>核对事实</Link></span> : null}
-            </TableCell>
-          </TableRow>)}</TableBody>
-        </Table> : null}
+        {tabular ? <PagedItems items={row.trace} label="逐日持有状态">{(visible) => (
+          <Table aria-label="逐日持有状态和保护线">
+            <TableColumns columns={["会话", "状态", "收盘 / 峰值", "ATR", "当期 / 下期保护线", "PGR / 普通回撤", "六维证据"]} />
+            <TableBody>{visible.map((point) => <TableRow key={point.day}>
+              <TableCell>{point.day}</TableCell><TableCell>{protectionStateLabel(point.state)}</TableCell>
+              <TableCell>{point.price_continuous ? `${fmt(point.close)} / ${fmt(point.peak)}` : "权益口径中断"}</TableCell><TableCell>{fmt(point.atr)}</TableCell>
+              <TableCell>{fmt(point.lines[trail]?.previous)} / {fmt(point.lines[trail]?.next_line)}</TableCell>
+              <TableCell>{pct(point.giveback)} / {pct(point.price_drawdown)}</TableCell>
+              <TableCell className="whitespace-normal">
+                {Object.entries(point.dims).map(([key, status]) => `${label(key)} ${label(status)}`).join(" · ") || "待核对"}
+                {point.evidence_id ? <span className="block"><Link className="underline underline-offset-4"
+                  href={`/research/projects/${access.id}?evidence=${point.evidence_id}#evidence`}>核对事实</Link></span> : null}
+              </TableCell>
+            </TableRow>)}</TableBody>
+          </Table>
+        )}</PagedItems> : null}
       </> : null}
       {linked ? <section className="flex flex-col gap-2 text-sm" aria-label="重新参与记录">
         <h4 className="font-medium">已登记独立重新确认</h4>
@@ -135,14 +138,14 @@ export function ProtectionResults({ study, access, onChange }: {
         <p className="whitespace-pre-wrap">{linked.rationale}</p>
         <p>模拟成交 {stamp(linked.filled_at)} · 入场费用 {fmt(linked.fee)} 元 · 价格差 {fmt(linked.price_difference_cost)} 元 · 合计 {fmt(linked.total_entry_cost)} 元</p>
         {!linked.source_available ? <p className="text-muted-foreground">重新参与来源当前不可用。</p> : null}
-      </section> : outcome.execution.status === "closed" && outcome.execution.exit_at ? <div className="flex flex-col gap-2">
+      </section> : outcome.execution.status === "closed" && outcome.execution.exit_at ? <ContentLayout spacing="tight">
         <p className="text-sm text-muted-foreground">已清仓，可在观察池等待新的独立确认。</p>
         {access.canManage ? <Button type="button" size="sm" variant="outline" className="w-fit" aria-expanded={reenter}
           onClick={() => setReenter((value) => !value)}>{reenter ? "收起登记" : "关联新的重新确认"}</Button> : null}
         {reenter ? <ReentryForm key={`${caseId}/${arm}`} access={access} holding={study.holding_id} study={study.id}
           symbol={row.symbol} caseId={caseId} arm={arm} oldExit={outcome.execution.exit_at}
           onSaved={() => { setReenter(false); onChange(); }} /> : null}
-      </div> : <p className="text-sm text-muted-foreground">待实际清仓后可登记重新参与。</p>}
+      </ContentLayout> : <p className="text-sm text-muted-foreground">待实际清仓后可登记重新参与。</p>}
     </> : null}
   </section>;
 }

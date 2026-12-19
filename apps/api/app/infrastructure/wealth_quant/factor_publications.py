@@ -1,7 +1,7 @@
 """通过 WealthQuant 公共 API 读取已授权的发布制品。"""
 
 import logging
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -131,9 +131,18 @@ def preview(
     now = now_china()
 
     def evaluate(*, quick: bool = False) -> dict[str, Any]:
+        preview_bounds = bounds
+        if quick and closed_through:
+            # 缩短首轮历史读取，仍为最长 60 个交易日的收益预留成熟区间。
+            end = closed_through + timedelta(days=1)
+            if bounds:
+                end = min(end, bounds[1])
+            start = end - timedelta(days=150)
+            preview_bounds = (max(start, bounds[0]) if bounds else start, end)
         with open_workspace(config, allowed_standard_versions=versions) as workspace:
             return preview_factor_study(
-                workspace, name, versions, bounds=bounds, authorized_symbols=authorized_symbols,
+                workspace, name, versions, bounds=preview_bounds,
+                authorized_symbols=authorized_symbols,
                 as_of=now,
                 expanded=expanded,
                 closed_through=closed_through,
@@ -157,7 +166,7 @@ def preview(
                 "closed_through": closed_through,
             }
 
-        sample_operation = "factor-study-market-sample-v2"
+        sample_operation = "factor-study-market-sample-v3"
         if defer_market or quick_market:
             bundle = read_cached_projection(operation, inputs, _PREVIEW_SCHEMA)
             if bundle is not None:
@@ -172,10 +181,19 @@ def preview(
             if not bundle or bundle["state"] != "available" or not bundle.get("evaluation"):
                 return pending()
         else:
-            bundle = cached_projection(
-                operation, inputs, _PREVIEW_SCHEMA, evaluate,
-                ttl=604_800, when_busy=pending, renewable=True,
-            )
+            try:
+                bundle = cached_projection(
+                    operation, inputs, _PREVIEW_SCHEMA, evaluate,
+                    ttl=604_800, when_busy=pending, renewable=True,
+                )
+            except ValueError as error:
+                # 公共契约目前只通过 ValueError 区分合并容量上限。其他错误不可降级。
+                if str(error) != "标准数据合并结果超过 maximum_bytes。":
+                    raise
+                bundle = cached_projection(
+                    sample_operation, inputs, _PREVIEW_SCHEMA, lambda: evaluate(quick=True),
+                    ttl=86_400, when_busy=pending, renewable=True,
+                )
         return _select_horizon(bundle, horizon)
 
     if not expanded:

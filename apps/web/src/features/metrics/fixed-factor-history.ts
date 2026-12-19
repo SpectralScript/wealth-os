@@ -23,9 +23,9 @@ export function factorHistoryUnit(unit: string | null | undefined): { unit: Hist
   return { unit: "number", unitLabel: unit || "单位未声明" };
 }
 
-export function savedFactorSeries(report: OpenApiSchemas["FactorValuesRead"], symbol: string, factor = report.factor): MetricSeries {
+export function savedFactorSeries(report: OpenApiSchemas["FactorValuesRead"], symbol: string, factor = report.factor, display = symbol): MetricSeries {
   return {
-    subject: { source: "fixed-factor", name: `${symbol} · 固定因子`, symbol, configurationId: report.configuration_id,
+    subject: { source: "fixed-factor", name: `${display} · 固定因子`, symbol, configurationId: report.configuration_id,
       datasetId: report.dataset_id, factor, paged: Boolean(report.page), start: report.start, end: shiftHistoryDate(report.end, -1),
       definitionHash: factor === report.factor ? report.definition_hash : undefined },
     metric: { key: "value", label: names[factor] ?? factor, ...(factor === report.factor ? factorHistoryUnit(report.unit) : { unit: "number" }) },

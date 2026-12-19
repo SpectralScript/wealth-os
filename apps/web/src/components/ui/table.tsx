@@ -1,19 +1,13 @@
 import * as React from "react"
 
+import { TableScrollRegion } from "./table-scroll-region"
 import { cn } from "@/lib/utils"
 
 const Table = React.forwardRef<
   HTMLTableElement,
   React.HTMLAttributes<HTMLTableElement> & { containerClassName?: string; scrollLabel?: string; density?: "default" | "compact" }
 >(({ className, containerClassName, scrollLabel, density = "default", ...props }, ref) => (
-  <div
-    aria-label={scrollLabel}
-    className={cn("relative w-full min-w-0 overflow-auto overscroll-x-contain",
-      scrollLabel && "focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-      containerClassName)}
-    role={scrollLabel ? "region" : undefined}
-    tabIndex={scrollLabel ? 0 : undefined}
-  >
+  <TableScrollRegion label={scrollLabel} tableName={props["aria-label"]} className={containerClassName}>
     <table
       ref={ref}
       data-slot="data-table"
@@ -21,7 +15,7 @@ const Table = React.forwardRef<
       className={cn("w-full caption-bottom text-sm tabular-nums", className)}
       {...props}
     />
-  </div>
+  </TableScrollRegion>
 ))
 Table.displayName = "Table"
 
@@ -92,6 +86,21 @@ const TableHead = React.forwardRef<
 ))
 TableHead.displayName = "TableHead"
 
+type TableColumn = string | { label: string; numeric?: boolean; className?: string }
+
+function TableColumns({ columns }: { columns: readonly TableColumn[] }) {
+  return (
+    <TableHeader>
+      <TableRow>
+        {columns.map((column, index) => {
+          const { label, numeric, className } = typeof column === "string" ? { label: column } : column
+          return <TableHead key={`${index}-${label}`} scope="col" numeric={numeric} className={className}>{label}</TableHead>
+        })}
+      </TableRow>
+    </TableHeader>
+  )
+}
+
 const TableCell = React.forwardRef<
   HTMLTableCellElement,
   React.TdHTMLAttributes<HTMLTableCellElement> & { numeric?: boolean }
@@ -126,4 +135,5 @@ export {
   TableRow,
   TableCell,
   TableCaption,
+  TableColumns,
 }

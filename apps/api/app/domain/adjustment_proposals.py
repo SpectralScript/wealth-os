@@ -7,10 +7,10 @@ from typing import Annotated, Literal
 
 from pydantic import Field, field_validator, model_validator
 
+from app.domain.execution_identity import content_hash
 from app.domain.portfolio_opening import OpeningFields
 from app.domain.portfolio_risk import Id, RiskExposure, RiskLimits
 from app.domain.program_run import ProgramRunStatus
-from app.domain.risk_execution import content_hash
 
 OPERATION = "portfolio.adjust"
 MAX_SECURITIES = 12

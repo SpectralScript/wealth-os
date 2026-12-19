@@ -197,6 +197,11 @@ assert_contains "${TMP_DIR}/development.yml" "target: development"
 assert_contains "${TMP_DIR}/development.yml" "source: ${ROOT_DIR}/apps/api"
 assert_contains "${TMP_DIR}/development.yml" "UV_PROJECT: /app/infra/quant-development"
 assert_contains "${TMP_DIR}/development.yml" 'UV_NO_SYNC: "true"'
+for config in pyproject.toml uv.lock; do
+  assert_contains "${TMP_DIR}/development.yml" "source: ${ROOT_DIR}/infra/quant-development/$config"
+  assert_contains "${TMP_DIR}/development.yml" "target: /app/infra/quant-development/$config"
+  assert_absent "${TMP_DIR}/production.yml" "target: /app/infra/quant-development/$config"
+done
 assert_contains "${TMP_DIR}/development.yml" "api_source_venv:"
 assert_contains "${TMP_DIR}/development.yml" "additional_contexts:"
 assert_contains "${TMP_DIR}/development.yml" "target: /wealth-quant"
@@ -210,6 +215,16 @@ assert_contains "${TMP_DIR}/development-web.yml" "- --turbopack"
 assert_contains "${TMP_DIR}/development-web.yml" "source: ${ROOT_DIR}/apps/web"
 assert_absent "${TMP_DIR}/production.yml" "target: /wealth-quant"
 assert_absent "${TMP_DIR}/production.yml" "UV_PROJECT: /app/infra/quant-development"
+extract_service_block "${TMP_DIR}/development.yml" "signal-worker" "${TMP_DIR}/signals.yml"
+assert_contains "${TMP_DIR}/signals.yml" "--queues=research.signals"
+assert_contains "${TMP_DIR}/signals.yml" "--hostname=signals@"
+assert_contains "${TMP_DIR}/signals.yml" "target: /app/apps/api"
+assert_absent "${TMP_DIR}/signals.yml" "BROKER_CREDENTIAL_MASTER_KEYS"
+assert_absent "${TMP_DIR}/development-research-worker.yml" "research.signals"
+for stage in staging production; do
+  assert_absent "${TMP_DIR}/${stage}.yml" "signal-worker:"
+  assert_contains "${TMP_DIR}/${stage}-research.yml" "--queues=research.signals"
+done
 assert_contains "${TMP_DIR}/development.yml" "research-worker:"
 assert_contains "${TMP_DIR}/development.yml" "research-scheduler:"
 assert_contains "${TMP_DIR}/development.yml" "data-worker:"

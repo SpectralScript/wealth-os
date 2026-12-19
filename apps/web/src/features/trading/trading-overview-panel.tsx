@@ -61,7 +61,7 @@ export function TradingOverviewPanel({ overview }: TradingOverviewPanelProps) {
               [
                 "/risk/issues",
                 "/decisions/external-facts",
-                "/portfolio/positions",
+                "/portfolio/accounts",
                 "/data/",
                 "/research/",
                 "/reviews/",

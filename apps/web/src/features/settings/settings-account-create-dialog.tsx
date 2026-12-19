@@ -3,6 +3,7 @@
 import { Plus } from "lucide-react";
 import { FormEvent, useMemo, useState } from "react";
 
+import { InputField } from "@/components/ui/input-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -148,16 +149,13 @@ export function SettingsAccountCreateDialog({
                 </SelectContent>
               </Select>
             </Field>
-            <Field>
-              <FieldLabel htmlFor="account-create-name">账户名称</FieldLabel>
-              <Input
-                autoComplete="off"
-                id="account-create-name"
-                maxLength={120}
-                onChange={(event) => setName(event.target.value)}
-                value={name}
-              />
-            </Field>
+            <InputField label="账户名称"
+              autoComplete="off"
+              id="account-create-name"
+              maxLength={120}
+              onChange={(event) => setName(event.target.value)}
+              value={name}
+            />
             <Field>
               <FieldLabel htmlFor="account-create-currency">账户币种</FieldLabel>
               <Select

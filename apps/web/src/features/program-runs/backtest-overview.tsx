@@ -1,5 +1,6 @@
 "use client";
 
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useId, useState } from "react";
@@ -7,11 +8,11 @@ import { useId, useState } from "react";
 import { Fact } from "@/components/ui/fact-grid";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableColumns, TableRow } from "@/components/ui/table";
 import { MetricHistoryButton, type HistoryDataset, type HistoryMetric } from "@/features/metrics/metric-history";
 import { metricPoints, reportNumber } from "@/features/metrics/metric-history-data";
 import { fetchBacktestOverview } from "@/lib/api/program-runs";
@@ -36,10 +37,8 @@ export function BacktestOverview({
   });
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>回测总览</CardTitle>
-        <CardDescription>权益与绩效来自同一份 WealthQuant 原生回测制品。</CardDescription>
-      </CardHeader>
+      <CardHeading title="回测总览"
+        description="权益与绩效来自同一份 WealthQuant 原生回测制品。" />
       <CardContent>
         {!available ? <EmptyState title="尚无回测总览">模拟回测成功保存后可查看净值与绩效。</EmptyState>
           : query.isPending ? <LoadingState>正在验真并读取回测总览…</LoadingState>
@@ -72,7 +71,7 @@ function OverviewContent({ data }: { data: BacktestOverviewRead }) {
   const visible = points.filter(({ trade_date }) => start <= trade_date && trade_date <= end);
   const sliced = visible.length < points.length;
   return (
-    <div className="flex min-w-0 flex-col gap-5">
+    <ContentLayout spacing="roomy">
       <section aria-label="全区间绩效" className="flex flex-col gap-2">
         <h3 className="text-sm font-semibold">全区间绩效</h3>
         <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -135,9 +134,7 @@ function OverviewContent({ data }: { data: BacktestOverviewRead }) {
             显示 {visible.length} / {points.length} 个原始会话。日期筛选仅用于下方明细。
           </p>
           <Table aria-label="逐日权益与收益" className="text-xs [&_td]:px-2 [&_th]:px-2 sm:text-sm sm:[&_td]:px-4 sm:[&_th]:px-4">
-            <TableHeader><TableRow>
-              <TableHead>会话</TableHead><TableHead>收盘权益（元）</TableHead><TableHead>日收益</TableHead>
-            </TableRow></TableHeader>
+            <TableColumns columns={["会话", "收盘权益（元）", "日收益"]} />
             <TableBody>{visible.map((point) => (
               <TableRow key={point.trade_date}>
                 <TableCell className="whitespace-nowrap">{point.trade_date}</TableCell>
@@ -157,6 +154,6 @@ function OverviewContent({ data }: { data: BacktestOverviewRead }) {
           {risk ? <Fact label="公开指标报告摘要">{risk.report_hash}</Fact> : null}
         </dl>
       </details>
-    </div>
+    </ContentLayout>
   );
 }

@@ -1,5 +1,5 @@
 import { WorkspaceBoardTable } from "@/components/layout/workspace-board-table";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { FactGrid } from "@/components/ui/fact-grid";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 import { ModelMetricBars } from "./model-metric-bars";
@@ -12,11 +12,9 @@ const names = { frozen: "冻结基线", deduplicated: "成交额去重", head_la
 export function StockSelectionAblation({ report }: { report: Report }) {
   const rows = report.versions.map((version) => ({ ...version, name: names[version.model] }));
   return <Card id="s01-round-one" className="scroll-mt-4">
-    <CardHeader>
-      <CardTitle asChild><h2>第一轮独立对照</h2></CardTitle>
-      <CardDescription>20 日模型的历史样本外对照。三个候选分别与同一冻结版本比较。</CardDescription>
-    </CardHeader>
-    <CardContent className="grid gap-4">
+    <CardHeading level={2} title="第一轮独立对照"
+      description="20 日模型的历史样本外对照。三个候选分别与同一冻结版本比较。" />
+    <CardContent layout="grid">
       <FactGrid facts={[
         { label: "样本外形成日", value: `${report.first_date} 至 ${report.last_date}` },
         { label: "成熟截面 / 有效配对", value: `${number.format(report.sections)} / ${number.format(report.pairs)}` },

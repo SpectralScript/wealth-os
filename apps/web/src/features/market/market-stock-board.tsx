@@ -1,5 +1,6 @@
 "use client";
 
+import { useStockLabel } from "@/features/market/stock-label";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RotateCw } from "lucide-react";
 import { useId, useRef, useState, type ReactNode } from "react";
@@ -10,6 +11,7 @@ import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { StockList } from "@/features/market/stock-list";
 import { useSession } from "@/features/auth/session-context";
 import { DataPlatformErrorState } from "@/features/data-platform/data-platform-presenters";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
@@ -18,7 +20,7 @@ import { useInstrumentMarketDialog } from "./instrument-market-dialog";
 import { MarketStockGroupActions } from "./market-add-to-stock-group";
 import { MarketBoardControls, MarketBoardInfo, MarketBoardResultsBar } from "./market-board-controls";
 import { MarketBoardHeader, MarketBoardName, MarketBoardNotice } from "./market-board-layout";
-import { MarketBoardChange, MarketBoardTable, type MarketBoardColumn } from "./market-board-table";
+import { MarketBoardChange, type MarketBoardColumn } from "./market-board-table";
 import { formatMarketNumber, readMarketStockBoard } from "./market-monitor-client";
 import { MarketPageQuoteReadout, MarketPageQuotes, marketPageQuoteKey, pageQuoteTarget, type MarketPageQuote } from "./market-page-quotes";
 import { MarketWorkspaceTabs, updateMarketQuery, useMarketQuery } from "./market-workspace-layout";
@@ -28,7 +30,7 @@ const views = [
   { value: "limit_up", label: "涨停榜" },
   { value: "limit_down", label: "跌停榜" },
   { value: "disclosures", label: "龙虎榜" },
-  { value: "moves", label: "异动榜" },
+  { value: "moves", label: "涨跌幅绝对值榜" },
   { value: "turnover", label: "成交额榜" },
 ] as const;
 type Board = (typeof views)[number]["value"];
@@ -130,7 +132,7 @@ export function MarketStockBoard({ active }: { active: boolean }) {
                 action={rows.length ? <Button variant="outline" size="sm" onClick={() => {
                   setSearch(""); searchField.current?.focus();
                 }}>清除筛选</Button> : undefined} /></CardContent>
-            </> : <StockRankingTable label={label} board={board} entries={filtered} summary={summary} info={info}
+            </> : <StockRankingTable tradeDate={data?.trade_date ?? null} label={label} board={board} entries={filtered} summary={summary} info={info}
               resetKey={`${board}:${date ?? ""}:${normalized}`} live={active && !date && board !== "disclosures"} />}
           </>}
       </TabsContent>
@@ -140,17 +142,18 @@ export function MarketStockBoard({ active }: { active: boolean }) {
 
 type RankingEntry = { row: Row; rank: number; quote?: MarketPageQuote };
 
-function StockRankingTable({ label, board, entries, resetKey, live, summary, info }: {
-  label: string; board: Board; entries: RankingEntry[]; resetKey: string; live: boolean; summary?: string; info: ReactNode;
+function StockRankingTable({ tradeDate, label, board, entries, resetKey, live, summary, info }: {
+  tradeDate: string | null; label: string; board: Board; entries: RankingEntry[]; resetKey: string; live: boolean; summary?: string; info: ReactNode;
 }) {
+  const stockLabel = useStockLabel();
   const details = useInstrumentMarketDialog();
   const disclosure = board === "disclosures";
   const limit = board === "limit_up" || board === "limit_down";
   const columns: MarketBoardColumn<RankingEntry>[] = [
     { id: "stock", label: "股票", value: ({ row }) => row.name ?? row.symbol, render: ({ row }) => {
       const name = row.name || row.symbol;
-      return <MarketBoardName name={name}
-        context={[row.name ? row.symbol : null, stockListingLabel(row.symbol, row.listing_board)].filter(Boolean).join(" · ")}
+      return <MarketBoardName name={name === row.symbol ? stockLabel(row.symbol) : name}
+        context={[name !== row.symbol ? row.symbol : null, stockListingLabel(row.symbol, row.listing_board)].filter(Boolean).join(" · ")}
         onOpen={details ? () => details.open({ kind: "stock", symbol: row.symbol, name, listing_board: row.listing_board }) : undefined}
         actions={<MarketStockGroupActions symbol={row.symbol} name={name} iconOnly />} />;
     } },
@@ -174,7 +177,8 @@ function StockRankingTable({ label, board, entries, resetKey, live, summary, inf
     render: ({ row }) => <>{row.limit_band ? `${row.limit_band}%` : "—"}
       {row.one_price ? <span className="ml-2 text-xs text-muted-foreground">一字板</span> : null}</> });
 
-  return <MarketBoardTable label={label} rows={entries} rowKey={({ row, rank }) => `${row.symbol}:${rank}`} columns={columns}
+  return <StockList<RankingEntry> scope={`ranking-${board}`} symbol={({ row }) => row.symbol} tradeDate={tradeDate}
+    board={({ row }) => row.listing_board} label={label} rows={entries} rowKey={({ row, rank }) => `${row.symbol}:${rank}`} columns={columns}
     summary={summary} info={info} pageSize={15} resetKey={resetKey} initialSort={{ column: "rank", direction: "ascending" }}
     renderPage={live ? (shown, renderRow) => <MarketPageQuotes targets={shown.map(({ row }) => pageQuoteTarget("stock", row.symbol))}>
       {quotes => shown.map((entry) => renderRow({ ...entry, quote: quotes[marketPageQuoteKey("stock", entry.row.symbol)] }))}

@@ -127,7 +127,6 @@ class FinancialObjectRead(BaseModel):
     capabilities: tuple[Capability, ...]
 
     @computed_field
-    @property
     def role(self) -> FinancialObjectRole:
         return OBJECT_ROLES[self.kind]
 

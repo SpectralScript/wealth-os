@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { WorkspaceBoardDelta, WorkspaceBoardTable } from "@/components/layout/workspace-board-table";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { FactGrid } from "@/components/ui/fact-grid";
 import { FieldGroup } from "@/components/ui/field";
 import { SelectField } from "@/components/ui/select-field";
@@ -50,11 +50,9 @@ export function MarketStructureStudy({ study }: { study: Study }) {
     { id: "days", label: "预测日", numeric: true, render: (row: Score) => count(row.dates) },
   ];
   return <Card variant="inset" aria-label="全市场广度与分化研究">
-    <CardHeader>
-      <CardTitle asChild><h3>全市场广度与分化研究</h3></CardTitle>
-      <CardDescription>{statusText[study.status]} · 盘后快照 {study.as_of}</CardDescription>
-    </CardHeader>
-    <CardContent className="grid gap-4">
+    <CardHeading title="全市场广度与分化研究"
+      description={<>{statusText[study.status]} · 盘后快照 {study.as_of}</>} />
+    <CardContent layout="grid">
       <FactGrid facts={[
         { label: "上涨 / 下跌家数", value: `${count(facts.market_stock_up_count)} / ${count(facts.market_stock_down_count)}` },
         { label: "上涨家数占比", value: rate(current("market_stock_advancing_fraction")) },

@@ -25,6 +25,17 @@ const reportLinks: Record<string, string> = {
   R01: STOCK_RISK_FORECAST_PATH,
 };
 
+export function ModelReportLink({ code, name }: Pick<PredictionTask, "code" | "name">) {
+  const href = reportLinks[code];
+  if (!href) return null;
+  const label = `查看 ${name} 评估`;
+  return <Button variant="outline" size="sm" asChild>
+    {href.startsWith("#")
+      ? <a href={href} aria-label={label}>查看评估</a>
+      : <Link href={href} aria-label={label}>查看评估</Link>}
+  </Button>;
+}
+
 export function ModelPublicationBoard({ token, owner, tasks }: {
   token: string;
   owner: string;
@@ -54,7 +65,7 @@ export function ModelPublicationBoard({ token, owner, tasks }: {
       <CardTitle asChild><h2>已发布模型与评估</h2></CardTitle>
       <Button variant="outline" size="sm" onClick={() => void query.refetch()} disabled={query.isFetching}>刷新目录</Button>
     </CardHeader>
-    <CardContent className="grid gap-3">
+    <CardContent layout="grid" spacing="compact">
       {query.isPending ? <LoadingState>正在读取模型发布记录</LoadingState>
         : query.isError ? <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} />
           : rows.length ? <WorkspaceBoardTable label="模型版本概览" rows={rows} rowKey={(row) => row.code} columns={[
@@ -65,7 +76,7 @@ export function ModelPublicationBoard({ token, owner, tasks }: {
             { id: "periods", label: "已发布周期（交易日）", render: (row) => row.horizons.join("、") || "—" },
             { id: "versions", label: "发布记录", numeric: true, render: (row) => row.published.length || "—" },
             { id: "report", label: "报告", render: (row) => (
-              <Button variant="link" asChild><Link href={reportLinks[row.code]} aria-label={`查看 ${row.name} 评估`}>查看评估</Link></Button>
+              <ModelReportLink code={row.code} name={row.name} />
             ) },
           ]} /> : <EmptyState title="暂无已发布模型">研究完成后的版本和评估会显示在这里。</EmptyState>}
     </CardContent>

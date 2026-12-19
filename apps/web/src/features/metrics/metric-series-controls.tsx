@@ -3,6 +3,7 @@
 import { ListPlus, Plus, X } from "lucide-react";
 import { createContext, useContext, useState, type ReactNode } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -68,7 +69,7 @@ export function MetricSeriesChooser({ choices, selected, onChange, required, pla
     { label: "显示在下方副图", items: available.filter((item) => placement(item) === "pane") },
   ] : [{ label: undefined, items: available }];
 
-  return <div className="flex min-w-0 flex-wrap items-center gap-2" role="group" aria-label="图表序列">
+  return <InlineGroup role="group" aria-label="图表序列">
     <MetricSeriesPicker observation={Boolean(placement)} triggerClassName={triggerClassName}
       open={open} onOpenChange={setOpen} disabled={full}>
             {groups.filter(({ items }) => items.length).map(({ label, items }) => <CommandGroup key={label ?? "all"} heading={label}>
@@ -86,13 +87,13 @@ export function MetricSeriesChooser({ choices, selected, onChange, required, pla
             </CommandGroup>)}
     </MetricSeriesPicker>
     {!hideSelection ? <MetricSeriesSelection selected={selected} onChange={onChange} required={required} placement={placement} /> : null}
-  </div>;
+  </InlineGroup>;
 }
 
 export function MetricSeriesSelection({ selected, onChange, required, placement }: SelectionProps) {
   const removable = selected.filter((item) => metricSeriesId(item) !== required);
   if (!removable.length) return null;
-  return <div className="flex min-w-0 flex-wrap items-center gap-2" role="group" aria-label="已添加序列">
+  return <InlineGroup role="group" aria-label="已添加序列">
     {removable.map((item) => {
       const id = metricSeriesId(item);
       const location = placement ? placement(item) === "main" ? "主图" : "副图" : "";
@@ -104,5 +105,5 @@ export function MetricSeriesSelection({ selected, onChange, required, placement 
       </Button>;
     })}
     {selected.length >= maxMetricSeries ? <span className="text-xs text-muted-foreground">已选 {maxMetricSeries} 条序列</span> : null}
-  </div>;
+  </InlineGroup>;
 }

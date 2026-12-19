@@ -1,11 +1,11 @@
 "use client";
 
 import { CalendarIcon } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState, type ComponentProps } from "react";
 import { zhCN } from "react-day-picker/locale";
 
 import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
+import { Calendar, CalendarDayButton } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
@@ -61,6 +61,10 @@ type PickerBaseProps = {
 
 type DatePickerProps = PickerBaseProps & {
   "aria-describedby"?: string;
+  /** 限定可选日期（YYYY-MM-DD），空数组表示当前没有可选项。 */
+  availableDates?: readonly string[];
+  /** 在日历数字下方显示短注，同时为读屏提供说明。 */
+  dayNotes?: ReadonlyMap<string, string>;
   maxDate?: string;
   minDate?: string;
   onChange: (value: string) => void;
@@ -70,6 +74,8 @@ type DatePickerProps = PickerBaseProps & {
 function DatePicker({
   "aria-label": ariaLabel,
   "aria-describedby": ariaDescribedBy,
+  availableDates,
+  dayNotes,
   className,
   disabled,
   id,
@@ -81,8 +87,42 @@ function DatePicker({
 }: DatePickerProps) {
   const [open, setOpen] = useState(false);
   const selected = parseLocalDate(value);
-  const maximum = maxDate ? parseLocalDate(maxDate) : undefined;
-  const minimum = minDate ? parseLocalDate(minDate) : undefined;
+  const allowed = useMemo(
+    () =>
+      availableDates &&
+      new Set(
+        availableDates.filter((day) => (!minDate || day >= minDate) && (!maxDate || day <= maxDate)).sort(),
+      ),
+    [availableDates, minDate, maxDate],
+  );
+  const choices = allowed && [...allowed];
+  const maximum = parseLocalDate(choices?.at(-1) ?? maxDate ?? "");
+  const minimum = parseLocalDate(choices?.[0] ?? minDate ?? "");
+  const components = useMemo(
+    () =>
+      dayNotes
+        ? {
+            DayButton: function NotedDay(props: ComponentProps<typeof CalendarDayButton>) {
+              const note = !props.disabled ? dayNotes.get(formatLocalDate(props.day.date)) : undefined;
+              return (
+                <CalendarDayButton
+                  {...props}
+                  aria-description={note}
+                  className={cn(props.className, "gap-0.5 [&>span]:opacity-100")}
+                >
+                  {props.children}
+                  {note && (
+                    <span className={cn("whitespace-nowrap", !props.modifiers.selected && "text-primary")}>
+                      {note}
+                    </span>
+                  )}
+                </CalendarDayButton>
+              );
+            },
+          }
+        : undefined,
+    [dayNotes],
+  );
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -91,26 +131,44 @@ function DatePicker({
           aria-label={ariaLabel}
           aria-describedby={ariaDescribedBy}
           className={cn("w-full justify-start font-normal", !value && "text-muted-foreground", className)}
-          disabled={disabled}
+          disabled={disabled || allowed?.size === 0}
           id={id}
           type="button"
           variant="outline"
         >
           <CalendarIcon data-icon="inline-start" />
           {value || placeholder}
+          {dayNotes?.get(value) && (
+            <span className="ml-auto text-xs text-muted-foreground">{dayNotes.get(value)}</span>
+          )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-auto p-0">
+      <PopoverContent
+        align="start"
+        className={cn(
+          "w-auto p-0",
+          allowed &&
+            "max-h-[var(--radix-popover-content-available-height)] overflow-y-auto overscroll-contain",
+        )}
+      >
         <Calendar
           captionLayout="dropdown"
-          defaultMonth={selected}
-          disabled={[...(minimum ? [{ before: minimum }] : []), ...(maximum ? [{ after: maximum }] : [])]}
+          autoFocus={!!allowed}
+          defaultMonth={selected ?? (allowed ? maximum : undefined)}
+          components={components}
+          className={dayNotes ? "[--cell-size:2.5rem]" : undefined}
+          disabled={
+            allowed
+              ? (date) => !allowed.has(formatLocalDate(date))
+              : [...(minimum ? [{ before: minimum }] : []), ...(maximum ? [{ after: maximum }] : [])]
+          }
+          endMonth={allowed ? maximum : undefined}
           startMonth={minimum}
           labels={navigationLabels}
           locale={zhCN}
           mode="single"
           onSelect={(date) => {
-            if (date) {
+            if (date && (!allowed || allowed.has(formatLocalDate(date)))) {
               onChange(formatLocalDate(date));
               setOpen(false);
             }

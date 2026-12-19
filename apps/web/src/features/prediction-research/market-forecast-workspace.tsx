@@ -1,17 +1,19 @@
 "use client";
 
+import { ReportViews } from "./report-views";
+
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useId, useState } from "react";
 
 import { WorkspaceBoardDelta, WorkspaceBoardTable } from "@/components/layout/workspace-board-table";
+import { DatePickerField } from "@/components/ui/date-picker-field";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { DatePicker } from "@/components/ui/date-picker";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { FactGrid } from "@/components/ui/fact-grid";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { FieldGroup } from "@/components/ui/field";
 import { SelectField } from "@/components/ui/select-field";
 import type { MetricPlotSeries } from "@/features/metrics/metric-series";
 import { fetchMarketForecast, type MarketForecast } from "@/lib/api/prediction-research";
@@ -164,18 +166,13 @@ export function MarketForecastWorkspace({ token, owner }: { token: string; owner
   const expanding = query.data?.expanding;
   const logistic = study?.test.probability_metrics.find((row) => row.model === "logistic");
   return <Card id={MARKET_FORECAST_ANCHOR} className="scroll-mt-24">
-    <CardHeader>
-      <CardTitle asChild><h2>{expanding ? "M01 · 多宽基市场收益预测" : "M01 · 中证全指市场收益预测"}</h2></CardTitle>
-      <CardDescription>{expanding ? "使用近 20 年标准指数行情，按固定起点扩展训练窗，比较单指数与多指数模型。" : "使用近十年标准行情，按八年训练窗滚动拟合。"}</CardDescription>
-    </CardHeader>
-    <CardContent className="grid gap-4">
+    <CardHeading level={2} title={expanding ? "M01 · 多宽基市场收益预测" : "M01 · 中证全指市场收益预测"}
+      description={expanding ? "使用近 20 年标准指数行情，按固定起点扩展训练窗，比较单指数与多指数模型。" : "使用近十年标准行情，按八年训练窗滚动拟合。"} />
+    <CardContent layout="grid">
       <FieldGroup layout="filters">
         <SelectField label="市场预测周期" options={periods} value={horizon} onChange={setHorizon} />
-        <Field>
-          <FieldLabel htmlFor={dateId}>市场预测日期</FieldLabel>
-          <DatePicker id={dateId} aria-label="市场预测日期" value={sampleDate} onChange={setSampleDate}
-            placeholder="最新已发布结果" />
-        </Field>
+        <DatePickerField label="市场预测日期" id={dateId} aria-label="市场预测日期" value={sampleDate} onChange={setSampleDate}
+          placeholder="最新已发布结果" />
         {sampleDate ? <Button variant="outline" className="self-end justify-self-start"
           onClick={() => setSampleDate("")}>查看最新市场预测</Button> : null}
       </FieldGroup>
@@ -183,8 +180,8 @@ export function MarketForecastWorkspace({ token, owner }: { token: string; owner
       {query.isPending ? <LoadingState>正在读取市场收益预测</LoadingState>
         : query.isError ? <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} />
           : report ? <>
-            {query.data.structure ? <MarketStructureStudy study={query.data.structure} /> : null}
-            {expanding ? <MarketExpandingStudy study={expanding} /> : <>
+            <ReportViews views={{
+              "市场收益预测": expanding ? <MarketExpandingStudy study={expanding} /> : <>
             <FactGrid facts={[
               { label: "预测基准", value: `中证全指 · ${query.data.benchmark}` },
               { label: "预测日期", value: report.sample_date },
@@ -206,9 +203,11 @@ export function MarketForecastWorkspace({ token, owner }: { token: string; owner
                 ) },
               ]} />
             {report.lightgbm_message ? <p className="text-sm text-muted-foreground">{report.lightgbm_message}</p> : null}
-            {study ? <StudyResults study={study} /> : null}
-            </>}
-            {report.validation.length ? <ForecastHistory points={report.validation} /> : null}
+            </>,
+              "模型对照": !expanding && study ? <StudyResults study={study} /> : null,
+              "市场结构研究": query.data.structure ? <MarketStructureStudy study={query.data.structure} /> : null,
+              "历史预测": report.validation.length ? <ForecastHistory points={report.validation} /> : null,
+            }} />
             <Button variant="outline" aria-expanded={showFeatures} className="justify-self-start"
               onClick={() => setShowFeatures(!showFeatures)}>{showFeatures ? "收起特征覆盖" : "查看特征覆盖"}</Button>
             {showFeatures ? <WorkspaceBoardTable label="市场预测特征覆盖" rows={report.features} rowKey={(row) => row.name}

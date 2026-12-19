@@ -1,9 +1,11 @@
 "use client";
 
+import { instrumentLink } from "@/features/market/instrument-link";
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { Fact } from "@/components/ui/fact-grid";
+import { Fact, FactGrid } from "@/components/ui/fact-grid";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Card, CardContent } from "@/components/ui/card";
 import { LoadingState } from "@/components/ui/feedback-state";
@@ -46,7 +48,7 @@ export function BacktestProvenance({ token, owner, runId }: {
 function ProvenanceContent({ data }: { data: Provenance }) {
   const { strategy, market, execution, code } = data;
   const parameters = Object.entries(strategy.parameters);
-  return <div className="flex flex-col gap-5">
+  return <ContentLayout spacing="roomy">
     <section aria-label="策略与代码版本" className="flex flex-col gap-2">
       <h3 className="text-sm font-semibold">策略与代码版本</h3>
       <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -70,28 +72,28 @@ function ProvenanceContent({ data }: { data: Provenance }) {
     <section aria-label="数据版本" className="flex flex-col gap-2 border-t pt-4">
       <h3 className="text-sm font-semibold">数据版本</h3>
       <p className="text-sm text-muted-foreground">
-        {market.policy === "archived_sse_main_v1" ? "归档行情" : "合成行情"} · {market.asset_id} · {market.first_session} 至 {market.last_session} · 固定回放无训练或测试切分
+        {market.policy === "archived_sse_main_v1" ? "归档行情" : "合成行情"} · {instrumentLink(market.asset_id)} · {market.first_session} 至 {market.last_session} · 固定回放无训练或测试切分
       </p>
-      <dl className="grid gap-3 sm:grid-cols-2">
+      <FactGrid columns={2} className="gap-3">
         <Fact label="成交行情版本">{market.price_version}</Fact>
         <Fact label="回放行情快照">{market.market_snapshot_hash}</Fact>
-      </dl>
+      </FactGrid>
       {data.datasets.map((dataset) => <details key={dataset.slot} className="rounded-md border p-3">
         <summary className="cursor-pointer text-sm font-medium">{dataset.name} · {dataset.slot}</summary>
         <div className="mt-3 flex flex-col gap-3">
-          <dl className="grid gap-3 sm:grid-cols-2">
+          <FactGrid columns={2} className="gap-3">
             <Fact label="数据集">{dataset.dataset_id}</Fact>
             <Fact label="数据快照">{dataset.snapshot_id}</Fact>
             <Fact label="数据区间">{dataset.start} 至 {dataset.end}</Fact>
             <Fact label="数据可知截止">{formatChinaDateTime(dataset.as_of)}</Fact>
-          </dl>
-          {dataset.components?.length ? <dl className="grid gap-3 sm:grid-cols-2">
+          </FactGrid>
+          {dataset.components?.length ? <FactGrid columns={2} className="gap-3">
             {dataset.components.map((item) => <Fact key={`${item.kind}/${item.name}`}
               label={`${componentLabels[item.kind]} · ${item.name}`}>
               <span className="block">{item.definition_hash ?? "未登记计算定义"}</span>
               {item.version_ids.map((version) => <span className="block" key={version}>{version}</span>)}
             </Fact>)}
-          </dl> : <p className="text-sm text-muted-foreground">{dataset.components
+          </FactGrid> : <p className="text-sm text-muted-foreground">{dataset.components
             ? "该快照未绑定独立的因子、标签或研究证券池版本。" : "组成项版本暂时无法读取。"}</p>}
         </div>
       </details>)}
@@ -111,5 +113,5 @@ function ProvenanceContent({ data }: { data: Provenance }) {
     <JsonDownloadButton label="下载版本与来源" load={async () => ({
       filename: `wealth-os-回测版本-${data.run_id}.json`, payload: data,
     })} />
-  </div>;
+  </ContentLayout>;
 }

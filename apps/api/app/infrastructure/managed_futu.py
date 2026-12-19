@@ -21,11 +21,6 @@ from cryptography.hazmat.primitives.serialization import (
     PrivateFormat,
     load_pem_private_key,
 )
-from wealth_quant.providers.futu_openapi import (
-    FutuOpenAPIError,
-    FutuQuoteProvider,
-    futu_quote_endpoint,
-)
 
 from app.application.managed_source_catalog import FUTU_CONNECTOR
 from app.application.quant_gateway import QuantSourceProbeResult
@@ -46,6 +41,13 @@ from app.infrastructure.managed_data import (
     require_standard_data_admission,
 )
 from app.infrastructure.source_control_composition import build_source_credential_resolver
+from app.infrastructure.wealth_quant.contracts.futu import (
+    SNAPSHOT_PATH,
+    FutuOpenAPIError,
+    FutuQuoteProvider,
+    FutuSnapshot,
+    futu_quote_endpoint,
+)
 
 _ORIGIN = "https://webapi.futunn.com"
 _APP_KEY = re.compile(r"[A-Za-z0-9_-]{1,128}")
@@ -144,11 +146,42 @@ def admitted_futu_provider(
     bound: DataReadAdmission | None = None,
     guard_current: Callable[[], bool] | None = None,
 ) -> Iterator[tuple[FutuQuoteProvider, DataReadAdmission]]:
+    with _admitted_transport(item_code, bound=bound, guard_current=guard_current) as (
+        transport,
+        admission,
+    ):
+        yield FutuQuoteProvider(transport), admission
+
+
+def bond_snapshot() -> tuple[FutuSnapshot, bool, str, DataReadAdmission]:
+    """保留同一次已签名快照的停牌字段，价格和时间仍由公共行情适配器解析。"""
+    with _admitted_transport("futu_etf_auction") as (transport, admission):
+        payload = transport("POST", SNAPSHOT_PATH, body={"code_list": ["SH.511010"]})
+        rows = FutuQuoteProvider(lambda *args, **kwargs: payload).snapshots(["SH.511010"])
+        if not isinstance(payload, dict) or len(rows) != 1:
+            raise FutuOpenAPIError("invalid_data", "国债 ETF 快照缺失。")
+        items = payload["data"]["snapshot_list"]
+        if len(items) != 1 or items[0].get("code") != "SH.511010":
+            raise FutuOpenAPIError("invalid_data", "国债 ETF 快照范围异常。")
+        stopped, status = items[0].get("suspension"), items[0].get("sec_status")
+        if not isinstance(stopped, bool) or not isinstance(status, str) or not status:
+            raise FutuOpenAPIError("invalid_data", "国债 ETF 交易状态缺失。")
+        return rows[0], stopped, status, admission
+
+
+@contextmanager
+def _admitted_transport(
+    item_code: str,
+    *,
+    bound: DataReadAdmission | None = None,
+    guard_current: Callable[[], bool] | None = None,
+) -> Iterator[tuple[FutuSignedTransport, DataReadAdmission]]:
     settings = get_settings()
     with SessionLocal() as session:
         admission = require_standard_data_admission(item_code, db=session)
         if bound is not None and (admission.source_id, admission.source_revision) != (
-            bound.source_id, bound.source_revision,
+            bound.source_id,
+            bound.source_revision,
         ):
             raise DataSourceNotAdmittedError("富途来源配置已变更，请重新读取。")
         record = current_data_source(session, FUTU_CONNECTOR)
@@ -186,7 +219,7 @@ def admitted_futu_provider(
             raise FutuOpenAPIError("permission", "该实时行情仅在正常交易时段按需读取。")
 
     with _http_client(timeout) as client:
-        yield FutuQuoteProvider(FutuSignedTransport(client, credentials, authorize)), admission
+        yield FutuSignedTransport(client, credentials, authorize), admission
         verify_admission()
 
 

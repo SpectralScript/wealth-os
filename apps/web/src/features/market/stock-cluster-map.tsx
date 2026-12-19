@@ -11,7 +11,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/feedback-state";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { SelectControl } from "@/components/ui/select-field";
-import { echartsThemeColor } from "@/lib/echarts-theme";
+import { echartsThemeColor, financialTooltip } from "@/lib/echarts-theme";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 import { MarketBoardHeader } from "./market-board-layout";
@@ -84,7 +84,7 @@ export function StockClusterMap({ groups, onOpen }: {
       grid: { left: 58, right: 18, top: 18, bottom: 42 },
       tooltip: {
         trigger: "item",
-        renderMode: "richText",
+        ...financialTooltip(style),
         formatter: (item: { name: string; value: number[] }) =>
           `${item.name}\n组内相关 ${number.format(item.value[0])} · ${horizons[horizon]} ${formatMarketPercent(item.value[1])}\n成员 ${item.value[2]} 只`,
       },

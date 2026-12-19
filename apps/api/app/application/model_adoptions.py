@@ -16,6 +16,7 @@ from app.application.program_runs import (
 from app.application.source_control_contracts import CatalogPrincipal
 from app.application.strategy_versions import StrategyVersions
 from app.core.time import ensure_china_timezone, now_china
+from app.domain.execution_identity import canonical
 from app.domain.model_adoption import (
     ModelDecisionCommand,
     ModelDecisionPage,
@@ -29,7 +30,6 @@ from app.domain.model_baseline import BaselineReceipt
 from app.domain.model_validation import OPERATION as VALIDATION_OPERATION
 from app.domain.model_validation import ModelDevelopmentValidation
 from app.domain.program_run import ProgramRunStatus
-from app.domain.risk_execution import canonical
 from app.domain.strategy_applications import StrategyApplicationConflict
 from app.infrastructure.program_runs.repository import SqlExecutionRepository
 from app.infrastructure.program_runs.results import MAX_BYTES, ResultPort

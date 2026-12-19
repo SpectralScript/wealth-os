@@ -1,5 +1,6 @@
 "use client";
 
+import { ContentLayout } from "@/components/ui/content-layout";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -193,11 +194,11 @@ export function PublicMarketPanel({ linkToIndex = false, overseasOnly = false }:
                 ))}
           </DataTable>
         ) : market.status === "loading" ? (
-          <div className="flex flex-col gap-3">
+          <ContentLayout spacing="compact">
             <Skeleton className="h-12 rounded-lg" />
             <Skeleton className="h-12 rounded-lg" />
             <Skeleton className="h-12 rounded-lg" />
-          </div>
+          </ContentLayout>
         ) : (
           <Alert variant="destructive">
             <AlertDescription className="flex flex-wrap items-center gap-3">

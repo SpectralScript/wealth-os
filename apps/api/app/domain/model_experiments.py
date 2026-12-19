@@ -6,7 +6,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from app.domain.risk_execution import content_hash
+from app.domain.execution_identity import content_hash
 from app.domain.strategy_applications import DatasetChoice, Seed, Timestamp
 from app.domain.strategy_versions import Hash
 
@@ -39,12 +39,22 @@ class ModelExperimentPlan(ExperimentFields):
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)
     ]
     dataset: DatasetChoice
-    label: Annotated[str, StringConstraints(
-        pattern=r"^forward_(adjusted_return|maximum_drawdown)_(1|5|20|60)d$",
-    )]
-    prediction_task_id: Annotated[str, StringConstraints(
-        max_length=80, pattern=r"^[a-z]+(?:\.[a-z]+)+$",
-    )] | None = Field(default=None, exclude_if=lambda value: value is None)
+    label: Annotated[
+        str,
+        StringConstraints(
+            pattern=r"^forward_(adjusted_return|maximum_drawdown)_(1|5|20|60)d$",
+        ),
+    ]
+    prediction_task_id: (
+        Annotated[
+            str,
+            StringConstraints(
+                max_length=80,
+                pattern=r"^[a-z]+(?:\.[a-z]+)+$",
+            ),
+        ]
+        | None
+    ) = Field(default=None, exclude_if=lambda value: value is None)
     algorithm: Literal["ridge"]
     parameters: RidgeParameters
     random_seed: Seed

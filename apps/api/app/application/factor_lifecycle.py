@@ -15,6 +15,7 @@ from app.application.source_control_contracts import (
     CatalogPrincipal,
     CatalogValidationError,
 )
+from app.domain.execution_identity import content_hash
 from app.domain.factor_lifecycle import (
     Action,
     EvidenceKind,
@@ -23,7 +24,6 @@ from app.domain.factor_lifecycle import (
     monitor_identity,
     required_evidence,
 )
-from app.domain.risk_execution import content_hash
 from app.models.factor_lifecycle import (
     FactorLifecycleEvent,
     FactorLifecycleRecord,

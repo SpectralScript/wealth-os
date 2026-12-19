@@ -1,5 +1,6 @@
 "use client";
 
+import { useStockLabel } from "@/features/market/stock-label";
 import type { HistorySubject, HistoryDataset } from "@/features/metrics/metric-history";
 import { metricPoints } from "@/features/metrics/metric-history-data";
 
@@ -43,6 +44,7 @@ import { useMarketChartHistory } from "./use-market-chart-history";
 import { createMarketViewports, MarketChartPeriodControl, marketBarLabels, type MarketBarPeriod, type MarketMinutePeriod } from "./market-chart-period";
 import { defaultMarketAdjustment, MarketAdjustmentNotice, MarketChartAdjustmentControl } from "./market-chart-adjustment";
 import type { MarketChartDates, MarketChartViewportRef, WealthMarketPriceView } from "./wealth-market-chart-data";
+import { EventReview } from "./event-review";
 import { InstrumentQuoteSummary } from "./instrument-quote-summary";
 import type { MarketSessionTiming } from "./market-session-refresh";
 import { FutuMarketDepthLayout } from "./futu-market-depth";
@@ -66,6 +68,7 @@ const marketMinute = new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai
 export type MarketDetailTab = keyof typeof detailTabs;
 type WindowTarget = MarketInstrumentTarget | StockGroupTarget | SectorBoardTarget;
 type WindowState = {
+  event?: import("@/features/signals/context").EventContext;
   viewports: Record<MarketBarPeriod, MarketChartViewportRef>; period: MarketBarPeriod;
   view: WealthMarketPriceView; trend: MarketTrendSettings; tab: MarketDetailTab;
   constituents: ConstituentView;
@@ -125,7 +128,7 @@ export function InstrumentMarketProvider({ children }: { children: ReactNode }) 
         : existing.kind === "board" && target.kind === "board"
           ? { ...existing, name: target.name, index: target.index ?? existing.index }
           : { ...existing, name: target.name };
-    setCurrent({ ...next, tab: tab ?? target.tab ?? (target.kind === "board" ? "chart" : next.tab) });
+    setCurrent({ ...next, event: target.event, tab: tab ?? target.tab ?? (target.kind === "board" ? "chart" : next.tab) });
     setWindows((items) => (previous ? [...items, previous] : items).filter((item) => keyOf(item) !== keyOf(target)));
     setFocusTarget(previous ? keyOf(previous) : undefined);
   }
@@ -152,7 +155,11 @@ export function InstrumentMarketProvider({ children }: { children: ReactNode }) 
             const dockButton = focusTarget ? document.getElementById(`market-dock-${focusTarget}`) : null;
             (dockButton ?? (opener.current?.isConnected ? opener.current : document.getElementById("main-content")))?.focus();
           }}>
-          {current && chartWindow ? (chartWindow.kind === "stock-group" || chartWindow.kind === "board-index" ? <StockGroupMarketContent key={keyOf(current)}
+          {current?.kind === "stock" && current.event ?
+            <EventReview key={current.symbol + current.event.day} symbol={current.symbol} name={current.name}
+              event={current.event} close={() => setCurrent(undefined)}
+              latest={() => setCurrent(initialWindow({ kind: "stock", symbol: current.symbol, name: current.name, listing_board: current.listing_board }))} />
+            : current && chartWindow ? (chartWindow.kind === "stock-group" || chartWindow.kind === "board-index" ? <StockGroupMarketContent key={keyOf(current)}
             target={chartWindow} period={current.period} trend={current.trend} tab={current.tab} weighting={current.weighting ?? "equal"}
             viewports={current.viewports} constituents={current.constituents} tabs={detailViews} minimize={minimize} switcher={switcher}
             setPeriod={(period) => setCurrent({ ...current, period })}
@@ -208,6 +215,7 @@ export function InstrumentMarketProvider({ children }: { children: ReactNode }) 
 function MarketWindowSwitcher({ windows, onSelect }: {
   windows: MarketWindow[]; onSelect: (target: MarketWindow) => void;
 }) {
+  const stockLabel = useStockLabel();
   return <Popover>
     <PopoverTrigger asChild>
       <Button type="button" variant="outline" size="sm"><Layers aria-hidden="true" />停靠标的
@@ -221,7 +229,7 @@ function MarketWindowSwitcher({ windows, onSelect }: {
             onSelect(item);
             requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-market-window-heading]")?.focus({ preventScroll: true }));
           }} className="h-auto w-full min-w-0 justify-start whitespace-normal text-left">
-            <span className="min-w-0 break-words">{item.name}</span>
+            <span className="min-w-0 break-words">{item.kind === "stock" && item.name === item.symbol ? stockLabel(item.symbol) : item.name}</span>
             {item.symbol !== item.name && item.kind !== "equal-weight" && item.kind !== "stock-group" ?
               <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{item.symbol}</span> : null}
           </Button>
@@ -232,6 +240,7 @@ function MarketWindowSwitcher({ windows, onSelect }: {
 }
 
 export function MarketDock() {
+  const stockLabel = useStockLabel();
   const context = useInstrumentMarketDialog();
   if (!context?.windows.length) return null;
 
@@ -251,7 +260,7 @@ export function MarketDock() {
                   className="h-auto min-w-0 flex-1 justify-start px-2 py-1.5 text-left"
                   aria-label={`恢复 ${target.name}`} onClick={() => context.open(target)}>
                   <span className="grid min-w-0 gap-0.5">
-                    <span className="truncate leading-5">{target.name}</span>
+                    <span className="truncate leading-5">{target.kind === "stock" && target.name === target.symbol ? stockLabel(target.symbol) : target.name}</span>
                     {target.kind !== "equal-weight" && target.kind !== "stock-group" && target.name !== target.symbol ?
                       <span className="text-xs font-normal text-muted-foreground">{target.symbol}</span> : null}
                   </span>
@@ -274,23 +283,25 @@ export function MarketDock() {
   );
 }
 
-export function InlineInstrumentMarket({ target, chartPeriod, onChartPeriodChange, showIdentity = true }: {
+export function InlineInstrumentMarket({ target, dayContext, chartPeriod, onChartPeriodChange, showIdentity = true }: {
   target: MarketInstrumentTarget;
   showIdentity?: boolean;
+  dayContext?: (day: string) => ReactNode;
   chartPeriod?: MarketBarPeriod;
   onChartPeriodChange?: (period: MarketBarPeriod) => void;
 }) {
   const details = useInstrumentMarketDialog();
+  const stockLabel = useStockLabel();
   const [preferences, setPreferences] = useState<MarketWindowPreferences>(() => initialWindow(target));
   const view = { ...preferences, ...target, period: chartPeriod ?? preferences.period };
 
   if (target.kind === "stock" && isBeijingStock(target.symbol, target.listing_board)) {
-    return <EmptyState title={beijingStockMessage}>{target.symbol}</EmptyState>;
+    return <EmptyState title={beijingStockMessage}>{stockLabel(target.symbol, target.name)}</EmptyState>;
   }
   if (target.kind === "index" && isBeijingExchangeIndex(target.symbol)) {
     return <EmptyState title={unsupportedBoardMessage}>{target.symbol}</EmptyState>;
   }
-  return <InstrumentMarketContent key={keyOf(target)} target={view} inline showIdentity={showIdentity}
+  return <InstrumentMarketContent key={keyOf(target)} target={view} dayContext={dayContext} inline showIdentity={showIdentity}
     expand={details ? () => details.open({ ...view, viewports: createMarketViewports(view.viewports) }) : undefined}
     setView={(mode) => setPreferences((current) => ({ ...current, view: mode }))}
     setPeriod={(period) => {
@@ -331,8 +342,9 @@ function useInstrumentChartHistory(accessToken: string | null | undefined, userI
   });
 }
 
-function InstrumentMarketContent({ target, inline = false, showIdentity = true, expand, minimize, switcher, setView, setTrend, setPeriod, setMinuteMode, setAdjustment, onNavigate,
+function InstrumentMarketContent({ target, dayContext, inline = false, showIdentity = true, expand, minimize, switcher, setView, setTrend, setPeriod, setMinuteMode, setAdjustment, onNavigate,
   setTab, setConstituents, onOpen }: {
+  dayContext?: (day: string) => ReactNode;
   target: MarketInstrumentTarget & WindowState; inline?: boolean; showIdentity?: boolean; expand?: () => void; minimize?: () => void;
   onNavigate?: () => void;
   setView: (view: WealthMarketPriceView) => void;
@@ -417,7 +429,9 @@ function InstrumentMarketContent({ target, inline = false, showIdentity = true, 
   const profile = useInstrumentMarketDetail(target, "profile", target.tab === "profile" || target.name === target.symbol ||
     (target.kind === "stock" && !target.listing_board));
   const name = profile.data?.fields?.find((field) => field.code === "name")?.value;
-  const title = target.name === target.symbol && typeof name === "string" ? name : target.name;
+  const stockLabel = useStockLabel();
+  const supplied = target.name === target.symbol && typeof name === "string" ? name : target.name;
+  const title = target.kind === "stock" ? stockLabel(target.symbol, supplied, "CN", "name") : supplied;
   const quoteHref = target.kind === "stock" || target.kind === "fund"
     ? `/market/instruments?kind=${target.kind}&symbol=${encodeURIComponent(target.symbol)}#quotes` : undefined;
   const bars = history.rows;
@@ -545,7 +559,7 @@ function InstrumentMarketContent({ target, inline = false, showIdentity = true, 
                 </p> : null}
                 {target.kind === "equal-weight" ? <MarketChart rows={points} mode="close" fitViewport={!inline}
                   trendSettings={target.trend} onTrendChange={setTrend} viewport={target.viewports.day} />
-                  : <MarketPriceChart key={`${target.symbol}:${adjustment}`} rows={chart.rows} mode={target.view} period={target.period}
+                  : <MarketPriceChart dayContext={dayContext} key={`${target.symbol}:${adjustment}`} rows={chart.rows} mode={target.view} period={target.period}
                     fitViewport={!inline} followLatest={chartActive && followingLatest}
                     volumeForecast={liveVolume && !liveVolume.delayed ? volumeForecast.data : undefined}
                     priceDecimals={target.kind === "fund" ? 3 : 2} volumeUnit={target.kind === "fund" ? "份" : "股"}
@@ -595,6 +609,8 @@ function InstrumentMarketContent({ target, inline = false, showIdentity = true, 
             <InstrumentProfilePanel target={target} profile={profile} quote={last} startDate={equal.data?.start_date} onOpen={onOpen} />
           </TabsContent>
           <TabsContent value="metrics" className="mt-0">
+            <p className="mb-2 text-xs text-muted-foreground">技术指标 · 最新日线 {(isEqual ? last : chart.rows.at(-1))?.trade_date ?? "待核对"}
+              {chart.head?.adjustment_anchor && adjustment !== "raw" ? " · 复权基准日 " + chart.head.adjustment_anchor : ""}</p>
             {canAdjust ? <div className="mb-3 grid gap-2">
               <MarketChartAdjustmentControl value={adjustment} onChange={setAdjustment} />
               <MarketAdjustmentNotice status={adjustmentStatus} showRaw={() => setAdjustment("raw")} />
@@ -605,6 +621,7 @@ function InstrumentMarketContent({ target, inline = false, showIdentity = true, 
               pricing={{ adjustment, adjustmentAnchor: chart.head?.adjustment_anchor }} />
           </TabsContent>
           <TabsContent value="factors" className="mt-0">
+            <p className="mb-2 text-xs text-muted-foreground">价格因子 · 最新{canAdjust ? "不复权" : ""}日线 {last?.trade_date ?? "待核对"}</p>
             <InstrumentFactorPanel target={target} quote={last} analytics={snapshot?.analytics} loading={query.isPending} />
           </TabsContent>
         </WorkspaceDetailBody>

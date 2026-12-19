@@ -328,11 +328,14 @@ class BrokerSnapshotCoverage(BaseModel):
         ]
 
 
-class ReconciliationCreate(BaseModel):
+class _ReconciliationScope(BaseModel):
     portfolio_id: str
     account_id: str
     broker_type: str
     environment: str
+
+
+class _BrokerSnapshot(BaseModel):
     as_of: datetime
     cash_balance: Decimal
     available_cash: Decimal
@@ -357,29 +360,12 @@ class ReconciliationCreate(BaseModel):
         return self
 
 
-class BrokerAccountSnapshotCreate(BaseModel):
-    as_of: datetime
-    cash_balance: Decimal
-    available_cash: Decimal
-    currency: str
-    positions: list[BrokerPositionSnapshot] = Field(default_factory=list)
-    orders: list[BrokerOrderSnapshot] = Field(default_factory=list)
-    execution_window_start: datetime | None = None
-    executions: list[BrokerExecutionSnapshot] = Field(default_factory=list)
-    coverage: BrokerSnapshotCoverage = Field(default_factory=BrokerSnapshotCoverage)
-    raw_payload: dict[str, object] = Field(default_factory=dict)
+class ReconciliationCreate(_BrokerSnapshot, _ReconciliationScope):
+    pass
 
-    @model_validator(mode="after")
-    def validate_execution_window(self) -> Self:
-        if self.execution_window_start is not None:
-            self.coverage.executions = True
-        _validate_execution_window(
-            as_of=self.as_of,
-            execution_window_start=self.execution_window_start,
-            execution_ids=[execution.execution_id for execution in self.executions],
-            executions_covered=self.coverage.executions,
-        )
-        return self
+
+class BrokerAccountSnapshotCreate(_BrokerSnapshot):
+    pass
 
 
 def _validate_execution_window(

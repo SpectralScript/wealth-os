@@ -82,3 +82,30 @@ function Result({ rows, resetKey }: { rows: { name: string; value: number | null
     {shown => shown.map(row => <TableRow key={row.name}><TableCell>{row.name}</TableCell><TableCell>{row.value}</TableCell></TableRow>)}
   </DataTable>;
 }
+
+it("只在表格横向溢出时提供翻列控件，滚到末端后停用右移", () => {
+  render(<Result rows={[{ name: "样本", value: 1 }]} />);
+  const region = screen.getByRole("table", { name: "样本" }).parentElement!;
+  expect(screen.queryByRole("button", { name: "向右查看列" })).toBeNull();
+  Object.defineProperties(region, {
+    clientWidth: { configurable: true, value: 300 },
+    scrollWidth: { value: 600 },
+  });
+  fireEvent.scroll(region);
+  expect(screen.getByRole("button", { name: "向左查看列" })).toBeDisabled();
+  const right = screen.getByRole("button", { name: "向右查看列" });
+  expect(right).toBeEnabled();
+  fireEvent.click(screen.getByRole("button", { name: "跳到末列" }));
+  expect(region.scrollLeft).toBe(300);
+  fireEvent.keyDown(region, { key: "Home" });
+  expect(region.scrollLeft).toBe(0);
+  fireEvent.keyDown(screen.getByRole("cell", { name: "样本" }), { key: "End" });
+  expect(region.scrollLeft).toBe(0);
+  fireEvent.keyDown(region, { key: "End" });
+  expect(region.scrollLeft).toBe(300);
+  fireEvent.scroll(region);
+  expect(right).toBeDisabled();
+  Object.defineProperty(region, "clientWidth", { value: 600 });
+  fireEvent.scroll(region);
+  expect(screen.queryByRole("button", { name: "向右查看列" })).toBeNull();
+});

@@ -34,13 +34,13 @@
   --chart-3: 261 51% 48%;
   --chart-4: 32 77% 36%;
   --chart-5: 217 16% 48%;
-  --radius: 0.625rem;
+  --radius: 0.6875rem;
   --workspace-bar-height: 4rem;
   --workspace-gutter: 1rem;
   --workspace-gap: 1rem;
   --panel-inset: 1rem;
   --panel-inset-compact: 0.75rem;
-  --panel-shadow: 0 1px 2px hsl(var(--foreground) / 0.045);
+  --panel-shadow: 0 1px 2px hsl(var(--foreground) / 0.035), 0 4px 14px hsl(var(--foreground) / 0.025);
   --sidebar-background: var(--card);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
@@ -60,9 +60,11 @@
   }
 }
 
-@media (min-width: 1536px) {
+@media (min-width: 1280px) {
   :root {
     --workspace-gutter: 2rem;
+    --workspace-gap: 1.5rem;
+    --workspace-bar-height: 4.25rem;
   }
 }
 
@@ -92,6 +94,7 @@ body {
   color: hsl(var(--foreground));
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  font-variant-numeric: tabular-nums;
 }
 
 @layer components {
@@ -104,7 +107,59 @@ body {
   }
 
   [data-sidebar="menu-button"][aria-current="page"] {
-    box-shadow: inset 2px 0 hsl(var(--sidebar-primary));
+    box-shadow: inset 3px 0 hsl(var(--sidebar-primary));
+  }
+
+  [data-sidebar="content"] {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--sidebar-border)) transparent;
+  }
+
+  [data-workspace-header] + :is([data-tab-level="1"], :has(> [role="tablist"][data-tab-level="1"])) {
+    margin-top: calc(-0.5 * var(--workspace-gap));
+  }
+
+  /* 保留原生展开、键盘操作与按需取数。折叠入口不继承注释或表格的小字号。 */
+  details > summary,
+  details > summary[class] {
+    @apply relative block min-h-10 cursor-pointer list-none rounded-md border border-input bg-card py-2 pl-3 pr-10 text-sm font-medium leading-6 text-foreground;
+    overflow-wrap: anywhere;
+  }
+
+  details > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  details > summary::after {
+    content: "";
+    @apply pointer-events-none absolute right-4 top-1/2 size-2 rotate-45 border-b-2 border-r-2 border-muted-foreground;
+    margin-top: -0.375rem;
+  }
+
+  details[open] > summary::after {
+    @apply rotate-[225deg];
+    margin-top: -0.125rem;
+  }
+
+  details[open] > summary {
+    @apply mb-3 border-border bg-muted;
+  }
+
+  details > summary:hover {
+    @apply bg-accent;
+  }
+
+  details > summary:focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2;
+  }
+
+  :where([data-slot="page-stack"]) > details[open] {
+    @apply rounded-lg border border-border bg-card;
+    padding: var(--panel-inset-compact);
+  }
+
+  :where([data-slot="card-header"]) > :is(h2, h3) {
+    letter-spacing: 0;
   }
 
   [data-slot="dialog-scroll"] {
@@ -154,12 +209,17 @@ body {
     padding: 0;
   }
 
+  /* 带滚动区的宽表保留中文词组宽度，长字段仍允许换行。 */
+  [role="region"] > [data-slot="data-table"]:has(> thead > tr > :nth-child(5)) > tbody > tr > :where(td:not([colspan])) {
+    min-width: 5.5em;
+  }
+
   :where([data-slot="table-head"], [data-slot="table-cell"]) {
     @apply px-3;
   }
 
   :where([data-slot="table-head"]) {
-    @apply h-10;
+    @apply h-10 bg-muted/70 text-[0.8125rem] text-secondary-foreground;
   }
 
   :where([data-slot="table-cell"]) {
@@ -172,6 +232,53 @@ body {
 
   :where([data-slot="data-table"][data-density="compact"] > thead > tr > [data-slot="table-head"]) {
     @apply h-9;
+  }
+
+  :where([data-slot="field"]:focus-within:not([data-invalid=true])) > [data-slot="field-label"] {
+    color: hsl(var(--primary));
+  }
+
+  :where([data-slot="data-table"] tbody tr:nth-child(even):not(:hover, :focus-within, [data-state="selected"])) {
+    background-color: hsl(var(--muted) / 0.24);
+  }
+
+  :where([data-slot="data-table"] thead th[aria-sort="ascending"], [data-slot="data-table"] thead th[aria-sort="descending"]) {
+    box-shadow: inset 0 -2px hsl(var(--primary));
+  }
+
+  :where([data-slot="data-table"]) tbody tr:focus-within {
+    @apply bg-accent/60;
+  }
+
+  [data-workspace-density="compact"] {
+    --workspace-gap: 0.75rem;
+    --panel-inset: 0.75rem;
+    --panel-inset-compact: 0.625rem;
+  }
+
+  [data-workspace-density="compact"] :where([data-slot="card-content"], [data-slot="content-layout"])[data-spacing="compact"],
+  [data-workspace-density="compact"] [data-slot="inline-group"][data-spacing="default"] {
+    gap: 0.5rem;
+  }
+
+  [data-workspace-density="compact"] :where([data-slot="card-content"], [data-slot="content-layout"]):is([data-spacing="default"], [data-spacing="roomy"]) {
+    gap: 0.75rem;
+  }
+
+  [data-workspace-density="compact"] [data-slot="data-table"] [data-slot="table-cell"] {
+    @apply py-1.5;
+  }
+
+  [data-workspace-density="compact"] [data-slot="data-table"] [data-slot="table-head"] {
+    @apply h-8;
+  }
+
+  #main-content :is(h2, h3) {
+    scroll-margin-top: calc(var(--workspace-bar-height) + 1rem);
+  }
+
+  [data-workspace-density] :focus-visible {
+    scroll-margin-block-start: calc(var(--workspace-bar-height) + 0.75rem);
   }
 }
 
@@ -200,4 +307,173 @@ textarea {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
+}
+
+[data-slot="pagination"] {
+  container: pagination / inline-size;
+}
+
+[data-slot="page-stack"] > [data-slot="pagination"] {
+  @apply rounded-lg border bg-card;
+}
+
+[data-workspace-group="stack"] > [data-slot="pagination"] {
+  width: auto;
+}
+
+@container pagination (max-width: 17rem) {
+  [data-page-number]:not([aria-current]) {
+    display: none;
+  }
+}
+
+/* 同一任务只保留一个外框。限定直属分区，保留内部表格、弹层和风险提示的边界。 */
+[data-workspace-group]:empty,
+[data-workspace-group="grid"]:has(> [data-slot="workspace-grid"]:empty) {
+  display: none;
+}
+
+/* 分栏依据实际可用宽度。侧栏收放、工作区分栏及嵌入详情时共用断点。 */
+[data-workspace-group="grid"] {
+  container: workspace / inline-size;
+  min-width: 0;
+}
+
+[data-grid-layout] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container workspace (min-width: 20rem) {
+  [data-grid-layout="metrics"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  [data-grid-layout="metrics"] > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@container workspace (min-width: 42rem) {
+  :is([data-grid-layout="pair"], [data-grid-layout="fields"], [data-grid-layout="directory"]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  [data-grid-layout="pair"] > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+@container workspace (min-width: 52rem) {
+  [data-grid-layout="aside"] {
+    grid-template-columns: minmax(0, 2.5fr) minmax(16rem, 1fr);
+  }
+
+  [data-grid-layout="summary"] {
+    grid-template-columns: minmax(16rem, 1fr) minmax(0, 2fr);
+  }
+}
+
+@container workspace (min-width: 58rem) {
+  [data-grid-layout="triple"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  [data-grid-layout="breadth"] {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr) minmax(0, 7fr);
+  }
+}
+
+@container workspace (min-width: 66rem) {
+  [data-grid-layout="directory"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  [data-grid-layout="fields"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  [data-grid-layout="metrics"] {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  [data-grid-layout="metrics"] > :first-child {
+    grid-column: auto;
+  }
+}
+
+[data-workspace-group="grid"] > [data-slot="workspace-grid"] {
+  gap: 0;
+  border-radius: inherit;
+  overflow: clip;
+}
+
+[data-workspace-group="grid"] > [data-slot="workspace-grid"] > * {
+  outline: 1px solid hsl(var(--border));
+}
+
+:is([data-workspace-group="stack"], [data-slot="workspace-grid"]) > [data-slot="card"] {
+  border-width: 0;
+  border-radius: 0;
+  box-shadow: none;
+  --card-inset: var(--panel-inset);
+}
+
+[data-workspace-group="stack"] > [data-slot="card"]:first-child {
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
+}
+
+[data-workspace-group="stack"] > [data-slot="card"]:last-child {
+  border-end-start-radius: inherit;
+  border-end-end-radius: inherit;
+}
+
+[data-workspace-group="stack"] > [data-slot="card"] + [data-slot="card"] {
+  border-top: 1px solid hsl(var(--border));
+}
+
+[data-workspace-group="stack"] > :not([data-slot="card"], [hidden]) {
+  margin: var(--panel-inset);
+  min-width: 0;
+}
+
+[data-workspace-group="stack"] > [data-slot="empty"] {
+  width: auto;
+}
+
+[data-slot="workspace-section"] ~ [data-slot="workspace-section"] {
+  padding-top: var(--panel-inset);
+  border-top: 1px solid hsl(var(--border));
+}
+
+[data-slot="card"] [data-slot="card"] {
+  box-shadow: none;
+}
+
+[data-slot="card"] [data-slot="card"][data-variant="inset"][class~="border-border"] {
+  border-color: transparent;
+}
+
+:is([data-workspace-group="stack"], [data-slot="workspace-grid"]) > [data-slot="card"] > [data-slot="card-header"]:not(.p-0) {
+  border-bottom: 0;
+  padding-bottom: 0.625rem;
+}
+
+:is([data-workspace-group="stack"], [data-slot="workspace-grid"]) > [data-slot="card"] > [data-slot="card-header"] + [data-slot="card-content"] {
+  padding-top: 0;
+}
+
+/* 同一组指标共享底色，含有按钮、提示或其他业务块的混排网格沿用原布局。 */
+.grid:has(> [data-workspace-fact]):not(:has(> :not([data-workspace-fact]))) {
+  @apply rounded-md bg-muted/40;
+  gap: 0;
+}
+
+.grid:has(> [data-workspace-fact]):not(:has(> :not([data-workspace-fact]))) > [data-workspace-fact] {
+  @apply rounded-none border-0 bg-transparent;
+}
+
+[data-slot="card"] [data-workspace-group] {
+  border-radius: 0;
+  border-width: 0;
 }

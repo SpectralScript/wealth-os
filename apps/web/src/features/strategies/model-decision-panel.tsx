@@ -2,16 +2,16 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useId, useState } from "react";
 
+import { TextareaField } from "@/components/ui/input-field";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Pager } from "@/components/ui/cursor-pager";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { ApiClientError } from "@/lib/api/core";
 import { COMPARISONS_PATH, fetchComparison, fetchComparisons } from "@/lib/api/model-comparisons";
 import { fetchModelDecisions, saveModelDecision, type ModelDecision, type ModelDecisionCommand } from "@/lib/api/strategy-versions";
@@ -37,7 +37,7 @@ function CurrentBinding({ decision }: { decision: ModelDecision }) {
           <div><dt>模型摘要</dt><dd className="break-all font-mono text-xs">{binding.model_hash}</dd></div>
           <div><dt>预测摘要</dt><dd className="break-all font-mono text-xs">{binding.prediction_hash}</dd></div>
         </dl>
-        <Button asChild variant="link" className="h-auto w-fit px-0">
+        <Button asChild variant="outline" size="sm" className="w-fit h-auto min-h-9 max-w-full whitespace-normal">
           <Link href={`${COMPARISONS_PATH}&comparisonId=${binding.comparison_id}`}>查看采用依据</Link>
         </Button>
       </AlertDescription>
@@ -51,8 +51,8 @@ export function ModelDecisionPanel({ token, owner, id, title, canManage, onClose
   const field = useId();
   const client = useQueryClient();
   const key = ["strategy-model-decisions", owner, id];
-  const [before, setBefore] = useState("");
-  const [cursor, setCursor] = useState("");
+  const [before, setBefore, beforePath] = useCursorPager();
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const [action, setAction] = useState<Action>("adopt");
   const [comparisonId, setComparison] = useState("");
   const [side, setSide] = useState<"baseline" | "candidate">();
@@ -107,7 +107,7 @@ export function ModelDecisionPanel({ token, owner, id, title, canManage, onClose
         <CardTitle>策略模型 · {title}</CardTitle>
         <Button type="button" variant="outline" onClick={onClose}>关闭模型管理</Button>
       </CardHeader>
-      <CardContent className="flex min-w-0 flex-col gap-4">
+      <CardContent layout="stack">
         {decisions.isPending ? <LoadingState>正在读取模型决定</LoadingState> : null}
         {decisions.isError ? <ApiErrorAlert error={decisions.error} onRetry={() => void decisions.refetch()} /> : null}
         {current ? <CurrentBinding decision={current} /> : decisions.data ? (
@@ -161,7 +161,7 @@ export function ModelDecisionPanel({ token, owner, id, title, canManage, onClose
                       </EmptyState>
                     ) : null}
                     {cursor || comparisons.data?.next_cursor ? (
-                      <Pager cursor={cursor} next={comparisons.data?.next_cursor ?? null} onChange={(value) => { setCursor(value); setComparison(""); setSide(undefined); }} disabled={busy} />
+                      <Pager label="模型比较" path={cursorPath} next={comparisons.data?.next_cursor ?? null} onChange={(value) => { setCursor(value); setComparison(""); setSide(undefined); }} disabled={busy} />
                     ) : null}
                     {comparisonId && comparison.isPending ? <LoadingState>正在核对固定验证引用</LoadingState> : null}
                     {comparison.isError ? <ApiErrorAlert error={comparison.error} onRetry={() => void comparison.refetch()} /> : null}
@@ -196,10 +196,7 @@ export function ModelDecisionPanel({ token, owner, id, title, canManage, onClose
                 ) : null}
                 {action === "pause" ? <FieldDescription>暂停会阻止该策略版本的新运行。</FieldDescription> : null}
                 {action === "retire" ? <FieldDescription>退役后该模型版本无法在此策略版本上恢复。</FieldDescription> : null}
-                <Field>
-                  <FieldLabel htmlFor={`${field}-reason`}>决定理由</FieldLabel>
-                  <Textarea id={`${field}-reason`} maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} />
-                </Field>
+                <TextareaField label="决定理由" id={`${field}-reason`} maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} />
               </FieldGroup>
             </fieldset>
             <Button type="submit" disabled={!canSubmit || busy}>{busy ? "正在保存…" : "保存模型决定"}</Button>
@@ -219,7 +216,7 @@ export function ModelDecisionPanel({ token, owner, id, title, canManage, onClose
           </section>
         ) : null}
         {before || decisions.data?.next_before ? (
-          <Pager cursor={before} next={decisions.data?.next_before ? String(decisions.data.next_before) : null}
+          <Pager label="模型决策" path={beforePath} next={decisions.data?.next_before ? String(decisions.data.next_before) : null}
             onChange={(value) => { setBefore(value); setTarget(""); }} disabled={busy} />
         ) : null}
       </CardContent>

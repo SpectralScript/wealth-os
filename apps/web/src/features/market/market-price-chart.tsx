@@ -1,5 +1,6 @@
 "use client";
 
+import { ContentLayout } from "@/components/ui/content-layout";
 import dynamic from "next/dynamic";
 import { useCallback, useMemo, useState, type ComponentProps } from "react";
 
@@ -122,10 +123,10 @@ export function FixedMarketMetricChart({ source, rows, metricKey, history }: {
   const selected = { subject: dataset, metric };
   const end = rows.at(-1)?.trade_date ?? todayChinaIsoDate();
   const range = { start: rows[0]?.trade_date ?? initialIndicatorRange(end).start, end };
-  return <div className="flex min-w-0 flex-col gap-3">
+  return <ContentLayout spacing="compact">
     <div><MetricChartButton initial={[selected]} title="固定行情指标比较">同图比较其他指标</MetricChartButton></div>
     <SeriesChart key={source.id} label={`${metric.label}历史图表`} range={range} plots={[{
       ...metricPlotSeries(selected, dataset.points), bounds: metricKey === "rsi" ? [0, 100] : undefined,
     }]} history={history ? { ...history, retry: history.loadOlder } : undefined} />
-  </div>;
+  </ContentLayout>;
 }

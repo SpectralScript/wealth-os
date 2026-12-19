@@ -244,3 +244,30 @@ tmp/
 
 # macOS
 .DS_Store
+
+# 本地检查、浏览器截图和导出报表
+/output/
+/outputs/
+
+# 受管策略输入和旧路径链接。版本摘要、测试样例及验收基准单独跟踪。
+/apps/api/app/infrastructure/wealth_quant/series/*/inputs/
+/apps/api/app/infrastructure/wealth_quant/*.npz
+/apps/api/app/infrastructure/wealth_quant/*.npy
+/apps/api/app/infrastructure/wealth_quant/*.json.gz
+/apps/api/app/infrastructure/wealth_quant/ddr21_close.json
+/apps/api/app/infrastructure/wealth_quant/ddr23_history.json
+/apps/api/app/infrastructure/wealth_quant/ddr23_parents.json
+/apps/api/app/infrastructure/wealth_quant/dividend_g4.json
+/apps/api/app/infrastructure/wealth_quant/dividend_initial.json
+/apps/api/app/infrastructure/wealth_quant/dividend_week.json
+
+# 私钥、证书容器与本地数据库
+*.key
+*.p12
+*.pfx
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.db-wal
+*.db-shm

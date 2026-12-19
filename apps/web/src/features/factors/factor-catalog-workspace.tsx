@@ -1,5 +1,6 @@
 "use client";
 
+import { WorkspaceGroup } from "@/components/layout/page-layout";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
@@ -24,6 +25,7 @@ import {
   FACTOR_PAGE_SIZES,
   type FactorCatalogQuery,
   type FactorParameters,
+  evaluationFilters as dailyStates,
   factorCatalogHref,
   factorCatalogQueryString,
   factorDetailHref,
@@ -47,6 +49,9 @@ import {
   factorPresentationStatus,
   factorUsageLabels,
 } from "./factor-presentation";
+import { FactorFormula } from "./factor-formula";
+import { DailyStatus, metricStatus, RankTrend, recentRanks, dailyValue, type Daily } from "./factor-daily-summary";
+import { formatChinaDateTime } from "@/lib/time";
 import { FactorReadError } from "./factor-read-error";
 import { FactorWorkspaceFrame } from "./factor-workspace-frame";
 
@@ -56,11 +61,12 @@ type WindowTemplate = OpenApiSchemas["FactorWindowTemplateRead"];
 type CatalogProps = { initialQuery?: FactorCatalogQuery; initialFactor?: string | null; initialParameters?: FactorParameters };
 type SortColumn = NonNullable<FactorCatalogQuery["sort"]>["column"];
 
+const defaultSort = { column: "rank_ic", direction: "descending" } as const;
 const initialView = parseFactorCatalogQuery(new URLSearchParams());
 const statusOptions = { [ALL_FACTORS]: "全部状态", ...factorStatuses };
 const objectOptions = { [ALL_FACTORS]: "全部对象", ...factorObjectFilterLabels };
-const catalogDescription = "查找因子并查看计算口径、研究含义和使用状态。";
-const defaultFilters = { group: ALL_FACTORS, category: ALL_FACTORS, status: ALL_FACTORS, object: ALL_FACTORS } as const;
+const catalogDescription = "按未来 20 个交易日的收益评估，比较近期表现与全期水平。";
+const defaultFilters = { evaluation: ALL_FACTORS, group: ALL_FACTORS, category: ALL_FACTORS, status: ALL_FACTORS, object: ALL_FACTORS } as const;
 
 function CatalogActions() {
   return <MetricChartButton title="因子与指标图表">指标图表</MetricChartButton>;
@@ -73,9 +79,11 @@ export function FactorCatalogWorkspace({ initialQuery = initialView, initialFact
     queryFn: ({ signal }) => fetchFactorCatalog(accessToken!, signal),
     enabled: Boolean(accessToken),
     retry: false,
+    refetchInterval: (query) => Object.values(query.state.data?.daily_evaluations ?? {})
+      .some((row) => row.expansion === "running") ? 30_000 : 300_000,
   });
 
-  if (accessToken && catalog.data) {
+  if (accessToken && catalog.data && !catalog.isError) {
     return <CatalogResults key={JSON.stringify([user?.id, initialQuery, initialFactor, initialParameters])}
       catalog={catalog.data} initialQuery={initialQuery} initialFactor={initialFactor} initialParameters={initialParameters} />;
   }
@@ -101,7 +109,7 @@ function targetForEntry(entry: Entry) {
 }
 
 function catalogRow(entry: Entry, template: WindowTemplate | undefined, related: Entry[], periodFields: ReadonlySet<string>,
-  missingInputs?: string[]) {
+  missingInputs?: string[], daily?: Daily) {
   const { category, coverage, definition, object_types: objects } = entry;
   const status = factorPresentationStatus(definition, missingInputs);
   const { name, code: identifier, formula: calculation } = coverage;
@@ -120,6 +128,11 @@ function catalogRow(entry: Entry, template: WindowTemplate | undefined, related:
   return {
     id: definition?.name ?? identifier,
     target: targetForEntry(entry),
+    daily,
+    recent: recentRanks(daily),
+    rankIC: status === "supported" && daily?.mode !== "time_series"
+      && (daily?.state === "available" || daily?.state === "sampled") ? daily.rank_ic : null,
+    evaluation: status === "supported" ? daily?.state ?? "pending" : status,
     factorId: entry.factor_id,
     category,
     definition,
@@ -127,7 +140,6 @@ function catalogRow(entry: Entry, template: WindowTemplate | undefined, related:
     status,
     name,
     identifier,
-    calculation,
     meaning: meaning !== calculation ? meaning : "",
     scope: scope !== calculation && scope !== meaning ? scope : "",
     reason,
@@ -177,7 +189,7 @@ function CatalogResults({ catalog, initialQuery, initialFactor, initialParameter
   }) : undefined;
   const { rows, counts, availability } = useMemo(() => {
     const counts = new Map<string, number>();
-    const availability = { supported: 0, waiting: 0, unsupported: 0 };
+    const availability = new Map<string, number>();
     const byField = new Map(entries.map((entry) => [entry.definition?.name, entry]));
     const templateByField = new Map((templates ?? []).flatMap((template) =>
       template.variants.map(({ field }) => [field, template] as const)));
@@ -191,12 +203,26 @@ function CatalogResults({ catalog, initialQuery, initialFactor, initialParameter
         return sibling && sibling !== entry ? [sibling] : [];
       }) ?? [];
       counts.set(entry.category.code, (counts.get(entry.category.code) ?? 0) + 1);
-      const row = catalogRow(entry, template, related, periodFields, missingInputs?.[field]);
-      availability[row.status] += 1;
+      const row = catalogRow(entry, template, related, periodFields, missingInputs?.[field], catalog.daily_evaluations?.[field]);
+      availability.set(row.evaluation, (availability.get(row.evaluation) ?? 0) + 1);
       return [row];
     });
     return { rows, counts, availability };
-  }, [entries, templates, missingInputs]);
+  }, [entries, templates, missingInputs, catalog.daily_evaluations]);
+  // 窗口变体在列表合并展示，核验时仍按独立定义逐项计数。
+  const audit = useMemo(() => {
+    const eligible = new Set<string>();
+    for (const { definition } of entries) {
+      if (definition && factorPresentationStatus(definition, missingInputs?.[definition.name]) === "supported") {
+        eligible.add(definition.name);
+      }
+    }
+    const results = [...eligible].map((name) => catalog.daily_evaluations?.[name])
+      .filter((item) => item?.state === "available" || item?.state === "sampled");
+    return { eligible: eligible.size, results: results.length,
+      complete: results.filter((item) => item?.missing_metrics?.length === 0).length,
+      sampled: results.filter((item) => item?.state === "sampled").length };
+  }, [entries, missingInputs, catalog.daily_evaluations]);
   const groups = new Map(categories.map(({ group_code, group_name }) => [group_code, group_name]));
   const selectedGroup = groups.get(view.group);
   const grouped = categories.filter(({ group_code }) => view.group === ALL_FACTORS || group_code === view.group);
@@ -207,12 +233,16 @@ function CatalogResults({ catalog, initialQuery, initialFactor, initialParameter
   const matches = (values: string[]) => terms.every((term) => values.some((value) => value.includes(term)));
   const matching = rows.filter((row) =>
     (view.status === ALL_FACTORS || row.status === view.status)
+    && (view.evaluation === ALL_FACTORS || row.evaluation === view.evaluation)
     && matchesFactorObject(row.objects, view.object)
     && ((inScope(row.category) && matches([...row.search, ...row.consolidated.flatMap((item) => item.search)]))
       || (terms.length > 0 && row.consolidated.some((item) => inScope(item.previous_category) && matches(item.search)))));
   const pageIndex = Math.min(view.page, Math.max(0, Math.ceil(matching.length / view.pageSize) - 1));
   const catalogQuery = factorCatalogQueryString({ ...view, page: pageIndex });
   const researchCount = selected ? researchCardCounts[selected.code] ?? 0 : 0;
+  const trendPeak = matching.reduce((peak, row) =>
+    Math.max(peak, ...row.recent.values.map(Math.abs)), 0.0001);
+  const evaluated = matching.filter((row) => row.evaluation === "available" || row.evaluation === "sampled").length;
   const summary = matching.length === rows.length ? `共 ${rows.length} 项因子` : `显示 ${matching.length} / ${rows.length} 项因子`;
   const emptyCategory = (selectedGroup || selected) && !rows.some(({ category }) => inScope(category));
 
@@ -275,6 +305,8 @@ function CatalogResults({ catalog, initialQuery, initialFactor, initialParameter
   const activeFilters = [
     ...(selectedGroup ? [{ id: "group", label: selectedGroup, remove: () => update({ group: ALL_FACTORS }) }] : []),
     ...(selected ? [{ id: "category", label: factorCategoryLabel(selected), remove: () => update({ category: ALL_FACTORS }) }] : []),
+    ...(view.evaluation !== ALL_FACTORS
+      ? [{ id: "evaluation", label: dailyStates[view.evaluation], remove: () => update({ evaluation: ALL_FACTORS }) }] : []),
     ...(view.status !== ALL_FACTORS
       ? [{ id: "status", label: statusOptions[view.status], remove: () => update({ status: ALL_FACTORS }) }] : []),
     ...(view.object !== ALL_FACTORS
@@ -282,81 +314,96 @@ function CatalogResults({ catalog, initialQuery, initialFactor, initialParameter
   ];
 
   return <FactorWorkspaceFrame active={FACTOR_CATALOG_PATH} title="因子目录" description={catalogDescription} actions={<CatalogActions />}>
-    {rows.length ? <Card variant="flat" density="compact">
-      <CardContent className="grid grid-cols-2 gap-1 sm:grid-cols-4 sm:gap-2" role="group" aria-label="全目录因子状态筛选">
-        {([ALL_FACTORS, "supported", "waiting", "unsupported"] as const).map((status) => (
-          <Button key={status} type="button" variant={view.status === status ? "secondary" : "ghost"}
-            aria-pressed={view.status === status} onClick={() => update({ status })}
-            className="h-auto min-h-16 min-w-0 flex-col items-start gap-1 whitespace-normal rounded-md px-3 py-2 text-left">
-            <span className="text-xl font-semibold leading-none tabular-nums">
-              {status === ALL_FACTORS ? rows.length : availability[status]}
-            </span>
-            {status === ALL_FACTORS ? <span className="text-xs">全部因子</span> : <FactorStatus status={status} />}
-          </Button>
-        ))}
-      </CardContent>
-    </Card> : null}
-    <Card className="overflow-hidden">
-      <WorkspaceBoardHeader title="因子列表" id="factor-list-title" description={selected?.description}
-        actions={selected && researchCount > 0 ? <Button asChild size="sm" variant="outline">
-          <Link href={`/quant/factors/research?code=${selected.code}`}>查看 {researchCount} 张研究卡片</Link>
-        </Button> : undefined} />
-      <WorkspaceBoardControls
-        search={{ label: "搜索因子", placeholder: "名称、英文标识、周期或关键词", value: view.search, maxLength: 160,
-          onChange: (search) => update({ search }), inputRef: searchInput }}
-        filters={{
-          active: activeFilters,
-          clear: () => update(defaultFilters),
-          content: <FieldGroup layout="filters" className="lg:grid-cols-4">
-            <SelectField id="factor-group" label="因子大类" value={view.group}
-              options={[{ value: ALL_FACTORS, label: "全部大类" }, ...Array.from(groups, ([value, label]) => ({ value, label }))]}
-              onChange={(group) => update({
-                group,
-                category: group === ALL_FACTORS || selected?.group_code === group ? view.category : ALL_FACTORS,
-              })}
-            />
-            <SelectField id="factor-category" label="因子类别" value={view.category}
-              options={[{ value: ALL_FACTORS, label: "全部类别" }, ...grouped.map((category) => ({
-                value: category.code,
-                label: `${factorCategoryLabel(category)}（${counts.get(category.code) ?? 0}）`,
-              }))]}
-              onChange={(category) => update({ category })}
-            />
-            <SelectField id="factor-object" label="适用对象" value={view.object} options={objectOptions}
-              description="市场板块包含市场整体指标和按指数成分集合计算的指标。"
-              onChange={(object) => update({ object: isFactorObjectFilter(object) ? object : ALL_FACTORS })}
-            />
-            <SelectField id="factor-availability" label="因子状态" value={view.status} options={statusOptions}
-              onChange={(status) => update({ status: status as FactorCatalogQuery["status"] })}
-            />
-          </FieldGroup>,
-        }}
-        status={!matching.length ? summary : undefined}
-      />
-      {matching.length ? (
-        <WorkspaceBoardTable label="因子列表" rows={matching} rowKey={(row) => row.id} columns={catalogColumns(catalogQuery, openFactor)}
-          summary={summary}
-          pageSize={DEFAULT_FACTOR_PAGE_SIZE} pageSizeOptions={FACTOR_PAGE_SIZES} showPagination
-          controlledPageSize={view.pageSize} pageIndex={pageIndex} onPageChange={(page) => update({ page })}
-          onPageSizeChange={(pageSize) => update({ pageSize })}
-          controlledSort={{
-            value: view.sort,
-            onChange: ({ column, direction }) => {
-              if (isFactorSortColumn(column)) update({ sort: { column, direction } });
-            },
-          }} resetKey={catalogQuery}
+    <WorkspaceGroup aria-label="因子状态与目录">
+      {rows.length ? <Card variant="flat" density="compact">
+        <CardContent className="grid grid-cols-2 gap-1 sm:grid-cols-4 sm:gap-2" role="group" aria-label="全目录评估筛选">
+          {([ALL_FACTORS, "available", "sampled", "insufficient"] as const).map((evaluation) => (
+            <Button key={evaluation} type="button" variant={view.evaluation === evaluation ? "secondary" : "ghost"}
+              aria-pressed={view.evaluation === evaluation} onClick={() => update({ evaluation })}
+              className="h-auto min-h-16 min-w-0 flex-col items-start gap-1 whitespace-normal rounded-md px-3 py-2 text-left">
+              <span className="text-sm text-muted-foreground">{evaluation === ALL_FACTORS ? "全部因子" : dailyStates[evaluation]}</span>
+              <span className="text-xl font-semibold leading-none tabular-nums">
+                {evaluation === ALL_FACTORS ? rows.length : availability.get(evaluation) ?? 0}
+              </span>
+            </Button>
+          ))}
+          <div className="col-span-full flex flex-wrap items-center gap-x-5 gap-y-1 border-t px-3 pt-2 text-sm tabular-nums">
+            <strong>全部可评估定义（含不同窗口）</strong>
+            <span>已有结果 {audit.results} / {audit.eligible}</span>
+            <span>其中代表性样本 {audit.sampled}</span>
+            <span>核心指标齐全 {audit.complete} / {audit.eligible}</span>
+          </div>
+        </CardContent>
+      </Card> : null}
+      <Card className="overflow-hidden">
+        <WorkspaceBoardHeader title="因子列表" id="factor-list-title" description={selected?.description}
+          actions={selected && researchCount > 0 ? <Button asChild size="sm" variant="outline">
+            <Link href={`/quant/factors/research?code=${selected.code}`}>查看 {researchCount} 张研究卡片</Link>
+          </Button> : undefined} />
+        <WorkspaceBoardControls
+          search={{ label: "搜索因子", placeholder: "名称、英文标识、周期或关键词", value: view.search, maxLength: 160,
+            onChange: (search) => update({ search }), inputRef: searchInput }}
+          filters={{
+            active: activeFilters,
+            clear: () => update(defaultFilters),
+            content: <FieldGroup layout="filters" className="xl:grid-cols-5">
+              <SelectField id="factor-group" label="因子大类" value={view.group}
+                options={[{ value: ALL_FACTORS, label: "全部大类" }, ...Array.from(groups, ([value, label]) => ({ value, label }))]}
+                onChange={(group) => update({
+                  group,
+                  category: group === ALL_FACTORS || selected?.group_code === group ? view.category : ALL_FACTORS,
+                })}
+              />
+              <SelectField id="factor-category" label="因子类别" value={view.category}
+                options={[{ value: ALL_FACTORS, label: "全部类别" }, ...grouped.map((category) => ({
+                  value: category.code,
+                  label: `${factorCategoryLabel(category)}（${counts.get(category.code) ?? 0}）`,
+                }))]}
+                onChange={(category) => update({ category })}
+              />
+              <SelectField id="factor-object" label="适用对象" value={view.object} options={objectOptions}
+                description="市场板块包含市场整体指标和按指数成分集合计算的指标。"
+                onChange={(object) => update({ object: isFactorObjectFilter(object) ? object : ALL_FACTORS })}
+              />
+              <SelectField id="factor-availability" label="因子状态" value={view.status} options={statusOptions}
+                onChange={(status) => update({ status: status as FactorCatalogQuery["status"] })}
+              />
+              <SelectField id="factor-evaluation-filter" label="评估情况" value={view.evaluation} options={dailyStates}
+                onChange={(value) => update({ evaluation: value as FactorCatalogQuery["evaluation"] })} />
+            </FieldGroup>,
+          }}
+          status={!matching.length ? summary : undefined}
         />
-      ) : <CardContent className="p-[var(--panel-inset)]">
-        {emptyCategory ? <EmptyState title="当前分类暂无计算定义"
-          action={<Button type="button" size="sm" variant="outline"
-            onClick={() => update({ ...defaultFilters, search: "" })}>查看全部因子</Button>} />
-          : rows.length ? <EmptyState title="没有符合条件的因子"
+        {matching.length ? (
+          <WorkspaceBoardTable label="因子列表" rows={matching} rowKey={(row) => row.id} columns={catalogColumns(catalogQuery, trendPeak, openFactor)}
+            summary={<span>{summary} · 已评估 {evaluated} 项</span>}
+            info={<WorkspaceBoardInfo label="评估口径" title="每日评估口径">
+              默认按全期 Rank IC 从高到低排序，衡量因子对未来 20 个交易日收益的排序能力。每日盘后分批检查，状态下方是检查日期。代表性样本与常规样本分开标注，可在评估情况中筛选。
+              核心指标按评估模式核验，齐全仅表示适用读数均有返回，不代表显著或样本已扩充完成。可在全部列按缺失项数排序。
+              走势展示最近至多 24 个有效截面的 Rank IC，筛选结果共用纵轴，虚线为零。近期正值占比按这些截面统计，正负表示相关方向。时序相关系数单独展示。
+            </WorkspaceBoardInfo>}
+            pageSize={DEFAULT_FACTOR_PAGE_SIZE} pageSizeOptions={FACTOR_PAGE_SIZES} showPagination
+            controlledPageSize={view.pageSize} pageIndex={pageIndex} onPageChange={(page) => update({ page })}
+            onPageSizeChange={(pageSize) => update({ pageSize })}
+            controlledSort={{
+              value: view.sort ?? defaultSort,
+              onChange: ({ column, direction }) => {
+                if (isFactorSortColumn(column)) update({ sort: { column, direction } });
+              },
+            }} resetKey={catalogQuery}
+          />
+        ) : <CardContent className="p-[var(--panel-inset)]">
+          {emptyCategory ? <EmptyState title="当前分类暂无计算定义"
             action={<Button type="button" size="sm" variant="outline"
-              onClick={() => update({ ...defaultFilters, search: "" })}>清除筛选</Button>} />
-            : <EmptyState title="当前源码未登记因子">请核对当前 WealthQuant 公共因子目录。</EmptyState>}
-      </CardContent>}
-    </Card>
-    {activeFactor ? <FactorDetailWorkspace name={activeFactor} entry={activeEntry} selection={activeParameters}
+              onClick={() => update({ ...defaultFilters, search: "" })}>查看全部因子</Button>} />
+            : rows.length ? <EmptyState title="没有符合条件的因子"
+              action={<Button type="button" size="sm" variant="outline"
+                onClick={() => update({ ...defaultFilters, search: "" })}>清除筛选</Button>} />
+              : <EmptyState title="当前源码未登记因子">请核对当前 WealthQuant 公共因子目录。</EmptyState>}
+        </CardContent>}
+      </Card>
+    </WorkspaceGroup>
+    {activeFactor ? <FactorDetailWorkspace missingInputs={missingInputs} summaries={catalog.daily_evaluations} name={activeFactor} entry={activeEntry} selection={activeParameters}
       onSelect={changeFactor} onClose={closeFactor}
       onRestoreFocus={() => {
         if (trigger.current?.isConnected) trigger.current.focus();
@@ -365,7 +412,33 @@ function CatalogResults({ catalog, initialQuery, initialFactor, initialParameter
   </FactorWorkspaceFrame>;
 }
 
-function catalogColumns(catalogQuery: string, openFactor: (event: MouseEvent<HTMLAnchorElement>, name: string, parameters?: FactorParameters) => void): WorkspaceBoardColumn<CatalogRow, SortColumn | "object" | "window" | "calculation" | "meaning">[] {
+const dailyMetrics = [
+  { id: "rank_icir", label: "Rank ICIR", ratio: false, detail: false },
+  { id: "long_short_return", label: "高低组收益差", ratio: true, detail: false },
+  { id: "coverage_rate", label: "覆盖率", ratio: true, detail: false },
+  { id: "paired_count", label: "配对样本", ratio: false, detail: true },
+  { id: "pool_count", label: "入池数", ratio: false, detail: true },
+  { id: "covered_entity_count", label: "有效覆盖数", ratio: false, detail: true },
+  { id: "ic", label: "IC", ratio: false, detail: true },
+  { id: "rank_ic_positive_ratio", label: "全期正值占比", ratio: true, detail: true },
+  { id: "pearson_icir", label: "ICIR", ratio: false, detail: true },
+  { id: "ic_positive_ratio", label: "IC 正值占比", ratio: true, detail: true },
+  { id: "ic_section_count", label: "有效 IC 截面数", ratio: false, detail: true },
+  { id: "monotonicity", label: "分组单调性", ratio: false, detail: true },
+  { id: "top_bucket_target_turnover", label: "最高组目标单边换手率", ratio: true, detail: true },
+  { id: "rank_ic_p_value", label: "Rank IC p 值", ratio: false, detail: true },
+  { id: "rank_ic_q_value", label: "跨周期校正 q 值", ratio: false, detail: true },
+] as const;
+const dailyDates = [
+  { id: "sample_start", label: "评估起点", detail: false },
+  { id: "latest_pair_date", label: "最近成熟样本", detail: false },
+  { id: "sample_end", label: "区间结束（不含）", detail: true },
+  { id: "closed_through", label: "行情截至", detail: true },
+  { id: "evaluated_at", label: "评估时间", detail: true },
+  { id: "checked_at", label: "检查时间", detail: true },
+] as const;
+
+function catalogColumns(catalogQuery: string, trendPeak: number, openFactor: (event: MouseEvent<HTMLAnchorElement>, name: string, parameters?: FactorParameters) => void): WorkspaceBoardColumn<CatalogRow, SortColumn | "trend" | "object" | "window" | "calculation" | "meaning">[] {
   return [
     {
       id: "name", label: "因子名称", value: (row) => row.name,
@@ -375,10 +448,51 @@ function catalogColumns(catalogQuery: string, openFactor: (event: MouseEvent<HTM
       }} />,
     },
     {
+      id: "evaluation", label: "20 日评估", value: (row) => dailyStates[row.evaluation],
+      render: ({ evaluation, daily }) => <DailyStatus state={evaluation} daily={daily} />,
+    },
+    {
+      id: "latest_rank_ic", label: "最新 Rank IC", numeric: true, firstDirection: "descending",
+      value: ({ recent }) => recent.latest, render: ({ recent }) => dailyValue(recent.latest),
+    },
+    { id: "trend", label: "近期走势", render: ({ recent }) => recent.values.length > 1
+      ? <RankTrend scale={trendPeak} values={recent.values} /> : "—" },
+    {
+      id: "recent_positive_ratio", label: "近期正值占比", numeric: true, firstDirection: "descending",
+      value: ({ recent }) => recent.ratio, render: ({ recent }) => dailyValue(recent.ratio, true),
+    },
+    {
+      id: "rank_ic", label: "全期 Rank IC", numeric: true, firstDirection: "descending",
+      value: ({ rankIC }) => rankIC, render: ({ rankIC }) => dailyValue(rankIC),
+    },
+    ...dailyMetrics.map(({ id, label, ratio, detail }) => ({
+      id, label, detail, numeric: true, firstDirection: "descending" as const,
+      value: ({ daily }: CatalogRow) => daily?.[id],
+      render: ({ daily }: CatalogRow) => dailyValue(daily?.[id], ratio),
+    })),
+    {
+      id: "missing_metrics", label: "核心指标缺失数", detail: true, numeric: true, firstDirection: "descending",
+      value: ({ daily }) => daily?.missing_metrics?.length,
+      render: ({ daily }) => metricStatus(daily),
+    },
+    {
+      id: "spearman", label: "时序秩相关", detail: false, numeric: true, firstDirection: "descending",
+      value: ({ daily }) => daily?.mode === "time_series" ? daily.rank_ic : null,
+      render: ({ daily }) => daily?.mode === "time_series" ? dailyValue(daily.rank_ic) : "—",
+    },
+    ...dailyDates.map(({ id, label, detail }) => ({
+      id, label, detail, firstDirection: "descending" as const, cellClassName: "whitespace-nowrap",
+      value: ({ daily }: CatalogRow) => daily?.[id] ? Date.parse(daily[id]) : null,
+      render: ({ daily }: CatalogRow) => {
+        const date = daily?.[id];
+        return date && id.endsWith("_at") ? formatChinaDateTime(date) : date || "—";
+      },
+    })),
+    {
       id: "identifier", label: "英文标识", value: (row) => row.identifier, cellClassName: "min-w-36 max-w-48 whitespace-normal",
       render: ({ identifier, factorId, consolidated }) => <div className="grid justify-items-start gap-1 text-xs leading-snug [overflow-wrap:anywhere]">
         <span className="font-medium tabular-nums">{identifier}</span>
-        {factorId ? <span className="text-muted-foreground">{factorId}</span> : null}
+        {factorId && factorId.toLowerCase() !== identifier.toLowerCase() ? <span className="text-muted-foreground">{factorId}</span> : null}
         {consolidated.length ? <WorkspaceBoardInfo label={`归并 ${consolidated.length} 项`} title="已归并口径"
           triggerLabel={`查看 ${identifier} 已归并口径`} align="start">
           <ul className="grid gap-2">{consolidated.map((item) => <li key={item.previous}>
@@ -409,8 +523,8 @@ function catalogColumns(catalogQuery: string, openFactor: (event: MouseEvent<HTM
       </p>,
     },
     {
-      id: "calculation", label: "计算口径", cellClassName: "min-w-48 max-w-64 whitespace-normal",
-      render: ({ calculation }) => <p className="text-xs leading-relaxed [overflow-wrap:anywhere]">{calculation || "—"}</p>,
+      id: "calculation", label: "计算口径", detail: true, cellClassName: "min-w-48 max-w-64 whitespace-normal",
+      render: ({ coverage }) => <FactorFormula coverage={coverage} compact />,
     },
     {
       id: "meaning", label: "含义与适用范围", detail: true, cellClassName: "min-w-44 max-w-64 whitespace-normal",
@@ -422,7 +536,7 @@ function catalogColumns(catalogQuery: string, openFactor: (event: MouseEvent<HTM
       </div>,
     },
     {
-      id: "status", label: "状态", value: (row) => factorStatuses[row.status], cellClassName: "min-w-28 max-w-48 whitespace-normal",
+      id: "status", label: "状态", detail: true, value: (row) => factorStatuses[row.status], cellClassName: "min-w-28 max-w-48 whitespace-normal",
       render: ({ status, reason }) => <div className="grid justify-items-start gap-1.5">
         <FactorStatus status={status} />
         {reason ? <p className="text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">{reason}</p> : null}

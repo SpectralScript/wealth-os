@@ -27,3 +27,22 @@ class PortfolioOpeningFact(Base):
     recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     recorded_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
     facts: Mapped[dict[str, object]] = mapped_column(JSON)
+
+
+class MethodAllocation(Base):
+    """按真实账本快照追加归属版本，不移动资金或修改批次。"""
+
+    __tablename__ = "method_allocations"
+    __table_args__ = (
+        UniqueConstraint("account_id", "version", name="uq_method_version"),
+        UniqueConstraint("account_id", "request_key", name="uq_method_key"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    account_id: Mapped[str] = mapped_column(ForeignKey("accounts.id"))
+    version: Mapped[int]
+    request_key: Mapped[str] = mapped_column(String(128))
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    recorded_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    command: Mapped[dict[str, object]] = mapped_column(JSON)
+    snapshot: Mapped[dict[str, object]] = mapped_column(JSON)

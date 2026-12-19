@@ -1,0 +1,47 @@
+{
+  "DIV-P16-M": {
+    "name": "红利股债配置 · 月榜前16",
+    "legacy_name": "长青红利 · 分散",
+    "internal_code": "DIV-P16-M",
+    "internal_name": "月榜前16名入选频次三次方加权",
+    "internal_series_name": "红利月榜动态股债配置",
+    "formal_name": "月榜前16",
+    "formal_series_name": "红利股债配置"
+  },
+  "DIV-P12-M": {
+    "name": "红利股债配置 · 月榜前12",
+    "legacy_name": "长青红利 · 均衡",
+    "internal_code": "DIV-P12-M",
+    "internal_name": "月榜前12名入选频次三次方加权",
+    "internal_series_name": "红利月榜动态股债配置",
+    "formal_name": "月榜前12",
+    "formal_series_name": "红利股债配置"
+  },
+  "DIV-G4-C": {
+    "name": "红利股债配置 · 五股核心复选",
+    "legacy_name": "长青红利 · 增强",
+    "internal_code": "DIV-G4-C",
+    "internal_name": "五股核心复核占股票预算80%",
+    "internal_series_name": "红利月榜动态股债配置",
+    "formal_name": "五股核心复选",
+    "formal_series_name": "红利股债配置"
+  },
+  "DIV-G4-HF": {
+    "name": "红利股债配置 · 常入榜股融资",
+    "legacy_name": "长青红利 · 融资进取",
+    "internal_code": "DIV-G4-HF",
+    "internal_name": "五股核心复核与常入榜股融资",
+    "internal_series_name": "红利月榜动态股债配置",
+    "formal_name": "常入榜股融资",
+    "formal_series_name": "红利股债配置"
+  },
+  "DIV-G4-J40": {
+    "name": "红利股债配置 · 续持限仓融资",
+    "legacy_name": "长青红利 · 融资均衡",
+    "internal_code": "DIV-G4-J40",
+    "internal_name": "续持加分与单股买入限额40%融资",
+    "internal_series_name": "红利月榜动态股债配置",
+    "formal_name": "续持限仓融资",
+    "formal_series_name": "红利股债配置"
+  }
+}

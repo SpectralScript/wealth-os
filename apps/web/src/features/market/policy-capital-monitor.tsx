@@ -1,10 +1,12 @@
 "use client";
 
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useId, useState } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -84,7 +86,8 @@ function FeedState({ status, connector, retry }: { status?: Status; connector: "
 }
 
 function Notices({ token, owner }: Access) {
-  const [page, setPage] = useState(1);
+  const [cursor, setCursor, path] = useCursorPager();
+  const page = Number(cursor || 1);
   const query = useQuery({ queryKey: ["policy-capital-notices", owner, page],
     queryFn: ({ signal }) => fetchPolicyCapitalNotices(token, page, signal), staleTime: feedLifetime,
     refetchInterval: page === 1 ? 30 * 60_000 : false, retry: false });
@@ -94,12 +97,12 @@ function Notices({ token, owner }: Access) {
     <CardHeader className="flex-row flex-wrap items-start justify-between gap-3">
       <div className="min-w-0"><CardTitle asChild><h2>官方公告与政策表态</h2></CardTitle>
         <CardDescription>按证监会官网要闻标题追踪相关机构。实际增减持及数量以原文为准。</CardDescription></div>
-      <div className="flex flex-wrap gap-2">
+      <InlineGroup align="stretch">
         <Button type="button" size="sm" variant="outline" disabled={query.isFetching} onClick={() => void query.refetch()}>刷新公告</Button>
         <SourceLink href={csrc}>证监会官网</SourceLink>
-      </div>
+      </InlineGroup>
     </CardHeader>
-    <CardContent className="grid gap-3">
+    <CardContent layout="grid" spacing="compact">
       {query.isPending ? <LoadingState>正在读取监管公告</LoadingState> : null}
       {query.isError ? <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} /> : null}
       <FeedState status={feed?.status} connector="csrc_public" retry={() => void query.refetch()} />
@@ -115,11 +118,8 @@ function Notices({ token, owner }: Access) {
           <time dateTime={row.published_at} className="text-xs tabular-nums text-muted-foreground">{formatChinaDateTime(row.published_at)}</time>
         </li>)}
       </ul> : null}
-      {page > 1 || feed?.next_page ? <div className="flex flex-wrap justify-end gap-2">
-        <Button size="sm" variant="outline" disabled={page === 1 || query.isFetching} onClick={() => setPage(Math.max(1, page - 5))}>较新批次</Button>
-        <Button size="sm" variant="outline" disabled={!feed?.next_page || query.isFetching}
-          onClick={() => { if (feed?.next_page) setPage(feed.next_page); }}>查更早公告</Button>
-      </div> : null}
+      <Pager label="公告批次" path={path} next={feed?.next_page ? String(feed.next_page) : null}
+        disabled={query.isFetching} onChange={setCursor} />
     </CardContent>
   </Card>;
 }
@@ -141,7 +141,7 @@ function StockHoldings({ token, owner }: Access) {
         <CardDescription>追踪近两年定期报告中的前十大流通股东，按已登记主体精确匹配。主体类型用于识别股东，持股用途以原披露为准。</CardDescription></div>
       <SourceLink href={stockDocumentation}>TuShare 数据说明</SourceLink>
     </CardHeader>
-    <CardContent className="grid gap-4">
+    <CardContent layout="grid">
       <form className="grid gap-2" onSubmit={(event) => {
         event.preventDefault();
         const normalized = input.trim().toUpperCase();
@@ -212,12 +212,12 @@ function EtfShares({ token, owner }: Access) {
     <CardHeader className="flex-row flex-wrap items-start justify-between gap-3">
       <div className="min-w-0"><CardTitle asChild><h2>宽基 ETF 份额</h2></CardTitle>
         <CardDescription>观察产品总份额和相邻交易日变动。公开份额无法识别买卖账户，也可能受份额拆并影响。</CardDescription></div>
-      <div className="flex flex-wrap gap-2">
+      <InlineGroup align="stretch">
         <Button type="button" size="sm" variant="outline" disabled={query.isFetching} onClick={() => void query.refetch()}>刷新份额</Button>
         <SourceLink href={etfDocumentation}>TuShare 数据说明</SourceLink>
-      </div>
+      </InlineGroup>
     </CardHeader>
-    <CardContent className="grid min-w-0 gap-4">
+    <CardContent layout="grid">
       <FieldGroup className="gap-2 sm:grid sm:grid-cols-[minmax(13rem,19rem)_10rem]">
         <Field><FieldLabel htmlFor={`${id}-etf`}>宽基产品</FieldLabel>
           <Select value={symbol} onValueChange={setSymbol}>

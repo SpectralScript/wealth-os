@@ -6,5 +6,8 @@ services:
   research-worker:
     profiles: ["research-execution"]
 
+  signal-worker:
+    profiles: ["research-execution"]
+
   research-scheduler:
     profiles: ["research-execution"]

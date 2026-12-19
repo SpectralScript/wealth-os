@@ -218,12 +218,19 @@ def query(data: Any, request: QuantFixedDataQuery, identity: str) -> QuantFixedD
         order = tuple(dict.fromkeys((*spec.primary_key, spec.known_at_field)))
         if order and table.num_rows:
             table = table.sort_by([(f, "ascending") for f in order])
-        rows = tuple(
-            MappingProxyType({key: _scalar(row[key]) for key in request.columns})
-            for row in table.to_pylist()
-        )
         import json
 
+        rows = tuple(
+            MappingProxyType(
+                {
+                    key: json.dumps(row[key], ensure_ascii=False, allow_nan=False)
+                    if key == "members" and detail.data_name == "etf_equity_portfolio_snapshots"
+                    else _scalar(row[key])
+                    for key in request.columns
+                }
+            )
+            for row in table.to_pylist()
+        )
         if (
             len(json.dumps([dict(r) for r in rows], ensure_ascii=False).encode())
             > MAX_RESPONSE_BYTES

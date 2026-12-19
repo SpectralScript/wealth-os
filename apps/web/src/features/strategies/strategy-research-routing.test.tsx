@@ -42,7 +42,9 @@ it("系统性风险暂停新增，恢复后仍须核对策略健康度与组合�
   expect(within(riskyFit.getByRole("group", { name: "暂停新增" })).getAllByRole("listitem")).toHaveLength(6);
   expect(riskyFit.getByText("已有模拟头寸继续按原策略与风险流程管理。")).toBeTruthy();
   expect(screen.getByRole("link", { name: "登记子策略与适用范围" })).toBeTruthy();
-  fireEvent.click(screen.getByText("初始研究周期"));
+  expect(screen.queryByText("初始研究周期")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "查看策略说明" }));
+  expect(screen.getByRole("heading", { name: "初始研究周期" })).toBeTruthy();
   expect(screen.getByText("3～20 个交易日")).toBeTruthy();
   expect(screen.queryByRole("link", { name: "人工决定" })).toBeNull();
   expect(screen.getByRole("table", { name: "市场环境与策略适配矩阵" })).toBeTruthy();

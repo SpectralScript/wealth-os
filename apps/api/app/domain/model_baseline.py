@@ -1,6 +1,5 @@
 """固定基线运行输入和宿主结果投影。"""
 
-import json
 import re
 from dataclasses import dataclass
 from typing import Annotated, Any, Literal
@@ -8,9 +7,9 @@ from uuid import UUID
 
 from pydantic import Field, StringConstraints
 
+from app.domain.execution_identity import canonical, execution_request_hash
 from app.domain.model_experiments import ExperimentFields, ModelExperimentPreview
 from app.domain.program_run import ProgramRunStatus
-from app.domain.risk_execution import canonical, content_hash
 from app.domain.strategy_applications import Timestamp
 from app.domain.strategy_versions import Hash
 
@@ -72,13 +71,11 @@ class ModelBaselineSubmission:
 
     @property
     def request_hash(self) -> str:
-        return content_hash(
-            {
-                "operation": self.operation,
-                "input": json.loads(self.input_json),
-                "environment_profile_id": self.environment_profile_id,
-                "persist_result": True,
-            }
+        return execution_request_hash(
+            self.operation,
+            self.input_json,
+            self.environment_profile_id,
+            persist_result=self.persist_result,
         )
 
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -71,18 +72,18 @@ export function MarketCandlePatterns({ tags, tradeDate }: {
                   实体是开收盘价差的绝对值，振幅是最高价减最低价。
                   {/上影|下影/.test(definition.rule) ? "上影是最高价到实体上缘的距离，下影是实体下缘到最低价的距离。" : null}
                 </p> : null}
-              </> : rules.isPending && accessToken ? <LoadingState inline>正在读取形态规则…</LoadingState> : <div className="grid gap-2">
+              </> : rules.isPending && accessToken ? <LoadingState inline>正在读取形态规则…</LoadingState> : <ContentLayout layout="grid" spacing="tight">
                 <p className="text-muted-foreground">暂时无法读取该形态的规则。</p>
                 {accessToken ? <Button type="button" variant="outline" size="sm" className="w-fit"
                   onClick={() => void rules.refetch()}>重试</Button> : null}
-              </div>}
+              </ContentLayout>}
             </PopoverContent>
           </Popover>
         </li>;
       })}
     </ul> : <span className="text-muted-foreground">{tags ? "本期未识别到形态" : "暂无形态数据"}</span>}
     <Dialog onOpenChange={loadRules}>
-      <DialogTrigger asChild><Button type="button" variant="ghost" size="sm" className="h-6 px-2 text-xs">量化规则</Button></DialogTrigger>
+      <DialogTrigger asChild><Button type="button" variant="outline" size="sm" className="px-2">量化规则</Button></DialogTrigger>
       <DialogContent size="detail">
         <DialogHeader>
           <DialogTitle>K 线形态量化规则</DialogTitle>

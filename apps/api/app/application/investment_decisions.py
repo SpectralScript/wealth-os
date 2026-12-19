@@ -1,6 +1,6 @@
 """核对本人证据，保存人工决定、取代链及撤回记录。"""
 
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from sqlalchemy import literal, select, tuple_, update
 from sqlalchemy.exc import IntegrityError
@@ -9,6 +9,7 @@ from app.application.adjustment_proposals import AdjustmentProposals
 from app.application.portfolio_opening import OpeningConflict, OpeningNotFound
 from app.application.research_synthesis import ResearchSynthesis
 from app.core.time import ensure_china_timezone, now_china
+from app.domain.execution_identity import content_hash
 from app.domain.investment_decisions import (
     DecisionCreate,
     DecisionEvidence,
@@ -20,10 +21,12 @@ from app.domain.investment_decisions import (
     DecisionSources,
     DecisionSummary,
     DecisionWithdraw,
+    FrozenOpportunity,
 )
 from app.domain.program_run import ProgramRunStatus
-from app.domain.risk_execution import content_hash
+from app.domain.research_opportunities import OpportunityEvent, OpportunityOriginal
 from app.models.investment_decision import Decision
+from app.models.research_opportunity import ResearchOpportunity, ResearchOpportunityEvent
 from app.services.auth import write_audit
 
 PAGE_SIZE = 20
@@ -36,6 +39,52 @@ class InvestmentDecisions:
         self.opening = proposals.risks.opening
         self.db = proposals.db
         self.owner = proposals.owner
+
+    def _opportunity(self, sources: DecisionSources, lock: bool) -> FrozenOpportunity | None:
+        if sources.opportunity_id is None:
+            return None
+        query = select(ResearchOpportunity).where(
+            ResearchOpportunity.id == str(sources.opportunity_id),
+            ResearchOpportunity.owner_user_id == self.owner,
+        )
+        row = self.db.scalar(query.with_for_update() if lock else query)
+        if row is None:
+            raise OpeningNotFound("未找到本人的研究机会。")
+        project = UUID(row.project_id)
+        if sources.research_project_id and project != sources.research_project_id:
+            raise OpeningConflict("研究机会与获批结论必须来自同一项目。")
+        self.research.projects.require_project(project)
+        saved = self.db.get(ResearchOpportunityEvent, (row.id, row.revision))
+        if saved is None:
+            raise OpeningConflict("研究机会缺少对应版本的记录。")
+        event = OpportunityEvent.model_validate(saved.payload)
+        if event.revision != row.revision or event.target != row.state:
+            raise OpeningConflict("研究机会与处置记录不一致。")
+        original = OpportunityOriginal.model_validate(row.original)
+        if original.project_id != project or str(original.hypothesis_id) != row.hypothesis_id:
+            raise OpeningConflict("原始机会与项目或假设版本不一致。")
+        risk = event.links.risk
+        if risk and (str(risk.account_id), str(risk.portfolio_id)) != (
+            sources.account_id,
+            sources.portfolio_id,
+        ):
+            raise OpeningConflict("研究机会中的风险依据属于其他账户，请重新核对。")
+        return FrozenOpportunity(
+            hypothesis_id=original.hypothesis_id,
+            hypothesis_version=original.hypothesis_version,
+            thesis=original.thesis,
+            counterargument=original.counterargument,
+            falsification=original.falsification,
+            id=UUID(row.id),
+            project_id=project,
+            revision=row.revision,
+            headline=row.headline,
+            symbol=row.symbol,
+            state=event.target,
+            reason=event.reason,
+            recorded_at=event.recorded_at,
+            event_hash="sha256:" + content_hash(saved.payload),
+        )
 
     def preview(self, sources: DecisionSources, *, confirming: bool = False) -> DecisionPreview:
         self.opening.require_account(sources.portfolio_id, sources.account_id)
@@ -76,6 +125,7 @@ class InvestmentDecisions:
             account_id=sources.account_id,
             proposal=proposal,
             research=research,
+            opportunity=self._opportunity(sources, confirming),
             quant=quant,
             approvable_scenarios=approvable,
         )
@@ -158,7 +208,11 @@ class InvestmentDecisions:
     def confirm(self, command: DecisionCreate, key: str) -> DecisionRead:
         self.opening.require_editor()
         account = self.opening.require_account(command.portfolio_id, command.account_id, lock=True)
-        digest = content_hash(command.model_dump(mode="json"))
+        digest = content_hash(
+            command.model_dump(
+                mode="json", exclude={"opportunity_id"} if command.opportunity_id is None else set()
+            )
+        )
         previous = self._by_key(account.id, key)
         if previous is not None:
             return self._replay(previous, digest)

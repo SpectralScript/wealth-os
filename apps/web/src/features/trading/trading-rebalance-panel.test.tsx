@@ -609,6 +609,7 @@ describe("目标组合与再平衡", () => {
     renderPanel();
 
     expect(await screen.findByText("尚未建立投资政策")).toBeTruthy();
+    fireEvent.click(screen.getByText("编辑投资政策 · 保存为新版本"));
     fireEvent.click(screen.getByRole("button", { name: "保存政策新版本" }));
 
     await waitFor(() =>
@@ -668,6 +669,7 @@ describe("目标组合与再平衡", () => {
     renderPanel();
 
     expect(await screen.findByText("尚未建立风险预算")).toBeTruthy();
+    fireEvent.click(screen.getByText("编辑风险预算 · 保存为新版本"));
     fireEvent.click(screen.getByLabelText("启用行业与币种硬门禁"));
     fireEvent.change(screen.getByLabelText("单一行业上限（%）"), {
       target: { value: "35" },
@@ -735,6 +737,7 @@ describe("目标组合与再平衡", () => {
   it("可增删支持目录中的因子限制", async () => {
     apiMocks.fetchRiskBudgets.mockResolvedValue([riskBudget]);
     renderPanel();
+    fireEvent.click(await screen.findByText("编辑风险预算 · 保存为新版本"));
 
     expect(
       await screen.findByText(/252 日市场 Beta ≤ 1\.30倍/),

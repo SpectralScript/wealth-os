@@ -172,7 +172,12 @@ def list_factor_catalog(
         principal = CatalogPrincipal(
             f"user:{_current_user.id}", frozenset(role.code for role in _current_user.roles),
         )
+        from app.infrastructure.wealth_quant.factor_daily import daily_summaries
+
         catalog.evaluation_missing_inputs = inputs.factor_input_readiness(principal)
+        catalog.daily_evaluations = daily_summaries(
+            inputs.factor_scope(principal), result, catalog.evaluation_missing_inputs,
+        )
     return catalog
 
 

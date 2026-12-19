@@ -14,6 +14,7 @@ export type FixedFactorHistory = {
 };
 export type MetricSeries = { subject: HistorySubject | HistoryDataset | FixedFactorHistory; metric: HistoryMetric };
 export type MetricPlotSeries = {
+  underwater?: boolean;
   id: string; name: string; unit: HistoryUnit; unitLabel?: string; color?: string; colorNegative?: string; bounds?: [number, number]; chart: NonNullable<HistoryMetric["chart"]>;
   points: readonly [string, number | null][];
 };

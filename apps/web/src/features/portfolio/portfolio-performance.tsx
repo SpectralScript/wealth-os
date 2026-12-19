@@ -1,15 +1,17 @@
 "use client";
 
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
+import { InputField } from "@/components/ui/input-field";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { FieldGroup } from "@/components/ui/field";
 import { DataPlatformClient } from "@/lib/api/data-platform";
 import { fetchPortfolioPerformance } from "@/lib/api/portfolio-performance";
 import type { ValuationHistory } from "@/lib/api/portfolio-valuations";
@@ -27,7 +29,7 @@ export function PortfolioPerformance({ owner, token, portfolio, account, valuati
   const [late, setLate] = useState("");
   const [benchmark, setBenchmark] = useState("");
   const [symbol, setSymbol] = useState("");
-  const [cursor, setCursor] = useState<string | null>(null);
+  const [cursor, setCursor, cursorPath] = useCursorPager<string | null>(null);
   const versions = useQuery({
     queryKey: ["performance-benchmark-versions", owner, cursor],
     queryFn: ({ signal }) => new DataPlatformClient(token).listFixedDataVersions(BENCHMARK_ITEM, cursor, signal),
@@ -50,11 +52,9 @@ export function PortfolioPerformance({ owner, token, portfolio, account, valuati
     && references.some((option) => option.id === benchmark) && /^[A-Z0-9][A-Z0-9._-]{0,39}$/i.test(symbol.trim()));
   return <>
     <Card id="portfolio-period">
-      <CardHeader>
-        <CardTitle asChild><h2>区间绩效与归因</h2></CardTitle>
-        <CardDescription>选择同一份已确认账单对应的期初和期末估值，以及同一期间的价格指数。</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardHeading level={2} title="区间绩效与归因"
+        description="选择同一份已确认账单对应的期初和期末估值，以及同一期间的价格指数。" />
+      <CardContent layout="stack">
         {valuations.length < 2 && <EmptyState title="至少需要两份已保存的估值"
           action={<Button asChild variant="outline"><a href="#freeze-valuation">查看估值输入</a></Button>}>
           先保存同一账户的期初与期末估值。
@@ -69,26 +69,21 @@ export function PortfolioPerformance({ owner, token, portfolio, account, valuati
           event.preventDefault();
           if (canRun && !result.isPending) result.mutate();
         }}>
-          <FieldGroup className="grid gap-4 sm:grid-cols-2">
+          <FieldGroup layout="pair">
             <AccountSelect id="performance-start" label="期初估值" value={early} options={options} disabled={result.isPending}
               onChange={(value) => { setEarly(value); result.reset(); }} />
             <AccountSelect id="performance-end" label="期末估值" value={late} options={options} disabled={result.isPending}
               onChange={(value) => { setLate(value); result.reset(); }} />
             <AccountSelect id="performance-benchmark" label="固定基准版本" value={benchmark} options={references} disabled={result.isPending}
               onChange={(value) => { setBenchmark(value); result.reset(); }} />
-            <Field>
-              <FieldLabel htmlFor="performance-symbol">指数代码</FieldLabel>
-              <Input id="performance-symbol" placeholder="例如 000300.SH" value={symbol} maxLength={40} disabled={result.isPending}
-                onChange={(event) => { setSymbol(event.target.value); result.reset(); }} />
-            </Field>
+            <InputField label="指数代码" id="performance-symbol" placeholder="例如 000300.SH" value={symbol} maxLength={40} disabled={result.isPending}
+              onChange={(event) => { setSymbol(event.target.value); result.reset(); }} />
           </FieldGroup>
-          <div className="flex flex-wrap gap-2">
+          <InlineGroup align="stretch">
             <Button type="submit" disabled={!canRun || result.isPending}>{result.isPending ? "正在计算…" : "查看固定区间绩效"}</Button>
-            {versions.data?.next_cursor && <Button type="button" variant="outline" disabled={result.isPending}
-              onClick={() => { setBenchmark(""); setCursor(versions.data!.next_cursor); result.reset(); }}>更多基准版本</Button>}
-            {cursor && <Button type="button" variant="outline" disabled={result.isPending}
-              onClick={() => { setBenchmark(""); setCursor(null); result.reset(); }}>返回首批基准</Button>}
-          </div>
+            <Pager label="基准版本" path={cursorPath} next={versions.data?.next_cursor} disabled={result.isPending || versions.isFetching}
+              onChange={(value) => { setBenchmark(""); setCursor(value); result.reset(); }} />
+          </InlineGroup>
         </form>}
         {initial && terminal && initial.valued_at >= terminal.valued_at
           && <p className="text-muted-foreground">期末估值须晚于期初估值。</p>}

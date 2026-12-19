@@ -1,6 +1,5 @@
 """基线验证运行及有界的公开证据投影。"""
 
-import json
 import re
 from dataclasses import dataclass
 from datetime import date
@@ -9,9 +8,9 @@ from uuid import UUID
 
 from pydantic import Field, model_validator
 
+from app.domain.execution_identity import canonical, execution_request_hash
 from app.domain.model_baseline import ModelBaselineInput
 from app.domain.model_experiments import ExperimentFields, ExperimentPartition
-from app.domain.risk_execution import canonical, content_hash
 from app.domain.strategy_versions import Hash
 
 OPERATION = "model.validate"
@@ -60,13 +59,11 @@ class ModelValidationSubmission:
 
     @property
     def request_hash(self) -> str:
-        return content_hash(
-            {
-                "operation": self.operation,
-                "input": json.loads(self.input_json),
-                "environment_profile_id": self.environment_profile_id,
-                "persist_result": True,
-            }
+        return execution_request_hash(
+            self.operation,
+            self.input_json,
+            self.environment_profile_id,
+            persist_result=self.persist_result,
         )
 
 

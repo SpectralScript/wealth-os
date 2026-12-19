@@ -1,7 +1,11 @@
+import { instrumentLink } from "@/features/market/instrument-link";
+import { ActionLink } from "@/components/layout/action-link";
+import { ContentLayout } from "@/components/ui/content-layout";
 import Link from "next/link";
 
+import { opportunityStates } from "@/features/research/daily/opportunity-labels";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import type { DecisionPreview } from "@/lib/api/investment-decisions";
 import { formatChinaDateTime } from "@/lib/time";
 
@@ -12,13 +16,26 @@ export const lifecycleLabel = { current: "当前决定", withdrawn: "已撤回",
 export const scenarioLabel = { minimum_variance: "降低波动方案", limited_turnover: "低换手方案" };
 const operationLabel = { "factor.evaluate": "因子评估", "strategy.run": "策略运行", "backtest.fixed": "固定回测" };
 
+export function OpportunityEvidence({ item }: { item: DecisionPreview["evidence"]["opportunity"] }) {
+  if (!item) return null;
+  return <div className="grid gap-1 text-sm">
+    <strong>{instrumentLink(item.symbol)} · {item.headline} · 第 {item.revision} 版</strong>
+    <p>{formatChinaDateTime(item.recorded_at)} · {opportunityStates[item.state]} · {item.reason}</p>
+    <p>原始假设 · 第 {item.hypothesis_version} 版 · {item.thesis}</p>
+    <p>反方观点 · {item.counterargument}</p>
+    <p>证伪条件 · {item.falsification}</p>
+    <ActionLink href={`/research/daily?opportunity=${item.id}`}>查看机会最新进展</ActionLink>
+  </div>;
+}
+
 export function InvestmentDecisionEvidence({ preview, anchor = "decision-preview-proposal" }: { preview: DecisionPreview; anchor?: string }) {
   const { evidence, evidence_hash: hash } = preview;
   const { proposal, research, quant } = evidence;
-  return <div className="flex min-w-0 flex-col gap-4">
+  return <ContentLayout>
     <Card>
-      <CardHeader><CardTitle asChild><h3>研究与量化证据</h3></CardTitle></CardHeader>
-      <CardContent className="flex min-w-0 flex-col gap-3">
+      <CardHeading title="研究与量化证据" />
+      <CardContent layout="stack" spacing="compact">
+        <OpportunityEvidence item={evidence.opportunity} />
         {research ? <div className="flex flex-col items-start gap-2">
           <Button asChild variant="outline" size="sm"><Link
             href={`/research/projects/${research.project_id}?conclusion=${research.conclusion.id}`}>
@@ -49,5 +66,5 @@ export function InvestmentDecisionEvidence({ preview, anchor = "decision-preview
       </CardContent>
     </Card>
     <AdjustmentProposalResult anchor={anchor} decisionLink={false} report={proposal} portfolio={evidence.portfolio_id} account={evidence.account_id} />
-  </div>;
+  </ContentLayout>;
 }

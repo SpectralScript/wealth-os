@@ -115,7 +115,7 @@ def test评估按查看对象单独调度且执行前复核账号授权(monkeypa
         (
             (CatalogPrincipal("user:active", frozenset({"viewer"})), "factor"),
             {"object_type": None, "expanded": expanded,
-             **({} if expanded else {"quick_market": True})},
+             "quick_market": not expanded},
         )
         for expanded in (False, True)
     ]
@@ -284,4 +284,41 @@ def test全市场动态评估在新批次可读后等待研究队列(monkeypatch
     assert long["scope"]["horizon"] == 60
     assert "horizon_evaluations" not in long
     assert len(calls) == 2 and calls[0]["quick"] is True
+    assert calls[0]["bounds"] == (closed - timedelta(days=149), closed + timedelta(days=1))
+    assert calls[1]["bounds"] == args["bounds"]
     assert all(call["prepare_all_horizons"] and "horizon" not in call for call in calls)
+
+
+def test_全市场超出合并上限只使用独立样本缓存(monkeypatch, tmp_path):
+    import pytest
+    import wealth_quant
+    import wealth_quant.workspace
+
+    monkeypatch.setattr(wealth_quant, "open_workspace", lambda *_args, **_kwargs: nullcontext(None))
+    keys = []
+
+    def cache(operation, _inputs, _schema, run, **_options):
+        keys.append(operation)
+        return run()
+
+    def evaluate(*args, **kwargs):
+        if not kwargs.get("quick"):
+            raise ValueError("标准数据合并结果超过 maximum_bytes。")
+        return {"state": "available", "rows": [], "sample_profile": "sampled"}
+
+    monkeypatch.setattr(studies, "cached_projection", cache)
+    monkeypatch.setattr(wealth_quant.workspace, "preview_factor_study", evaluate)
+    params = {
+        "workspace_key": "", "bounds": None, "authorized_symbols": (),
+        "closed_through": date(2026, 12, 11), "allowed_versions": ("sha256:" + "1" * 64,),
+    }
+    assert studies.preview(tmp_path, "factor", **params)["sample_profile"] == "sampled"
+    assert len(keys) == 2 and keys[0] != keys[1]
+
+    def fail(*args, **kwargs):
+        raise ValueError("标准输入校验失败")
+
+    monkeypatch.setattr(wealth_quant.workspace, "preview_factor_study", fail)
+    with pytest.raises(ValueError, match="标准输入校验失败"):
+        studies.preview(tmp_path, "factor", **params)
+    assert len(keys) == 3

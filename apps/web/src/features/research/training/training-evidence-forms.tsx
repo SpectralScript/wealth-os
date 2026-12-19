@@ -1,7 +1,9 @@
 "use client";
 
+import { LoadMore } from "@/components/ui/table-pagination";
+import { ActionLink } from "@/components/layout/action-link";
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
-import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
 
 import { SelectField } from "@/components/ui/select-field";
@@ -114,8 +116,7 @@ export function MilestoneForm({ access, info, stage, track, onSaved }: {
           {info.definitions.find((row) => row.code === item.strategy)?.title} · {origins[item.origin]} · {item.outcome ? outcomes[item.outcome] : "—"} · {formatChinaDateTime(item.reviewed_at)}
         </FieldLabel>
       </Field>)}
-      {completed.hasNextPage && <Button type="button" size="sm" variant="outline" className="self-start" disabled={completed.isFetchingNextPage}
-        onClick={() => void completed.fetchNextPage()}>读取更多案例</Button>}
+      <LoadMore query={completed} label="读取更多案例" />
       {completed.isError && <ApiErrorAlert error={completed.error} onRetry={() => void completed.refetch()} />}
     </FieldSet>}
     {save.isError && <ApiErrorAlert error={save.error} />}
@@ -147,8 +148,8 @@ function TrainingSourceFields({ access, design, strategyPrefix, initial = "", on
     (item.design ?? "historical") === design && item.evaluated_at && item.origin === "project_evidence"
     && (!strategyPrefix || item.strategy.startsWith(strategyPrefix)),
   ).map((item) => ({ value: item.id, label: `${strategyLabel(item.strategy)} · ${item.title}` }))) ?? [];
-  return <div className="flex flex-col gap-2">
-    <FieldGroup className="grid gap-3 sm:grid-cols-2">
+  return <ContentLayout spacing="tight">
+    <FieldGroup layout="pair">
       <SelectField placeholder="请选择" label="来源研究项目" value={project} options={projectChoices} disabled={disabled}
         onChange={(value) => { setProject(value); setStudy(""); onChange(null); }} />
       <SelectField label={design === "historical" ? "已冻结历史回放" : "已冻结前向回放"} value={study}
@@ -157,13 +158,11 @@ function TrainingSourceFields({ access, design, strategyPrefix, initial = "", on
         onChange={(value) => { setStudy(value); onChange({ project_id: project, study_id: value }); }} />
     </FieldGroup>
     <div className="flex flex-wrap items-center gap-2 text-sm">
-      {projects.hasNextPage && <Button type="button" size="sm" variant="outline" disabled={projects.isFetchingNextPage}
-        onClick={() => void projects.fetchNextPage()}>读取更多项目</Button>}
-      {studies.hasNextPage && <Button type="button" size="sm" variant="outline" disabled={studies.isFetchingNextPage}
-        onClick={() => void studies.fetchNextPage()}>读取更多回放</Button>}
-      {project && <Link href={`/research/projects/${project}#holding-studies`} className="underline underline-offset-4">核对项目持有研究</Link>}
+      <LoadMore query={projects} label="读取更多项目" />
+      <LoadMore query={studies} label="读取更多回放" />
+      {project && <ActionLink href={`/research/projects/${project}#holding-studies`}>核对项目持有研究</ActionLink>}
     </div>
     {projects.isError && <ApiErrorAlert error={projects.error} onRetry={() => void projects.refetch()} />}
     {studies.isError && <ApiErrorAlert error={studies.error} onRetry={() => void studies.refetch()} />}
-  </div>;
+  </ContentLayout>;
 }

@@ -1,10 +1,12 @@
 "use client";
 
-import { ChartNoAxesCombined, ClipboardCheck, ScatterChart, TrendingUp } from "lucide-react";
+import { ContentLayout } from "@/components/ui/content-layout";
+import { ChartNoAxesCombined, ClipboardCheck, Grid3X3, ScatterChart, TrendingUp } from "lucide-react";
 import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 
+import { FactGrid } from "@/components/ui/fact-grid";
 import { WorkspaceBoardHeader, WorkspaceBoardHighlights } from "@/components/layout/workspace-board-layout";
 import { WorkspaceSplit } from "@/components/layout/page-layout";
 import { WorkspaceBoardDelta, WorkspaceBoardTable } from "@/components/layout/workspace-board-table";
@@ -18,9 +20,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 import { FactorEvaluationDimensions } from "./factor-evaluation-dimensions";
+import { FactorEvaluationMatrix } from "./factor-evaluation-matrix";
 import { FactorICExplorer } from "./factor-ic-explorer";
 import { FactorCoverageDiagnostics, FactorMarketDiagnostics, FactorReturnSpread } from "./factor-research-diagnostics";
 import { FactorParameterMatrix } from "./factor-parameter-matrix";
+import { RankTrend } from "./factor-daily-summary";
 import { formatGroupReturn } from "./factor-group-format";
 
 const DecayPlot = dynamic(() => import("./factor-ic-plot").then((module) => module.FactorDecayPlot), {
@@ -30,6 +34,7 @@ const DecayPlot = dynamic(() => import("./factor-ic-plot").then((module) => modu
 type Evaluation = OpenApiSchemas["FactorResearchEvaluationRead"];
 const noICPoints: NonNullable<Evaluation["ic_series"]> = [];
 const views = [
+  { value: "matrix", label: "周期对比", Icon: Grid3X3 },
   { value: "returns", label: "周期与收益", Icon: TrendingUp },
   { value: "sections", label: "逐日截面", Icon: ChartNoAxesCombined },
   { value: "market", label: "分布与分层", Icon: ScatterChart },
@@ -43,11 +48,14 @@ const signedReturn = new Intl.NumberFormat("zh-CN", {
 });
 const format = (value: number | null | undefined) => value == null ? "—" : number.format(value);
 
-export function FactorResearchEvaluation({ result, scope, scopeDetail, candidateHorizons, actions, feasibility,
-  horizonComparison, excludedSections, analysisKind, showComparisons = true, title = "因子研究报告" }: {
-  result: Evaluation; scope?: string; scopeDetail?: string; candidateHorizons: number[]; actions?: ReactNode; title?: string;
+export function FactorResearchEvaluation({ result, scope, scopeDetail, scopeView, candidateHorizons, actions, feasibility,
+  horizonComparison, periods, onPeriod, poolLabel, excludedSections, analysisKind, showComparisons = true, title = "因子研究报告" }: {
+  result: Evaluation; scopeView?: ReactNode; scope?: string; scopeDetail?: string; candidateHorizons: number[]; actions?: ReactNode; title?: string;
   feasibility?: OpenApiSchemas["FactorResearchFeasibilityRead"] | null;
   horizonComparison?: ReactNode;
+  periods?: Evaluation[];
+  poolLabel?: string;
+  onPeriod?: (period: number) => void;
   excludedSections?: Readonly<Record<string, string>>;
   analysisKind?: string;
   showComparisons?: boolean;
@@ -59,11 +67,16 @@ export function FactorResearchEvaluation({ result, scope, scopeDetail, candidate
   const analysisBar = useRef<HTMLDivElement>(null);
   const crossSection = result.mode === "cross_section";
   const points = result.ic_series ?? noICPoints;
+  const matrixReports = periods ?? [result];
+  const hasDaily = matrixReports.some((item) => item.ic_series?.length || item.group_returns?.length);
+  const hasMatrix = matrixReports.length > 1 || hasDaily || matrixReports.some((item) => item.charts?.coverage?.length);
   const groups = result.group_returns ?? [];
   const heldOut = Boolean(result.holdout_start);
   const hasHorizonComparison = showComparisons && Boolean(result.horizon_comparison?.length);
   const hasReturnContent = Boolean(horizonComparison || hasHorizonComparison || groups.length
     || (showComparisons && (result.parameter_comparison || result.parameter_comparison_message)));
+  const defaultView = hasDaily && matrixReports.length > 1 ? "matrix"
+    : hasReturnContent ? "returns" : crossSection ? "sections" : "evidence";
   const coverage = result.coverage;
   const interval = result.rank_ic_interval;
   const rate = coverage?.coverage_rate;
@@ -92,24 +105,31 @@ export function FactorResearchEvaluation({ result, scope, scopeDetail, candidate
   const description = [
     `${result.horizon} 个交易日远期收益`, scope,
   ].filter(Boolean).join(" · ");
-  return <div className="grid min-w-0 gap-4">
+  return <ContentLayout layout="grid">
     <Card density="flush" className="overflow-hidden border-primary/25">
       <WorkspaceBoardHeader title={title} description={description} actions={actions}
         meta={heldOut ? "按日期留出" : analysisKind ?? "探索性评估"} />
+      {scopeView}
       <WorkspaceBoardHighlights items={metrics} className="sm:grid-cols-3" />
       <CardContent className="grid gap-2 p-3 text-xs text-muted-foreground sm:px-4">
         {candidateHorizons.length ? <p>候选预测周期 {candidateHorizons.join("、")} 日</p> : null}
         {heldOut ? <p>评估从留出日期 {result.holdout_start} 开始。结果按本次提交的固定口径计算。</p> : null}
         {crossSection ? <p>IC {format(result.ic)} · ICIR {format(result.pearson_icir)}
           {result.rank_icir == null ? " · Rank ICIR 需要至少两个有效截面且序列标准差大于零。" : ""}</p> : null}
-        {scopeDetail ? <details>
-          <summary className="w-fit cursor-pointer font-medium text-foreground">查看样本口径与更新时间</summary>
-          <p className="mt-1 break-words">{scopeDetail}</p>
-        </details> : null}
+        {crossSection && points.length > 1 && <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t pt-2 text-sm">
+          <div className="flex flex-wrap items-center gap-2">
+            <span>近 {Math.min(24, points.length)} 个有效截面</span>
+            <RankTrend values={points.slice(-24).map((point) => point.rank_ic)} />
+            <span>最近一期 Rank IC <strong className="tabular-nums text-foreground">{format(points.at(-1)?.rank_ic)}</strong></span>
+          </div>
+          <span>全期正值占比 <strong className="tabular-nums text-foreground">{result.rank_ic_positive_ratio == null ? "—" : percent.format(result.rank_ic_positive_ratio)}</strong></span>
+          <span>高低组收益差 <strong className="tabular-nums text-foreground">{formatGroupReturn(result.long_short_return)}</strong></span>
+        </div>}
+        {scopeDetail ? <p className="break-words border-t pt-2 text-sm">{scopeDetail}</p> : null}
       </CardContent>
     </Card>
     {!result.paired_count ? <EmptyState title="暂无有效配对样本">所选范围还没有可用于评估的因子值和远期收益。</EmptyState> : null}
-    <Tabs defaultValue={hasReturnContent ? "returns" : "sections"} activationMode="manual" className="min-w-0"
+    <Tabs key={`${result.mode}-${hasMatrix ? "matrix" : hasReturnContent}`} defaultValue={defaultView} activationMode="manual" className="min-w-0"
       onValueChange={() => {
         const start = analysisStart.current;
         const bar = analysisBar.current;
@@ -118,13 +138,17 @@ export function FactorResearchEvaluation({ result, scope, scopeDetail, candidate
         }
       }}>
       <div ref={analysisStart} />
-      <div ref={analysisBar} className="sticky top-0 z-10 bg-background py-1.5">
+      <div ref={analysisBar} className="sm:sticky top-0 z-10 bg-background py-1.5">
         <TabsList level={2} aria-label="评估分析视图" className="max-sm:grid max-sm:w-full max-sm:grid-cols-2">
-          {views.map(({ value, label, Icon }) => <TabsTrigger key={value} value={value} className="max-sm:justify-start">
+          {views.filter(({ value }) => (value !== "matrix" || hasMatrix) && (value !== "sections" || crossSection) && (value !== "returns" || hasReturnContent)).map(({ value, label, Icon }) => <TabsTrigger key={value} value={value} className="max-sm:justify-start">
             <Icon aria-hidden="true" className="size-4 shrink-0" />{label}
           </TabsTrigger>)}
         </TabsList>
       </div>
+      {hasMatrix && <TabsContent value="matrix" className="mt-0">
+        <FactorEvaluationMatrix poolLabel={poolLabel} report={result} alternatives={matrixReports} date={sectionDate}
+          select={(day, horizon) => { setSectionDate(day); setGroupDate(day); onPeriod?.(horizon); }} />
+      </TabsContent>}
       <TabsContent value="returns" className="mt-0 grid gap-3 data-[state=inactive]:hidden">
         {horizonComparison}
         {showComparisons && (result.parameter_comparison ? <FactorParameterMatrix comparison={result.parameter_comparison} activeHorizon={result.horizon} />
@@ -151,7 +175,7 @@ export function FactorResearchEvaluation({ result, scope, scopeDetail, candidate
         <FactorEvaluationDimensions report={result} feasibility={feasibility} />
       </TabsContent>
     </Tabs>
-  </div>;
+  </ContentLayout>;
 }
 
 function RankIcInterval({ value, lower, upper }: { value: number; lower: number; upper: number }) {
@@ -201,7 +225,7 @@ function GroupReturns({ groups, longShort, monotonicity, date, basis, onDateChan
   }
   return <Card className="min-w-0">
     <WorkspaceBoardHeader title={chartTitle} headingLevel={3} />
-    <CardContent className="grid gap-4">
+    <CardContent layout="grid">
       {groups.length ? <>
         <FieldGroup layout="toolbar">
           <SelectField className="sm:w-40" label="分组截面" value={activeDate} onChange={onDateChange}
@@ -254,7 +278,7 @@ export function FactorHorizonComparison({ result, title = "预测周期对比", 
     <WorkspaceBoardHeader title={title} headingLevel={title === "预测周期对比" ? 2 : 3}
       description={sample === "per_horizon" ? "各周期使用各自已成熟的收益样本，实际配对数见下表。"
         : "各期限使用相同的、远期收益均已成熟的样本。"} />
-    <CardContent className="grid gap-3">
+    <CardContent layout="grid" spacing="compact">
       <WorkspaceSplit columns={usable && hasReturns ? "balanced" : "single"} className="gap-3">
         {usable ? <figure className="min-w-0" aria-label={`不同收益周期的${metric}`}>
           <figcaption className="text-xs text-muted-foreground">{metric}</figcaption>
@@ -278,6 +302,12 @@ export function FactorHorizonComparison({ result, title = "预测周期对比", 
           render: (point: (typeof points)[number]) => format(point.pearson_icir) },
         { id: "rank-icir", label: "Rank ICIR", numeric: true,
           render: (point: (typeof points)[number]) => format(point.rank_icir) }] : []),
+        ...(crossSection ? [
+          { id: "positive", label: "IC 正值占比", numeric: true,
+            render: (point: (typeof points)[number]) => formatGroupReturn(point.ic_positive_ratio) },
+          { id: "rank-positive", label: "Rank IC 正值占比", numeric: true,
+            render: (point: (typeof points)[number]) => formatGroupReturn(point.rank_ic_positive_ratio) },
+        ] : []),
         ...(hasReturns ? [{ id: "spread", label: "高低组差", numeric: true,
           render: (point: (typeof points)[number]) => formatGroupReturn(point.long_short_return) }] : []),
         { id: "pairs", label: "配对", numeric: true, render: (point) => count.format(point.paired_count) },
@@ -306,13 +336,13 @@ function ResearchChecks({ coverage, checks, hasMarketEvidence }: {
   return <Card className="min-w-0">
     <WorkspaceBoardHeader title="验证检查" headingLevel={3} />
     <CardContent>
-      <dl className="grid gap-3 sm:grid-cols-3">
+      <FactGrid columns={3} className="gap-3">
         {rows.map(({ label, status, detail }) => <div key={label} className="grid content-start gap-1">
           <dt className="text-sm font-medium">{label}</dt>
           <dd><StatusPill tone={status === "通过" ? "ok" : status === "已排除问题样本" ? "degraded" : "neutral"}>{status}</StatusPill></dd>
           <dd className="text-xs text-muted-foreground">{detail}</dd>
         </div>)}
-      </dl>
+      </FactGrid>
     </CardContent>
   </Card>;
 }

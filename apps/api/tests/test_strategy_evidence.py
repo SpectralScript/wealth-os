@@ -13,9 +13,9 @@ from app.api.v1.strategy_versions import router
 from app.application.program_runs import ExecutionForbiddenError, ExecutionNotFoundError
 from app.application.research_judgments import ResearchJudgments
 from app.core.config import get_settings
+from app.domain.execution_identity import content_hash
 from app.domain.research_projects import ResearchResultIdentity
 from app.domain.research_validation import ResearchBacktestTrace
-from app.domain.risk_execution import content_hash
 from app.domain.strategy_certification import StrategyCertificationRead
 from app.domain.strategy_evidence import EDGE_LAYERS, STAGES
 from app.domain.strategy_routing import ResearchReturnDistribution
@@ -558,9 +558,7 @@ def test_研究路由只使用本人同口径证据且市场风险优先(assessm
     row = next(row for row in stopped["matrix"] if row["market"] == "M6")
     assert set(row["permissions"].values()) == {"pause"}
     assert stopped["versions"][0]["reason"] == "market_risk"
-    high_volatility = state.model_copy(
-        update={"range_state": "M3c"}
-    )
+    high_volatility = state.model_copy(update={"range_state": "M3c"})
     snapshot = snapshot.model_copy(update={"state": high_volatility})
     assert client.get(route).json()["market_blocker"] == "market_risk"
     snapshot = snapshot.model_copy(update={"status": "loading", "state": state})

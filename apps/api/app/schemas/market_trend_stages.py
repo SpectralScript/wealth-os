@@ -1,11 +1,12 @@
 from datetime import date
 
 from pydantic import BaseModel, ConfigDict
-from wealth_quant.features.trend_stage_rules import TrendStageScope
-from wealth_quant.features.trend_stages import (
+
+from app.infrastructure.wealth_quant.contracts.market import (
     TrendStage,
     TrendStageCategory,
     TrendStageDirection,
+    TrendStageScope,
     TrendStageStatus,
 )
 

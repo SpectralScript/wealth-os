@@ -1,21 +1,22 @@
 "use client";
 
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
+import { DatePickerField } from "@/components/ui/date-picker-field";
+import { InputField, TextareaField } from "@/components/ui/input-field";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Pager } from "@/components/ui/cursor-pager";
-import { DatePicker } from "@/components/ui/date-picker";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { createRequestId } from "@/lib/api/core";
 import { addResearchEvidence, fetchResearchEvidence, fetchResearchEvidencePage, type EvidenceInput, type ResearchEvidence as Evidence } from "@/lib/api/research-judgments";
 import { fetchResearchReferences } from "@/lib/api/research-projects";
@@ -32,7 +33,7 @@ const sourceStates = { available: "来源可用", unverified: "来源待核对",
 export function ResearchEvidence({ access, focused }: { access: JudgmentAccess; focused?: string }) {
   const client = useQueryClient();
   const { id, token, canManage } = access;
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useState("");
   const key = evidenceKey(access);
@@ -48,11 +49,11 @@ export function ResearchEvidence({ access, focused }: { access: JudgmentAccess; 
   return (
     <Card id="evidence" className="scroll-mt-32">
       <CardHeader>
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <InlineGroup justify="between" spacing="default">
           <div className="min-w-0">
             <CardTitle asChild><h2>研究证据</h2></CardTitle>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <InlineGroup align="stretch">
             {focused ? <Button asChild variant="outline"><Link href={`/research/projects/${id}#evidence`}>查看全部证据</Link></Button> : null}
             <Button variant="outline" disabled={query.isFetching} onClick={() => void query.refetch()}>刷新证据</Button>
             {canManage ? (
@@ -72,10 +73,10 @@ export function ResearchEvidence({ access, focused }: { access: JudgmentAccess; 
                 </DialogContent>
               </Dialog>
             ) : null}
-          </div>
-        </div>
+          </InlineGroup>
+        </InlineGroup>
       </CardHeader>
-      <CardContent className="flex min-w-0 flex-col gap-4">
+      <CardContent layout="stack">
         {notice ? <p role="status" className="text-sm">{notice}</p> : null}
         {query.isPending ? <LoadingState>正在读取研究证据</LoadingState> : null}
         {query.isError ? <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} /> : null}
@@ -98,7 +99,7 @@ export function ResearchEvidence({ access, focused }: { access: JudgmentAccess; 
             })}
           </div>
         ) : null}
-        {page && !focused && (cursor || page.next_cursor) ? <Pager cursor={cursor} next={page.next_cursor} onChange={setCursor} disabled={query.isFetching} /> : null}
+        {page && !focused && (cursor || page.next_cursor) ? <Pager label="研究证据" path={cursorPath} next={page.next_cursor} onChange={setCursor} disabled={query.isFetching} /> : null}
       </CardContent>
     </Card>
   );
@@ -107,11 +108,11 @@ export function ResearchEvidence({ access, focused }: { access: JudgmentAccess; 
 function EvidenceItem({ item }: { item: Evidence }) {
   return (
     <li className="flex min-w-0 flex-col gap-2 py-3">
-      <div className="flex flex-wrap items-center gap-2">
+      <InlineGroup>
         <h4 className="break-words font-medium">{item.title}</h4>
         <Badge variant="secondary">{evidenceCategories[item.category]}</Badge>
         <Badge variant={item.source.state === "available" ? "outline" : "destructive"}>{sourceStates[item.source.state]}</Badge>
-      </div>
+      </InlineGroup>
       <p className="whitespace-pre-wrap break-words text-sm">{item.statement}</p>
       <p className="break-words text-sm text-muted-foreground">
         来源：{item.source.title} · 可得于 {formatChinaDateTime(item.source.known_at)}
@@ -128,7 +129,7 @@ function EvidenceItem({ item }: { item: Evidence }) {
 
 function EvidenceForm({ access, onSaved }: { access: JudgmentAccess; onSaved: (item: Evidence) => void }) {
   const { id, token, owner } = access;
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const [reference, setReference] = useState("");
   const [effectiveOn, setEffectiveOn] = useState("");
   const [key] = useState(createRequestId);
@@ -165,12 +166,12 @@ function EvidenceForm({ access, onSaved }: { access: JudgmentAccess; onSaved: (i
           {source.isPending ? <LoadingState inline>正在读取引用</LoadingState> : null}
           {source.isError ? <ApiErrorAlert error={source.error} onRetry={() => void source.refetch()} /> : null}
           {source.data && !available.length ? <p className="text-sm text-muted-foreground">本页没有可用引用。可翻页或先到材料区核对引用。</p> : null}
-          {source.data && (cursor || source.data.next_cursor) ? <Pager cursor={cursor} next={source.data.next_cursor} onChange={(value) => {
+          {source.data && (cursor || source.data.next_cursor) ? <Pager label="资料引用" path={cursorPath} next={source.data.next_cursor} onChange={(value) => {
             setReference("");
             setCursor(value);
           }} disabled={command.isPending || source.isFetching} /> : null}
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <ContentLayout layout="pair">
           <Field><FieldLabel htmlFor="evidence-direction">证据方向</FieldLabel>
             <Select name="direction" defaultValue="support" disabled={command.isPending}>
               <SelectTrigger id="evidence-direction" className="w-full"><SelectValue /></SelectTrigger>
@@ -184,14 +185,10 @@ function EvidenceForm({ access, onSaved }: { access: JudgmentAccess; onSaved: (i
                 <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectGroup></SelectContent>
             </Select>
           </Field>
-        </div>
-        <Field><FieldLabel htmlFor="evidence-title">证据标题</FieldLabel>
-          <Input id="evidence-title" name="title" required maxLength={160} disabled={command.isPending} /></Field>
-        <Field><FieldLabel htmlFor="evidence-statement">证据说明</FieldLabel>
-          <Textarea id="evidence-statement" name="statement" required maxLength={1000} disabled={command.isPending} /></Field>
-        <Field><FieldLabel htmlFor="evidence-effective">证据对应日期（可选）</FieldLabel>
-          <DatePicker id="evidence-effective" aria-label="证据对应日期（可选）" value={effectiveOn} onChange={setEffectiveOn} disabled={command.isPending} />
-        </Field>
+        </ContentLayout>
+        <InputField label="证据标题" id="evidence-title" name="title" required maxLength={160} disabled={command.isPending} />
+        <TextareaField label="证据说明" id="evidence-statement" name="statement" required maxLength={1000} disabled={command.isPending} />
+        <DatePickerField label="证据对应日期（可选）" id="evidence-effective" aria-label="证据对应日期（可选）" value={effectiveOn} onChange={setEffectiveOn} disabled={command.isPending} />
       </FieldGroup>
       {command.isError ? <ApiErrorAlert error={command.error} /> : null}
       <Button type="submit" className="w-fit" disabled={command.isPending || !available.some((item) => item.id === reference)}>

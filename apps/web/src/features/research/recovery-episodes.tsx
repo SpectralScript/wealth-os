@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCaption, TableCell, TableColumns, TableRow } from "@/components/ui/table";
 import type { RecoveryStudyDetail } from "@/lib/api/research-judgments";
 import { formatChinaDateTime } from "@/lib/time";
 
@@ -19,8 +19,7 @@ export function RecoveryEpisodes({ result }: { result: RecoveryStudyDetail["resu
     <TableCaption>{result.engine_version !== "market-recovery-v1"
       ? `${recoveryPhaseLabel("PH3")}从模拟成交日开始计算，至第三个交易日收盘核对价格反馈。`
       : `2、3 日反馈从${recoveryPhaseLabel("PH2")}当天收盘起算。下一开盘为计划时点，成交由回放核对。`}</TableCaption>
-    <TableHeader><TableRow>{[...(Object.keys(recoveryPhases) as (keyof typeof recoveryPhases)[]).map(recoveryPhaseLabel), "ETF 与下一开盘", "反馈与失效"].map((name) =>
-      <TableHead key={name}>{name}</TableHead>)}</TableRow></TableHeader>
+    <TableColumns columns={[...(Object.keys(recoveryPhases) as (keyof typeof recoveryPhases)[]).map(recoveryPhaseLabel), "ETF 与下一开盘", "反馈与失效"]} />
     <TableBody>{[...result.episodes].reverse().map((episode) => {
       const signal = episode.signals.find(({ variant }) => variant === "full_confirmation");
       return <TableRow key={episode.origin}>

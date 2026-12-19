@@ -1,8 +1,10 @@
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useId, useState } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
@@ -11,7 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCaption, TableCell, TableColumns, TableRow } from "@/components/ui/table";
 import { strategyDisplayCode } from "@/features/strategies/strategy-display";
 import { fetchLeadingStudy, type LeadingReview, type LeadingStudyDetail } from "@/lib/api/research-judgments";
 import { formatChinaDateTime } from "@/lib/time";
@@ -42,12 +44,12 @@ export function LeadingMomentumSummary({ access, versionId, review }: { access: 
     queryFn: ({ signal }) => fetchLeadingStudy(access.token, access.id, versionId, signal), enabled: open, retry: false });
   const unavailable = review.state === "source_unavailable" || query.data?.review.state === "source_unavailable";
   return <section className="flex min-w-0 flex-col gap-3 border-t border-border pt-3 text-sm" aria-label="主线龙头">
-    <div className="flex flex-wrap items-center gap-2"><h4 className="font-semibold">{strategyDisplayCode(review.shape)} · {leadingNames[review.shape]}</h4>
+    <InlineGroup><h4 className="font-semibold">{strategyDisplayCode(review.shape)} · {leadingNames[review.shape]}</h4>
       <Badge variant={unavailable ? "destructive" : "outline"}>{unavailable ? states.source_unavailable : states[review.state]}</Badge>
       <span className="text-muted-foreground">{review.formed_on} · {review.model_count} 只可估计 · {unavailable ? 0 : review.candidate_count} 个候选</span>
-    </div>
-    <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" size="sm" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "收起主线研究" : "查看主线研究"}</Button>
-      <Button asChild variant="outline" size="sm"><Link href={`/research/projects/${access.id}?evidence=${review.evidence_id}#evidence`}>查看快照来源</Link></Button></div>
+    </InlineGroup>
+    <InlineGroup align="stretch"><Button type="button" variant="outline" size="sm" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "收起主线研究" : "查看主线研究"}</Button>
+      <Button asChild variant="outline" size="sm"><Link href={`/research/projects/${access.id}?evidence=${review.evidence_id}#evidence`}>查看快照来源</Link></Button></InlineGroup>
     {open ? <>
       {query.isPending ? <LoadingState>正在读取研究快照</LoadingState> : null}
       {query.isError ? <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} /> : null}
@@ -73,7 +75,7 @@ export function LeadingMomentumDetail({ study, unavailable }: { study: LeadingSt
     (!candidates || row.shapes.some((signal) => signal.shape === selected && signal.state === "candidate")));
   const chart = stocks.find((row) => row.symbol === attributed && row.attribution?.length);
   const successfulSectors = sectors.filter((row) => row.leader === true).length;
-  return <div className="flex min-w-0 flex-col gap-3">
+  return <ContentLayout spacing="compact">
     {unavailable ? <Alert><AlertDescription>来源当前不可用，以下为冻结时的历史记录。</AlertDescription></Alert> : null}
     <p className="text-muted-foreground">{formatChinaDateTime(study.result.as_of)}（北京时间） · {core ? "主线龙头核心口径" : "历史口径"} · 基准 {study.result.benchmark} · {study.result.market_state ?? "市场待齐"}{study.result.market_veto ? " · 新增准入暂停" : ""}</p>
     <p className="text-muted-foreground">估计 {study.plan.policy?.estimation} 日，形成 {study.plan.policy?.formation} 日 · 反馈 {study.result.feedback_windows.join("、")} 日 · 持有对照 {study.result.holding_windows.join("、")} 日</p>
@@ -95,12 +97,12 @@ export function LeadingMomentumDetail({ study, unavailable }: { study: LeadingSt
     </div>
     {stocks.length ?    <Table aria-label="个股残差动量与信号">
       <TableCaption>残差动量采用标准化分数。计划交易日以锁定的日历为准，成交情况在历史回放中查看。</TableCaption>
-      <TableHeader><TableRow>{["证券", "原始 / 残差名次", "残差动量", "Slope20 / 加速度", "ATR 偏离", "信号日与下一交易日"].map((name) => <TableHead key={name}>{name}</TableHead>)}</TableRow></TableHeader>
+      <TableColumns columns={["证券", "原始 / 残差名次", "残差动量", "Slope20 / 加速度", "ATR 偏离", "信号日与下一交易日"]} />
       <TableBody>{stocks.map((row) => {
         const signal = row.shapes.find((item) => item.shape === selected);
         return <TableRow key={row.symbol}>
           <TableCell>{row.name}<span className="block text-muted-foreground">{row.symbol} · {row.sector}</span>
-            {row.attribution?.length ? <Button type="button" variant="link" size="sm" className="h-auto px-0"
+            {row.attribution?.length ? <Button type="button" variant="outline" size="sm" className="h-auto min-h-9 max-w-full whitespace-normal"
               aria-pressed={attributed === row.symbol}
               onClick={() => setAttributed(attributed === row.symbol ? "" : row.symbol)}>查看 {row.name} 归因</Button> : null}</TableCell>
           <TableCell className="tabular-nums">{row.raw_rank ?? "—"} / {row.rm_rank ?? "—"}
@@ -130,7 +132,7 @@ export function LeadingMomentumDetail({ study, unavailable }: { study: LeadingSt
     </Table> : <EmptyState title="当前筛选暂无证券">可查看其他行业或取消候选筛选。</EmptyState>}
     {chart?.attribution ? <LeadingAttributionChart points={chart.attribution} name={chart.name} /> : null}
     <details open={core}><summary className="cursor-pointer font-medium">行业强度与广度</summary>
-      <Table aria-label="行业强度与广度"><TableHeader><TableRow>{["行业与指数", "RS20 名次", "RS20", "绝对动量", "Breadth20", ...(core ? ["近 5 日强势天数", "广度 5 日变化", "阶段"] : []), "主线门槛"].map((name) => <TableHead key={name}>{name}</TableHead>)}</TableRow></TableHeader>
+      <Table aria-label="行业强度与广度"><TableColumns columns={["行业与指数", "RS20 名次", "RS20", "绝对动量", "Breadth20", ...(core ? ["近 5 日强势天数", "广度 5 日变化", "阶段"] : []), "主线门槛"]} />
         <TableBody>{sectors.map((row) => <TableRow key={row.code}>
           <TableCell>{row.name}<span className="block text-muted-foreground">{row.index}</span></TableCell><TableCell>{row.rank ?? "—"}</TableCell>
           <TableCell className="tabular-nums">{display(row.rs20, percent)}</TableCell><TableCell className="tabular-nums">{display(row.absolute20, percent)}</TableCell>
@@ -141,5 +143,5 @@ export function LeadingMomentumDetail({ study, unavailable }: { study: LeadingSt
         </TableRow>)}</TableBody>
       </Table>
     </details>
-  </div>;
+  </ContentLayout>;
 }

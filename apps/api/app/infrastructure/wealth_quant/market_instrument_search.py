@@ -40,6 +40,7 @@ from app.schemas.market_instrument_search import (
     MarketInstrumentMatchRead,
     MarketInstrumentSearchRead,
     MarketListingBoardRead,
+    SecurityNameDirectoryRead,
 )
 from app.schemas.market_stock_group import StockSearchItemRead, StockSearchRead
 from app.schemas.market_structure import BoardIndexRead
@@ -127,10 +128,14 @@ def listing_board_index(board: StockListingBoard) -> BoardIndexRead:
     if benchmark := _LISTING_BOARD_BENCHMARKS.get(board):
         symbol, name = benchmark
         return BoardIndexRead(
-            kind="published", symbol=symbol, name=name, relationship="represents_board",
+            kind="published",
+            symbol=symbol,
+            name=name,
+            relationship="represents_board",
         )
     return BoardIndexRead(
-        kind="calculated", symbol=f"BOARD-LISTING-{board.upper()}",
+        kind="calculated",
+        symbol=f"BOARD-LISTING-{board.upper()}",
         name=f"{_LISTING_BOARD_NAMES[board]}自编指数",
     )
 
@@ -139,13 +144,19 @@ def listing_board_members(source: _Source, board: StockListingBoard) -> SearchDi
     snapshot = _stock_search_section(source, now_china().date())
     if snapshot is None:
         return None
-    return DailyDirectory(snapshot.day, tuple(
-        row for row in snapshot.value if stock_listing_board(row.symbol, row.category) == board
-    ))
+    return DailyDirectory(
+        snapshot.day,
+        tuple(
+            row for row in snapshot.value if stock_listing_board(row.symbol, row.category) == board
+        ),
+    )
 
 
 def read_listing_board(
-    board: StockListingBoard, keyword: str, limit: int, offset: int,
+    board: StockListingBoard,
+    keyword: str,
+    limit: int,
+    offset: int,
 ) -> MarketListingBoardRead:
     source = _enabled_source()
     if source is None:
@@ -156,7 +167,8 @@ def read_listing_board(
     search = keyword.strip().casefold()
     matching = sorted(
         (
-            row for row in snapshot.value
+            row
+            for row in snapshot.value
             if not search or search in row.symbol.casefold() or search in row.name.casefold()
         ),
         key=lambda row: row.symbol,
@@ -172,7 +184,7 @@ def read_listing_board(
             MarketInstrumentMatchRead(
                 kind="stock", symbol=row.symbol, name=row.name, listing_board=board
             )
-            for row in matching[offset:offset + limit]
+            for row in matching[offset : offset + limit]
         ],
     )
 
@@ -287,4 +299,47 @@ def search_market_stocks(keyword: str) -> StockSearchRead:
     return StockSearchRead(
         status=status,
         items=[StockSearchItemRead(symbol=item.symbol, name=item.name) for item in result.items],
+    )
+
+
+def read_security_names() -> SecurityNameDirectoryRead:
+    source = _enabled_source()
+    if source is None:
+        return SecurityNameDirectoryRead(status="unconfigured", names={})
+    try:
+        stocks = read_market_listing_directory(source, allow_previous=True)
+    except (TushareProviderError, ValueError, TypeError, KeyError):
+        stocks = None
+    funds = _fund_directory(source)
+    # 回放需要已退市证券。仅提供身份标签，不据此判断当日是否可交易。
+    names: dict[str, str] = {}
+    fund_symbols: set[str] = set()
+    ambiguous: set[str] = set()
+    today = now_china().date()
+    for catalog in (stocks, funds):
+        if catalog is None:
+            continue
+        for row in catalog.value:
+            if row.listed_on and row.listed_on > today:
+                continue
+            item = row.instrument if hasattr(row, "instrument") else row
+            symbol, name = item.symbol, (item.name or "").strip()
+            if not symbol.endswith((".SH", ".SZ")) or not name or name in (symbol, symbol[:6]):
+                continue
+            if symbol in names and names[symbol] != name:
+                ambiguous.add(symbol)
+            if catalog is funds:
+                fund_symbols.add(symbol)
+            names[symbol] = name
+    for symbol in ambiguous:
+        names.pop(symbol)
+    current = stocks and funds and stocks.day == funds.day == market_directory_day()
+    return SecurityNameDirectoryRead(
+        status="unavailable" if not names else "ok" if current and not ambiguous else "partial",
+        source_id=source.source_id,
+        source_revision=source.source_revision,
+        stock_date=stocks.day if stocks else None,
+        fund_date=funds.day if funds else None,
+        fund_symbols=sorted(fund_symbols - ambiguous),
+        names=names,
     )

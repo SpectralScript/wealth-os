@@ -313,3 +313,33 @@ def test_写入中途失败回滚期初和现金流水(actual, database, monkeyp
         assert db.scalar(select(func.count()).select_from(CashMovement)) == 0
         assert db.scalar(select(func.count()).select_from(PortfolioOpeningFact)) == 0
     assert post(client, path, "retry", INITIAL).status_code == 201
+
+
+def test_按投资方法分配并保留历史和未分配余额(actual):
+    client, actor, _, _, path = actual
+    assert post(client, path, "first", INITIAL).status_code == 201
+    url = path.replace("opening-facts", "methods")
+    view = client.get(url).json()
+    one, two = view["items"]
+    data = dict(
+        version=0,
+        basis=view["basis"],
+        manual="50000",
+        quant="40000",
+        reason="核对批次",
+        assignments={one["id"]: "manual", two["id"]: "quant"},
+    )
+    assert post(client, url, "bad", {**data, "manual": "90000"}).status_code == 409
+    assert post(client, url, "bad", {**data, "assignments": {}}).status_code == 409
+    response = post(client, url, "split", data)
+    assert response.status_code == 200, response.text
+    saved = response.json()
+    assert [Decimal(t["cash"]) for t in saved["totals"]] == [50000, 40000, 20000]
+    assert [Decimal(t["cost"]) for t in saved["totals"]] == [14500, 3025, 0]
+    assert post(client, url, "split", data).json() == saved
+    assert post(client, url, "stale", data).status_code == 409
+    assert client.get(url + "?version=1").json() == saved
+    actor.roles = [Role(code="viewer")]
+    assert post(client, url, "forbidden", data).status_code == 403
+    actor.id = "other"
+    assert client.get(url).status_code == 404

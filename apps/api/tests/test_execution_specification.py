@@ -7,13 +7,9 @@ from datetime import UTC, datetime
 import pytest
 
 from app.application.program_runs import ExecutionForbiddenError, submit_execution
+from app.domain.execution_identity import canonical, content_hash
 from app.domain.program_run import IdempotencyConflictError
-from app.domain.risk_execution import (
-    ExecutionSubmission,
-    canonical,
-    content_hash,
-    freeze_risk_input,
-)
+from app.domain.risk_execution import ExecutionSubmission, freeze_risk_input
 
 
 class MemoryRepository:
@@ -89,3 +85,33 @@ def test_request_order_and_integer_float_notation_do_not_change_identity() -> No
 def test_invalid_numbers_are_rejected_before_snapshot(value) -> None:
     with pytest.raises(ValueError):
         freeze_risk_input({"A": {"A": value}}, {"A": 1.0}, 252)
+
+
+@pytest.mark.parametrize(
+    "operation,persist_result,expected",
+    [
+        (
+            "risk.calculate",
+            None,
+            "082d824cb4929aa1f2d25a920c9db95081fcfa76e7a5c180cb54d9286a6733e8",
+        ),
+        (
+            "risk.calculate",
+            True,
+            "c79fc0e6fdcf178fb3bf3921ffe648b495a2b35f52910165a776042f5db09962",
+        ),
+        ("strategy.run", True, "8abbf93ca4c66ff54a134d1471e9af7df9e7f8e16087cbb1e1d8c0d2343f06ee"),
+    ],
+)
+def test_通用请求摘要保留迁移前的任务身份(
+    operation: str, persist_result: bool | None, expected: str
+) -> None:
+    from app.domain.execution_identity import execution_request_hash
+
+    for raw in ('{"b": 1, "a": ["中文",null]}', '{"a":["中文",null],"b":1}'):
+        assert (
+            execution_request_hash(
+                operation, raw, "sha256:" + "a" * 64, persist_result=persist_result
+            )
+            == expected
+        )

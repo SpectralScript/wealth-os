@@ -12,7 +12,7 @@ export default async function DecisionsWorkspacePage({ params, searchParams }: {
   params: Promise<{ workspace: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [{ workspace }, { portfolio, account, batch, risk, proposal, decision, market, symbol }] = await Promise.all([params, searchParams]);
+  const [{ workspace }, { portfolio, account, batch, risk, proposal, decision, opportunity, market, symbol }] = await Promise.all([params, searchParams]);
   if (!foundationModuleDefinitions.decisions.workspaces.some((item) => item.value === workspace)) notFound();
   if (workspace === "proposals") {
     return <AdjustmentProposalsWorkspace initial={{
@@ -27,11 +27,12 @@ export default async function DecisionsWorkspacePage({ params, searchParams }: {
       portfolio: typeof portfolio === "string" ? portfolio : undefined,
       account: typeof account === "string" ? account : undefined,
       proposal: typeof proposal === "string" ? proposal : undefined,
+      opportunity: typeof opportunity === "string" && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(opportunity) ? opportunity : undefined,
       decision: typeof decision === "string" ? decision : undefined,
     }} />;
   }
   if (workspace === "external-facts" || workspace === "reconciliation") {
-    return <ExternalFactsWorkspace mode={workspace}
+    return <ExternalFactsWorkspace
       prefill={typeof market === "string" && typeof symbol === "string" ? { market: market.slice(0, 80), symbol: symbol.slice(0, 80) } : undefined}
       portfolio={typeof portfolio === "string" ? portfolio : undefined}
       account={typeof account === "string" ? account : undefined}

@@ -1,6 +1,5 @@
 import { getFoundationModuleDefinition, type FoundationModuleKey } from "@/components/layout/foundation-modules";
-import { PageHeader } from "@/components/layout/page-header";
-import { PageStack } from "@/components/layout/page-layout";
+import { WorkspacePage } from "@/components/layout/workspace-page";
 import { EmptyState, type EmptyStateActionItem } from "@/components/ui/feedback-state";
 
 const relatedWorkspaces: Partial<Record<FoundationModuleKey, EmptyStateActionItem>> = {
@@ -10,7 +9,7 @@ const relatedWorkspaces: Partial<Record<FoundationModuleKey, EmptyStateActionIte
   risk: { href: "/risk/exposures", label: "查看组合风险与暴露" },
   decisions: { href: "/decisions/records", label: "查看决策记录" },
   reviews: { href: "/reviews/decisions", label: "查看决策复盘" },
-  settings: { href: "/tasks/overview#runtime-health", label: "查看运行健康" },
+  settings: { href: "/settings/security", label: "查看账户与安全" },
   tasks: { href: "/tasks/runs", label: "查看程序运行" },
 };
 
@@ -35,15 +34,14 @@ export function ModuleFoundationWorkspace({
   }
 
   return (
-    <PageStack>
-      <PageHeader title={active?.label ?? definition.title} />
+    <WorkspacePage title={active?.label ?? definition.title}>
       <EmptyState
         actionItems={[
           ...(related ? [related] : []),
           { href: "/home", label: "返回工作台", variant: "outline" },
         ]}
-        title="该功能暂未开放"
+        title={moduleKey === "settings" && activeWorkspace === "preferences" ? "暂不支持自定义时区、币种和展示偏好" : "该功能暂未开放"}
       />
-    </PageStack>
+    </WorkspacePage>
   );
 }

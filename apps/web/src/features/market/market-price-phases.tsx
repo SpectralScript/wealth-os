@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { SeriesMarker, Time } from "lightweight-charts";
 import { useState } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useSession } from "@/features/auth/session-context";
@@ -82,9 +83,9 @@ export function MarketPricePhases({ phase, price }: { phase: Phase; price: Intl.
           </Button>
         </PopoverTrigger>
         <PopoverContent aria-label={event.label} align="start" collisionPadding={12} className={panel}>
-          <div className="flex flex-wrap items-baseline gap-2">
+          <InlineGroup align="baseline">
             <h3 className="text-sm font-semibold">{event.label}</h3><span>{states[event.status]}</span>
-          </div>
+          </InlineGroup>
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 tabular-nums">
             <dt className="text-muted-foreground">原始观察日</dt><dd>{event.origin_on}</dd>
             <dt className="text-muted-foreground">{event.status === "confirmed" ? "确认日" : "判定日"}</dt>
@@ -98,7 +99,7 @@ export function MarketPricePhases({ phase, price }: { phase: Phase; price: Intl.
       </Popover>;
     })}
     <Popover onOpenChange={open}>
-      <PopoverTrigger asChild><Button variant="ghost" size="sm" className="h-6 px-2 text-xs"
+      <PopoverTrigger asChild><Button variant="outline" size="sm" className="px-2"
         aria-label="查看四阶段规则">四阶段规则</Button></PopoverTrigger>
       <PopoverContent aria-label="四阶段量化规则" align="start" collisionPadding={12} className={panel}>
         <h3 className="text-sm font-semibold">个股日线的四阶段观察</h3>

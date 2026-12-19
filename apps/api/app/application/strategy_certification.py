@@ -18,11 +18,11 @@ from app.application.research_projects import utc
 from app.application.research_synthesis import ResearchSynthesis
 from app.application.strategy_versions import StrategyVersionConflict, StrategyVersions
 from app.core.canonical import stable_hash
+from app.domain.execution_identity import content_hash
 from app.domain.fixed_backtest import OPERATION, REAL_MARKET_POLICY, FixedBacktestInput
 from app.domain.portfolio_risk import CALENDAR_ITEM
 from app.domain.research_judgments import CHINA
 from app.domain.research_validation import FrozenResearchValidation, ResearchBacktestTrace
-from app.domain.risk_execution import content_hash
 from app.domain.strategy_applications import resolve_parameters
 from app.domain.strategy_certification import (
     COMMON_DATA,
@@ -83,8 +83,10 @@ class StrategyCertifications:
     def _registration(row: StrategyCertification) -> CertificationRegistration:
         return CertificationRegistration.model_validate(row.registration)
 
-    def _freeze_trials(self, version: StrategyVersion, plan: CertificationPlan):
-        roles = Counter(row.role for row in plan.trials)
+    def _freeze_trials(
+        self, version: StrategyVersion, plan: CertificationPlan
+    ) -> tuple[dict[str, str], dict[str, str], dict[str, UUID]]:
+        roles: Counter[str] = Counter(row.role for row in plan.trials)
         if (
             len({row.code for row in plan.trials}) != len(plan.trials)
             or any(
@@ -293,7 +295,8 @@ class StrategyCertifications:
         if detail.data_name != "trading_calendar" or detail.history_mode != "complete":
             raise StrategyVersionConflict("认证日历须支持可知时点回读。")
         expected, stop = plan.calendar[0], plan.calendar[-1] + timedelta(days=1)
-        open_days, hashes = [], []
+        open_days: list[date] = []
+        hashes: list[str] = []
         while expected < stop:
             end = min(stop, expected + timedelta(days=365))
             result = gateway.query_data_version(
@@ -458,9 +461,10 @@ class StrategyCertifications:
                 item.requested,
                 item.filled,
             )
+            targets: tuple[Decimal | int, ...] = trace.daily_certification[day]
             if any(
                 value is None or abs(Decimal(str(value)) - Decimal(target)) > SOURCE_TOLERANCE
-                for value, target in zip(supplied, trace.daily_certification[day], strict=True)
+                for value, target in zip(supplied, targets, strict=True)
             ):
                 return False
         return True

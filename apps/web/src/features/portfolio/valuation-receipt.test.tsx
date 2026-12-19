@@ -33,6 +33,6 @@ it("保留估值原值并可回到对应账本、对账及固定链接", () => {
   const positions = screen.getByRole("list", { name: "持仓估值" });
   expect(within(positions).getByText("1550 CNY")).toBeTruthy();
   expect(within(positions).getByText("18600 CNY · 13.3%")).toBeTruthy();
-  expect(screen.getByRole("link", { name: "查看对账记录" }).getAttribute("href")).toBe( "/decisions/reconciliation?portfolio=portfolio&account=account&batch=batch");
+  expect(screen.getByRole("link", { name: "查看对账记录" }).getAttribute("href")).toBe( "/decisions/external-facts?portfolio=portfolio&account=account&batch=batch");
   expect(screen.getByRole("link", { name: "估值固定链接" }).getAttribute("href")).toBe( "/portfolio/performance?portfolio=portfolio&account=account&valuation=valuation");
 });

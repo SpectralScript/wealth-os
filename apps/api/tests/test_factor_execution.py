@@ -8,20 +8,18 @@ from datetime import timedelta
 from types import SimpleNamespace
 
 import pytest
-from pydantic import ValidationError
 from wealth_quant import WorkspaceConfig, open_workspace
 from wealth_quant.data import DataVersionId
 from wealth_quant.features.diagnostics.factors import Factor, get
 
-from app.api.schemas.input_configuration import FactorEvaluationCreate
 from app.application.quant_gateway import (
     QuantFactorEvaluationRequest,
     QuantFactorNoSamplesError,
     QuantGatewayArtifactError,
 )
 from app.domain.dataset_readiness import freeze_check_input, freeze_policy
+from app.domain.execution_identity import canonical
 from app.domain.factor_execution import freeze_factor_input, validate_factor_result
-from app.domain.risk_execution import canonical
 from app.infrastructure.wealth_quant import WealthQuantGateway, market_cache
 from tests.fixed_market_fixtures import FIRST, HASH, KNOWN, LAST, SYMBOLS, WORKSPACE_KEY
 from tests.fixed_market_fixtures import fixed_store as fixed_store
@@ -183,8 +181,16 @@ def test固定周期与公共评估逐项一致(fixed_store, horizon, monkeypatc
 
 
 @pytest.mark.parametrize(
-    "fields", [{"horizon": 2}, {"horizon": True}, {"direction": 0}, {"dataset_id": "forged"}]
+    ("fields", "error", "message"),
+    [
+        ({"horizon": 2}, ValueError, "交易日"),
+        ({"horizon": True}, ValueError, "交易日"),
+        ({"direction": 0}, ValueError, "因子方向"),
+        ({"dataset_id": "forged"}, TypeError, "dataset_id"),
+    ],
 )
-def test请求拒绝非法周期和外部身份注入(fields):
-    with pytest.raises(ValidationError):
-        FactorEvaluationCreate.model_validate({"factor": "book_to_price", "horizon": 1, **fields})
+def test固定评估拒绝非法周期和外部身份注入(fields, error, message):
+    parameters = {"factor": "book_to_price", "horizon": 1, "direction": 1, **fields}
+    check = canonical({"configuration": {"selection": {}}, "dataset_id": "fixed"})
+    with pytest.raises(error, match=message):
+        freeze_factor_input(check, snapshot_id=HASH, **parameters)

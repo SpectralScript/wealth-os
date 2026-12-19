@@ -1,18 +1,19 @@
 "use client";
 
+import { useStockLabel } from "@/features/market/stock-label";
 import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
 
 import { WorkspaceBoardTable } from "@/components/layout/workspace-board-table";
+import { DatePickerField } from "@/components/ui/date-picker-field";
+import { InputField } from "@/components/ui/input-field";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { DatePicker } from "@/components/ui/date-picker";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { FactGrid } from "@/components/ui/fact-grid";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { reviewPredictions, type PredictionReview } from "@/lib/api/prediction-research";
 
@@ -39,11 +40,9 @@ export function PredictionReviewWorkspace({ token }: { token: string }) {
   }
 
   return <Card variant="inset">
-    <CardHeader>
-      <CardTitle>复核历史验证预测</CardTitle>
-      <CardDescription>比较同一固定数据集和时间切分下的个股收益预测。模拟组合对成本后预测为正的入选证券等权配置。</CardDescription>
-    </CardHeader>
-    <CardContent className="grid gap-4">
+    <CardHeading title="复核历史验证预测"
+      description="比较同一固定数据集和时间切分下的个股收益预测。模拟组合对成本后预测为正的入选证券等权配置。" />
+    <CardContent layout="grid">
       <form onSubmit={submit} className="grid gap-4">
         <FieldGroup>
           <Field>
@@ -52,22 +51,13 @@ export function PredictionReviewWorkspace({ token }: { token: string }) {
               disabled={mutation.isPending} maxLength={400} aria-describedby={`${id}-runs-help`} required />
             <FieldDescription id={`${id}-runs-help`}>从已完成的个股收益实验复制 2 至 8 个不同运行编号，每行一个。</FieldDescription>
           </Field>
-          <FieldGroup className="grid gap-3 sm:grid-cols-3">
-            <Field>
-              <FieldLabel htmlFor={`${id}-date`}>验证截面日期</FieldLabel>
-              <DatePicker id={`${id}-date`} aria-label="验证截面日期" value={sampleDate}
-                onChange={setSampleDate} disabled={mutation.isPending} />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor={`${id}-cost`}>假设往返成本（基点）</FieldLabel>
-              <Input id={`${id}-cost`} name="cost" type="number" min={0} max={10000} step="any"
-                required disabled={mutation.isPending} />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor={`${id}-positions`}>最大持有数</FieldLabel>
-              <Input id={`${id}-positions`} name="positions" type="number" min={1} max={64}
-                defaultValue={10} required disabled={mutation.isPending} />
-            </Field>
+          <FieldGroup layout="triple">
+            <DatePickerField label="验证截面日期" id={`${id}-date`} aria-label="验证截面日期" value={sampleDate}
+              onChange={setSampleDate} disabled={mutation.isPending} />
+            <InputField label="假设往返成本（基点）" id={`${id}-cost`} name="cost" type="number" min={0} max={10000} step="any"
+              required disabled={mutation.isPending} />
+            <InputField label="最大持有数" id={`${id}-positions`} name="positions" type="number" min={1} max={64}
+              defaultValue={10} required disabled={mutation.isPending} />
           </FieldGroup>
         </FieldGroup>
         <Button type="submit" className="w-fit" disabled={mutation.isPending || !validRuns || !sampleDate}>
@@ -81,6 +71,7 @@ export function PredictionReviewWorkspace({ token }: { token: string }) {
 }
 
 function ReviewResult({ report }: { report: PredictionReview }) {
+  const stockLabel = useStockLabel();
   const weight = new Map(report.simulated_weights.map((item) => [item.entity_id, item.weight]));
   const range = (low: number, high: number) => `${formatRate.format(low)} 至 ${formatRate.format(high)}`;
   return <section className="grid gap-3" aria-label="历史验证预测复核结果">
@@ -99,7 +90,7 @@ function ReviewResult({ report }: { report: PredictionReview }) {
     </Alert> : null}
     <WorkspaceBoardTable label="证券历史预测与模拟权重" rows={report.rows} rowKey={(row) => row.entity_id}
       columns={[
-        { id: "security", label: "证券", render: (row) => row.entity_id },
+        { id: "security", label: "证券", render: (row) => stockLabel(row.entity_id) },
         { id: "gross", label: "成本前预测", numeric: true, render: (row) => formatRate.format(row.gross_return) },
         { id: "net", label: "成本后预测", numeric: true, render: (row) => formatRate.format(row.net_return) },
         { id: "scenarios", label: "成员情景区间", render: (row) => range(row.member_low, row.member_high) },

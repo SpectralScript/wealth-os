@@ -18,13 +18,13 @@ from app.api.v1.health import router as health_router
 from app.api.v1.investment_decisions import router as investment_decisions_router
 from app.api.v1.jobs import router as jobs_router
 from app.api.v1.market_monitor import router as market_monitor_router
-from app.api.v1.policy_capital import router as policy_capital_router
 from app.api.v1.markets import router as markets_router
 from app.api.v1.model_comparisons import router as model_comparisons_router
 from app.api.v1.model_experiments import router as model_experiments_router
 from app.api.v1.news import router as news_router
 from app.api.v1.orders import router as orders_router
 from app.api.v1.policies import router as policies_router
+from app.api.v1.policy_capital import router as policy_capital_router
 from app.api.v1.portfolio_performance import router as portfolio_performance_router
 from app.api.v1.portfolio_risks import router as portfolio_risks_router
 from app.api.v1.portfolio_valuations import router as portfolio_valuations_router
@@ -36,11 +36,13 @@ from app.api.v1.research_opportunities import router as research_opportunities_r
 from app.api.v1.research_overview import router as research_overview_router
 from app.api.v1.research_projects import router as research_projects_router
 from app.api.v1.research_training import router as research_training_router
+from app.api.v1.resonance import router as resonance_router
 from app.api.v1.reviews import router as reviews_router
 from app.api.v1.risk import router as risk_router
 from app.api.v1.risk_budgets import router as risk_budgets_router
 from app.api.v1.settings import router as settings_router
 from app.api.v1.strategy_applications import router as strategy_applications_router
+from app.api.v1.strategy_center import router as strategy_center_router
 from app.api.v1.strategy_versions import router as strategy_versions_router
 from app.api.v1.system import router as system_router
 from app.api.v1.trading import router as trading_router
@@ -208,6 +210,8 @@ def create_app() -> FastAPI:
     app.include_router(program_runs_router, prefix=settings.api_v1_prefix)
     app.include_router(orders_router, prefix=settings.api_v1_prefix)
     app.include_router(trading_router, prefix=settings.api_v1_prefix)
+    app.include_router(resonance_router, prefix=settings.api_v1_prefix)
+    app.include_router(strategy_center_router, prefix=settings.api_v1_prefix)
     app.include_router(broker_statement_imports_router, prefix=settings.api_v1_prefix)
     app.include_router(data_platform_router, prefix=settings.api_v1_prefix)
     app.include_router(reviews_router, prefix=settings.api_v1_prefix)

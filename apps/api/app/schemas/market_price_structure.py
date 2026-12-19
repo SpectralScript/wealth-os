@@ -1,7 +1,12 @@
 from datetime import date
 
 from pydantic import BaseModel, ConfigDict, FiniteFloat
-from wealth_quant.features.price_structure import PriceEventCode, PriceEventStatus, SwingKind
+
+from app.infrastructure.wealth_quant.contracts.market import (
+    PriceEventCode,
+    PriceEventStatus,
+    SwingKind,
+)
 
 
 class _PriceStructureModel(BaseModel):

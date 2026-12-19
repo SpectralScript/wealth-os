@@ -1,3 +1,7 @@
+import { useStockLabel } from "@/features/market/stock-label";
+import { CardGrid } from "@/components/layout/page-layout";
+import { WorkspaceMetric } from "@/components/layout/workspace-panel";
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -31,14 +35,15 @@ export function TargetSnapshot({
   riskBudget: RiskBudgetRead | null;
   factorCatalog: FactorCatalogDefinition[];
 }) {
+  const stockLabel = useStockLabel();
   return (
     <Card variant="inset">
-      <CardContent className="p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <CardContent>
+        <InlineGroup justify="between">
           <p className="font-semibold text-foreground">
             {target.name} · v{target.version}
           </p>
-          <div className="flex flex-wrap gap-2">
+          <InlineGroup align="stretch">
             <StatusPill tone={target.status === "active" ? "ok" : "degraded"}>
               {targetStatusText(target.status)}
             </StatusPill>
@@ -53,8 +58,8 @@ export function TargetSnapshot({
               <StatusPill tone="degraded">旧目标未绑定风险预算</StatusPill>
             )}
             <StatusPill tone="neutral">现金 {formatPercent(target.cash_target_weight)}</StatusPill>
-          </div>
-        </div>
+          </InlineGroup>
+        </InlineGroup>
         <p className="mt-1 text-sm text-muted-foreground">
           目标日 {target.as_of} · {target.rationale || "未填写调整理由"}
         </p>
@@ -64,7 +69,7 @@ export function TargetSnapshot({
               className="rounded-md border border-border/70 bg-background px-2 py-1"
               key={position.id}
             >
-              {position.symbol} {formatPercent(position.target_weight)}
+              {stockLabel(position.symbol)} {formatPercent(position.target_weight)}
               <span className="ml-1 text-xs">
                 · {formatIndustryExposure(position)} ·{" "}
                 {position.currency ?? "币种未知"}
@@ -105,6 +110,7 @@ export function TargetRiskSnapshotCard({
   snapshot: RiskSnapshotRead;
   factorCatalog: FactorCatalogDefinition[];
 }) {
+  const stockLabel = useStockLabel();
   const factorRiskStatus = snapshot.factor_risk_status ?? "not_applicable";
   const targetHistoricalTail = snapshot.historical_tail_risk?.target;
   const contributions = [...(snapshot.factor_contributions ?? [])].sort(
@@ -129,10 +135,10 @@ export function TargetRiskSnapshotCard({
         : "未配置研究因子模型";
   return (
     <Card className="border-primary/20 bg-primary/5 shadow-none">
-      <CardContent className="flex flex-col gap-4 p-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+      <CardContent layout="stack">
+        <InlineGroup align="start" justify="between" spacing="default">
           <div>
-            <div className="flex flex-wrap items-center gap-2">
+            <InlineGroup>
               <p className="font-semibold text-foreground">目标风险快照</p>
               <StatusPill
                 tone={
@@ -152,7 +158,7 @@ export function TargetRiskSnapshotCard({
                   ? `治理快照 ${snapshot.dataset_snapshot_id.slice(0, 8)}`
                   : "缺少治理快照（不可用于正式调仓）"}
               </StatusPill>
-            </div>
+            </InlineGroup>
             <p className="mt-1 text-sm text-muted-foreground">
               {snapshot.as_of} · {snapshot.model_version} · 输入哈希{" "}
               {snapshot.input_hash.slice(0, 12)}…
@@ -161,34 +167,34 @@ export function TargetRiskSnapshotCard({
           {snapshot.factor_model_code ? (
             <Badge variant="outline">{snapshot.factor_model_code}</Badge>
           ) : null}
-        </div>
+        </InlineGroup>
         {targetHistoricalTail ? (
           <Card className="border-warning/25 bg-warning/5 shadow-none">
-            <CardContent className="p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardContent>
+              <InlineGroup justify="between">
                 <p className="text-sm font-semibold text-foreground">
                   目标权重历史尾部
                 </p>
                 <Badge variant="outline">
                   {targetHistoricalTail.tail_observation_count} 个尾部观测
                 </Badge>
-              </div>
+              </InlineGroup>
               <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                <Metric
+                <WorkspaceMetric size="small"
                   label="目标历史 VaR 95%"
                   value={formatMoney(targetHistoricalTail.historical_var_95)}
                 />
-                <Metric
+                <WorkspaceMetric size="small"
                   label="目标历史 ES 95%"
                   value={formatMoney(
                     targetHistoricalTail.historical_expected_shortfall_95,
                   )}
                 />
-                <Metric
+                <WorkspaceMetric size="small"
                   label={`最差单日 · ${targetHistoricalTail.worst_date}`}
                   value={`${formatPercent(targetHistoricalTail.worst_daily_return)} · ${formatMoney(targetHistoricalTail.worst_daily_loss)}`}
                 />
-                <Metric
+                <WorkspaceMetric size="small"
                   label={`${targetHistoricalTail.drawdown_peak_date} 至 ${targetHistoricalTail.drawdown_trough_date}`}
                   value={`回撤 ${formatPercent(targetHistoricalTail.maximum_drawdown)} · ${formatMoney(targetHistoricalTail.maximum_drawdown_loss)}`}
                 />
@@ -209,7 +215,7 @@ export function TargetRiskSnapshotCard({
           </Alert>
         )}
         {factorRiskStatus === "ready" ? (
-          <div className="flex flex-wrap gap-2">
+          <InlineGroup align="stretch">
             <StatusPill
               tone={
                 snapshot.factor_industry_control_status === "ready"
@@ -260,10 +266,10 @@ export function TargetRiskSnapshotCard({
                 加权回归 · {snapshot.factor_regression_weight_scheme}
               </Badge>
             ) : null}
-          </div>
+          </InlineGroup>
         ) : null}
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          <Metric
+          <WorkspaceMetric size="small"
             label="目标资产年化波动率"
             value={
               snapshot.factor_reference_annualized_volatility == null
@@ -273,7 +279,7 @@ export function TargetRiskSnapshotCard({
                   )
             }
           />
-          <Metric
+          <WorkspaceMetric size="small"
             label="因子年化波动率"
             value={
               snapshot.factor_annualized_volatility == null
@@ -281,7 +287,7 @@ export function TargetRiskSnapshotCard({
                 : formatPercent(snapshot.factor_annualized_volatility)
             }
           />
-          <Metric
+          <WorkspaceMetric size="small"
             label="特异年化波动率"
             value={
               snapshot.specific_annualized_volatility == null
@@ -289,7 +295,7 @@ export function TargetRiskSnapshotCard({
                 : formatPercent(snapshot.specific_annualized_volatility)
             }
           />
-          <Metric
+          <WorkspaceMetric size="small"
             label="因子 + 特异年化波动率"
             value={
               snapshot.modeled_annualized_volatility == null
@@ -297,7 +303,7 @@ export function TargetRiskSnapshotCard({
                 : formatPercent(snapshot.modeled_annualized_volatility)
             }
           />
-          <Metric
+          <WorkspaceMetric size="small"
             label="模型方差/资产方差"
             value={
               snapshot.modeled_explained_variance_ratio == null
@@ -305,7 +311,7 @@ export function TargetRiskSnapshotCard({
                 : formatPercent(snapshot.modeled_explained_variance_ratio)
             }
           />
-          <Metric
+          <WorkspaceMetric size="small"
             label="因子收益观测"
             value={`${snapshot.factor_return_observation_count ?? 0} 期`}
           />
@@ -320,9 +326,9 @@ export function TargetRiskSnapshotCard({
           </Alert>
         ) : null}
         {factorRiskStatus === "ready" ? (
-          <div className="grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
+          <CardGrid embedded aria-label="调仓依据" layout="triple">
             <Card className="bg-background shadow-none">
-              <CardContent className="p-4">
+              <CardContent>
                 <p className="text-sm font-semibold text-foreground">
                   组合因子暴露
                 </p>
@@ -348,7 +354,7 @@ export function TargetRiskSnapshotCard({
               </CardContent>
             </Card>
             <Card className="bg-background shadow-none">
-              <CardContent className="p-4">
+              <CardContent>
                 <p className="text-sm font-semibold text-foreground">
                   因子方差贡献
                 </p>
@@ -373,7 +379,7 @@ export function TargetRiskSnapshotCard({
               </CardContent>
             </Card>
             <Card className="bg-background shadow-none">
-              <CardContent className="p-4">
+              <CardContent>
                 <p className="text-sm font-semibold text-foreground">
                   特异风险贡献前五
                 </p>
@@ -385,7 +391,7 @@ export function TargetRiskSnapshotCard({
                         key={contribution.instrument_id}
                       >
                         <span className="text-muted-foreground">
-                          {contribution.market}/{contribution.symbol}
+                          {contribution.market}/{stockLabel(contribution.symbol, undefined, contribution.market)}
                         </span>
                         <span className="font-medium tabular-nums text-foreground">
                           {formatPercent(
@@ -402,7 +408,7 @@ export function TargetRiskSnapshotCard({
                 )}
               </CardContent>
             </Card>
-          </div>
+          </CardGrid>
         ) : null}
         {Number(
           snapshot.modeled_explained_variance_ratio ??
@@ -413,17 +419,6 @@ export function TargetRiskSnapshotCard({
             不应解释为传统回归 R²。
           </p>
         ) : null}
-      </CardContent>
-    </Card>
-  );
-}
-
-export function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <Card variant="inset">
-      <CardContent className="p-4">
-        <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="mt-1 text-lg font-semibold text-foreground">{value}</p>
       </CardContent>
     </Card>
   );

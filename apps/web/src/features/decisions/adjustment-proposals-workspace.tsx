@@ -1,14 +1,18 @@
 "use client";
 
+import { DetailFlow } from "@/components/layout/detail-flow";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
-import { PageHeader } from "@/components/layout/page-header";
-import { PageStack } from "@/components/layout/page-layout";
+import { useAccountScope } from "@/features/portfolio/use-account-scope";
+import { AccountScopePanel } from "@/features/portfolio/account-scope-panel";
+import { InlineGroup } from "@/components/layout/inline-group";
+import { WorkspacePage } from "@/components/layout/workspace-page";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -16,7 +20,6 @@ import { LoginRequiredState } from "@/features/auth/login-required-state";
 import { useSession } from "@/features/auth/session-context";
 import { AccountSelect } from "@/features/portfolio/account-select";
 import { createProposal, fetchProposal, fetchProposals, type ProposalCreate } from "@/lib/api/adjustment-proposals";
-import { fetchActualAccounts, fetchActualPortfolios } from "@/lib/api/portfolio-opening";
 import { fetchPortfolioRisk, fetchPortfolioRisks } from "@/lib/api/portfolio-risks";
 import { formatChinaDateTime } from "@/lib/time";
 
@@ -41,46 +44,19 @@ export function AdjustmentProposalsWorkspace({ initial }: { initial: Selection }
 
 function Workspace({ initial, access }: { initial: Selection; access: Access }) {
   const [selection, setSelection] = useState(initial);
-  const portfolios = useQuery({
-    queryKey: ["actual-portfolios", access.owner],
-    queryFn: ({ signal }) => fetchActualPortfolios(access.token, signal),
-    retry: false,
-  });
-  const portfolioOptions = portfolios.data ?? [];
-  const portfolio = selection.portfolio ? portfolioOptions.find((row) => row.id === selection.portfolio) : portfolioOptions[0];
-  const accounts = useQuery({
-    queryKey: ["actual-accounts", access.owner, portfolio?.id],
-    queryFn: ({ signal }) => fetchActualAccounts(access.token, portfolio!.id, signal),
-    enabled: Boolean(portfolio),
-    retry: false,
-  });
-  const accountOptions = accounts.data ?? [];
-  const account = selection.account ? accountOptions.find((row) => row.id === selection.account) : accountOptions[0];
-  return <PageStack>
-    <PageHeader title="调整建议" description="以已核对的估值与风险为基础，比较不同换手约束下的权重与交易成本。" />
-    {portfolios.isPending && <LoadingState>正在读取真实组合</LoadingState>}
-    {portfolios.isError && <ApiErrorAlert error={portfolios.error} onRetry={() => void portfolios.refetch()} />}
-    {portfolios.isSuccess && !portfolioOptions.length && <EmptyState title="暂无真实组合"
-      action={<Button asChild variant="outline"><Link href="/portfolio/accounts">前往组合账户</Link></Button>}>
-      先登记真实账户并完成估值与风险核对。
-    </EmptyState>}
-    {portfolioOptions.length > 0 && <Card><CardContent>
-      <FieldGroup className="grid gap-4 sm:grid-cols-2">
-        <AccountSelect id="proposal-portfolio" label="真实组合" value={portfolio?.id} options={portfolioOptions}
-          onChange={(id) => setSelection({ portfolio: id })} />
-        <AccountSelect id="proposal-account" label="真实账户" value={account?.id} options={accountOptions}
-          onChange={(id) => setSelection({ portfolio: portfolio?.id, account: id })} />
-      </FieldGroup>
-    </CardContent></Card>}
-    {portfolio && accounts.isPending && <LoadingState>正在读取真实账户</LoadingState>}
-    {portfolio && accounts.isError && <ApiErrorAlert error={accounts.error} onRetry={() => void accounts.refetch()} />}
-    {((portfolios.isSuccess && selection.portfolio && !portfolio) ||
-      (accounts.isSuccess && !account)) && portfolioOptions.length > 0 && <EmptyState title="所选账户不可用">
-      请选择本人真实账户。
-    </EmptyState>}
+  const accountScope = useAccountScope(access, selection);
+  const { portfolio, account } = accountScope;
+  return <WorkspacePage title="调整建议" description="以已核对的估值与风险为基础，比较不同换手约束下的权重与交易成本。">
+    <AccountScopePanel current="/decisions/proposals" prefix="proposal" scope={accountScope}
+      selection={selection} onChange={setSelection}>
+      <EmptyState title="暂无真实组合"
+        action={<Button asChild variant="outline"><Link href="/portfolio/accounts">前往组合账户</Link></Button>}>
+        先登记真实账户并完成估值与风险核对。
+      </EmptyState>
+    </AccountScopePanel>
     {portfolio && account && <AccountProposals key={account.id} access={access} portfolio={portfolio.id}
       account={account.id} initial={selection} supported={account.currency === "CNY" && portfolio.base_currency === "CNY"} />}
-  </PageStack>;
+  </WorkspacePage>;
 }
 
 function AccountProposals({ access, portfolio, account, initial, supported }: {
@@ -88,7 +64,7 @@ function AccountProposals({ access, portfolio, account, initial, supported }: {
 }) {
   const queryClient = useQueryClient();
   const [selected, setSelected] = useState(initial.proposal);
-  const [cursor, setCursor] = useState<string | null>(null);
+  const [cursor, setCursor, cursorPath] = useCursorPager<string | null>(null);
   const historyKey = ["adjustment-proposals", access.owner, account];
   const detailKey = ["adjustment-proposal", access.owner, account];
   const history = useQuery({
@@ -121,23 +97,26 @@ function AccountProposals({ access, portfolio, account, initial, supported }: {
       initialRisk={initial.risk} onSubmit={(payload) => submit.mutate(payload)} submitting={submit.isPending} />}
     {!access.canWrite && <p className="text-sm text-muted-foreground">当前角色可核对历史建议。</p>}
     {submit.isError && <ApiErrorAlert error={submit.error} />}
+    <DetailFlow title={detail.data ? "调整建议 · " + formatChinaDateTime(detail.data.created_at) : "调整建议详情"} backLabel="返回建议历史" onBack={() => setSelected(undefined)}
+      detail={selected ? <>
     {selected && detail.isPending && <LoadingState>正在读取调整建议</LoadingState>}
     {detail.isError && <ApiErrorAlert error={detail.error} onRetry={() => void detail.refetch()} />}
     {detail.isSuccess && <AdjustmentProposalResult report={detail.data} portfolio={portfolio} account={account} />}
+      </> : null}>
     {history.isPending && <LoadingState>正在读取建议历史</LoadingState>}
     {history.isError && <ApiErrorAlert error={history.error} onRetry={() => void history.refetch()} />}
     {history.isSuccess && <Card>
-      <CardHeader><CardTitle asChild><h2>建议历史</h2></CardTitle></CardHeader>
+      <CardHeading level={2} title="建议历史" />
       <CardContent className="flex flex-col items-start gap-3">
         {!history.data.items.length && <p className="text-muted-foreground">暂无已登记建议。</p>}
         {history.data.items.map((row) => <Button key={row.id} variant={selected === row.id ? "secondary" : "outline"}
           aria-pressed={selected === row.id} onClick={() => setSelected(row.id)}>
           {formatChinaDateTime(row.created_at)} · {row.id.slice(0, 8)}
         </Button>)}
-        {history.data.next_cursor && <Button variant="outline" onClick={() => setCursor(history.data.next_cursor ?? null)}>更多建议</Button>}
-        {cursor && <Button variant="outline" onClick={() => setCursor(null)}>返回最新建议</Button>}
+        <Pager label="调整建议" path={cursorPath} next={history.data.next_cursor} onChange={setCursor} disabled={history.isFetching} />
       </CardContent>
     </Card>}
+    </DetailFlow>
   </>;
 }
 
@@ -153,7 +132,7 @@ function ProposalForm({ access, portfolio, account, initialRisk, onSubmit, submi
   onSubmit: (payload: ProposalCreate) => void; submitting: boolean;
 }) {
   const [riskId, setRiskId] = useState(initialRisk);
-  const [cursor, setCursor] = useState<string | null>(null);
+  const [cursor, setCursor, cursorPath] = useCursorPager<string | null>(null);
   const [values, setValues] = useState({ cash: "95", turnover: "15", limited: "1", cost: "10" });
   const riskList = useQuery({
     queryKey: ["portfolio-risks", access.owner, account, cursor],
@@ -180,8 +159,8 @@ function ProposalForm({ access, portfolio, account, initialRisk, onSubmit, submi
   const riskParams = new URLSearchParams({ portfolio, account });
   if (riskId) riskParams.set("assessment", riskId);
   return <Card>
-    <CardHeader><CardTitle asChild><h2>生成调整方案</h2></CardTitle></CardHeader>
-    <CardContent className="flex flex-col gap-4">
+    <CardHeading level={2} title="生成调整方案" />
+    <CardContent layout="stack">
       {riskList.isPending && <LoadingState>正在读取固定风险</LoadingState>}
       {riskList.isError && <ApiErrorAlert error={riskList.error} onRetry={() => void riskList.refetch()} />}
       {riskList.isSuccess && riskChoices.length === 0 && <EmptyState title="暂无固定风险记录"
@@ -202,18 +181,16 @@ function ProposalForm({ access, portfolio, account, initialRisk, onSubmit, submi
         });
       }}>
         <AccountSelect id="proposal-risk" label="固定风险记录" options={riskChoices} value={riskId} onChange={setRiskId} disabled={submitting} />
-        <div className="flex flex-wrap gap-2">
-          {riskList.data?.next_cursor && <Button variant="outline" type="button" size="sm"
-            onClick={() => { setRiskId(undefined); setCursor(riskList.data?.next_cursor ?? null); }}>更多风险记录</Button>}
-          {cursor && <Button variant="outline" type="button" size="sm"
-            onClick={() => { setRiskId(undefined); setCursor(null); }}>返回最新风险</Button>}
+        <InlineGroup align="stretch">
+          <Pager label="风险评估" path={cursorPath} next={riskList.data?.next_cursor} disabled={riskList.isFetching}
+            onChange={(value) => { setRiskId(undefined); setCursor(value); }} />
           <Button asChild variant="outline" size="sm"><Link href={`/risk/exposures?${riskParams}`}>核对来源风险</Link></Button>
-        </div>
+        </InlineGroup>
         {riskId && risk.isPending && <LoadingState>正在读取所选风险结果</LoadingState>}
         {risk.isError && <ApiErrorAlert error={risk.error} onRetry={() => void risk.refetch()} />}
         {risk.data && !riskReady && <p role="status">风险评估尚未完成、已失效或仍待人工复核。</p>}
         {riskReady && <>
-          <FieldGroup className="grid gap-4 sm:grid-cols-2">
+          <FieldGroup layout="pair">
             {fields.map(({ key, label, max, step }) => <Field key={key}>
               <FieldLabel htmlFor={`proposal-${key}`}>{label}</FieldLabel>
               <Input id={`proposal-${key}`} type="number" inputMode="decimal" min="0" max={max} step={step}

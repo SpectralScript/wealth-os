@@ -1,7 +1,9 @@
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState, type ReactNode } from "react";
 
-import { Fact } from "@/components/ui/fact-grid";
+import { InlineGroup } from "@/components/layout/inline-group";
+import { Fact, FactGrid } from "@/components/ui/fact-grid";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -113,12 +115,12 @@ function ScenarioForm<Key extends string, Result>({ owner, name, initial, fields
     retry: false, staleTime: Infinity, gcTime: 0,
   });
   const changed = fields.some(({ key }) => draft[key] !== scenario[key]);
-  return <div className="flex min-w-0 flex-col gap-4">
+  return <ContentLayout>
     <form className="flex min-w-0 flex-col gap-3" onSubmit={(event) => { event.preventDefault(); setScenario(draft); }}>
-      {presets ? <div className="flex flex-wrap gap-2" role="group" aria-label="估值情景预设">
+      {presets ? <InlineGroup align="stretch" role="group" aria-label="估值情景预设">
         {Object.entries(presets).map(([label, values]) => <Button key={label} type="button" size="sm" variant="outline"
           onClick={() => setDraft({ ...draft, ...values })}>{label}</Button>)}
-      </div> : null}
+      </InlineGroup> : null}
       <FieldGroup className="grid grid-cols-2 gap-3">
         {fields.map(({ key, label, min, max }) => <Field key={key}>
           <FieldLabel htmlFor={`${field}-${key}`}>{label}</FieldLabel>
@@ -126,39 +128,39 @@ function ScenarioForm<Key extends string, Result>({ owner, name, initial, fields
             value={draft[key]} onChange={(event) => setDraft({ ...draft, [key]: event.target.value })} />
         </Field>)}
       </FieldGroup>
-      <div className="flex flex-wrap gap-2">
+      <InlineGroup align="stretch">
         <Button type="submit" disabled={!changed}>计算</Button>
         <Button type="button" variant="outline" onClick={() => { setDraft(initial); setScenario(initial); }}>恢复初始参数</Button>
-      </div>
+      </InlineGroup>
     </form>
     {changed ? <p role="status" className="text-sm text-muted-foreground">参数已修改，计算后查看结果。</p>
       : result.isPending ? <LoadingState>正在计算</LoadingState>
       : result.isError ? <ApiErrorAlert error={result.error} onRetry={() => void result.refetch()} />
       : <div className="flex min-w-0 flex-col gap-4" aria-live="polite">{render(result.data)}</div>}
-  </div>;
+  </ContentLayout>;
 }
 
 function repricingResult(data: FundamentalRepricingRead) {
-  return <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+  return <FactGrid columns={4} className="gap-3">
     <Fact label="假设情景价格">{ratio.format(Number(data.price))} 元</Fact>
     <Fact label="相对参考价格变化">{signed.format(Number(data.relative_change))}</Fact>
     <Fact label="参考价格隐含每股收益">{ratio.format(Number(data.implied_eps))} 元</Fact>
     <Fact label="参考价格隐含盈利增长">{data.implied_eps_growth === null ? "待提供当前盈利" : signed.format(Number(data.implied_eps_growth))}</Fact>
-  </dl>;
+  </FactGrid>;
 }
 
 function expectancyResult(data: ExpectancyRead) {
   const expected = Number(data.expected_net_return);
   const breakEven = data.break_even_win_rate === null ? null : Number(data.break_even_win_rate);
   return <>
-    <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+    <FactGrid columns={4} className="gap-3">
       <Fact label="单笔净收益期望">{signed.format(expected)}</Fact>
       <Fact label="盈亏平衡胜率">{breakEven == null ? "无唯一解" : percent.format(breakEven)}</Fact>
       <Fact label="平均盈亏比">{data.payoff_ratio === null ? "无法计算" : `${ratio.format(Number(data.payoff_ratio))} : 1`}</Fact>
       <Fact label="期望状态"><Badge variant={expected < 0 ? "destructive" : "secondary"}>
         {expected > 0 ? "正期望" : expected < 0 ? "负期望" : "盈亏平衡"}
       </Badge></Fact>
-    </dl>
+    </FactGrid>
     {breakEven !== null && breakEven > 1 ? <p className="text-sm text-muted-foreground">在当前盈亏和成本下，100% 胜率也无法回本。</p> : null}
     <Separator />
     <section aria-label="亏损恢复" className="flex flex-col gap-3">
@@ -174,14 +176,14 @@ function expectancyResult(data: ExpectancyRead) {
 }
 
 function earningsResult(data: EarningsValuationRead) {
-  return <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+  return <FactGrid columns={3} className="gap-3">
     <Fact label="盈利变化（对数）">{signed.format(Number(data.earnings_log_return))}</Fact>
     <Fact label="估值变化（对数）">{signed.format(Number(data.valuation_log_return))}</Fact>
     <Fact label="价格收益（对数）">{signed.format(Number(data.price_log_return))}</Fact>
     <Fact label="价格收益">{signed.format(Number(data.price_return))}</Fact>
     <Fact label="现金股息收益">{signed.format(Number(data.cash_dividend_return))}</Fact>
     <Fact label="持有期含息收益">{signed.format(Number(data.holding_return))}</Fact>
-  </dl>;
+  </FactGrid>;
 }
 
 function residualResult(data: ResidualReturnRead) {

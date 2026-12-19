@@ -1,15 +1,18 @@
 "use client";
 
+import { DetailFlow } from "@/components/layout/detail-flow";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
 
+import { FactGrid } from "@/components/ui/fact-grid";
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Pager } from "@/components/ui/cursor-pager";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -30,7 +33,7 @@ const key = (access: JudgmentAccess) => ["advantage-studies", access.owner, acce
 export function AdvantageWorkbench({ access }: { access: JudgmentAccess }) {
   const [opened, setOpened] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const [selected, setSelected] = useState("");
   const client = useQueryClient();
   const query = useQuery({ queryKey: [...key(access), cursor], enabled: opened, retry: false,
@@ -41,34 +44,36 @@ export function AdvantageWorkbench({ access }: { access: JudgmentAccess }) {
     void client.invalidateQueries({ queryKey: key(access) });
   }
   return <Card id="advantage-studies" className="scroll-mt-24">
-    <CardHeader><div className="flex flex-wrap items-center justify-between gap-3">
+    <CardHeader><InlineGroup justify="between" spacing="default">
       <CardTitle asChild><h2>因子与交易优势研究</h2></CardTitle>
-      <div className="flex flex-wrap gap-2">
+      <InlineGroup align="stretch">
         <Button asChild variant="outline"><Link href="/quant/factors/research">因子研究卡片</Link></Button>
         <Button type="button" variant="outline" aria-expanded={opened} onClick={() => setOpened((previous) => !previous)}>
           {opened ? "收起工作台" : "打开工作台"}
         </Button>
-        {opened && access.canManage ? <Button type="button" variant={creating ? "outline" : "default"} onClick={() => setCreating(!creating)}>
+        {opened && !selected && access.canManage ? <Button type="button" variant={creating ? "outline" : "default"} onClick={() => setCreating(!creating)}>
           {creating ? "取消" : "登记方案"}</Button> : null}
-      </div>
-    </div></CardHeader>
-    {opened ? <CardContent className="flex min-w-0 flex-col gap-4">
+      </InlineGroup>
+    </InlineGroup></CardHeader>
+    {opened ? <CardContent layout="stack">
       {creating ? <AdvantagePlanForm access={access} onCreated={created} /> : null}
+    <DetailFlow level={3} title="交易优势研究详情" backLabel="返回交易优势研究列表" onBack={() => setSelected("")}
+      detail={selected ? <StudyDetail key={selected} access={access} id={selected} /> : null}>
       {query.isPending ? <LoadingState>正在读取冻结研究</LoadingState> : null}
       {query.isError ? <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} /> : null}
       {query.data ? <>
         {query.data.items.length ? <ul className="divide-y">{query.data.items.map((row) => <li key={row.id}
           className="flex flex-wrap items-center justify-between gap-2 py-2">
-          <div className="flex flex-wrap items-center gap-2"><span>{row.title}</span><Badge variant="outline">{types[row.plan.kind]}</Badge>
-            <span className="text-sm text-muted-foreground">{row.evaluated_at ? "结果已冻结" : "等待样本"}</span></div>
+          <InlineGroup><span>{row.title}</span><Badge variant="outline">{types[row.plan.kind]}</Badge>
+            <span className="text-sm text-muted-foreground">{row.evaluated_at ? "结果已冻结" : "等待样本"}</span></InlineGroup>
           <Button type="button" size="sm" variant="outline" aria-pressed={selected === row.id}
-            onClick={() => setSelected(selected === row.id ? "" : row.id)}>查看研究</Button>
+            onClick={() => setSelected(row.id)}>查看研究</Button>
         </li>)}</ul> : <EmptyState title="暂无固定研究">登记检验范围后可导入时点样本。</EmptyState>}
-        {cursor || query.data.next_cursor ? <Pager cursor={cursor} next={query.data.next_cursor} onChange={(value) => {
+        {cursor || query.data.next_cursor ? <Pager label="条件优势研究" path={cursorPath} next={query.data.next_cursor} onChange={(value) => {
           setCursor(value); setSelected("");
         }} disabled={query.isFetching} /> : null}
       </> : null}
-      {selected ? <StudyDetail key={selected} access={access} id={selected} /> : null}
+      </DetailFlow>
     </CardContent> : null}
   </Card>;
 }
@@ -98,7 +103,7 @@ function StudyDetail({ access, id }: { access: JudgmentAccess; id: string }) {
     </p>
     <details className="text-sm">
       <summary className="cursor-pointer font-medium">冻结方案口径</summary>
-      <dl className="mt-2 grid gap-2 sm:grid-cols-2">
+      <FactGrid columns={2} className="mt-2 gap-2">
         {[
           ["历史可投母集", plan.universe], ["信号与执行", plan.execution],
           ["成本与约束", plan.costs], ["参数说明", plan.parameters],
@@ -106,16 +111,16 @@ function StudyDetail({ access, id }: { access: JudgmentAccess; id: string }) {
         ].map(([label, value]) => <div key={label}>
           <dt className="text-muted-foreground">{label}</dt><dd className="whitespace-pre-wrap break-words">{value}</dd>
         </div>)}
-      </dl>
+      </FactGrid>
     </details>
     {detail.source_available === false ? <Alert><AlertDescription>资料来源当前不可用，以下为历史冻结结果。</AlertDescription></Alert> : null}
     {detail.report ? <>
-      <div className="flex flex-wrap items-center gap-2">
+      <InlineGroup>
         <Badge variant="outline">{detail.origin === "synthetic" ? "合成样本" : "项目来源样本"}</Badge>
         <Badge variant="outline">待独立认证</Badge>
         {detail.evidence_id ? <Button asChild size="sm" variant="outline"><Link href={`/research/projects/${access.id}?evidence=${detail.evidence_id}#evidence`}>核对来源</Link></Button> : null}
         <Button type="button" size="sm" variant="outline" disabled={input.isPending} onClick={() => input.mutate()}>下载冻结样本</Button>
-      </div>
+      </InlineGroup>
       {input.isError ? <ApiErrorAlert error={input.error} /> : null}
       {detail.edge_estimate ? <p className="text-sm text-muted-foreground">
         条件优势计算截止 {formatChinaDateTime(detail.edge_estimate.as_of)} · 计算版本 {detail.edge_estimate.calculation_version}
@@ -136,7 +141,7 @@ function StudyRun({ access, detail, onSaved }: { access: JudgmentAccess; detail:
   const [error, setError] = useState("");
   const [source, setSource] = useState("");
   const [origin, setOrigin] = useState<AdvantageInputs["origin"]>("project_evidence");
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const facts = useQuery({ queryKey: [...evidenceKey(access), "page", cursor], retry: false,
     queryFn: ({ signal }) => fetchResearchEvidencePage(access.token, access.id, cursor, signal) });
   const sources = facts.data?.items.filter((item) => item.category === "fact" && item.source.state === "available") ?? [];
@@ -162,7 +167,7 @@ function StudyRun({ access, detail, onSaved }: { access: JudgmentAccess; detail:
         <SelectTrigger id={`${uid}-source`} className="w-full"><SelectValue placeholder="选择本页可用事实" /></SelectTrigger>
         <SelectContent><SelectGroup>{sources.map((item) => <SelectItem key={item.id} value={item.id}>{item.title}</SelectItem>)}</SelectGroup></SelectContent>
       </Select>
-      {facts.data && (cursor || facts.data.next_cursor) ? <Pager cursor={cursor} next={facts.data.next_cursor}
+      {facts.data && (cursor || facts.data.next_cursor) ? <Pager label="事实证据" path={cursorPath} next={facts.data.next_cursor}
         onChange={(value) => { setSource(""); setCursor(value); }} disabled={facts.isFetching || command.isPending} /> : null}
       {facts.isError ? <ApiErrorAlert error={facts.error} onRetry={() => void facts.refetch()} /> : null}
     </Field>
@@ -176,7 +181,7 @@ function StudyRun({ access, detail, onSaved }: { access: JudgmentAccess; detail:
     <ResearchJsonFields maxMb={32} label="研究样本（JSON）" value={data} disabled={command.isPending} error={error}
       onError={setError} onChange={patch}
       help="导入完整交易日历及各项证据可知时间。因子数据使用实际核对的多头净收益，优势事件另附主题和市场周期，缺失收益留空。冻结后可下载原始样本。" />
-    <div className="flex flex-wrap gap-2">
+    <InlineGroup align="stretch">
       <Button type="button" size="sm" variant="outline" disabled={Boolean(data) || command.isPending} onClick={() => patch(JSON.stringify({
         as_of: "", calendar: [], ...(detail.plan.kind === "factor" ? { factors: [{
           security: "", at: "", feature_known_at: "", exit_on: "", label_known_at: null, regime: "M2", parameter: "base",
@@ -188,7 +193,7 @@ function StudyRun({ access, detail, onSaved }: { access: JudgmentAccess; detail:
         }], health: [], portfolio: [] }),
       }, null, 2))}>填入字段模板</Button>
       <Button size="sm" type="submit" disabled={command.isPending || !data.trim() || !source}>{command.isPending ? "正在复算" : "复算并冻结结果"}</Button>
-    </div>
+    </InlineGroup>
     {command.isError ? <ApiErrorAlert error={command.error} /> : null}
   </form>;
 }

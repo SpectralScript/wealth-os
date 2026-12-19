@@ -73,7 +73,7 @@ export function fetchRunEvents(
   before?: string,
   signal?: AbortSignal,
 ) {
-  const query = new URLSearchParams({ limit: "30" });
+  const query = new URLSearchParams({ limit: "8" });
   if (before) query.set("before", before);
   return getJson<RunEvents>(
     `/api/v1/program-runs/${encodeURIComponent(id)}/events?${query}`,

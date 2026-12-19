@@ -67,7 +67,7 @@ export function IndustrialAssessmentFields({ id, draft, onChange, evidence, disa
   const patchValuation = (changes: Partial<ValuationDraft>) => patch({ valuationDraft: { ...value, ...changes } });
   return <>
     {!submitIndustrialDraft(draft) ? <FieldError>请补齐已选研究项的资料。评分应附理由和事实依据，趋势应附指标值及结果引用，估值应提供三种情景的假设和来源。</FieldError> : null}
-    <FieldGroup className="grid gap-3 sm:grid-cols-2">
+    <FieldGroup layout="pair">
       <SelectField id={`${id}-stage`} label="产业阶段" value={draft.stage ?? "none"} options={{ none: "待判断", ...industrialStages }} disabled={disabled}
         onChange={(stage) => patch({ stage: stage === "none" ? null : stage as Assessment["stage"] })} />
       <SelectField id={`${id}-driver`} label="产业驱动" value={draft.driver ?? "none"} options={{ none: "待判断", ...drivers }} disabled={disabled}
@@ -86,11 +86,11 @@ export function IndustrialAssessmentFields({ id, draft, onChange, evidence, disa
       <summary className="cursor-pointer text-sm font-medium">三情景与反向估值</summary>
       <FieldGroup className="mt-3 gap-3">
         <EvidenceChoice id={`${id}-valuation-source`} label="盈利与定价依据" value={value.evidence} options={support} disabled={disabled} onChange={(evidence) => patchValuation({ evidence: evidence ?? "" })} />
-        <FieldGroup className="grid gap-3 sm:grid-cols-2">
+        <FieldGroup layout="pair">
           <NumberField id={`${id}-price`} label="参考股价（元）" value={value.price} disabled={disabled} onChange={(price) => patchValuation({ price })} />
           <NumberField id={`${id}-eps`} label="当前每股收益（元）" value={value.eps} disabled={disabled} onChange={(eps) => patchValuation({ eps })} />
         </FieldGroup>
-        {(Object.keys(scenarioNames) as Array<keyof typeof scenarioNames>).map((key) => <FieldGroup key={key} className="grid gap-3 sm:grid-cols-2">
+        {(Object.keys(scenarioNames) as Array<keyof typeof scenarioNames>).map((key) => <FieldGroup key={key} layout="pair">
           <NumberField id={`${id}-${key}-eps`} label={`${scenarioNames[key]}情景 EPS（元）`} value={value.scenarios[key].eps} disabled={disabled}
             onChange={(eps) => patchValuation({ scenarios: { ...value.scenarios, [key]: { ...value.scenarios[key], eps } } })} />
           <NumberField id={`${id}-${key}-pe`} label={`${scenarioNames[key]}情景市盈率（倍）`} value={value.scenarios[key].pe} disabled={disabled}
@@ -104,7 +104,7 @@ export function IndustrialAssessmentFields({ id, draft, onChange, evidence, disa
         {Object.entries(trendMetrics).map(([key, title]) => {
           const metric = key as keyof typeof trendMetrics;
           const row = draft.trend?.[metric];
-          return <FieldGroup key={key} className="grid gap-3 sm:grid-cols-2">
+          return <FieldGroup key={key} layout="pair">
             <NumberField id={`${id}-${key}`} label={title} hint="以小数填写，0.60 对应 60%。" value={String(row?.value ?? "")} disabled={disabled}
               onChange={(value) => patch({ trend: { ...draft.trend, [metric]: { evidence_id: row?.evidence_id ?? "", value } } })} />
             <EvidenceChoice id={`${id}-${key}-fact`} label={`${title}的固定结果`} value={row?.evidence_id ?? ""} options={quant} disabled={disabled}
@@ -124,7 +124,7 @@ function RatingFields({ id, title, dimensions, ratings, evidence, disabled, onCh
     <FieldGroup className="mt-3 gap-4">
       {Object.entries(dimensions).map(([key, label]) => {
         const row = ratings[key] ?? { level: 0, measurement: "", evidence_id: null };
-        return <FieldGroup key={key} className="grid gap-3 sm:grid-cols-2">
+        return <FieldGroup key={key} layout="pair">
           <SelectField id={`${id}-${key}-level`} label={label} value={String(row.level)} options={{ 0: "证据不足", 1: "初步改善", 2: "改善已验证" }} disabled={disabled}
             onChange={(level) => onChange(key, { ...row, level: Number(level) as Rating["level"] })} />
           <EvidenceChoice id={`${id}-${key}-fact`} label={`${label}的支持事实`} value={row.evidence_id ?? ""} options={evidence} disabled={disabled}

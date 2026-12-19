@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 
-import { PageHeader } from "@/components/layout/page-header";
-import { PageStack } from "@/components/layout/page-layout";
+import { WorkspacePage } from "@/components/layout/workspace-page";
 
 export function DataPlatformWorkspaceFrame({
   actions,
@@ -15,14 +14,13 @@ export function DataPlatformWorkspaceFrame({
   title: string;
 }) {
   return (
-    <PageStack>
-      <PageHeader
-        actions={actions}
-        description={description}
-        testId="data-platform-workspace"
-        title={title}
-      />
+    <WorkspacePage
+      actions={actions}
+      description={description}
+      testId="data-platform-workspace"
+      title={title}
+    >
       {children}
-    </PageStack>
+    </WorkspacePage>
   );
 }

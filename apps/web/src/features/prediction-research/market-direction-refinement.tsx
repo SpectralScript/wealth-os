@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { WorkspaceBoardTable } from "@/components/layout/workspace-board-table";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { FactGrid } from "@/components/ui/fact-grid";
 import { FieldGroup } from "@/components/ui/field";
 import { SelectField } from "@/components/ui/select-field";
@@ -35,13 +35,9 @@ export function MarketDirectionRefinement({ report }: { report: Report }) {
   const scores = rows[0]?.pair.baseline;
 
   return <Card variant="inset" density="compact">
-    <CardHeader>
-      <CardTitle asChild><h3>M02 20 日状态交互再优化</h3></CardTitle>
-      <CardDescription>
-        以状态交互候选为研究基线。各组沿用相同成熟样本、半年扩展窗与 {rate(report.threshold)} 判定门槛。
-      </CardDescription>
-    </CardHeader>
-    <CardContent className="grid gap-4">
+    <CardHeading title="M02 20 日状态交互再优化"
+      description={<>以状态交互候选为研究基线。各组沿用相同成熟样本、半年扩展窗与 {rate(report.threshold)} 判定门槛。</>} />
+    <CardContent layout="grid">
       <FieldGroup layout="filters">
         <SelectField label="再优化评估范围" value={scope} onChange={setScope} options={{
           benchmark: "中证全指历史回放", panel: `全部 ${report.index_count} 个宽基历史回放`,

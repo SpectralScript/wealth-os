@@ -12,6 +12,7 @@ from urllib.parse import parse_qsl, unquote, urlsplit
 ROLES = (
     "api",
     "research-worker",
+    "signal-worker",
     "research-scheduler",
     "data-worker",
     "data-scheduler",
@@ -87,7 +88,7 @@ def check_config(
             raise ValueError(f"{name} 与 API 的环境、版本或连接配置不一致。")
         if any(settings.get(key) != api[key] for key in ADMISSION_KEYS):
             raise ValueError(f"{name} 与 API 的切换准入不一致。")
-    for name in ("research-worker", "research-scheduler"):
+    for name in ("research-worker", "signal-worker", "research-scheduler"):
         if services[name]["environment"].get("CELERY_RESEARCH_QUEUE") != api.get(
             "CELERY_RESEARCH_QUEUE"
         ):

@@ -63,6 +63,8 @@ export function formatMarketVolume(value: string | number | null | undefined) {
   });
 }
 
+export const formatMarketTurnover = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 2 }).format;
+
 export function formatMarketRuleName(ruleCode: string) {
   return marketRuleLabels[ruleCode] ?? ruleCode;
 }

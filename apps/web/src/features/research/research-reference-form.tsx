@@ -1,12 +1,14 @@
 "use client";
 
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 
+import { DatePickerField } from "@/components/ui/date-picker-field";
+import { InputField } from "@/components/ui/input-field";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
-import { Pager } from "@/components/ui/cursor-pager";
-import { DatePicker } from "@/components/ui/date-picker";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -29,7 +31,7 @@ export function ResearchReferenceForm({ token, owner, id, onSaved }: {
   const [date, setDate] = useState(initialTime.slice(0, 10));
   const [clock, setClock] = useState(initialTime.slice(11, 16));
   const [operation, setOperation] = useState<ResearchOperation>("strategy.run");
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const [runId, setRunId] = useState("");
   const query = useQuery({
     queryKey: ["research-run-options", owner, operation, cursor],
@@ -66,10 +68,7 @@ export function ResearchReferenceForm({ token, owner, id, onSaved }: {
             </SelectGroup></SelectContent>
           </Select>
         </Field>
-        <Field>
-          <FieldLabel htmlFor="reference-title">引用名称</FieldLabel>
-          <Input id="reference-title" name="title" required maxLength={160} disabled={busy} />
-        </Field>
+        <InputField label="引用名称" id="reference-title" name="title" required maxLength={160} disabled={busy} />
         {kind === "quant" ? <>
           <Field>
             <FieldLabel htmlFor="reference-operation">运行类型</FieldLabel>
@@ -103,7 +102,7 @@ export function ResearchReferenceForm({ token, owner, id, onSaved }: {
             </Field>
           ) : null}
           {query.data && (cursor || query.data.next_cursor) ? (
-            <Pager cursor={cursor} next={query.data.next_cursor} disabled={query.isFetching || busy}
+            <Pager label="引用来源" path={cursorPath} next={query.data.next_cursor} disabled={query.isFetching || busy}
               onChange={(value) => { setCursor(value); setRunId(""); }} />
           ) : null}
         </> : <>
@@ -113,12 +112,10 @@ export function ResearchReferenceForm({ token, owner, id, onSaved }: {
               placeholder={kind === "zotero" ? "zotero://select/library/items/…" : "obsidian://open?vault=…&file=…"} />
             <FieldDescription>粘贴桌面应用生成的定位链接。</FieldDescription>
           </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field><FieldLabel htmlFor="reference-date">可得日期</FieldLabel>
-              <DatePicker id="reference-date" aria-label="可得日期" value={date} onChange={setDate} disabled={busy} /></Field>
-            <Field><FieldLabel htmlFor="reference-time">可得时间（北京时间）</FieldLabel>
-              <Input id="reference-time" type="time" required value={clock} onChange={(event) => setClock(event.target.value)} disabled={busy} /></Field>
-          </div>
+          <ContentLayout layout="pair">
+            <DatePickerField label="可得日期" id="reference-date" aria-label="可得日期" value={date} onChange={setDate} disabled={busy} />
+            <InputField label="可得时间（北京时间）" id="reference-time" type="time" required value={clock} onChange={(event) => setClock(event.target.value)} disabled={busy} />
+          </ContentLayout>
         </>}
       </FieldGroup>
       {command.isError ? <ApiErrorAlert error={command.error} /> : null}

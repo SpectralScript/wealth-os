@@ -1,15 +1,19 @@
 "use client";
 
+import { useStockLabel } from "@/features/market/stock-label";
+import { WorkspaceGroup } from "@/components/layout/page-layout";
+import { InlineGroup } from "@/components/layout/inline-group";
 import { useState } from "react";
 
-import { Fact } from "@/components/ui/fact-grid";
-import { PagePagination } from "@/components/ui/table-pagination";
+import { Fact, FactGrid } from "@/components/ui/fact-grid";
+import { useListPagination } from "@/components/ui/data-table";
+import { TablePagination } from "@/components/ui/table-pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardHeading, CardTitle } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableColumns, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { downloadResearchJson } from "@/features/research/research-download";
 import type { AdmissionRead } from "@/lib/api/portfolio-admission";
 import { formatChinaDateTime } from "@/lib/time";
@@ -75,17 +79,17 @@ const reasons: Record<string, string> = {
 export function PortfolioAdmissionResult({ report }: { report: AdmissionRead }) {
   const result = report.result;
   const stats = result.statistics;
-  return <section aria-label="组合风控模拟结果" className="flex min-w-0 flex-col gap-4">
+  return <WorkspaceGroup aria-label="组合风控模拟结果">
     <Card>
       <CardHeader>
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <InlineGroup justify="between" spacing="default">
           <CardTitle asChild><h2>独立风险审核</h2></CardTitle>
           <Button size="sm" variant="outline"
             onClick={() => downloadResearchJson("wealth-atlas-组合风控模拟.json", report)}>导出组合数据与结果</Button>
-        </div>
+        </InlineGroup>
         <CardDescription>{origins[report.request.origin]} · {formatChinaDateTime(report.request.inputs.cutoff)}</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent layout="stack">
         <div role="status" className="flex flex-wrap items-center gap-3">
           <Badge variant={result.mode === "cash" ? "secondary" : "default"}>{modes[result.mode]}</Badge>
           <p className="font-medium tabular-nums">模拟新增上限 {integer.format(result.maximum_quantity)} 份</p>
@@ -94,31 +98,26 @@ export function PortfolioAdmissionResult({ report }: { report: AdmissionRead }) 
           </p>}
         </div>
         <Table aria-label="风险审核">
-          <TableHeader><TableRow><TableHead>风险层</TableHead><TableHead>审核</TableHead><TableHead>复核依据</TableHead></TableRow></TableHeader>
+          <TableColumns columns={["风险层", "审核", "复核依据"]} />
           <TableBody>{result.gates.map((gate) => <TableRow key={gate.layer}>
             <TableCell>{layers[gate.layer]}</TableCell>
             <TableCell><Badge variant={gate.status === "veto" ? "destructive" : "outline"}>{statuses[gate.status]}</Badge></TableCell>
             <TableCell className="whitespace-normal">{gate.reasons.map((code) => reasons[code] ?? code).join(" · ") || "—"}</TableCell>
           </TableRow>)}</TableBody>
         </Table>
-        {Object.keys(result.quantity_limits).length > 0 && <dl className="grid gap-3 sm:grid-cols-3" aria-label="各项数量约束">
+        {Object.keys(result.quantity_limits).length > 0 && <FactGrid columns={3} className="gap-3" aria-label="各项数量约束">
           {Object.entries(result.quantity_limits).map(([key, value]) => <Fact key={key} label={quantities[key] ?? key} value={`${integer.format(value)} 份`} />)}
-        </dl>}
+        </FactGrid>}
       </CardContent>
     </Card>
     <Exposure result={result} />
     <Card>
-      <CardHeader><CardTitle asChild><h2>压力情景</h2></CardTitle>
-        <CardDescription>同一成分命中同一情景的多个条件时，损失只计一次。覆盖不足时，已知损失可能低估总损失。</CardDescription>
-      </CardHeader>
+      <CardHeading level={2} title="压力情景"
+        description="同一成分命中同一情景的多个条件时，损失只计一次。覆盖不足时，已知损失可能低估总损失。" />
       <CardContent>
         {result.scenarios.length === 0 ? <p className="text-sm text-muted-foreground">请补充全市场及相关风险驱动的情景。</p>
           : <Table aria-label="压力情景">
-            <TableHeader><TableRow>
-              <TableHead>情景</TableHead><TableHead>组合损失</TableHead><TableHead>损失金额（元）</TableHead>
-              <TableHead>覆盖率</TableHead><TableHead>候选损失率</TableHead>
-              <TableHead>可执行数量系数</TableHead><TableHead>假设无法卖出</TableHead>
-            </TableRow></TableHeader>
+            <TableColumns columns={["情景", "组合损失", "损失金额（元）", "覆盖率", "候选损失率", "可执行数量系数", "假设无法卖出"]} />
             <TableBody>{result.scenarios.map((row) => <TableRow key={row.code} className="tabular-nums">
               <TableCell>{row.code}</TableCell><TableCell>{pct(row.loss_ratio)}</TableCell>
               <TableCell>{amount.format(Number(row.monetary_loss))}</TableCell><TableCell>{pct(row.coverage)}</TableCell>
@@ -141,9 +140,8 @@ export function PortfolioAdmissionResult({ report }: { report: AdmissionRead }) 
       </CardContent>
     </Card>
     <Card>
-      <CardHeader><CardTitle asChild><h2>组合净值与现金</h2></CardTitle>
-        <CardDescription>{stats.observations} 个有效日度观测。计算尾部损失和市场 β 至少需要 20 个有效观测。现金机会成本按每日现金权重和基准与现金的收益差计算。</CardDescription>
-      </CardHeader>
+      <CardHeading level={2} title="组合净值与现金"
+        description={<>{stats.observations} 个有效日度观测。计算尾部损失和市场 β 至少需要 20 个有效观测。现金机会成本按每日现金权重和基准与现金的收益差计算。</>} />
       <CardContent><dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Fact label="历史最大回撤" value={pct(stats.max_drawdown)} />
         <Fact label="年化波动率" value={pct(stats.annualized_volatility)} />
@@ -155,25 +153,23 @@ export function PortfolioAdmissionResult({ report }: { report: AdmissionRead }) 
         <Fact label="区间现金机会成本（算术累计）" value={pct(stats.cash_opportunity_cost)} />
       </dl></CardContent>
     </Card>
-  </section>;
+  </WorkspaceGroup>;
 }
 
 function Exposure({ result }: { result: AdmissionRead["result"] }) {
+  const stockLabel = useStockLabel();
   const [axis, setAxis] = useState<keyof typeof axes>("theme");
-  const [page, setPage] = useState(0);
-  const [overlapPage, setOverlapPage] = useState(0);
   const rows = Object.entries(result.exposure[axis] ?? {}).sort((a, b) => Number(b[1]) - Number(a[1]));
   const overlaps = Object.entries(result.position_overlap);
-  const start = page * 20;
-  const overlapStart = overlapPage * 20;
+  const exposure = useListPagination(rows.length, 20, axis);
+  const overlap = useListPagination(overlaps.length, 20);
   return <Card>
-    <CardHeader><CardTitle asChild><h2>共同风险暴露</h2></CardTitle>
-      <CardDescription>权重以组合净值为分母。产业专题、风格及事件允许多重归属。</CardDescription>
-    </CardHeader>
-    <CardContent className="flex flex-col gap-4">
+    <CardHeading level={2} title="共同风险暴露"
+      description="权重以组合净值为分母。产业专题、风格及事件允许多重归属。" />
+    <CardContent layout="stack">
       <Field className="max-w-xs">
         <FieldLabel htmlFor="exposure-axis">暴露维度</FieldLabel>
-        <Select value={axis} onValueChange={(value: keyof typeof axes) => { setAxis(value); setPage(0); }}>
+        <Select value={axis} onValueChange={(value: keyof typeof axes) => { setAxis(value); }}>
           <SelectTrigger id="exposure-axis"><SelectValue /></SelectTrigger>
           <SelectContent><SelectGroup>{Object.entries(axes).map(([key, label]) =>
             <SelectItem key={key} value={key}>{label}</SelectItem>)}</SelectGroup></SelectContent>
@@ -182,28 +178,23 @@ function Exposure({ result }: { result: AdmissionRead["result"] }) {
       {result.unknown[axis] !== undefined && <p className="text-sm text-muted-foreground">未覆盖净值 {pct(result.unknown[axis])}</p>}
       <Table aria-label={axes[axis]}>
         <TableHeader><TableRow><TableHead>{axes[axis]}</TableHead><TableHead numeric>净值权重</TableHead></TableRow></TableHeader>
-        <TableBody>{rows.slice(start, start + 20).map(([label, weight]) =>
+        <TableBody>{rows.slice(exposure.start, exposure.start + exposure.pageSize).map(([label, weight]) =>
           <TableRow key={label}><TableCell>{label}</TableCell><TableCell numeric>{pct(weight)}</TableCell></TableRow>
         )}{rows.length === 0 && <TableRow><TableCell colSpan={2}>暂无已识别暴露。</TableCell></TableRow>}</TableBody>
       </Table>
-      {rows.length > 20 && <PagePagination label="已识别暴露" page={page} hasNext={start + 20 < rows.length} onPageChange={setPage} />}
+      {rows.length > 10 && <TablePagination label="已识别暴露" {...exposure.props} />}
       {overlaps.length > 0 && <details>
         <summary className="cursor-pointer text-sm font-medium">查看同一证券的多路暴露（{overlaps.length} 项）</summary>
         <div className="mt-3 max-h-72 overflow-y-auto">
           <Table aria-label="重叠穿透暴露" scrollLabel="重叠暴露表格滚动区">
-            <TableHeader><TableRow><TableHead>穿透后证券</TableHead><TableHead>直接持仓贡献</TableHead></TableRow></TableHeader>
-            <TableBody>{overlaps.slice(overlapStart, overlapStart + 20).map(([security, holdings]) => <TableRow key={security}>
-              <TableCell>{security}</TableCell>
-              <TableCell className="whitespace-normal tabular-nums">{Object.entries(holdings).map(([holding, weight]) => `${holding} ${pct(weight)}`).join(" · ")}</TableCell>
+            <TableColumns columns={["穿透后证券", "直接持仓贡献"]} />
+            <TableBody>{overlaps.slice(overlap.start, overlap.start + overlap.pageSize).map(([security, holdings]) => <TableRow key={security}>
+              <TableCell>{stockLabel(security)}</TableCell>
+              <TableCell className="whitespace-normal tabular-nums">{Object.entries(holdings).map(([holding, weight]) => `${stockLabel(holding)} ${pct(weight)}`).join(" · ")}</TableCell>
             </TableRow>)}</TableBody>
           </Table>
         </div>
-        {overlaps.length > 20 && <div className="mt-2 flex gap-2">
-          <Button size="sm" variant="outline" disabled={!overlapPage}
-            onClick={() => setOverlapPage(overlapPage - 1)}>重叠暴露上一页</Button>
-          <Button size="sm" variant="outline" disabled={overlapStart + 20 >= overlaps.length}
-            onClick={() => setOverlapPage(overlapPage + 1)}>重叠暴露下一页</Button>
-        </div>}
+        {overlaps.length > 10 && <TablePagination label="重叠暴露" {...overlap.props} />}
       </details>}
     </CardContent>
   </Card>;

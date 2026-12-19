@@ -1,5 +1,6 @@
 "use client";
 
+import { CircleAlert, ChevronDown, LockKeyhole } from "lucide-react";
 import { useState } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -32,8 +33,9 @@ export function ApiErrorAlert({
     : null;
   return (
     <Alert variant={apiError?.isPermissionDenied ? "default" : "destructive"}>
-      <AlertTitle>{detail?.title ?? fallbackTitle}</AlertTitle>
-      <AlertDescription className="flex flex-col items-start gap-3">
+      {apiError?.isPermissionDenied ? <LockKeyhole aria-hidden className="size-4" /> : <CircleAlert aria-hidden className="size-4" />}
+      <AlertTitle className="leading-5">{detail?.title ?? fallbackTitle}</AlertTitle>
+      <AlertDescription className="flex flex-col items-start gap-2 text-foreground">
         {detail ? (
           <ApiErrorDetailBlock detail={detail} />
         ) : (
@@ -59,46 +61,42 @@ export function ApiErrorDetailBlock({
   const [showDiagnostics, setShowDiagnostics] = useState(false);
   const hasDiagnostics = Object.keys(detail.diagnostics).length > 0;
   return (
-    <div className="flex w-full min-w-0 flex-col gap-3">
+    <div className="flex w-full min-w-0 flex-col gap-1">
       {showMessage ? <p className="break-words">{localizeApiErrorMessage(detail.message)}</p> : null}
-      <dl className="grid min-w-0 gap-3 text-xs sm:grid-cols-2">
-        <ErrorFact label="错误类型" value={errorCategoryLabel(detail.category)} />
-        <ErrorFact label="处理方式" value={detail.retryable ? "可以重试" : "请先按下方提示处理"} />
-      </dl>
-      <p className="break-words text-xs">
+      <p className="break-words text-sm text-muted-foreground">
         <span className="mr-2 font-medium text-foreground">处理建议</span>
         {detail.suggestion}
       </p>
-      <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 text-xs">
-        <span className="min-w-0">
-          <span className="mr-1 font-medium text-foreground">错误代码</span>
-          <code className="break-all font-mono">{detail.code}</code>
-        </span>
-        {detail.request_id ? (
-          <span className="min-w-0">
-            <span className="mr-1 font-medium text-foreground">请求编号</span>
-            <code className="break-all font-mono">{detail.request_id}</code>
-          </span>
-        ) : null}
-      </div>
-      {hasDiagnostics ? (
-        <div className="flex min-w-0 flex-col items-start gap-2">
-          <Button
-            aria-expanded={showDiagnostics}
-            onClick={() => setShowDiagnostics((value) => !value)}
-            size="sm"
-            type="button"
-            variant="outline"
-          >
-            {showDiagnostics ? "收起技术详情" : "查看技术详情"}
-          </Button>
-          {showDiagnostics ? (
-            <pre className="max-h-72 w-full overflow-auto rounded-md bg-muted p-3 text-xs leading-5 text-foreground">
+      <Button aria-expanded={showDiagnostics} onClick={() => setShowDiagnostics((value) => !value)}
+        size="sm" type="button" variant="ghost" className="-ml-2 self-start px-2 text-xs text-muted-foreground">
+        {showDiagnostics ? "收起技术详情" : "查看技术详情"}
+        <ChevronDown aria-hidden className={showDiagnostics ? "rotate-180" : undefined} />
+      </Button>
+      <div hidden={!showDiagnostics}>
+        <div className="grid gap-3 rounded-md bg-muted/60 p-3">
+          <dl className="grid min-w-0 gap-3 text-xs sm:grid-cols-2">
+            <ErrorFact label="错误类型" value={errorCategoryLabel(detail.category)} />
+            <ErrorFact label="处理方式" value={detail.retryable ? "可以重试" : "请按处理建议操作"} />
+          </dl>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+            <span className="min-w-0">
+              <span className="mr-1 font-medium text-foreground">错误代码</span>
+              <code className="break-all font-mono">{detail.code}</code>
+            </span>
+            {detail.request_id ? (
+              <span className="min-w-0">
+                <span className="mr-1 font-medium text-foreground">请求编号</span>
+                <code className="break-all font-mono">{detail.request_id}</code>
+              </span>
+            ) : null}
+          </div>
+          {showDiagnostics && hasDiagnostics ? (
+            <pre className="max-h-72 min-w-0 overflow-auto text-xs leading-5 text-foreground">
               {JSON.stringify(detail.diagnostics, null, 2)}
             </pre>
           ) : null}
         </div>
-      ) : null}
+      </div>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
-import { Fact } from "@/components/ui/fact-grid";
+import { InlineGroup } from "@/components/layout/inline-group";
+import { Fact, FactGrid } from "@/components/ui/fact-grid";
 import { FactorDiagnostics } from "@/features/factors/factor-diagnostics";
 import { FactorEvaluationFacts } from "@/features/factors/factor-evaluation-facts";
 import { AttachFactorReport } from "@/features/research/attach-factor-report";
@@ -22,24 +23,24 @@ export function FixedRunReport({ operation, token, runId, saved }: {
   const factor = factorInput ? `因子评估 · ${factorInput.factor} · ${factorInput.parameters.horizon} 日` : null;
   return (
     <section aria-label={definition.title} className="flex min-w-0 flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <InlineGroup align="start" justify="between" spacing="default">
         <div className="flex flex-col gap-1">
           <h3 className="font-semibold">{definition.title}</h3>
           <p className="text-sm text-muted-foreground">下载包含本报告的数据，保留原始单位及精度。</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <InlineGroup align="stretch">
           {factor ? <AttachFactorReport key={runId} runId={runId} token={token} title={factor.slice(0, 160)} /> : null}
           <JsonDownloadButton
             key={`${runId}:${String(saved.reference.manifest_hash)}`}
             label={definition.downloadLabel}
             load={() => loadRunReportExport(token, runId, operation, saved)}
           />
-        </div>
-      </div>
-      <dl className="grid min-w-0 gap-3 text-sm sm:grid-cols-2">
+        </InlineGroup>
+      </InlineGroup>
+      <FactGrid columns={2} className="gap-3 text-sm">
         <Fact label="内容摘要">{String(saved.reference.artifact_hash)}</Fact>
         <Fact label="清单摘要">{String(saved.reference.manifest_hash)}</Fact>
-      </dl>
+      </FactGrid>
       {operation === "factor.evaluate" ? (
         <>
           <FactorEvaluationFacts result={saved.result} />

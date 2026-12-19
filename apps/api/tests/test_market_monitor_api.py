@@ -39,6 +39,16 @@ from app.schemas.market_structure import MarketStructureRead, SectorGroupRead
 from app.schemas.strategy_observations import EarningsBoardRead, PeerBoardRead
 
 
+@pytest.fixture
+def board_source(monkeypatch):
+    """在接口用例中固定板块范围，避免读取开发环境的来源登记表。"""
+    source = SimpleNamespace(key="板块范围测试")
+    monkeypatch.setattr(market_monitor, "enabled_tushare_source", lambda: source)
+    monkeypatch.setattr(
+        market_monitor, "beijing_only_boards", lambda selected, day=None: {"899050.BJ"}
+    )
+
+
 def test_market_series_requires_authentication():
     with TestClient(create_app()) as client:
         assert client.get("/api/v1/market-monitor/environment/examples").status_code == 401
@@ -80,7 +90,8 @@ def test_上市板块复用受管股票名录并先筛选再分页(monkeypatch):
         SearchInstrument("stock", "688002.SH", "科创乙"),
     )
     monkeypatch.setattr(
-        market_instrument_search, "_enabled_source",
+        market_instrument_search,
+        "_enabled_source",
         lambda: SimpleNamespace(source_id="tushare-listings", source_revision=2),
     )
     monkeypatch.setattr(market_instrument_search, "market_directory_day", lambda: day)
@@ -97,14 +108,18 @@ def test_上市板块复用受管股票名录并先筛选再分页(monkeypatch):
         assert result["status"] == "ok" and result["catalog_date"] == day.isoformat()
         assert result["total"] == 2
         assert (result["source"], result["source_id"], result["source_revision"]) == (
-            "TuShare", "tushare-listings", 2,
+            "TuShare",
+            "tushare-listings",
+            2,
         )
         assert [(row["symbol"], row["listing_board"]) for row in result["items"]] == [
             ("688002.SH", "star")
         ]
         assert client.get(f"{base}/other").status_code == 422
         assert result["board_index"] == {
-            "kind": "published", "symbol": "000681.SH", "name": "科创价格指数",
+            "kind": "published",
+            "symbol": "000681.SH",
+            "name": "科创价格指数",
             "relationship": "represents_board",
         }
         assert client.get(f"{base}/main").json()["board_index"]["kind"] == "calculated"
@@ -118,20 +133,27 @@ def test_宽基列表覆盖主要指数且与市场环境清单独立(monkeypatc
     monkeypatch.setattr(market_monitor_adapter, "standard_data_admission", lambda *_: None)
     monkeypatch.setattr(market_monitor_adapter, "_cache", lambda: None)
     monkeypatch.setattr(
-        market_monitor_adapter, "Lock", lambda *args, **kwargs: SimpleNamespace(
-            acquire=lambda: True, release=lambda: None,
+        market_monitor_adapter,
+        "Lock",
+        lambda *args, **kwargs: SimpleNamespace(
+            acquire=lambda: True,
+            release=lambda: None,
         ),
     )
     monkeypatch.setattr(
-        market_monitor_adapter, "_read_cache",
+        market_monitor_adapter,
+        "_read_cache",
         lambda key, schema: schema.validate_json(cache[key]) if key in cache else None,
     )
     monkeypatch.setattr(
-        market_monitor_adapter, "_write_cache", lambda key, value, ttl: cache.update({key: value}),
+        market_monitor_adapter,
+        "_write_cache",
+        lambda key, value, ttl: cache.update({key: value}),
     )
     app = create_app()
     app.dependency_overrides[get_data_platform_principal] = lambda: CatalogPrincipal(
-        "user:market-viewer", frozenset({"viewer"}),
+        "user:market-viewer",
+        frozenset({"viewer"}),
     )
     with TestClient(app) as client:
         root = "/api/v1/market-monitor"
@@ -143,12 +165,34 @@ def test_宽基列表覆盖主要指数且与市场环境清单独立(monkeypatc
         assert len(symbols) == len(items)
         assert {item["group"] for item in items} == {"market", "size", "exchange"}
         assert {
-            "000001.SH", "399106.SZ", "000985.CSI", "399317.SZ", "881001.WI",
-            "000300.SH", "000905.SH", "000906.SH", "000852.SH", "932000.CSI",
-            "930050.CSI", "000903.SH", "000510.SH", "399303.SZ", "000016.SH",
-            "000010.SH", "000009.SH", "950580.CSI", "399330.SZ", "000680.SH",
-            "000688.SH", "000698.SH", "000699.SH", "399006.SZ", "399673.SZ",
-            "399019.SZ", "399012.SZ", "399020.SZ",
+            "000001.SH",
+            "399106.SZ",
+            "000985.CSI",
+            "399317.SZ",
+            "881001.WI",
+            "000300.SH",
+            "000905.SH",
+            "000906.SH",
+            "000852.SH",
+            "932000.CSI",
+            "930050.CSI",
+            "000903.SH",
+            "000510.SH",
+            "399303.SZ",
+            "000016.SH",
+            "000010.SH",
+            "000009.SH",
+            "950580.CSI",
+            "399330.SZ",
+            "000680.SH",
+            "000688.SH",
+            "000698.SH",
+            "000699.SH",
+            "399006.SZ",
+            "399673.SZ",
+            "399019.SZ",
+            "399012.SZ",
+            "399020.SZ",
         } <= symbols
         assert "000922.CSI" not in symbols
         assert "899050.BJ" not in symbols
@@ -162,9 +206,7 @@ def test_自编指数仅聚合板块成分并按权重方法分别计算():
     first, second, outside = "600000.SH", "600001.SH", "600002.SH"
     returns = {first: 0.10, second: -0.10, outside: 0.90}
     closes = {first: 11.0, second: 27.0, outside: 100.0}
-    sessions = {
-        days[i]: EquityMarketSession(days[i], returns, 0, closes=closes) for i in (1, 3, 4)
-    }
+    sessions = {days[i]: EquityMarketSession(days[i], returns, 0, closes=closes) for i in (1, 3, 4)}
     members = frozenset({first, second})
     equal = market_board_index.project_board_index(days, sessions, members, days[-1], "equal")
     price = market_board_index.project_board_index(days, sessions, members, days[-1], "price")
@@ -224,7 +266,7 @@ def test看板专项数据由行情接口独立读取且保留权限缺项(monke
     assert peers.json()["peers"]["trade_date"] == "2025-06-03"
 
 
-def test看板指标历史按日期连续分页并与后续行情隔离(monkeypatch):
+def test看板指标历史按日期连续分页并与后续行情隔离(monkeypatch, board_source):
     cutoff = date(2026, 6, 30)
     monkeypatch.setattr(market_theme_indices, "_enabled_source", lambda: None)
     monkeypatch.setattr(strategy_history, "market_data_cutoff", lambda: cutoff)
@@ -513,7 +555,8 @@ def test量价背景只返回所选交易日之前的已收盘快照(monkeypatch
     monkeypatch.setattr(market_environment_adapter, "_enabled_source", lambda: source)
     monkeypatch.setattr(market_environment_adapter, "market_data_cutoff", lambda: before)
     state = MarketEnvironmentStateRead.model_construct(
-        market="M4", risk="normal",
+        market="M4",
+        risk="normal",
         evidence=MarketEnvironmentEvidenceRead.model_construct(breadth20=0.62),
     )
 
@@ -522,7 +565,9 @@ def test量价背景只返回所选交易日之前的已收盘快照(monkeypatch
         return {
             "same_day": MarketEnvironmentRead(status="ok", trade_date=before, state=state),
             "previous": MarketEnvironmentRead(
-                status="ok", trade_date=before - timedelta(days=1), state=state,
+                status="ok",
+                trade_date=before - timedelta(days=1),
+                state=state,
             ),
         }
 
@@ -532,15 +577,24 @@ def test量价背景只返回所选交易日之前的已收盘快照(monkeypatch
         "user:market-viewer", frozenset({"viewer"})
     )
     with TestClient(app) as client:
-        response = client.get("/api/v1/market-monitor/volume-price-market-background",
-                              params={"before": str(before)})
+        response = client.get(
+            "/api/v1/market-monitor/volume-price-market-background", params={"before": str(before)}
+        )
         rules = client.get("/api/v1/market-monitor/volume-price-context-rules").json()
     assert response.status_code == 200
     assert response.json() == {
-        "trade_date": "2026-11-30", "market": "M4", "risk": "normal", "breadth20": 0.62,
+        "trade_date": "2026-11-30",
+        "market": "M4",
+        "risk": "normal",
+        "breadth20": 0.62,
     }
     assert {rule["label"] for rule in rules["combinations"]} == {
-        "量增价涨", "量增价跌", "量增价平", "量缩价涨", "量缩价跌", "量缩价平",
+        "量增价涨",
+        "量增价跌",
+        "量增价平",
+        "量缩价涨",
+        "量缩价跌",
+        "量缩价平",
     }
 
 
@@ -649,7 +703,7 @@ def test市场活跃度从快照返回并后台更新(monkeypatch):
     assert calls == ["refresh"]
 
 
-def test板块结构保留独立排名分组并后台更新(monkeypatch):
+def test板块结构保留独立排名分组并后台更新(monkeypatch, board_source):
     calls = []
     monkeypatch.setattr(
         market_monitor,
@@ -775,8 +829,17 @@ def test日线历史按排他游标请求且相邻页不重叠(monkeypatch):
     requests = []
 
     def chart(
-        symbol, kind, start, end, trend, *,
-        include_analytics, period, adjustment, adjustment_anchor, live_day=False,
+        symbol,
+        kind,
+        start,
+        end,
+        trend,
+        *,
+        include_analytics,
+        period,
+        adjustment,
+        adjustment_anchor,
+        live_day=False,
     ):
         assert adjustment == "raw" and adjustment_anchor is None and not live_day
         requests.append((symbol, kind, start, end, include_analytics))
@@ -893,14 +956,22 @@ def test行情首根跨页沿用此前的形态上下文并返回量化规则(mo
     rows = [
         MarketMonitorBar(
             trade_date=first_visible + timedelta(days=index - 3),
-            open=opening, high=high, low=low, close=close, previous_close=None, volume=100,
+            open=opening,
+            high=high,
+            low=low,
+            close=close,
+            previous_close=None,
+            volume=100,
         )
         for index, (opening, high, low, close) in enumerate(prices)
     ]
 
     def daily(symbol, kind, start, end, source):
         return MarketMonitorSeries(
-            symbol=symbol, kind=kind, source="TuShare", status="ok",
+            symbol=symbol,
+            kind=kind,
+            source="TuShare",
+            status="ok",
             rows=[row for row in rows if start <= row.trade_date <= end],
         )
 
@@ -931,20 +1002,31 @@ def test后续K线收盘后回标或撤下跨页的流星线(monkeypatch, closin
     monkeypatch.setattr(market_monitor_adapter, "now_china", lambda: now)
     monkeypatch.setattr(market_monitor_adapter, "_enabled_source", lambda: None)
     prices = [
-        (99, 102, 98, 101), (101, 104, 100, 103), (103, 106, 102, 105),
-        (107, 114, 104, 105), (105, max(115, closing), min(102, closing), closing),
+        (99, 102, 98, 101),
+        (101, 104, 100, 103),
+        (103, 106, 102, 105),
+        (107, 114, 104, 105),
+        (105, max(115, closing), min(102, closing), closing),
     ]
     rows = [
         MarketMonitorBar(
             trade_date=shape_day + timedelta(days=index - 3),
-            open=opening, high=high, low=low, close=close, previous_close=None, volume=100,
+            open=opening,
+            high=high,
+            low=low,
+            close=close,
+            previous_close=None,
+            volume=100,
         )
         for index, (opening, high, low, close) in enumerate(prices)
     ]
 
     def daily(symbol, kind, start, end, source):
         return MarketMonitorSeries(
-            symbol=symbol, kind=kind, source="TuShare", status="ok",
+            symbol=symbol,
+            kind=kind,
+            source="TuShare",
+            status="ok",
             rows=[row for row in rows if start <= row.trade_date <= min(end, now.date())],
         )
 
@@ -991,11 +1073,19 @@ def test后续行情确认跨页回调并刷新原有标签(monkeypatch):
 
     def daily(symbol, kind, start, end, source):
         return MarketMonitorSeries(
-            symbol=symbol, kind=kind, source="TuShare", status="ok",
+            symbol=symbol,
+            kind=kind,
+            source="TuShare",
+            status="ok",
             rows=[
                 MarketMonitorBar(
-                    trade_date=day, open=close, high=close, low=close, close=close,
-                    previous_close=None, volume=None,
+                    trade_date=day,
+                    open=close,
+                    high=close,
+                    low=close,
+                    close=close,
+                    previous_close=None,
+                    volume=None,
                 )
                 for day, close in zip(days, closes, strict=True)
                 if start <= day <= min(end, now.date())
@@ -1015,7 +1105,14 @@ def test后续行情确认跨页回调并刷新原有标签(monkeypatch):
         categories = {rule["label"]: rule["category"] for rule in catalog}
         assert len(categories) == len(catalog) == 39
         assert {
-            "主升浪", "主跌浪", "回调", "反弹", "反转", "下跌中继", "二波", "阴跌"
+            "主升浪",
+            "主跌浪",
+            "回调",
+            "反弹",
+            "反转",
+            "下跌中继",
+            "二波",
+            "阴跌",
         } <= categories.keys()
         assert categories["上升趋势"] == "trend"
         assert categories["对称三角形"] == "consolidation"
@@ -1044,7 +1141,9 @@ def test后续行情确认跨页回调并刷新原有标签(monkeypatch):
         tags = page["rows"][-3]["trend_stages"]
         mark = next(mark for mark in tags if mark["code"] == "pullback")
         assert (mark["status"], mark["started_on"], mark["confirmed_on"]) == (
-            status, days[13].isoformat(), confirmed,
+            status,
+            days[13].isoformat(),
+            confirmed,
         )
 
 
@@ -1058,11 +1157,19 @@ def test均线金叉按所选周期用后续收盘回标历史页(monkeypatch):
 
     def daily(symbol, kind, start, end, source):
         return MarketMonitorSeries(
-            symbol=symbol, kind=kind, source="TuShare", status="ok",
+            symbol=symbol,
+            kind=kind,
+            source="TuShare",
+            status="ok",
             rows=[
                 MarketMonitorBar(
-                    trade_date=day, open=close, high=close, low=close, close=close,
-                    previous_close=None, volume=None,
+                    trade_date=day,
+                    open=close,
+                    high=close,
+                    low=close,
+                    close=close,
+                    previous_close=None,
+                    volume=None,
                 )
                 for day, close in zip(days, prices, strict=True)
                 if start <= day <= min(end, now.date())
@@ -1074,8 +1181,10 @@ def test均线金叉按所选周期用后续收盘回标历史页(monkeypatch):
     url = "/api/v1/market-monitor/moving-average-pattern-rules"
     path = "/api/v1/market-monitor/series/stock/600000.SH/history"
     params = {
-        "before": days[-1].isoformat(), "trend_ma": "2,3,5,4",
-        "trend_slopes": "2,3,5", "trend_acc": "2,3",
+        "before": days[-1].isoformat(),
+        "trend_ma": "2,3,5,4",
+        "trend_slopes": "2,3,5",
+        "trend_acc": "2,3",
     }
     with TestClient(app) as client:
         assert client.get(url).status_code == 401
@@ -1100,13 +1209,14 @@ def test均线金叉按所选周期用后续收盘回标历史页(monkeypatch):
         assert last["trade_date"] == days[-2].isoformat()
         assert last["trend"]["moving_averages"]["2"] == pytest.approx(10.5)
         tag = next(
-            item for item in last["trend"]["ma_patterns"]
+            item
+            for item in last["trend"]["ma_patterns"]
             if item["code"] == "golden_cross" and item["windows"] == [2, 3]
         )
         assert (tag["status"], tag["confirmed_on"]) == (status, day)
 
 
-def test复权历史共用基准并在周期合成前调整价格(monkeypatch):
+def test复权历史共用基准并在周期合成前调整价格(monkeypatch, board_source):
     from app.infrastructure.wealth_quant import market_chart_adjustment
 
     initial, older, before, after = (
@@ -1199,7 +1309,7 @@ def test复权历史共用基准并在周期合成前调整价格(monkeypatch):
         assert missing["adjustment_status"] == "missing" and missing["rows"] == []
 
 
-def test详情接口只允许已声明的数据分区(monkeypatch):
+def test详情接口只允许已声明的数据分区(monkeypatch, board_source):
     def detail(symbol, kind, section):
         assert (symbol, kind, section) == ("000300.SH", "index", "reports")
         return InstrumentMarketDetailRead(status="empty")
@@ -1216,7 +1326,7 @@ def test详情接口只允许已声明的数据分区(monkeypatch):
         assert client.get(f"{base}/fund/881001.WI/profile").status_code == 422
 
 
-def test成分接口返回名称并按等权交易日区分数据口径(monkeypatch):
+def test成分接口返回名称并按等权交易日区分数据口径(monkeypatch, board_source):
     def detail(symbol, kind, section):
         assert (symbol, kind, section) == ("801080.SI", "index", "reports")
         return InstrumentMarketDetailRead(
@@ -1282,3 +1392,34 @@ def test标的资料缺少数据源时仍返回已确认的上市板别(monkeypa
         ).listing_board
         is None
     )
+
+
+def test_风险缓存不再借用旧版本且孤立新鲜标记不能阻断重建(monkeypatch):
+    from app.infrastructure.wealth_quant import market_risk as risk
+
+    source = SimpleNamespace(key="test")
+    day = date(2026, 12, 18)
+    key = f"{risk._CACHE_PREFIX}:{source.key}"
+    fresh = f"{key}:fresh:{day}"
+    checked = []
+    writes = {}
+    cache = SimpleNamespace(exists=lambda k: k == fresh)
+    lock = SimpleNamespace(acquire=lambda: True, release=lambda: None)
+
+    def read(k, schema):
+        checked.append(k)
+        return None if k == key else risk.MarketRiskRead(status="ok", rows=[])
+
+    monkeypatch.setattr(risk, "_cache", lambda: cache)
+    monkeypatch.setattr(risk, "_read_cache", read)
+    monkeypatch.setattr(risk, "_write_cache", lambda k, value, ttl: writes.update({k: value}))
+    monkeypatch.setattr(risk, "Lock", lambda *a, **kw: lock)
+    monkeypatch.setattr(risk, "_enabled_source", lambda: source)
+    monkeypatch.setattr(risk, "market_data_cutoff", lambda: day)
+    snapshot = risk.MarketRiskRead(status="ok", rows=[])
+    monkeypatch.setattr(risk, "_load_snapshot", lambda *_: (snapshot, False, False))
+    state, refresh = risk.read_market_risk_for_source(source, day)
+    assert state.status == "loading" and refresh
+    risk.refresh_market_risk()
+    assert set(checked) == {key}
+    assert writes == {key: snapshot.model_dump_json(), fresh: "1"}

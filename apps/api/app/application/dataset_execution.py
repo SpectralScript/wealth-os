@@ -18,8 +18,8 @@ from app.application.source_control_contracts import CatalogPrincipal
 from app.core.time import now_china
 from app.domain.dataset_execution import DatasetSubmission, freeze_dataset_input
 from app.domain.dataset_readiness import freeze_check_input
+from app.domain.execution_identity import content_hash
 from app.domain.factor_execution import refreeze_factor_input
-from app.domain.risk_execution import content_hash
 from app.models import AuditLog, User
 from app.models.input_configuration import InputConfiguration, InputDatasetBinding
 from app.models.program_run import ProgramRunRecord

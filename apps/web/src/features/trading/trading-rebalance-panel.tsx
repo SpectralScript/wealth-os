@@ -1,8 +1,13 @@
 "use client";
 
+import { useStockLabel } from "@/features/market/stock-label";
+import { CardGrid } from "@/components/layout/page-layout";
+import { ContentLayout } from "@/components/ui/content-layout";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
+import { InputField } from "@/components/ui/input-field";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -96,6 +101,7 @@ export function TradingRebalancePanel({
   onOverviewRefresh,
   overview,
 }: TradingRebalancePanelProps) {
+  const stockLabel = useStockLabel();
   const { notify } = useNotifications();
   const portfolioId = overview.context.portfolio_id;
   const accountId = overview.context.account_id;
@@ -801,7 +807,7 @@ export function TradingRebalancePanel({
       );
       if (invalidAllocation) {
         notify({
-          message: `${invalidAllocation.symbol} 的市场或目标权重不符合当前投资政策。`,
+          message: `${stockLabel(invalidAllocation.symbol)} 的市场或目标权重不符合当前投资政策。`,
           variant: "error",
         });
         return;
@@ -1061,7 +1067,7 @@ export function TradingRebalancePanel({
       }
       if (!quantity.trim() || !Number.isFinite(Number(quantity)) || Number(quantity) < 0) {
         notify({
-          message: `${leg.symbol} 的调整数量必须是大于等于 0 的数字。`,
+          message: `${stockLabel(leg.symbol)} 的调整数量必须是大于等于 0 的数字。`,
           variant: "error",
         });
         return;
@@ -1134,13 +1140,13 @@ export function TradingRebalancePanel({
       >
         {activePolicy ? (
           <Card variant="inset" className="mb-4">
-            <CardContent className="p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardContent>
+              <InlineGroup justify="between">
                 <p className="font-semibold text-foreground">
                   {activePolicy.name} · v{activePolicy.version}
                 </p>
                 <StatusPill tone="ok">当前生效</StatusPill>
-              </div>
+              </InlineGroup>
               <div className="mt-3 flex flex-wrap gap-2 text-sm text-muted-foreground">
                 <PolicyChip label="允许市场" value={activePolicy.allowed_markets.join(" / ")} />
                 <PolicyChip
@@ -1193,136 +1199,105 @@ export function TradingRebalancePanel({
             </AlertDescription>
           </Alert>
         )}
-        <form onSubmit={(event) => void handleCreatePolicy(event)}>
-          <FieldGroup className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-            <Field className="xl:col-span-2">
-              <FieldLabel htmlFor="investment-policy-name">政策名称</FieldLabel>
-              <Input
-                id="investment-policy-name"
-                onChange={(event) => setPolicyName(event.target.value)}
-                value={policyName}
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="investment-policy-markets">允许市场</FieldLabel>
-              <Input
+        <details>
+          <summary>编辑投资政策 · 保存为新版本</summary>
+          <form onSubmit={(event) => void handleCreatePolicy(event)}>
+            <FieldGroup className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+              <Field className="xl:col-span-2">
+                <FieldLabel htmlFor="investment-policy-name">政策名称</FieldLabel>
+                <Input
+                  id="investment-policy-name"
+                  onChange={(event) => setPolicyName(event.target.value)}
+                  value={policyName}
+                />
+              </Field>
+              <InputField label="允许市场"
                 id="investment-policy-markets"
                 onChange={(event) => setAllowedMarkets(event.target.value)}
                 placeholder="CN,HK,US"
                 value={allowedMarkets}
               />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="investment-policy-min-cash">最低现金（%）</FieldLabel>
-              <Input
+              <InputField label="最低现金（%）"
                 id="investment-policy-min-cash"
                 inputMode="decimal"
                 onChange={(event) => setMinCashPercent(event.target.value)}
                 value={minCashPercent}
               />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="investment-policy-max-cash">最高现金（%）</FieldLabel>
-              <Input
+              <InputField label="最高现金（%）"
                 id="investment-policy-max-cash"
                 inputMode="decimal"
                 onChange={(event) => setMaxCashPercent(event.target.value)}
                 value={maxCashPercent}
               />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="investment-policy-max-position">
-                单一证券上限（%）
-              </FieldLabel>
-              <Input
+              <InputField label="单一证券上限（%）"
                 id="investment-policy-max-position"
                 inputMode="decimal"
                 onChange={(event) => setMaxPositionPercent(event.target.value)}
                 value={maxPositionPercent}
               />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="investment-policy-max-turnover">
-                单次换手上限（%）
-              </FieldLabel>
-              <Input
+              <InputField label="单次换手上限（%）"
                 id="investment-policy-max-turnover"
                 inputMode="decimal"
                 onChange={(event) => setMaxTurnoverPercent(event.target.value)}
                 value={maxTurnoverPercent}
               />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="investment-policy-min-trade">
-                最小调仓权重（%）
-              </FieldLabel>
-              <Input
+              <InputField label="最小调仓权重（%）"
                 id="investment-policy-min-trade"
                 inputMode="decimal"
                 onChange={(event) => setPolicyMinTradePercent(event.target.value)}
                 value={policyMinTradePercent}
               />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="investment-policy-benchmark-market">
-                基准市场
-              </FieldLabel>
-              <Input
+              <InputField label="基准市场"
                 id="investment-policy-benchmark-market"
                 onChange={(event) => setBenchmarkMarket(event.target.value)}
                 placeholder="CN"
                 value={benchmarkMarket}
               />
-            </Field>
-            <Field className="xl:col-span-2">
-              <FieldLabel htmlFor="investment-policy-benchmark-symbol">
-                绩效基准证券
-              </FieldLabel>
-              <Input
-                id="investment-policy-benchmark-symbol"
-                onChange={(event) => setBenchmarkSymbol(event.target.value)}
-                placeholder="例如 000300.SH；留空表示暂不比较基准"
-                value={benchmarkSymbol}
-              />
-            </Field>
-          </FieldGroup>
-          <div className="mt-4">
-            <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
-              <div>
-                <p className="text-sm font-medium text-foreground">交易成本估算</p>
-                <p className="text-xs text-muted-foreground">
-                  1bp = 0.01%。佣金按券商合同维护；监管费用按市场规则逐项计算并随政策版本冻结，实盘成交仍以券商账单为准。
-                </p>
+              <Field className="xl:col-span-2">
+                <FieldLabel htmlFor="investment-policy-benchmark-symbol">
+                  绩效基准证券
+                </FieldLabel>
+                <Input
+                  id="investment-policy-benchmark-symbol"
+                  onChange={(event) => setBenchmarkSymbol(event.target.value)}
+                  placeholder="例如 000300.SH；留空表示暂不比较基准"
+                  value={benchmarkSymbol}
+                />
+              </Field>
+            </FieldGroup>
+            <div className="mt-4">
+              <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <p className="text-sm font-medium text-foreground">交易成本估算</p>
+                  <p className="text-xs text-muted-foreground">
+                    1bp = 0.01%。佣金按券商合同维护；监管费用按市场规则逐项计算并随政策版本冻结，实盘成交仍以券商账单为准。
+                  </p>
+                </div>
+                <Button
+                  onClick={() =>
+                    setTransactionCosts(
+                      DEFAULT_TRANSACTION_COSTS.map((profile) => ({ ...profile })),
+                    )
+                  }
+                  size="sm"
+                  type="button"
+                  variant="ghost"
+                >
+                  恢复市场默认估算
+                </Button>
               </div>
-              <Button
-                onClick={() =>
-                  setTransactionCosts(
-                    DEFAULT_TRANSACTION_COSTS.map((profile) => ({ ...profile })),
-                  )
-                }
-                size="sm"
-                type="button"
-                variant="ghost"
-              >
-                恢复市场默认估算
-              </Button>
-            </div>
-            <div className="grid gap-3 xl:grid-cols-3">
-              {editableMarkets.map((market) => {
-                const profile = costProfileForMarket(market);
-                return (
-                  <Card variant="inset" key={market}>
-                    <CardContent className="p-4">
-                      <div className="mb-3 flex items-center justify-between">
-                        <p className="font-semibold text-foreground">{market}</p>
-                        <StatusPill tone="neutral">市场成本</StatusPill>
-                      </div>
-                      <FieldGroup className="grid gap-3 sm:grid-cols-2">
-                        <Field>
-                          <FieldLabel htmlFor={`cost-${market}-commission`}>
-                            佣金（bp）
-                          </FieldLabel>
-                          <Input
+              <div className="grid gap-3 xl:grid-cols-3">
+                {editableMarkets.map((market) => {
+                  const profile = costProfileForMarket(market);
+                  return (
+                    <Card variant="inset" key={market}>
+                      <CardContent>
+                        <div className="mb-3 flex items-center justify-between">
+                          <p className="font-semibold text-foreground">{market}</p>
+                          <StatusPill tone="neutral">市场成本</StatusPill>
+                        </div>
+                        <FieldGroup layout="pair">
+                          <InputField label="佣金（bp）"
                             id={`cost-${market}-commission`}
                             inputMode="decimal"
                             onChange={(event) =>
@@ -1332,12 +1307,7 @@ export function TradingRebalancePanel({
                             }
                             value={profile.commission_bps}
                           />
-                        </Field>
-                        <Field>
-                          <FieldLabel htmlFor={`cost-${market}-minimum`}>
-                            最低佣金
-                          </FieldLabel>
-                          <Input
+                          <InputField label="最低佣金"
                             id={`cost-${market}-minimum`}
                             inputMode="decimal"
                             onChange={(event) =>
@@ -1347,12 +1317,7 @@ export function TradingRebalancePanel({
                             }
                             value={profile.min_commission}
                           />
-                        </Field>
-                        <Field>
-                          <FieldLabel htmlFor={`cost-${market}-per-unit`}>
-                            每股佣金
-                          </FieldLabel>
-                          <Input
+                          <InputField label="每股佣金"
                             id={`cost-${market}-per-unit`}
                             inputMode="decimal"
                             onChange={(event) =>
@@ -1362,12 +1327,7 @@ export function TradingRebalancePanel({
                             }
                             value={profile.commission_per_unit ?? "0"}
                           />
-                        </Field>
-                        <Field>
-                          <FieldLabel htmlFor={`cost-${market}-maximum`}>
-                            单笔佣金上限
-                          </FieldLabel>
-                          <Input
+                          <InputField label="单笔佣金上限"
                             id={`cost-${market}-maximum`}
                             inputMode="decimal"
                             onChange={(event) =>
@@ -1377,14 +1337,9 @@ export function TradingRebalancePanel({
                             }
                             value={profile.max_commission ?? "0"}
                           />
-                        </Field>
-                        {profile.model_version !== "transaction-cost-v2" ? (
-                          <>
-                            <Field>
-                              <FieldLabel htmlFor={`cost-${market}-buy-tax`}>
-                                买入合并税费（bp）
-                              </FieldLabel>
-                              <Input
+                          {profile.model_version !== "transaction-cost-v2" ? (
+                            <>
+                              <InputField label="买入合并税费（bp）"
                                 id={`cost-${market}-buy-tax`}
                                 inputMode="decimal"
                                 onChange={(event) =>
@@ -1394,12 +1349,7 @@ export function TradingRebalancePanel({
                                 }
                                 value={profile.buy_tax_bps}
                               />
-                            </Field>
-                            <Field>
-                              <FieldLabel htmlFor={`cost-${market}-sell-tax`}>
-                                卖出合并税费（bp）
-                              </FieldLabel>
-                              <Input
+                              <InputField label="卖出合并税费（bp）"
                                 id={`cost-${market}-sell-tax`}
                                 inputMode="decimal"
                                 onChange={(event) =>
@@ -1409,80 +1359,80 @@ export function TradingRebalancePanel({
                                 }
                                 value={profile.sell_tax_bps}
                               />
-                            </Field>
-                          </>
-                        ) : null}
-                        <Field className="sm:col-span-2">
-                          <FieldLabel htmlFor={`cost-${market}-slippage`}>
-                            保守滑点（bp）
-                          </FieldLabel>
-                          <Input
-                            id={`cost-${market}-slippage`}
-                            inputMode="decimal"
-                            onChange={(event) =>
-                              updateTransactionCost(market, {
-                                slippage_bps: event.target.value,
-                              })
-                            }
-                            value={profile.slippage_bps}
-                          />
-                        </Field>
-                      </FieldGroup>
-                      {profile.model_version === "transaction-cost-v2" ? (
-                        <div className="mt-4 border-t border-border pt-3">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <p className="text-xs font-medium text-foreground">
-                              监管费用组件
-                            </p>
-                            <span className="text-xs text-muted-foreground">
-                              {profile.currency} · 规则核验{" "}
-                              {profile.source_as_of ?? "待核验"}
-                            </span>
+                            </>
+                          ) : null}
+                          <Field className="sm:col-span-2">
+                            <FieldLabel htmlFor={`cost-${market}-slippage`}>
+                              保守滑点（bp）
+                            </FieldLabel>
+                            <Input
+                              id={`cost-${market}-slippage`}
+                              inputMode="decimal"
+                              onChange={(event) =>
+                                updateTransactionCost(market, {
+                                  slippage_bps: event.target.value,
+                                })
+                              }
+                              value={profile.slippage_bps}
+                            />
+                          </Field>
+                        </FieldGroup>
+                        {profile.model_version === "transaction-cost-v2" ? (
+                          <div className="mt-4 border-t border-border pt-3">
+                            <InlineGroup justify="between">
+                              <p className="text-xs font-medium text-foreground">
+                                监管费用组件
+                              </p>
+                              <span className="text-xs text-muted-foreground">
+                                {profile.currency} · 规则核验{" "}
+                                {profile.source_as_of ?? "待核验"}
+                              </span>
+                            </InlineGroup>
+                            <dl className="mt-2 grid gap-2">
+                              {(profile.fee_components ?? []).map((component) => (
+                                <div
+                                  className="flex items-start justify-between gap-3 text-xs"
+                                  key={component.code}
+                                >
+                                  <dt className="text-muted-foreground">
+                                    {component.name} ·{" "}
+                                    {component.sides
+                                      .map((side) => (side === "buy" ? "买" : "卖"))
+                                      .join("/")}
+                                  </dt>
+                                  <dd className="text-right text-foreground">
+                                    {component.basis === "notional"
+                                      ? `${component.rate}bp`
+                                      : `${component.rate}/股`}
+                                    {component.maximum !== "0"
+                                      ? ` · 上限 ${component.maximum}`
+                                      : ""}
+                                    {component.rounding_mode === "ceiling"
+                                      ? ` · 向上取整至 ${component.rounding_increment}`
+                                      : ""}
+                                  </dd>
+                                </div>
+                              ))}
+                            </dl>
                           </div>
-                          <dl className="mt-2 grid gap-2">
-                            {(profile.fee_components ?? []).map((component) => (
-                              <div
-                                className="flex items-start justify-between gap-3 text-xs"
-                                key={component.code}
-                              >
-                                <dt className="text-muted-foreground">
-                                  {component.name} ·{" "}
-                                  {component.sides
-                                    .map((side) => (side === "buy" ? "买" : "卖"))
-                                    .join("/")}
-                                </dt>
-                                <dd className="text-right text-foreground">
-                                  {component.basis === "notional"
-                                    ? `${component.rate}bp`
-                                    : `${component.rate}/股`}
-                                  {component.maximum !== "0"
-                                    ? ` · 上限 ${component.maximum}`
-                                    : ""}
-                                  {component.rounding_mode === "ceiling"
-                                    ? ` · 向上取整至 ${component.rounding_increment}`
-                                    : ""}
-                                </dd>
-                              </div>
-                            ))}
-                          </dl>
-                        </div>
-                      ) : (
-                        <p className="mt-3 text-xs text-muted-foreground">
-                          当前为兼容 v1 合并税率；点击“恢复市场默认估算”可升级为逐项费用规则。
-                        </p>
-                      )}
-                    </CardContent>
-                  </Card>
-                );
-              })}
+                        ) : (
+                          <p className="mt-3 text-xs text-muted-foreground">
+                            当前为兼容 v1 合并税率；点击“恢复市场默认估算”可升级为逐项费用规则。
+                          </p>
+                        )}
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-          <div className="mt-3 flex justify-end">
-            <Button disabled={isSubmitting} type="submit" variant="outline">
-              保存政策新版本
-            </Button>
-          </div>
-        </form>
+            <div className="mt-3 flex justify-end">
+              <Button disabled={isSubmitting} type="submit" variant="outline">
+                保存政策新版本
+              </Button>
+            </div>
+          </form>
+        </details>
       </TradingSection>
 
       <TradingSection
@@ -1491,13 +1441,13 @@ export function TradingRebalancePanel({
       >
         {activeRiskBudget ? (
           <Card variant="inset" className="mb-4">
-            <CardContent className="p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardContent>
+              <InlineGroup justify="between">
                 <p className="font-semibold text-foreground">
                   {activeRiskBudget.name} · v{activeRiskBudget.version}
                 </p>
                 <StatusPill tone="ok">当前生效</StatusPill>
-              </div>
+              </InlineGroup>
               <div className="mt-3 flex flex-wrap gap-2 text-sm text-muted-foreground">
                 <PolicyChip
                   label="组合压力损失上限"
@@ -1592,65 +1542,50 @@ export function TradingRebalancePanel({
             </AlertDescription>
           </Alert>
         )}
-        <form onSubmit={(event) => void handleCreateRiskBudget(event)}>
-          <FieldGroup className="grid gap-3 md:grid-cols-3">
-            <Field>
-              <FieldLabel htmlFor="risk-budget-name">预算名称</FieldLabel>
-              <Input
+        <details>
+          <summary>编辑风险预算 · 保存为新版本</summary>
+          <form onSubmit={(event) => void handleCreateRiskBudget(event)}>
+            <FieldGroup className="grid gap-3 md:grid-cols-3">
+              <InputField label="预算名称"
                 id="risk-budget-name"
                 onChange={(event) => setRiskBudgetName(event.target.value)}
                 value={riskBudgetName}
               />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="risk-budget-max-loss">
-                组合压力损失上限（%）
-              </FieldLabel>
-              <Input
+              <InputField label="组合压力损失上限（%）"
                 id="risk-budget-max-loss"
                 inputMode="decimal"
                 onChange={(event) => setMaxStressLossPercent(event.target.value)}
                 value={maxStressLossPercent}
               />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="risk-budget-max-position">
-                单票压力贡献上限（%）
-              </FieldLabel>
-              <Input
+              <InputField label="单票压力贡献上限（%）"
                 id="risk-budget-max-position"
                 inputMode="decimal"
                 onChange={(event) => setMaxPositionStressPercent(event.target.value)}
                 value={maxPositionStressPercent}
               />
-            </Field>
-          </FieldGroup>
-          <div className="mt-4 grid gap-3 lg:grid-cols-2 xl:grid-cols-4">
-            <Card variant="inset">
-              <CardContent className="flex flex-col gap-3 p-4">
-                <div className="flex items-start gap-3 text-sm">
-                  <Checkbox
-                    checked={enforceCovarianceRisk}
-                    id="risk-budget-covariance"
-                    onCheckedChange={(checked) =>
-                      setEnforceCovarianceRisk(checked === true)
-                    }
-                  />
-                  <div>
-                    <FieldLabel className="cursor-pointer" htmlFor="risk-budget-covariance">
-                      启用协方差风险硬门禁
-                    </FieldLabel>
-                    <p className="mt-1 text-muted-foreground">
-                      要求目标专属的当日 Ledoit–Wolf 风险快照，并在审批与转单时复核。
-                    </p>
+            </FieldGroup>
+            <CardGrid embedded className="mt-4" aria-label="调仓明细" layout="fields">
+              <Card variant="inset">
+                <CardContent layout="stack" spacing="compact">
+                  <div className="flex items-start gap-3 text-sm">
+                    <Checkbox
+                      checked={enforceCovarianceRisk}
+                      id="risk-budget-covariance"
+                      onCheckedChange={(checked) =>
+                        setEnforceCovarianceRisk(checked === true)
+                      }
+                    />
+                    <div>
+                      <FieldLabel className="cursor-pointer" htmlFor="risk-budget-covariance">
+                        启用协方差风险硬门禁
+                      </FieldLabel>
+                      <p className="mt-1 text-muted-foreground">
+                        要求目标专属的当日 Ledoit–Wolf 风险快照，并在审批与转单时复核。
+                      </p>
+                    </div>
                   </div>
-                </div>
-                <FieldGroup className="grid gap-3 sm:grid-cols-3">
-                  <Field>
-                    <FieldLabel htmlFor="risk-budget-max-volatility">
-                      年化波动率上限（%）
-                    </FieldLabel>
-                    <Input
+                  <FieldGroup layout="triple">
+                    <InputField label="年化波动率上限（%）"
                       id="risk-budget-max-volatility"
                       inputMode="decimal"
                       onChange={(event) =>
@@ -1658,23 +1593,13 @@ export function TradingRebalancePanel({
                       }
                       value={maxAnnualizedVolatilityPercent}
                     />
-                  </Field>
-                  <Field>
-                    <FieldLabel htmlFor="risk-budget-max-var">
-                      单日 VaR 上限（%）
-                    </FieldLabel>
-                    <Input
+                    <InputField label="单日 VaR 上限（%）"
                       id="risk-budget-max-var"
                       inputMode="decimal"
                       onChange={(event) => setMaxDailyVarPercent(event.target.value)}
                       value={maxDailyVarPercent}
                     />
-                  </Field>
-                  <Field>
-                    <FieldLabel htmlFor="risk-budget-max-hhi">
-                      集中度 HHI 上限（%）
-                    </FieldLabel>
-                    <Input
+                    <InputField label="集中度 HHI 上限（%）"
                       id="risk-budget-max-hhi"
                       inputMode="decimal"
                       onChange={(event) =>
@@ -1682,44 +1607,34 @@ export function TradingRebalancePanel({
                       }
                       value={maxConcentrationHhiPercent}
                     />
-                  </Field>
-                </FieldGroup>
-              </CardContent>
-            </Card>
-            <Card variant="inset">
-              <CardContent className="flex flex-col gap-3 p-4">
-                <div className="flex items-start gap-3 text-sm">
-                  <Checkbox
-                    checked={enforceLiquidity}
-                    id="risk-budget-liquidity"
-                    onCheckedChange={(checked) => setEnforceLiquidity(checked === true)}
-                  />
-                  <div>
-                    <FieldLabel className="cursor-pointer" htmlFor="risk-budget-liquidity">
-                      启用流动性退出硬门禁
-                    </FieldLabel>
-                    <p className="mt-1 text-muted-foreground">
-                      按历史平均成交量限制参与率，并阻止无法在期限内退出的持仓。
-                    </p>
+                  </FieldGroup>
+                </CardContent>
+              </Card>
+              <Card variant="inset">
+                <CardContent layout="stack" spacing="compact">
+                  <div className="flex items-start gap-3 text-sm">
+                    <Checkbox
+                      checked={enforceLiquidity}
+                      id="risk-budget-liquidity"
+                      onCheckedChange={(checked) => setEnforceLiquidity(checked === true)}
+                    />
+                    <div>
+                      <FieldLabel className="cursor-pointer" htmlFor="risk-budget-liquidity">
+                        启用流动性退出硬门禁
+                      </FieldLabel>
+                      <p className="mt-1 text-muted-foreground">
+                        按历史平均成交量限制参与率，并阻止无法在期限内退出的持仓。
+                      </p>
+                    </div>
                   </div>
-                </div>
-                <FieldGroup className="grid gap-3 sm:grid-cols-3">
-                  <Field>
-                    <FieldLabel htmlFor="risk-budget-liquidity-window">
-                      回看交易日
-                    </FieldLabel>
-                    <Input
+                  <FieldGroup layout="triple">
+                    <InputField label="回看交易日"
                       id="risk-budget-liquidity-window"
                       inputMode="numeric"
                       onChange={(event) => setLiquidityLookbackDays(event.target.value)}
                       value={liquidityLookbackDays}
                     />
-                  </Field>
-                  <Field>
-                    <FieldLabel htmlFor="risk-budget-participation">
-                      成交量参与率（%）
-                    </FieldLabel>
-                    <Input
+                    <InputField label="成交量参与率（%）"
                       id="risk-budget-participation"
                       inputMode="decimal"
                       onChange={(event) =>
@@ -1727,72 +1642,62 @@ export function TradingRebalancePanel({
                       }
                       value={maxDailyParticipationPercent}
                     />
-                  </Field>
-                  <Field>
-                    <FieldLabel htmlFor="risk-budget-exit-days">
-                      最大退出天数
-                    </FieldLabel>
-                    <Input
+                    <InputField label="最大退出天数"
                       id="risk-budget-exit-days"
                       inputMode="decimal"
                       onChange={(event) => setMaxPositionExitDays(event.target.value)}
                       value={maxPositionExitDays}
                     />
-                  </Field>
-                </FieldGroup>
-              </CardContent>
-            </Card>
-            <Card variant="inset">
-              <CardContent className="flex flex-col gap-3 p-4">
-                <div className="flex items-start gap-3 text-sm">
-                  <Checkbox
-                    checked={enforceExposureLimits}
-                    id="risk-budget-exposure-limits"
-                    onCheckedChange={(checked) =>
-                      setEnforceExposureLimits(checked === true)
-                    }
-                  />
-                  <div>
-                    <FieldLabel className="cursor-pointer" htmlFor="risk-budget-exposure-limits">
-                      启用行业与币种硬门禁
-                    </FieldLabel>
-                    <p className="mt-1 text-muted-foreground">
-                      行业使用截至目标日可知的正式一级分类；ETF 优先使用七日内正式
-                      每日组合持仓，其次使用稳定 index_code 的同源指数代理；PCF
-                      仅作申赎证据，缺失合格证据时失败关闭。
-                    </p>
+                  </FieldGroup>
+                </CardContent>
+              </Card>
+              <Card variant="inset">
+                <CardContent layout="stack" spacing="compact">
+                  <div className="flex items-start gap-3 text-sm">
+                    <Checkbox
+                      checked={enforceExposureLimits}
+                      id="risk-budget-exposure-limits"
+                      onCheckedChange={(checked) =>
+                        setEnforceExposureLimits(checked === true)
+                      }
+                    />
+                    <div>
+                      <FieldLabel className="cursor-pointer" htmlFor="risk-budget-exposure-limits">
+                        启用行业与币种硬门禁
+                      </FieldLabel>
+                      <p className="mt-1 text-muted-foreground">
+                        行业使用截至目标日可知的正式一级分类；ETF 优先使用七日内正式
+                        每日组合持仓，其次使用稳定 index_code 的同源指数代理；PCF
+                        仅作申赎证据，缺失合格证据时失败关闭。
+                      </p>
+                    </div>
                   </div>
-                </div>
-                <FieldGroup className="grid gap-3 sm:grid-cols-3">
-                  <Field>
-                    <FieldLabel htmlFor="risk-budget-industry-scheme">
-                      行业分类体系
-                    </FieldLabel>
-                    <Select
-                      onValueChange={setIndustryClassificationScheme}
-                      value={industryClassificationScheme}
-                    >
-                      <SelectTrigger id="risk-budget-industry-scheme">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          <SelectItem value="TUSHARE_INDUSTRY">
-                            TuShare 行业
-                          </SelectItem>
-                          <SelectItem value="SW">申万行业</SelectItem>
-                          <SelectItem value="GICS">
-                            GICS（需正式数据）
-                          </SelectItem>
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                  <Field>
-                    <FieldLabel htmlFor="risk-budget-max-industry">
-                      单一行业上限（%）
-                    </FieldLabel>
-                    <Input
+                  <FieldGroup layout="triple">
+                    <Field>
+                      <FieldLabel htmlFor="risk-budget-industry-scheme">
+                        行业分类体系
+                      </FieldLabel>
+                      <Select
+                        onValueChange={setIndustryClassificationScheme}
+                        value={industryClassificationScheme}
+                      >
+                        <SelectTrigger id="risk-budget-industry-scheme">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectGroup>
+                            <SelectItem value="TUSHARE_INDUSTRY">
+                              TuShare 行业
+                            </SelectItem>
+                            <SelectItem value="SW">申万行业</SelectItem>
+                            <SelectItem value="GICS">
+                              GICS（需正式数据）
+                            </SelectItem>
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
+                    </Field>
+                    <InputField label="单一行业上限（%）"
                       id="risk-budget-max-industry"
                       inputMode="decimal"
                       onChange={(event) =>
@@ -1800,12 +1705,7 @@ export function TradingRebalancePanel({
                       }
                       value={maxIndustryWeightPercent}
                     />
-                  </Field>
-                  <Field>
-                    <FieldLabel htmlFor="risk-budget-max-currency">
-                      单一币种上限（%）
-                    </FieldLabel>
-                    <Input
+                    <InputField label="单一币种上限（%）"
                       id="risk-budget-max-currency"
                       inputMode="decimal"
                       onChange={(event) =>
@@ -1813,271 +1713,271 @@ export function TradingRebalancePanel({
                       }
                       value={maxCurrencyWeightPercent}
                     />
-                  </Field>
-                </FieldGroup>
-              </CardContent>
-            </Card>
-            <Card variant="inset">
-              <CardContent className="flex flex-col gap-3 p-4">
-                <div className="flex items-start gap-3 text-sm">
-                  <Checkbox
-                    checked={enforceFactorLimits}
-                    id="risk-budget-factor-limits"
-                    onCheckedChange={(checked) =>
-                      setEnforceFactorLimits(checked === true)
-                    }
-                  />
-                  <div>
-                    <FieldLabel className="cursor-pointer" htmlFor="risk-budget-factor-limits">
-                      启用因子暴露硬门禁
-                    </FieldLabel>
-                    <p className="mt-1 text-muted-foreground">
-                      使用 WealthQuant 内置价格风格与市场 Beta 风险模型。
-                    </p>
-                  </div>
-                </div>
-                <Field>
-                  <FieldLabel htmlFor="risk-budget-factor-model">
-                    因子模型
-                  </FieldLabel>
-                  <Select
-                    onValueChange={(modelCode) => {
-                      const nextCatalog = factorCatalogForModel(modelCode);
-                      setFactorModelCode(modelCode);
-                      setFactorLimitDrafts(
-                        defaultFactorLimitDrafts(nextCatalog),
-                      );
-                    }}
-                    value={factorModelCode}
-                  >
-                    <SelectTrigger id="risk-budget-factor-model">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectGroup>
-                        <SelectItem value="WEALTHQUANT_STYLE_RISK_V2">
-                          内置价格风格与市场 Beta
-                        </SelectItem>
-                        {factorModelCode === "WEALTHQUANT_PRICE_STYLE_V1" ? (
-                          <SelectItem value="WEALTHQUANT_PRICE_STYLE_V1">
-                            历史价格风格 V1（仅重放）
-                          </SelectItem>
-                        ) : null}
-                      </SelectGroup>
-                    </SelectContent>
-                  </Select>
-                </Field>
-                {enforceFactorLimits &&
-                factorLimitDrafts.some(
-                  (item) => item.factorCode === "market_beta_252d",
-                ) &&
-                !activePolicy?.benchmark_instrument_id ? (
-                  <Alert className="border-warning/30 bg-warning/5">
-                    <AlertTitle>市场 Beta 尚无正式基准</AlertTitle>
-                    <AlertDescription>
-                      请先在投资政策填写并保存基准市场和证券代码，否则保存目标时会失败关闭。
-                    </AlertDescription>
-                  </Alert>
-                ) : null}
-                <FieldGroup className="flex flex-col gap-3">
-                  {factorLimitDrafts.map((draft) => {
-                    const label = factorLabel(draft.factorCode, factorCatalog);
-                    const unitLabel =
-                      factorDefinition(draft.factorCode, factorCatalog)
-                        ?.unitLabel ?? "值";
-                    return (
-                      <Card variant="flat" key={draft.id}>
-                        <CardContent className="flex flex-col gap-3 p-3">
-                          <div className="flex items-end gap-2">
-                            <Field className="min-w-0 flex-1">
-                              <FieldLabel htmlFor={`factor-code-${draft.id}`}>
-                                因子
-                              </FieldLabel>
-                              <Select
-                                onValueChange={(factorCode) => {
-                                  const replacement = factorLimitDraft(
-                                    factorCode,
-                                    factorCatalog,
-                                  );
-                                  setFactorLimitDrafts((current) =>
-                                    current.map((item) =>
-                                      item.id === draft.id
-                                        ? { ...replacement, id: item.id }
-                                        : item,
-                                    ),
-                                  );
-                                }}
-                                value={draft.factorCode}
-                              >
-                                <SelectTrigger id={`factor-code-${draft.id}`}>
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectGroup>
-                                    {factorCatalog.map((item) => (
-                                      <SelectItem key={item.code} value={item.code}>
-                                        {item.label}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectGroup>
-                                </SelectContent>
-                              </Select>
-                            </Field>
-                            <Button
-                              aria-label={`删除 ${label} 限制`}
-                              disabled={factorLimitDrafts.length === 1}
-                              onClick={() =>
-                                setFactorLimitDrafts((current) =>
-                                  current.filter((item) => item.id !== draft.id),
-                                )
-                              }
-                              size="icon"
-                              type="button"
-                              variant="ghost"
-                            >
-                              <Trash2 className="size-4" />
-                            </Button>
-                          </div>
-                          <FieldGroup className="grid gap-2 sm:grid-cols-2">
-                            <Field>
-                              <FieldLabel htmlFor={`factor-min-${draft.id}`}>
-                                {label}下限（{unitLabel}）
-                              </FieldLabel>
-                              <Input
-                                id={`factor-min-${draft.id}`}
-                                inputMode="decimal"
-                                onChange={(event) =>
-                                  setFactorLimitDrafts((current) =>
-                                    current.map((item) =>
-                                      item.id === draft.id
-                                        ? {
-                                            ...item,
-                                            minimumValue: event.target.value,
-                                          }
-                                        : item,
-                                    ),
-                                  )
-                                }
-                                placeholder="不限制"
-                                value={draft.minimumValue}
-                              />
-                            </Field>
-                            <Field>
-                              <FieldLabel htmlFor={`factor-max-${draft.id}`}>
-                                {label}上限（{unitLabel}）
-                              </FieldLabel>
-                              <Input
-                                id={`factor-max-${draft.id}`}
-                                inputMode="decimal"
-                                onChange={(event) =>
-                                  setFactorLimitDrafts((current) =>
-                                    current.map((item) =>
-                                      item.id === draft.id
-                                        ? {
-                                            ...item,
-                                            maximumValue: event.target.value,
-                                          }
-                                        : item,
-                                    ),
-                                  )
-                                }
-                                placeholder="不限制"
-                                value={draft.maximumValue}
-                              />
-                            </Field>
-                          </FieldGroup>
-                        </CardContent>
-                      </Card>
-                    );
-                  })}
-                  <div className="flex items-end gap-2">
-                    <Field className="flex-1">
-                      <FieldLabel htmlFor="risk-budget-factor-max-age">
-                        最大陈旧天数
+                  </FieldGroup>
+                </CardContent>
+              </Card>
+              <Card variant="inset">
+                <CardContent layout="stack" spacing="compact">
+                  <div className="flex items-start gap-3 text-sm">
+                    <Checkbox
+                      checked={enforceFactorLimits}
+                      id="risk-budget-factor-limits"
+                      onCheckedChange={(checked) =>
+                        setEnforceFactorLimits(checked === true)
+                      }
+                    />
+                    <div>
+                      <FieldLabel className="cursor-pointer" htmlFor="risk-budget-factor-limits">
+                        启用因子暴露硬门禁
                       </FieldLabel>
-                      <Input
-                        id="risk-budget-factor-max-age"
-                        inputMode="numeric"
-                        onChange={(event) =>
-                          setFactorExposureMaxAgeDays(event.target.value)
-                        }
-                        value={factorExposureMaxAgeDays}
-                      />
-                    </Field>
-                    <Button
-                      disabled={factorLimitDrafts.length >= factorCatalog.length}
-                      onClick={() => {
-                        const used = new Set(
-                          factorLimitDrafts.map((item) => item.factorCode),
-                        );
-                        const next = factorCatalog.find(
-                          (item) => !used.has(item.code),
-                        );
-                        if (next) {
-                          setFactorLimitDrafts((current) => [
-                            ...current,
-                            factorLimitDraft(next.code, factorCatalog),
-                          ]);
-                        }
-                      }}
-                      type="button"
-                      variant="outline"
-                    >
-                      <Plus className="size-4" />
-                      添加限制
-                    </Button>
+                      <p className="mt-1 text-muted-foreground">
+                        使用 WealthQuant 内置价格风格与市场 Beta 风险模型。
+                      </p>
+                    </div>
                   </div>
-                </FieldGroup>
-                <p className="text-xs text-muted-foreground">
-                  模型：{factorModelCode}
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-          <div className="mt-4 grid gap-3 md:grid-cols-3">
-            {editableMarkets.map((market) => {
-              const shock = shockForMarket(market);
-              return (
-                <Field key={market}>
-                  <FieldLabel htmlFor={`risk-budget-shock-${market}`}>
-                    {market} 压力冲击（%）
-                  </FieldLabel>
-                  <Input
-                    id={`risk-budget-shock-${market}`}
-                    inputMode="decimal"
-                    onChange={(event) =>
-                      updateMarketShock(
-                        market,
-                        event.target.value === ""
-                          ? ""
-                          : String(Number(event.target.value) / 100),
-                      )
-                    }
-                    value={
-                      shock.shock === "" ? "" : String(Number(shock.shock) * 100)
-                    }
-                  />
-                </Field>
-              );
-            })}
-          </div>
-          <div className="mt-3 flex flex-wrap justify-end gap-2">
-            <Button
-              onClick={() =>
-                setMarketShocks(
-                  DEFAULT_MARKET_SHOCKS.map((shock) => ({ ...shock })),
-                )
-              }
-              type="button"
-              variant="ghost"
-            >
-              恢复默认压力情景
-            </Button>
-            <Button disabled={isSubmitting} type="submit" variant="outline">
-              保存风险预算新版本
-            </Button>
-          </div>
-        </form>
+                  <Field>
+                    <FieldLabel htmlFor="risk-budget-factor-model">
+                      因子模型
+                    </FieldLabel>
+                    <Select
+                      onValueChange={(modelCode) => {
+                        const nextCatalog = factorCatalogForModel(modelCode);
+                        setFactorModelCode(modelCode);
+                        setFactorLimitDrafts(
+                          defaultFactorLimitDrafts(nextCatalog),
+                        );
+                      }}
+                      value={factorModelCode}
+                    >
+                      <SelectTrigger id="risk-budget-factor-model">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          <SelectItem value="WEALTHQUANT_STYLE_RISK_V2">
+                            内置价格风格与市场 Beta
+                          </SelectItem>
+                          {factorModelCode === "WEALTHQUANT_PRICE_STYLE_V1" ? (
+                            <SelectItem value="WEALTHQUANT_PRICE_STYLE_V1">
+                              历史价格风格 V1（仅重放）
+                            </SelectItem>
+                          ) : null}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                  {enforceFactorLimits &&
+                  factorLimitDrafts.some(
+                    (item) => item.factorCode === "market_beta_252d",
+                  ) &&
+                  !activePolicy?.benchmark_instrument_id ? (
+                    <Alert className="border-warning/30 bg-warning/5">
+                      <AlertTitle>市场 Beta 尚无正式基准</AlertTitle>
+                      <AlertDescription>
+                        请先在投资政策填写并保存基准市场和证券代码，否则保存目标时会失败关闭。
+                      </AlertDescription>
+                    </Alert>
+                  ) : null}
+                  <FieldGroup className="flex flex-col gap-3">
+                    {factorLimitDrafts.map((draft) => {
+                      const label = factorLabel(draft.factorCode, factorCatalog);
+                      const unitLabel =
+                        factorDefinition(draft.factorCode, factorCatalog)
+                          ?.unitLabel ?? "值";
+                      return (
+                        <Card variant="flat" key={draft.id}>
+                          <CardContent layout="stack" spacing="compact">
+                            <div className="flex items-end gap-2">
+                              <Field className="min-w-0 flex-1">
+                                <FieldLabel htmlFor={`factor-code-${draft.id}`}>
+                                  因子
+                                </FieldLabel>
+                                <Select
+                                  onValueChange={(factorCode) => {
+                                    const replacement = factorLimitDraft(
+                                      factorCode,
+                                      factorCatalog,
+                                    );
+                                    setFactorLimitDrafts((current) =>
+                                      current.map((item) =>
+                                        item.id === draft.id
+                                          ? { ...replacement, id: item.id }
+                                          : item,
+                                      ),
+                                    );
+                                  }}
+                                  value={draft.factorCode}
+                                >
+                                  <SelectTrigger id={`factor-code-${draft.id}`}>
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectGroup>
+                                      {factorCatalog.map((item) => (
+                                        <SelectItem key={item.code} value={item.code}>
+                                          {item.label}
+                                        </SelectItem>
+                                      ))}
+                                    </SelectGroup>
+                                  </SelectContent>
+                                </Select>
+                              </Field>
+                              <Button
+                                aria-label={`删除 ${label} 限制`}
+                                disabled={factorLimitDrafts.length === 1}
+                                onClick={() =>
+                                  setFactorLimitDrafts((current) =>
+                                    current.filter((item) => item.id !== draft.id),
+                                  )
+                                }
+                                size="icon"
+                                type="button"
+                                variant="ghost"
+                              >
+                                <Trash2 className="size-4" />
+                              </Button>
+                            </div>
+                            <FieldGroup layout="pair" className="gap-2">
+                              <Field>
+                                <FieldLabel htmlFor={`factor-min-${draft.id}`}>
+                                  {label}下限（{unitLabel}）
+                                </FieldLabel>
+                                <Input
+                                  id={`factor-min-${draft.id}`}
+                                  inputMode="decimal"
+                                  onChange={(event) =>
+                                    setFactorLimitDrafts((current) =>
+                                      current.map((item) =>
+                                        item.id === draft.id
+                                          ? {
+                                              ...item,
+                                              minimumValue: event.target.value,
+                                            }
+                                          : item,
+                                      ),
+                                    )
+                                  }
+                                  placeholder="不限制"
+                                  value={draft.minimumValue}
+                                />
+                              </Field>
+                              <Field>
+                                <FieldLabel htmlFor={`factor-max-${draft.id}`}>
+                                  {label}上限（{unitLabel}）
+                                </FieldLabel>
+                                <Input
+                                  id={`factor-max-${draft.id}`}
+                                  inputMode="decimal"
+                                  onChange={(event) =>
+                                    setFactorLimitDrafts((current) =>
+                                      current.map((item) =>
+                                        item.id === draft.id
+                                          ? {
+                                              ...item,
+                                              maximumValue: event.target.value,
+                                            }
+                                          : item,
+                                      ),
+                                    )
+                                  }
+                                  placeholder="不限制"
+                                  value={draft.maximumValue}
+                                />
+                              </Field>
+                            </FieldGroup>
+                          </CardContent>
+                        </Card>
+                      );
+                    })}
+                    <div className="flex items-end gap-2">
+                      <Field className="flex-1">
+                        <FieldLabel htmlFor="risk-budget-factor-max-age">
+                          最大陈旧天数
+                        </FieldLabel>
+                        <Input
+                          id="risk-budget-factor-max-age"
+                          inputMode="numeric"
+                          onChange={(event) =>
+                            setFactorExposureMaxAgeDays(event.target.value)
+                          }
+                          value={factorExposureMaxAgeDays}
+                        />
+                      </Field>
+                      <Button
+                        disabled={factorLimitDrafts.length >= factorCatalog.length}
+                        onClick={() => {
+                          const used = new Set(
+                            factorLimitDrafts.map((item) => item.factorCode),
+                          );
+                          const next = factorCatalog.find(
+                            (item) => !used.has(item.code),
+                          );
+                          if (next) {
+                            setFactorLimitDrafts((current) => [
+                              ...current,
+                              factorLimitDraft(next.code, factorCatalog),
+                            ]);
+                          }
+                        }}
+                        type="button"
+                        variant="outline"
+                      >
+                        <Plus className="size-4" />
+                        添加限制
+                      </Button>
+                    </div>
+                  </FieldGroup>
+                  <p className="text-xs text-muted-foreground">
+                    模型：{factorModelCode}
+                  </p>
+                </CardContent>
+              </Card>
+            </CardGrid>
+            <div className="mt-4 grid gap-3 md:grid-cols-3">
+              {editableMarkets.map((market) => {
+                const shock = shockForMarket(market);
+                return (
+                  <Field key={market}>
+                    <FieldLabel htmlFor={`risk-budget-shock-${market}`}>
+                      {market} 压力冲击（%）
+                    </FieldLabel>
+                    <Input
+                      id={`risk-budget-shock-${market}`}
+                      inputMode="decimal"
+                      onChange={(event) =>
+                        updateMarketShock(
+                          market,
+                          event.target.value === ""
+                            ? ""
+                            : String(Number(event.target.value) / 100),
+                        )
+                      }
+                      value={
+                        shock.shock === "" ? "" : String(Number(shock.shock) * 100)
+                      }
+                    />
+                  </Field>
+                );
+              })}
+            </div>
+            <div className="mt-3 flex flex-wrap justify-end gap-2">
+              <Button
+                onClick={() =>
+                  setMarketShocks(
+                    DEFAULT_MARKET_SHOCKS.map((shock) => ({ ...shock })),
+                  )
+                }
+                type="button"
+                variant="ghost"
+              >
+                恢复默认压力情景
+              </Button>
+              <Button disabled={isSubmitting} type="submit" variant="outline">
+                保存风险预算新版本
+              </Button>
+            </div>
+          </form>
+        </details>
       </TradingSection>
 
       <TradingSection
@@ -2085,79 +1985,61 @@ export function TradingRebalancePanel({
         title="目标组合"
       >
         <form className="flex flex-col gap-4" onSubmit={(event) => void handleCreateTarget(event)}>
-          <div className="flex flex-wrap items-end justify-between gap-3">
+          <InlineGroup align="end" justify="between" spacing="default">
             <FieldGroup className="grid flex-1 gap-3 md:grid-cols-[1.1fr_0.7fr_1.4fr]">
-              <Field>
-                <FieldLabel htmlFor="rebalance-target-name">目标名称</FieldLabel>
-                <Input
-                  id="rebalance-target-name"
-                  onChange={(event) => setName(event.target.value)}
-                  value={name}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="rebalance-cash-weight">现金权重（%）</FieldLabel>
-                <Input
-                  id="rebalance-cash-weight"
-                  inputMode="decimal"
-                  onChange={(event) => setCashWeightPercent(event.target.value)}
-                  value={cashWeightPercent}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="rebalance-rationale">调整理由</FieldLabel>
-                <Input
-                  id="rebalance-rationale"
-                  onChange={(event) => setRationale(event.target.value)}
-                  placeholder="例如：降低集中度，恢复战略资产配置"
-                  value={rationale}
-                />
-              </Field>
+              <InputField label="目标名称"
+                id="rebalance-target-name"
+                onChange={(event) => setName(event.target.value)}
+                value={name}
+              />
+              <InputField label="现金权重（%）"
+                id="rebalance-cash-weight"
+                inputMode="decimal"
+                onChange={(event) => setCashWeightPercent(event.target.value)}
+                value={cashWeightPercent}
+              />
+              <InputField label="调整理由"
+                id="rebalance-rationale"
+                onChange={(event) => setRationale(event.target.value)}
+                placeholder="例如：降低集中度，恢复战略资产配置"
+                value={rationale}
+              />
             </FieldGroup>
             <Button onClick={importCurrentPositions} type="button" variant="outline">
               从当前持仓载入
             </Button>
-          </div>
+          </InlineGroup>
 
-          <div className="flex flex-col gap-2">
+          <ContentLayout spacing="tight">
               {allocations.map((allocation) => (
               <div
                 className="grid gap-2 md:grid-cols-[0.7fr_1.2fr_0.8fr_auto] md:items-end"
                 key={allocation.id}
               >
-                <Field>
-                  <FieldLabel htmlFor={`rebalance-market-${allocation.id}`}>市场</FieldLabel>
-                  <Input
-                    id={`rebalance-market-${allocation.id}`}
-                    onChange={(event) =>
-                      updateAllocation(allocation.id, { market: event.target.value })
-                    }
-                    value={allocation.market}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor={`rebalance-symbol-${allocation.id}`}>证券代码</FieldLabel>
-                  <Input
-                    id={`rebalance-symbol-${allocation.id}`}
-                    onChange={(event) =>
-                      updateAllocation(allocation.id, { symbol: event.target.value })
-                    }
-                    value={allocation.symbol}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor={`rebalance-weight-${allocation.id}`}>目标权重（%）</FieldLabel>
-                  <Input
-                    id={`rebalance-weight-${allocation.id}`}
-                    inputMode="decimal"
-                    onChange={(event) =>
-                      updateAllocation(allocation.id, { weightPercent: event.target.value })
-                    }
-                    value={allocation.weightPercent}
-                  />
-                </Field>
+                <InputField label="市场"
+                  id={`rebalance-market-${allocation.id}`}
+                  onChange={(event) =>
+                    updateAllocation(allocation.id, { market: event.target.value })
+                  }
+                  value={allocation.market}
+                />
+                <InputField label="证券代码"
+                  id={`rebalance-symbol-${allocation.id}`}
+                  onChange={(event) =>
+                    updateAllocation(allocation.id, { symbol: event.target.value })
+                  }
+                  value={allocation.symbol}
+                />
+                <InputField label="目标权重（%）"
+                  id={`rebalance-weight-${allocation.id}`}
+                  inputMode="decimal"
+                  onChange={(event) =>
+                    updateAllocation(allocation.id, { weightPercent: event.target.value })
+                  }
+                  value={allocation.weightPercent}
+                />
                 <Button
-                  aria-label={`删除 ${allocation.symbol || "空白"} 配置`}
+                  aria-label={`删除 ${stockLabel(allocation.symbol || "空白")} 配置`}
                   disabled={allocations.length === 1}
                   onClick={() =>
                     setAllocations((current) =>
@@ -2172,9 +2054,9 @@ export function TradingRebalancePanel({
                 </Button>
               </div>
               ))}
-            </div>
+            </ContentLayout>
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <InlineGroup justify="between" spacing="default">
             <Button
               onClick={() =>
                 setAllocations((current) => [...current, emptyAllocation()])
@@ -2185,15 +2067,15 @@ export function TradingRebalancePanel({
               <Plus className="mr-2 size-4" />
               添加证券
             </Button>
-            <div className="flex flex-wrap items-center gap-3">
+            <InlineGroup spacing="default">
               <StatusPill tone={Math.abs(totalWeightPercent - 100) <= 0.000001 ? "ok" : "degraded"}>
                 权重合计 {totalWeightPercent.toFixed(4)}%
               </StatusPill>
               <Button disabled={isSubmitting} type="submit">
                 保存目标版本
               </Button>
-            </div>
-          </div>
+            </InlineGroup>
+          </InlineGroup>
         </form>
       </TradingSection>
 
@@ -2206,7 +2088,7 @@ export function TradingRebalancePanel({
           <EmptyState title="尚无目标组合">先保存一个目标组合版本，再计算再平衡建议。</EmptyState>
         ) : null}
         {targets.length > 0 ? (
-          <div className="flex flex-col gap-4">
+          <ContentLayout>
             <FieldGroup className="grid gap-3 md:grid-cols-[1.4fr_0.7fr_auto_auto] md:items-end">
               <Field>
                 <FieldLabel htmlFor="rebalance-target-version">目标版本</FieldLabel>
@@ -2238,15 +2120,12 @@ export function TradingRebalancePanel({
                   </SelectContent>
                 </Select>
               </Field>
-              <Field>
-                <FieldLabel htmlFor="rebalance-min-trade-weight">最小调仓阈值（%）</FieldLabel>
-                <Input
-                  id="rebalance-min-trade-weight"
-                  inputMode="decimal"
-                  onChange={(event) => setMinTradeWeightPercent(event.target.value)}
-                  value={minTradeWeightPercent}
-                />
-              </Field>
+              <InputField label="最小调仓阈值（%）"
+                id="rebalance-min-trade-weight"
+                inputMode="decimal"
+                onChange={(event) => setMinTradeWeightPercent(event.target.value)}
+                value={minTradeWeightPercent}
+              />
               <Button
                 disabled={
                   isSubmitting ||
@@ -2415,7 +2294,7 @@ export function TradingRebalancePanel({
               />
               </>
             ) : null}
-          </div>
+          </ContentLayout>
         ) : null}
       </TradingSection>
     </>

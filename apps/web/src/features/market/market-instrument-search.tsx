@@ -1,7 +1,8 @@
 "use client";
 
+import { useStockLabel } from "@/features/market/stock-label";
 import { useQuery } from "@tanstack/react-query";
-import { Search } from "lucide-react";
+import { ChartCandlestick, Search } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -57,6 +58,7 @@ export function MarketInstrumentSearch({ scope, onSelect, label = "搜索标的"
   stockGroupActions?: boolean;
   onGroupNavigate?: () => void;
 }) {
+  const stockLabel = useStockLabel();
   const { accessToken, user } = useSession();
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -152,7 +154,7 @@ export function MarketInstrumentSearch({ scope, onSelect, label = "搜索标的"
         {results.map((item) => <li key={`${item.kind}:${item.symbol}`} className="flex min-w-0 items-center gap-1 pr-1">
           <Button type="button" variant="ghost" data-search-result="" disabled={isOptionDisabled?.(item)}
             className="h-auto min-h-11 min-w-0 flex-1 justify-start gap-2 px-2 py-1.5 text-left"
-            onClick={() => select(item)}>{item === fallback ? `按代码选择 ${item.symbol}` : <MarketSearchMatch item={item} />}</Button>
+            onClick={() => select(item)}>{item === fallback ? `按代码选择 ${item.kind === "stock" ? stockLabel(item.symbol) : item.symbol}` : <MarketSearchMatch item={item} />}</Button>
           {item.kind === "stock" ? <MarketStockGroupActions symbol={item.symbol} name={item.name} iconOnly
             onNavigate={onGroupNavigate} /> : null}
         </li>)}
@@ -172,7 +174,7 @@ export function MarketInstrumentSearch({ scope, onSelect, label = "搜索标的"
           {searching && results.length ? <CommandGroup>
             {results.map((item) => <CommandItem key={`${item.kind}:${item.symbol}`} value={`${item.kind}:${item.symbol}`}
               disabled={isOptionDisabled?.(item)} onSelect={() => select(item)} className="items-center gap-3 px-2.5 py-2">
-              {item === fallback ? `按代码选择 ${item.symbol}` : <MarketSearchMatch item={item} />}
+              {item === fallback ? `按代码选择 ${item.kind === "stock" ? stockLabel(item.symbol) : item.symbol}` : <MarketSearchMatch item={item} />}
             </CommandItem>)}
           </CommandGroup> : feedback}
         </CommandList>
@@ -198,7 +200,7 @@ function MarketSearchMatch({ item }: { item: MarketInstrumentMatch }) {
   </>;
 }
 
-export function MarketInstrumentSearchButton({ initialScope = "all", compact = false }: { initialScope?: MarketSearchScope; compact?: boolean }) {
+export function MarketInstrumentSearchButton({ initialScope = "all", globalSearch = false }: { initialScope?: MarketSearchScope; globalSearch?: boolean }) {
   const details = useInstrumentMarketDialog();
   const [open, setOpen] = useState(false);
   const [scope, setScope] = useState(initialScope);
@@ -206,7 +208,7 @@ export function MarketInstrumentSearchButton({ initialScope = "all", compact = f
   const scopeId = useId();
 
   useEffect(() => {
-    if (!details) return;
+    if (!details || !globalSearch) return;
     function shortcut(event: KeyboardEvent) {
       if (!(event.ctrlKey || event.metaKey) || !event.shiftKey || event.altKey ||
         event.key.toLowerCase() !== "k" || event.repeat || event.isComposing || event.defaultPrevented) return;
@@ -216,12 +218,19 @@ export function MarketInstrumentSearchButton({ initialScope = "all", compact = f
     }
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
-  }, [details]);
+  }, [details, globalSearch]);
 
   if (!details) return null;
   return <Dialog open={open} onOpenChange={setOpen}>
-    <DialogTrigger asChild><Button variant="outline" size={compact ? "sm" : "default"}
-      aria-keyshortcuts="Meta+Shift+K Control+Shift+K"><Search aria-hidden="true" />标的搜索</Button></DialogTrigger>
+    <DialogTrigger asChild>
+      {globalSearch ? (
+        <Button variant="outline" size="sm" aria-label="标的搜索" title="标的搜索（Ctrl / ⌘ + Shift + K）" className="px-3 hover:text-primary max-lg:size-10" aria-keyshortcuts="Meta+Shift+K Control+Shift+K">
+          <ChartCandlestick aria-hidden /><span className="hidden lg:inline">标的搜索</span>
+        </Button>
+      ) : (
+        <Button variant="outline"><Search aria-hidden />搜索{scopes[initialScope]}</Button>
+      )}
+    </DialogTrigger>
     <DialogContent bodyClassName="gap-3" onCloseAutoFocus={() => {
       const chosen = selection.current;
       selection.current = undefined;

@@ -1,8 +1,11 @@
 "use client";
 
+import { ContentLayout } from "@/components/ui/content-layout";
 import dynamic from "next/dynamic";
 import { useId, useState } from "react";
 
+import { FactGrid } from "@/components/ui/fact-grid";
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Badge } from "@/components/ui/badge";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -65,31 +68,31 @@ export function ReversalCoreResult({ result }: { result: ReversalStudyDetail["re
     ["复权价格失效线", reversalNumber(geometry.stop)],
     ["未复权模拟入场上限", reversalNumber(geometry.raw_ratio == null ? null : geometry.maximum_adjusted * geometry.raw_ratio)],
   ] : [];
-  return <div className="flex min-w-0 flex-col gap-4">
+  return <ContentLayout>
     <Field><FieldLabel htmlFor={id}>复核标的</FieldLabel>
       <Select value={selected.symbol} onValueChange={setSymbol}><SelectTrigger id={id} className="sm:max-w-xs"><SelectValue /></SelectTrigger>
         <SelectContent><SelectGroup>{picks.map((stock) =>
           <SelectItem key={stock.symbol} value={stock.symbol}>{stock.name} · {stock.symbol}</SelectItem>)}</SelectGroup></SelectContent>
       </Select>
     </Field>
-    <div className="flex flex-wrap gap-2">
+    <InlineGroup align="stretch">
       <Badge variant={selected.state === "blocked" ? "destructive" : "outline"}>{reversalPhaseLabel(trace.phase)}</Badge>
       <Badge variant="outline">{reversalGradeLabel(trace.event_grade)}</Badge>
       {trace.event_tag ? <Badge variant="secondary">{trace.event_tag} · 事件证据</Badge> : null}
       {confirmation?.earliest_open ? <span className="text-muted-foreground">最早模拟开盘 {formatChinaDateTime(confirmation.earliest_open)}</span> : null}
-    </div>
+    </InlineGroup>
     {trace.path.length ? <ReversalAttributionChart points={trace.path} /> : null}
-    <dl className="grid gap-2 sm:grid-cols-2">{[...values, ...fields].map(([label, value]) => <div key={label}>
+    <FactGrid columns={2} className="gap-2">{[...values, ...fields].map(([label, value]) => <div key={label}>
       <dt className="text-muted-foreground">{label}</dt><dd className="tabular-nums">{value}</dd>
-    </div>)}</dl>
+    </div>)}</FactGrid>
     <details><summary className="cursor-pointer font-medium">准入条件</summary>
-      <dl className="mt-2 grid gap-2 sm:grid-cols-2">{Object.entries(selected.gates).map(([key, value]) => <div key={key} className="flex flex-wrap gap-2">
+      <FactGrid columns={2} className="mt-2 gap-2">{Object.entries(selected.gates).map(([key, value]) => <InlineGroup key={key} align="stretch">
         <dt>{reversalGates[key] ?? key}</dt><dd><Badge variant="outline">{value == null ? "待核对" : value ? "通过" : "未通过"}</Badge></dd>
-      </div>)}</dl>
+      </InlineGroup>)}</FactGrid>
     </details>
     {trace.timeline.length ? <ol className="flex flex-wrap gap-x-4 gap-y-2 text-muted-foreground" aria-label="反转阶段路径">
       {trace.timeline.map((point, i) => <li key={`${point.day}-${point.phase}-${i}`}>{point.day} · {reversalPhaseLabel(point.phase)}
         {reversalExitReasons[point.reason] && reversalExitReasons[point.reason] !== reversalPhases[point.phase] ? ` · ${reversalExitReasons[point.reason]}` : ""}</li>)}
     </ol> : null}
-  </div>;
+  </ContentLayout>;
 }

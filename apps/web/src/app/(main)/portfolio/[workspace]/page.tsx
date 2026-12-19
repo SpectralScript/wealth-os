@@ -14,7 +14,7 @@ export default async function PortfolioWorkspacePage({ params, searchParams }: {
   const [{ workspace }, { portfolio, account, version, valuation }] = await Promise.all([params, searchParams]);
   if (!foundationModuleDefinitions.portfolio.workspaces.some((item) => item.value === workspace)) notFound();
   if (workspace === "accounts" || workspace === "positions") {
-    return <PortfolioBaseline mode={workspace}
+    return <PortfolioBaseline
       initialPortfolio={typeof portfolio === "string" ? portfolio : undefined}
       initialAccount={typeof account === "string" ? account : undefined}
       initialVersion={typeof version === "string" && /^[1-9][0-9]{0,8}$/.test(version) ? Number(version) : undefined} />;

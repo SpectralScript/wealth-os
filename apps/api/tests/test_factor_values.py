@@ -8,6 +8,7 @@ import pytest
 from wealth_quant import WorkspaceConfig, open_workspace
 from wealth_quant.data import DataVersionId
 from wealth_quant.datasets import ReadinessPolicy
+from wealth_quant.workspace.data import WorkspaceData
 from wealth_quant.workspace.raw import WorkspaceRawData
 
 from app.application.fixed_data import FixedDataCorruptionError
@@ -19,7 +20,7 @@ from app.application.quant_gateway import (
 )
 from app.application.source_control_contracts import CatalogPrincipal, CatalogValidationError
 from app.domain.dataset_readiness import freeze_policy
-from app.domain.risk_execution import canonical
+from app.domain.execution_identity import canonical
 from app.infrastructure.wealth_quant import WealthQuantGateway
 from tests.fixed_market_fixtures import FIRST, KNOWN, LAST, SYMBOLS, WORKSPACE_KEY
 from tests.fixed_market_fixtures import fixed_store as fixed_store
@@ -50,7 +51,9 @@ def test固定值按样本日保留空值和可知时间且覆盖原样转发(fi
         expected_quality = dataset.readiness(ReadinessPolicy(**policy))
     forbidden = Mock(side_effect=AssertionError("只读展示不触发数据准备或发布"))
     monkeypatch.setattr(WorkspaceRawData, "prepare", forbidden)
-    monkeypatch.setattr(WorkspaceRawData, "publish", forbidden)
+    monkeypatch.setattr(WorkspaceRawData, "capture", forbidden)
+    monkeypatch.setattr(WorkspaceData, "publish_raw_plan", forbidden)
+    monkeypatch.setattr(WorkspaceData, "publish_snapshot_group", forbidden)
     snapshot_policy = freeze_policy("standard", policy)
     inspection = QuantDatasetInspectionRequest(
         str(dataset.dataset_id), WORKSPACE_KEY, canonical(snapshot_policy)
@@ -87,21 +90,21 @@ def test固定值按样本日保留空值和可知时间且覆盖原样转发(fi
         }
     with pytest.raises(QuantGatewayArtifactError, match="因子定义"):
         gateway.read_factor_values(replace(request, definition_hash="sha256:" + "b" * 64))
-    from wealth_quant.workspace.features import WorkspaceFeatures
+    from wealth_quant import features
 
-    current = WorkspaceFeatures.definition
+    current = features.public_factor_metadata
 
-    def revised(self, feature_name):
-        definition = current(self, feature_name)
-        return (
-            replace(
-                definition, version=definition.version + 1, supersedes=definition.definition_hash
-            )
-            if feature_name == name
-            else definition
+    def revised(identifier, **kwargs):
+        metadata = current(identifier, **kwargs)
+        if identifier != name:
+            return metadata
+        definition = metadata.entry.definition
+        updated = replace(
+            definition, version=definition.version + 1, supersedes=definition.definition_hash
         )
+        return replace(metadata, entry=replace(metadata.entry, definition=updated))
 
-    monkeypatch.setattr(WorkspaceFeatures, "definition", revised)
+    monkeypatch.setattr(features, "public_factor_metadata", revised)
     assert gateway.describe_factor(name).factor.definition_hash != result["definition_hash"]
     assert gateway.read_factor_values(request) == result
     forbidden.assert_not_called()

@@ -1,9 +1,11 @@
 "use client";
 
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useQuery } from "@tanstack/react-query";
 import type { SeriesMarker, Time } from "lightweight-charts";
 import { useState, type ReactNode } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { LoadingState } from "@/components/ui/feedback-state";
@@ -166,11 +168,11 @@ export function MarketPriceStructure({
   const bias = biasWindow === undefined ? null : structure?.bias[biasWindow];
   const load = (open: boolean) => { if (open) setRequested(true); };
   const fallback = rules.isPending && accessToken ? <LoadingState inline>正在读取价位规则…</LoadingState> : (
-    <div className="grid gap-2">
+    <ContentLayout layout="grid" spacing="tight">
       <p className="text-muted-foreground">暂时无法读取价位规则。</p>
       {accessToken ? <Button type="button" variant="outline" size="sm" className="w-fit"
         onClick={() => void rules.refetch()}>重试</Button> : null}
-    </div>
+    </ContentLayout>
   );
   const rule = (code: string) => rules.data?.find((item) => item.code === code);
 
@@ -208,14 +210,14 @@ export function MarketPriceStructure({
     </StructureBubble>
     {biasWindow !== undefined ? <StructureBubble code="bias" title="乖离率"
       text={`乖离率 MA${biasWindow} ${formatMarketPercent(bias ?? null)}`} onOpen={load} definition={rule("bias")} fallback={fallback}>
-      <div className="flex flex-wrap items-center gap-2">
+      <InlineGroup>
         <Select value={String(biasWindow)} onValueChange={(value) => onBiasWindow(Number(value))}>
           <SelectTrigger aria-label="乖离率均线" className="w-28"><SelectValue /></SelectTrigger>
           <SelectContent><SelectGroup>{windows.map((window) => <SelectItem key={window} value={String(window)}>MA{window}</SelectItem>)}</SelectGroup></SelectContent>
         </Select>
         <Button type="button" variant="secondary" size="sm" disabled={!biasAvailable && !biasVisible}
           onClick={() => onBiasVisible(!biasVisible)}>{biasVisible ? "隐藏乖离率副图" : "显示乖离率副图"}</Button>
-      </div>
+      </InlineGroup>
       <p className="text-xs text-muted-foreground">{bias == null ? "所选日期的均线样本不足。" : `所选日期 ${row.trade_date} · ${formatMarketPercent(bias)}`}</p>
     </StructureBubble> : null}
     {structure?.events.map(({ code, level, status, confirmed_on, breakout_on, buffer }) => {
@@ -236,7 +238,7 @@ export function MarketPriceStructure({
     <Button type="button" variant={lines ? "secondary" : "ghost"} size="sm" aria-pressed={lines}
       aria-label="主图价位与事件" className="h-6 px-2 text-xs" onClick={() => onLines(!lines)}>主图标注</Button>
     <Dialog onOpenChange={load}>
-      <DialogTrigger asChild><Button type="button" variant="ghost" size="sm" className="h-6 px-2 text-xs">价位规则</Button></DialogTrigger>
+      <DialogTrigger asChild><Button type="button" variant="outline" size="sm" className="px-2">价位规则</Button></DialogTrigger>
       <DialogContent size="detail">
         <DialogHeader><DialogTitle>关键价位量化规则</DialogTitle>
           <DialogDescription>摆动价位取原 K 线的最高价或最低价。收盘价用于选择附近价位和判断突破。所有价格沿用当前周期和复权口径，事件标在触发当天。</DialogDescription>

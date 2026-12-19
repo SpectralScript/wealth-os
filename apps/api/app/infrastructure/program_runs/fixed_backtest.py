@@ -15,6 +15,7 @@ from app.application.program_runs import (
 from app.application.quant_gateway import QuantGatewayInputError
 from app.core.config import get_settings
 from app.core.time import now_china
+from app.domain.execution_identity import canonical
 from app.domain.fixed_backtest import (
     OPERATION,
     REAL_MARKET_ITEM,
@@ -26,7 +27,6 @@ from app.domain.fixed_backtest import (
     RealMarketSource,
 )
 from app.domain.program_run import ProgramRunStatus
-from app.domain.risk_execution import canonical
 from app.domain.strategy_runs import NATIVE_LIMIT, StrategyRunInput
 from app.domain.strategy_runs import OPERATION as STRATEGY_OPERATION
 from app.infrastructure.program_runs.catalog import FixedEnvironmentCatalog

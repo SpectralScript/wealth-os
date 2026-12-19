@@ -1,3 +1,4 @@
+import type { StockLabel } from "@/features/market/stock-label";
 import { currentChinaMonthRange, todayChinaIsoDate } from "@/lib/time";
 import type { StatusTone } from "@/components/ui/status-pill";
 import type { TradeRead } from "@/types/order";
@@ -134,6 +135,7 @@ export function mistakeSummaryText(summary: Record<string, unknown>) {
 
 export function tradeSummaryText(
   trade: Pick<TradeRead, "market" | "price" | "quantity" | "side" | "symbol">,
+  label: StockLabel = (symbol) => symbol,
 ) {
-  return `${trade.market} ${trade.symbol} / ${tradeSideText(trade.side)} / ${formatQuantity(trade.quantity)} @ ${formatMoney(trade.price)}`;
+  return `${trade.market} ${label(trade.symbol, undefined, trade.market)} / ${tradeSideText(trade.side)} / ${formatQuantity(trade.quantity)} @ ${formatMoney(trade.price)}`;
 }

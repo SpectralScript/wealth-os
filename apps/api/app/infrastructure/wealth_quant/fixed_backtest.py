@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo
 
 from app.application.quant_gateway import QuantGatewayArtifactError, QuantGatewayInputError
+from app.domain.execution_identity import content_hash
 from app.domain.fixed_backtest import (
     ARTIFACT_KIND,
     NATIVE_LIMIT,
@@ -23,7 +24,6 @@ from app.domain.fixed_backtest import (
     FixedBacktestOverview,
     RealMarketSnapshot,
 )
-from app.domain.risk_execution import content_hash
 from app.domain.strategy_comparison import StrategyRelativeReturns
 from app.domain.strategy_routing import ResearchReturnDistribution
 

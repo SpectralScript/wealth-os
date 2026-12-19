@@ -1,8 +1,8 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
-import { PageHeader } from "@/components/layout/page-header";
-import { CardGrid, PageStack } from "@/components/layout/page-layout";
+import { WorkspacePage } from "@/components/layout/workspace-page";
+import { CardGrid } from "@/components/layout/page-layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 import { boardPath, boards, strategyCodes } from "./strategy-board-config";
@@ -13,12 +13,12 @@ import { factorValidationLink, strategyBacktestPath } from "./strategy-workflow-
 const routeLink = { href: "/quant/routing", label: "策略路由", variant: "outline" as const };
 
 export function StrategyBoardDirectory() {
-  return <PageStack>
-    <PageHeader title="策略看板"
-      description="跟踪标的、信号和指标，发现机会后结合公司和行业证据开展研究。"
-      actionItems={[{ href: "/research/daily", label: "查看研究机会" }, routeLink, factorValidationLink,
-        { href: strategyBacktestPath, label: "纯量化回测", variant: "outline" }]} />
-    <CardGrid className="lg:grid-cols-2 min-[1400px]:grid-cols-3">
+  return <WorkspacePage title="策略看板"
+    description="跟踪标的、信号和指标，发现机会后结合公司和行业证据开展研究。"
+    actionItems={[{ href: "/research/daily", label: "查看研究机会" }, routeLink, factorValidationLink,
+      { href: strategyBacktestPath, label: "纯量化回测", variant: "outline" }]}
+  >
+    <CardGrid aria-label="策略分类" layout="directory">
       {Object.entries(familyLabels).map(([family, label]) => (
         <Card key={family} id={family} className="scroll-mt-24">
           <CardHeader className="min-h-[3.75rem] justify-center border-b bg-muted/35 pb-3">
@@ -44,5 +44,5 @@ export function StrategyBoardDirectory() {
         </Card>
       ))}
     </CardGrid>
-  </PageStack>;
+  </WorkspacePage>;
 }

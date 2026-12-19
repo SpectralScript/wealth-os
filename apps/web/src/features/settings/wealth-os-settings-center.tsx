@@ -3,8 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { PageHeader } from "@/components/layout/page-header";
-import { PageStack } from "@/components/layout/page-layout";
+import { WorkspacePage } from "@/components/layout/workspace-page";
 import {
   getWorkflowWorkspaceDefinition,
   workflowDefinitions,
@@ -110,7 +109,7 @@ export function WealthOsSettingsCenter({
   if (!accessToken) {
     return (
       <Card>
-        <CardContent className="p-6">
+        <CardContent>
           <LoginRequiredState>请先登录后查看设置。</LoginRequiredState>
         </CardContent>
       </Card>
@@ -119,21 +118,18 @@ export function WealthOsSettingsCenter({
 
   const definition = getWorkflowWorkspaceDefinition("settings", workspace);
   return (
-    <PageStack>
-      {showIntro ? (
-        <PageHeader
-          actionItems={[
-            { href: "/portfolio/accounts", label: "管理组合账户" },
-            { href: "/settings/connections", label: "管理连接" },
-            { href: "/settings/security", label: "查看账户安全" },
-            { href: "/settings/system", label: "检查系统运行" },
-          ]}
-          actionsLabel="设置快捷入口"
-          aside={<StatusPill tone="neutral">连接入口已收敛</StatusPill>}
-          description={workflowDefinitions.settings.description}
-          title={workflowDefinitions.settings.title}
-        />
-      ) : null}
+    <WorkspacePage embedded={!showIntro}
+      actionItems={[
+        { href: "/portfolio/accounts", label: "管理组合账户" },
+        { href: "/settings/connections", label: "管理连接" },
+        { href: "/settings/security", label: "查看账户安全" },
+        { href: "/settings/system", label: "检查系统运行" },
+      ]}
+      actionsLabel="设置快捷入口"
+      aside={<StatusPill tone="neutral">连接入口已收敛</StatusPill>}
+      description={workflowDefinitions.settings.description}
+      title={workflowDefinitions.settings.title}
+    >
 
       <SettingsWorkspaceFrame
         badge={<StatusPill tone="neutral">仅财富管理配置</StatusPill>}
@@ -176,6 +172,6 @@ export function WealthOsSettingsCenter({
           <AlertDescription>{state.error}</AlertDescription>
         </Alert>
       ) : null}
-    </PageStack>
+    </WorkspacePage>
   );
 }

@@ -18,7 +18,7 @@ from types import FunctionType
 from pydantic import ValidationError
 
 from app.application.quant_gateway import QuantGateway, QuantGatewayError
-from app.domain.risk_execution import content_hash
+from app.domain.execution_identity import content_hash
 from app.domain.strategy_versions import (
     StrategyPackage,
     StrategyPackageError,

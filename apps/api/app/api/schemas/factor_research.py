@@ -210,6 +210,7 @@ class FactorResearchSampleGapRead(BaseModel):
 
 
 class FactorResearchRead(BaseModel):
+    expansion: Literal["running", "retry"] | None = None
     state: Literal["available", "no_data", "unsupported", "pending"]
     rows: list[FactorResearchRowRead]
     message: str | None = None

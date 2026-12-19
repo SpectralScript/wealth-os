@@ -4,6 +4,7 @@ import { ChartNoAxesCombined } from "lucide-react";
 import dynamic from "next/dynamic";
 import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -170,12 +171,12 @@ function HistoryPanel({ token, owner, request }: { token?: string | null; owner?
         {metric.description ? <span className="block">{metric.description}</span> : null}
       </DialogDescription>
     </DialogHeader>
-    <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
+    <InlineGroup align="start" justify="between">
       <MetricSeriesChooser choices={choices} selected={selection} onChange={setSelection} required={id} />
       <Button type="button" size="sm" variant="ghost" aria-pressed={savedPrimary} onClick={() => toggle(primary)}>
         {savedPrimary ? "移出图表备选" : "留作其他图表备选"}
       </Button>
-    </div>
+    </InlineGroup>
     {results.some((result) => result.requiresLogin) ? <EmptyState title="请登录后查看历史行情" /> : null}
     <Tabs className="min-w-0" value={tab === "events" && !hasEvents ? "plot" : tab} onValueChange={setTab}>
       <TabsList aria-label="历史数据视图" level={1}>
@@ -219,7 +220,7 @@ function HistoryPanel({ token, owner, request }: { token?: string | null; owner?
 }
 
 function HistoryReadout({ results }: { results: ReturnType<typeof useIndicatorSeriesTimeline>["results"] }) {
-  return <Card variant="inset"><CardContent className="grid gap-3 p-3">
+  return <Card variant="inset"><CardContent layout="grid" spacing="compact">
     {results.map(({ item, plot, points, validPoints, statuses, pending, error, interrupted, refetch }) => {
       const { key, unit } = item.metric;
       const latest = validPoints.at(-1);

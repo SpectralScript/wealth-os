@@ -1,16 +1,11 @@
+import { useStockLabel } from "@/features/market/stock-label";
+import { ContentLayout } from "@/components/ui/content-layout";
 import Link from "next/link";
 
 import { DataRecoveryActionGroup } from "@/components/layout/data-recovery-actions";
 import { Button } from "@/components/ui/button";
 import { EmptyActionGroup, EmptyState } from "@/components/ui/feedback-state";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableColumns, TableRow } from "@/components/ui/table";
 import type { InstrumentProfileRead, InstrumentRead } from "@/types/market";
 import type { WatchlistRead } from "@/types/watchlist";
 
@@ -39,6 +34,7 @@ export function ResearchSecurityPanel({
   watchlists,
   onSelectInstrument,
 }: ResearchSecurityPanelProps) {
+  const stockLabel = useStockLabel();
   const dataFreshness = profile?.data_freshness ?? null;
   const watchlistItemCount = watchlists.reduce(
     (count, watchlist) => count + watchlist.items.length,
@@ -48,7 +44,7 @@ export function ResearchSecurityPanel({
   return (
     <>
       <ResearchSection title="指标摘要">
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <ContentLayout layout="summary" spacing="compact">
           <ResearchMetric label="候选标的" value={instruments.length} />
           <ResearchMetric label="观察标的" value={watchlistItemCount} />
           <ResearchMetric label="最近日 K" value={profile?.daily_bars.length ?? 0} />
@@ -56,7 +52,7 @@ export function ResearchSecurityPanel({
             label="当前标的"
             value={profile?.instrument.symbol ?? "-"}
           />
-        </div>
+        </ContentLayout>
       </ResearchSection>
 
       <ResearchSection
@@ -65,7 +61,7 @@ export function ResearchSecurityPanel({
       >
         {profile ? (
           <div className="grid gap-4 xl:grid-cols-[0.8fr_1.2fr]">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <ContentLayout layout="pair" spacing="compact">
               <ResearchStatusTile
                 detail={profile.instrument.name}
                 label={profile.instrument.symbol}
@@ -82,17 +78,10 @@ export function ResearchSecurityPanel({
               />
               <ResearchInfoTile label="每手" value={`${profile.instrument.lot_size}`} />
               <ResearchInfoTile label="最小报价单位" value={profile.instrument.tick_size} />
-            </div>
+            </ContentLayout>
 
             <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>交易日</TableHead>
-                  <TableHead>收盘</TableHead>
-                  <TableHead>成交量</TableHead>
-                  <TableHead>金额</TableHead>
-                </TableRow>
-              </TableHeader>
+              <TableColumns columns={["交易日", "收盘", "成交量", "金额"]} />
               <TableBody>
                 {profile.daily_bars.slice(0, 6).map((bar) => (
                   <TableRow key={bar.id}>
@@ -148,13 +137,7 @@ export function ResearchSecurityPanel({
       >
         <div className="grid gap-6 xl:grid-cols-2">
           <Table id="research-candidate-instruments">
-            <TableHeader>
-              <TableRow>
-                <TableHead>标的</TableHead>
-                <TableHead>市场</TableHead>
-                <TableHead>动作</TableHead>
-              </TableRow>
-            </TableHeader>
+            <TableColumns columns={["标的", "市场", "动作"]} />
             <TableBody>
               {instruments.map((instrument) => (
                 <TableRow key={instrument.id}>
@@ -199,13 +182,7 @@ export function ResearchSecurityPanel({
           </Table>
 
           <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>观察清单</TableHead>
-                <TableHead>标的</TableHead>
-                <TableHead>阈值</TableHead>
-              </TableRow>
-            </TableHeader>
+            <TableColumns columns={["观察清单", "标的", "阈值"]} />
             <TableBody>
               {watchlists.flatMap((watchlist) =>
                 watchlist.items.map((item) => (
@@ -223,7 +200,7 @@ export function ResearchSecurityPanel({
                         type="button"
                         variant="link"
                       >
-                        {item.market} / {item.symbol}
+                        {item.market} / {stockLabel(item.symbol, undefined, item.market)}
                       </Button>
                       {item.note ? (
                         <div className="mt-1 text-xs text-muted-foreground">{item.note}</div>

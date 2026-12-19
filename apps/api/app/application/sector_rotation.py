@@ -3,7 +3,7 @@
 from datetime import datetime
 
 from app.application.research_projects import ResearchProjects, utc
-from app.domain.risk_execution import content_hash
+from app.domain.execution_identity import content_hash
 from app.domain.sector_rotation import FrozenRotationStudy, RotationPlan, RotationReview
 from app.domain.sector_rotation_replay import RotationReplayInput, RotationReplayRead
 from app.infrastructure.wealth_quant.sector_rotation import evaluate_rotation, replay_rotation

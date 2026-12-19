@@ -1,23 +1,27 @@
 "use client";
 
+import { ReportViews } from "./report-views";
+
+import { useStockLabel } from "@/features/market/stock-label";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 
-import { PageHeader } from "@/components/layout/page-header";
-import { PageStack } from "@/components/layout/page-layout";
+import { WorkspacePage } from "@/components/layout/workspace-page";
 import { WorkspaceBoardTable } from "@/components/layout/workspace-board-table";
+import { DatePickerField } from "@/components/ui/date-picker-field";
+import { InputField } from "@/components/ui/input-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { DatePicker } from "@/components/ui/date-picker";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { FactGrid } from "@/components/ui/fact-grid";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { FieldGroup } from "@/components/ui/field";
 import { SelectField } from "@/components/ui/select-field";
-import { PagePagination } from "@/components/ui/table-pagination";
+import { useListPagination } from "@/components/ui/data-table";
+import { TablePagination } from "@/components/ui/table-pagination";
 import { LoginRequiredState } from "@/features/auth/login-required-state";
+import { StockList } from "@/features/market/stock-list";
 import { useSession } from "@/features/auth/session-context";
 import { fetchStockRisk, PREDICTION_RESEARCH_PATH } from "@/lib/api/prediction-research";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
@@ -51,7 +55,6 @@ const number = new Intl.NumberFormat("zh-CN");
 const ratio = new Intl.NumberFormat("zh-CN", { style: "percent", maximumFractionDigits: 2 });
 const decimal = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 5 });
 const pct = (value: number | null) => value == null ? "—" : ratio.format(value);
-const pageSize = 25;
 const estimates = { raw: "原始预测", calibrated: "校准后预测" };
 
 function scoreVariant(model: string, calibration: boolean) {
@@ -78,6 +81,7 @@ function RiskScores({ scores, calibration = false }: {
 }
 
 export function StockRiskWorkspace() {
+  const stockLabel = useStockLabel();
   const { accessToken, user } = useSession();
   const dateId = useId();
   const searchId = useId();
@@ -86,7 +90,6 @@ export function StockRiskWorkspace() {
   const [threshold, setThreshold] = useState("default");
   const [estimate, setEstimate] = useState("raw");
   const [search, setSearch] = useState("");
-  const [page, setPage] = useState(0);
   const { version, selectVersion } = useModelVersion(horizon, day, threshold);
   const query = useQuery({
     queryKey: ["stock-risk", user?.id, horizon, day, threshold, version],
@@ -97,8 +100,8 @@ export function StockRiskWorkspace() {
   });
   const forecast = query.data?.forecast;
   const code = search.trim().toUpperCase();
-  const matches = (code ? forecast?.rows.filter((row) => row.entity_id.includes(code)) : forecast?.rows) ?? [];
-  const currentPage = Math.min(page, Math.max(0, Math.ceil(matches.length / pageSize) - 1));
+  const matches = (code ? forecast?.rows.filter((row) => stockLabel(row.entity_id).toUpperCase().includes(code)) : forecast?.rows) ?? [];
+  const { page: currentPage, pageSize, setPage, props: pagination } = useListPagination(matches.length, 25);
   const offset = currentPage * pageSize;
   const rows = matches.slice(offset, offset + pageSize);
   const calibration = forecast?.calibration;
@@ -106,21 +109,18 @@ export function StockRiskWorkspace() {
   const showCalibrated = canCalibrate && estimate === "calibrated";
   const limitCovered = forecast?.rows.filter((row) => row.limit_down_probability != null).length ?? 0;
 
-  return <PageStack>
-    <PageHeader title="R01 · 个股下行风险预测"
-      description="按信号后首个交易日的复权开盘价衡量持有风险，逐项展示波动、亏损概率、尾部收益和预测不确定性。"
-      actionItems={[{ href: PREDICTION_RESEARCH_PATH, label: "返回研究决策中心", variant: "outline" }]} />
+  return <WorkspacePage title="R01 · 个股下行风险预测"
+    description="按信号后首个交易日的复权开盘价衡量持有风险，逐项展示波动、亏损概率、尾部收益和预测不确定性。"
+    actionItems={[{ href: PREDICTION_RESEARCH_PATH, label: "返回预测研究", variant: "outline" }]}
+  >
     {!accessToken || !user ? <LoginRequiredState>登录后查看已授权的个股风险结果。</LoginRequiredState> : <>
       <Card>
-        <CardContent className="grid gap-4">
+        <CardContent layout="grid">
           <FieldGroup layout="filters">
             <SelectField label="预测周期" options={periods} value={horizon}
               onChange={(value) => { setHorizon(value); setPage(0); }} />
-            <Field>
-              <FieldLabel htmlFor={dateId}>预测截面</FieldLabel>
-              <DatePicker id={dateId} aria-label="预测截面" value={day}
-                onChange={(value) => { setDay(value); setPage(0); }} placeholder="最新已发布结果" />
-            </Field>
+            <DatePickerField label="预测截面" id={dateId} aria-label="预测截面" value={day}
+              onChange={(value) => { setDay(value); setPage(0); }} placeholder="最新已发布结果" />
             <SelectField label="大幅亏损阈值" options={thresholds} value={threshold}
               onChange={(value) => { setThreshold(value); setPage(0); }} />
             {day ? <Button variant="outline" className="self-end justify-self-start"
@@ -154,27 +154,25 @@ export function StockRiskWorkspace() {
                 : <EmptyState title="暂无个股风险预测">{query.data?.message}</EmptyState>}
         </CardContent>
       </Card>
-      {forecast ? <>
+      {forecast ? <ReportViews standalone views={{
+        "个股风险明细": (
         <Card>
-          <CardHeader><CardTitle asChild><h2>个股风险明细</h2></CardTitle></CardHeader>
-          <CardContent className="grid gap-4">
+          <CardHeading level={2} title="个股风险明细" />
+          <CardContent layout="grid">
             <p className="text-sm text-muted-foreground">
               波动率为持有期累计实现波动率。最大不利变动为复权入场开盘价至持有期最低价的最大损失幅度。跌停按持有期内至少一次收盘触及官方跌停价定义。
             </p>
             <FieldGroup layout="filters">
-              <Field>
-                <FieldLabel htmlFor={searchId}>搜索股票代码</FieldLabel>
-                <Input id={searchId} type="search" value={search} placeholder="如 600519"
-                  onChange={(event) => { setSearch(event.target.value); setPage(0); }} />
-              </Field>
+              <InputField label="搜索股票名称或代码" id={searchId} type="search" value={search} placeholder="输入名称或代码"
+                onChange={(event) => { setSearch(event.target.value); setPage(0); }} />
               {canCalibrate ? <SelectField label="分位与概率口径" options={estimates}
                 value={estimate} onChange={setEstimate} /> : null}
             </FieldGroup>
             {rows.length ? <>
-              <WorkspaceBoardTable label="个股风险预测" rows={rows} rowKey={(row) => row.entity_id}
+              <StockList scope="forecast-risk" label="个股风险预测" rows={rows} rowKey={(row) => row.entity_id}
                 resetKey={`${forecast.sample_date}:${forecast.horizon}:${currentPage}`}
                 columns={[
-                  { id: "code", label: "股票代码", render: (row) => row.entity_id },
+                  { id: "code", label: "股票", render: (row) => stockLabel(row.entity_id) },
                   { id: "vol", label: "实现波动率", numeric: true, render: (row) => pct(row.volatility) },
                   { id: "ewma", label: "EWMA 波动率", numeric: true, render: (row) => pct(row.volatility_ewma) },
                   { id: "loss", label: "大幅亏损概率", numeric: true, render: (row) => pct(showCalibrated ? row.loss_probability_calibrated : row.loss_probability) },
@@ -186,15 +184,15 @@ export function StockRiskWorkspace() {
                   { id: "interval", label: "校准收益区间（90%）", numeric: true, render: (row) => row.uncertainty_low == null
                     ? "—" : `${pct(row.uncertainty_low)} 至 ${pct(row.uncertainty_high)}` },
                 ]} />
-              <PagePagination label="个股风险预测" page={currentPage} hasNext={offset + pageSize < matches.length}
-                description={`${number.format(offset + 1)}–${number.format(offset + rows.length)} / ${number.format(matches.length)} 只`}
-                onPageChange={setPage} />
-            </> : <EmptyState title="没有匹配的股票代码" />}
+              <TablePagination label="个股风险预测" {...pagination} />
+            </> : <EmptyState title="没有匹配的股票" />}
           </CardContent>
         </Card>
+        ),
+        "样本外验证": (
         <Card>
-          <CardHeader><CardTitle asChild><h2>样本外风险验证</h2></CardTitle></CardHeader>
-          <CardContent className="grid gap-4">
+          <CardHeading level={2} title="样本外风险验证" />
+          <CardContent layout="grid">
             {forecast.scores.length ? <>
               <FactGrid facts={[
                 { label: "有效留出日期", value: forecast.validation_dates.join("、") },
@@ -220,9 +218,11 @@ export function StockRiskWorkspace() {
             </> : <EmptyState title="暂无成熟的样本外截面" />}
           </CardContent>
         </Card>
+        ),
+        "误差与区间校准": (
         <Card>
-          <CardHeader><CardTitle asChild><h2>预测误差与区间校准</h2></CardTitle></CardHeader>
-          <CardContent className="grid gap-4">
+          <CardHeading level={2} title="预测误差与区间校准" />
+          <CardContent layout="grid">
             {calibration ? <FactGrid facts={[
               { label: "名义覆盖率", value: pct(calibration.nominal_coverage) },
               { label: "后段留出实际覆盖率", value: pct(calibration.observed_coverage) },
@@ -240,7 +240,8 @@ export function StockRiskWorkspace() {
             </> : null}
           </CardContent>
         </Card>
-      </> : null}
+        ),
+      }} /> : null}
     </>}
-  </PageStack>;
+  </WorkspacePage>;
 }

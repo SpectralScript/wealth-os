@@ -1,10 +1,8 @@
 "use client";
 
-import { useId, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
-import { cn } from "@/lib/utils";
-
-import { Field, FieldDescription, FieldLabel } from "./field";
+import { FieldFrame } from "./field-frame";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "./select";
 
 export type SelectOption = { value: string; label: ReactNode };
@@ -41,13 +39,11 @@ export function SelectField({ id, label, description, describedBy, className, di
   description?: ReactNode;
   className?: string;
 }) {
-  const generatedId = useId();
-  const fieldId = id ?? generatedId;
-  const hintId = description ? `${fieldId}-hint` : undefined;
-  return <Field className={cn("min-w-0", className)} data-disabled={disabled || undefined} data-invalid={invalid || undefined}>
-    <FieldLabel htmlFor={fieldId}>{label}</FieldLabel>
-    <SelectControl {...control} id={fieldId} disabled={disabled} invalid={invalid}
-      describedBy={[describedBy, hintId].filter(Boolean).join(" ") || undefined} />
-    {description ? <FieldDescription id={hintId}>{description}</FieldDescription> : null}
-  </Field>;
+  return (
+    <FieldFrame id={id} label={label} description={description} className={className}
+      disabled={disabled} invalid={invalid} describedBy={describedBy}>
+      {(binding) => <SelectControl {...control} id={binding.id} disabled={disabled} invalid={invalid}
+        describedBy={binding["aria-describedby"]} />}
+    </FieldFrame>
+  );
 }

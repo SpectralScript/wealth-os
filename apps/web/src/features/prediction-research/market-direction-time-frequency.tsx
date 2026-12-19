@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { WorkspaceBoardTable } from "@/components/layout/workspace-board-table";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { FactGrid } from "@/components/ui/fact-grid";
 import { FieldGroup } from "@/components/ui/field";
 import { SelectField } from "@/components/ui/select-field";
@@ -59,11 +59,9 @@ export function MarketDirectionTimeFrequency({ report }: { report: Report }) {
     return { ...horizon, trial, reference };
   });
   return <Card variant="inset" density="compact">
-    <CardHeader>
-      <CardTitle asChild><h3>M02 四周期时频模型对比</h3></CardTitle>
-      <CardDescription>共同样本形成于 {first.test_from} 至 {first.test_through}。四个周期使用相同的指数和形成日。现用预测沿用冻结模型。</CardDescription>
-    </CardHeader>
-    <CardContent className="grid min-w-0 gap-4">
+    <CardHeading title="M02 四周期时频模型对比"
+      description={<>共同样本形成于 {first.test_from} 至 {first.test_through}。四个周期使用相同的指数和形成日。现用预测沿用冻结模型。</>} />
+    <CardContent layout="grid">
       <FactGrid facts={[
         { label: "共同样本 · 中证全指", value: `${count.format(sample?.dates ?? 0)} 个交易日` },
         { label: "纳入评估的宽基", value: count.format(report.index_count) },

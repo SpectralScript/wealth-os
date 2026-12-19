@@ -8,7 +8,6 @@ from typing import Annotated, Any, Literal, Never
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, status
 from starlette.responses import Response
-from wealth_quant.features.chart_bars import chart_period_start
 
 from app.api.dependencies.data_platform import (
     get_data_platform_principal,
@@ -72,6 +71,7 @@ from app.application.standard_data_catalog import (
     StandardDataCatalog,
     StandardDataItemNotFoundError,
 )
+from app.infrastructure.wealth_quant.contracts.market import chart_period_start
 from app.infrastructure.wealth_quant.market_chart import (
     CHART_HISTORY_FIRST,
     ChartBarPeriod,
@@ -464,6 +464,8 @@ def preview_factor(
                 "service_unavailable",
                 "因子评估暂未完成，请稍后重试。",
             )
+        if result.get("sample_profile") in {"sampled", "recent"} and not pending:
+            result["expansion"] = "running" if scheduled else "retry"
         if result.get("sample_profile") == "sampled" and not scheduled:
             result["message"] = "全市场评估暂未完成，当前可查看代表性样本。"
     if selection and selection.view == "report":

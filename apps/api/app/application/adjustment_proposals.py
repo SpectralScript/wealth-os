@@ -26,9 +26,9 @@ from app.domain.adjustment_proposals import (
     AdjustmentSubmission,
     validate_adjustment_result,
 )
+from app.domain.execution_identity import canonical, content_hash
 from app.domain.portfolio_risk import ANNUALIZATION, CASH_ASSET, PortfolioRiskRead
 from app.domain.program_run import ProgramRunStatus
-from app.domain.risk_execution import canonical, content_hash
 from app.infrastructure.program_runs.catalog import FixedEnvironmentCatalog
 from app.models.adjustment_proposal import AdjustmentProposal
 from app.services.auth import write_audit

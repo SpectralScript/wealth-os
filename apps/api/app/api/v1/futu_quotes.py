@@ -7,26 +7,6 @@ from datetime import UTC, date, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
-from wealth_quant.features.chart_intraday_activity import (
-    MINUTE_VOLUME_PRICE_DUAL_BASIS,
-    MINUTE_VOLUME_PRICE_LOCAL_BASIS,
-)
-from wealth_quant.features.chart_intraday_volume_price import (
-    MINUTE_SIGNAL_RULES,
-    MINUTE_VOLUME_PRICE_BASIS,
-    MINUTE_VOLUME_PRICE_CLASSIFICATION,
-    MINUTE_VOLUME_PRICE_CONFIRMATION,
-    MINUTE_VOLUME_PRICE_MICROSTRUCTURE,
-    MINUTE_VOLUME_PRICE_RETEST,
-    MINUTE_VOLUME_PRICE_VWAP,
-)
-from wealth_quant.providers.futu_openapi import (
-    MAX_SNAPSHOT_SYMBOLS,
-    FutuAdjustment,
-    FutuInstrumentKind,
-    FutuOpenAPIError,
-    normalize_futu_symbol,
-)
 
 from app.api.dependencies.data_platform import require_market_viewer
 from app.api.dependencies.market_stock_scope import (
@@ -39,6 +19,24 @@ from app.infrastructure.futu_market_depth import market_depth
 from app.infrastructure.futu_minutes import minute_availability, minute_bars, minute_volume_baseline
 from app.infrastructure.managed_data import DataReadAdmission, DataSourceNotAdmittedError
 from app.infrastructure.managed_futu import admitted_futu_provider
+from app.infrastructure.wealth_quant.contracts.market import (
+    MINUTE_SIGNAL_RULES,
+    MINUTE_VOLUME_PRICE_BASIS,
+    MINUTE_VOLUME_PRICE_CLASSIFICATION,
+    MINUTE_VOLUME_PRICE_CONFIRMATION,
+    MINUTE_VOLUME_PRICE_DUAL_BASIS,
+    MINUTE_VOLUME_PRICE_LOCAL_BASIS,
+    MINUTE_VOLUME_PRICE_MICROSTRUCTURE,
+    MINUTE_VOLUME_PRICE_RETEST,
+    MINUTE_VOLUME_PRICE_VWAP,
+)
+from app.infrastructure.wealth_quant.contracts.quotes import (
+    MAX_SNAPSHOT_SYMBOLS,
+    FutuAdjustment,
+    FutuInstrumentKind,
+    FutuOpenAPIError,
+    normalize_futu_symbol,
+)
 from app.infrastructure.wealth_quant.market_turnover import project_turnover_averages
 from app.schemas.futu_market_depth import FutuMarketDepthRead
 from app.schemas.futu_quotes import (

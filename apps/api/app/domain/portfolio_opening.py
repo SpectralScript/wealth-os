@@ -67,7 +67,7 @@ class OpeningFactCreate(OpeningFields):
     available_cash: Amount
     source_reference: Name
     reason: Memo
-    holdings: Annotated[list[OpeningHolding], Field(max_length=20)]
+    holdings: Annotated[list[OpeningHolding], Field(max_length=100)]
 
     def validate_statement(self) -> None:
         if self.available_cash > self.cash_balance:

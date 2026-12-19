@@ -1,5 +1,6 @@
 "use client";
 
+import { ContentLayout } from "@/components/ui/content-layout";
 import dynamic from "next/dynamic";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDownWideNarrow, ArrowUpNarrowWide } from "lucide-react";
@@ -93,12 +94,19 @@ export function MarketStructurePanel({ section, active = true }: { section: keyo
   });
   const industry = section === "industries";
   const rotation = industry ? data?.industries : section === "themes" ? data?.themes : undefined;
-  const panel = <div className="grid min-w-0 gap-4">
+  const [showRotation, setShowRotation] = useState(false);
+  const canCompare = Boolean(rotation?.rows.length && (!industry || industryView === "level-one"));
+  const comparing = canCompare && showRotation;
+  const panel = <ContentLayout layout="grid">
     <section aria-labelledby={`${id}-title`} className="min-w-0">
     <Card>
       <MarketBoardHeader id={`${id}-title`} title={industry && industryView === "stocks" ? "股票行业归属" : sectionTitles[section]}
         meta={data?.trade_date && !(industry && industryView === "stocks") ? `${data.trade_date} 收盘` : undefined}
-        actions={available && !(industry && industryView === "stocks") ? <SectorPeriodSelect value={period} onChange={setPeriod} /> : undefined} />
+        actions={available && !(industry && industryView === "stocks") ? <>
+          <SectorPeriodSelect value={period} onChange={setPeriod} />
+          {canCompare && <Button type="button" variant="outline" size="sm" aria-pressed={comparing}
+            onClick={() => setShowRotation(!comparing)}>{comparing ? "返回板块列表" : "查看轮动对比"}</Button>}
+        </> : undefined} />
       {!available || !data ? <>
         <CardContent>
           {pending ? <LoadingState>正在核验板块行情与历史成分…</LoadingState> :
@@ -113,6 +121,7 @@ export function MarketStructurePanel({ section, active = true }: { section: keyo
             {query.isError ? "板块数据更新失败，显示上次结果。" :
               pending ? "正在更新板块数据，先显示已核验结果。" : "部分日线或成分尚未核齐，缺失指标留空。"}
           </MarketBoardNotice> : null}
+        <div hidden={comparing}>
         {industry ? <>
             <TabsContent value="level-one" forceMount className="mt-0 data-[state=inactive]:hidden">
               <SectorTable active={active && industryView === "level-one"} group={data.industries} period={period} dates={data.rank_dates} tradeDate={data.trade_date ?? ""}
@@ -136,17 +145,18 @@ export function MarketStructurePanel({ section, active = true }: { section: keyo
         {section === "styles" ?
           <StyleTable active={active} rows={data.styles} tradeDate={data.trade_date} period={period} onOpen={open} />
         : null}
+        </div>
       </>}
     </Card>
     </section>
-    {data?.trade_date && rotation?.rows.length ? <div hidden={industry && industryView !== "level-one"}>
+    {comparing && data?.trade_date && rotation ? <div>
       <SectorRotationComparison group={rotation} period={period} themes={!industry}
         tradeDate={data.trade_date} rankDates={data.rank_dates} comparisonDates={data.comparison_dates ?? []}
         reference={data.reference_returns[period]} />
     </div> : null}
-  </div>;
+  </ContentLayout>;
   return industry
-    ? <Tabs value={industryView} onValueChange={setIndustryView} activationMode="manual" className="grid min-w-0 gap-4">
+    ? <Tabs value={industryView} onValueChange={(value) => { setIndustryView(value); setShowRotation(false); }} activationMode="manual" className="grid min-w-0 gap-4">
       <MarketWorkspaceTabs label="申万行业目录" views={industryViews} level={2} />
       {panel}
     </Tabs>
@@ -358,7 +368,7 @@ export function SectorTable({ group, period, dates, tradeDate, reference, themes
             const symbol = quoteSymbol(row);
             return renderRow({ ...row, quote: symbol ? pageQuotes[marketPageQuoteKey("index", symbol)] : undefined });
           })}
-        </MarketPageQuotes> : undefined} /> : <CardContent className="p-4">
+        </MarketPageQuotes> : undefined} /> : <CardContent>
       <EmptyState title={group.rows.length ? "没有条件匹配的板块" : "暂无可用的板块数据"}
         action={search || positive || parent !== "all" ? <Button variant="outline" size="sm" onClick={() => { setKeyword(""); setPositive(false); setParent("all"); }}>
           清除筛选

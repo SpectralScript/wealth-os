@@ -3,13 +3,12 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 
+import { InputField, TextareaField } from "@/components/ui/input-field";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { createRequestId } from "@/lib/api/core";
 import { confirmStatement, reverseStatement, uploadStatement, type BatchDetail, type FactUpload } from "@/lib/api/external-facts";
 
@@ -61,13 +60,10 @@ function UploadForm({ token, portfolio, account, onSaved }: {
   }
   return <form className="flex flex-col gap-4" onSubmit={submit}>
     <FieldGroup>
-      <Field><FieldLabel htmlFor="fact-upload-file">选择 CSV 文件</FieldLabel>
-        <Input id="fact-upload-file" type="file" accept=".csv,text/csv" disabled={disabled}
-          onChange={(event) => void readFile(event.target.files?.[0])} /></Field>
-      <Field><FieldLabel htmlFor="fact-file-name">来源文件名</FieldLabel>
-        <Input id="fact-file-name" value={name} onChange={(event) => setName(event.target.value)} required maxLength={160} disabled={disabled} /></Field>
-      <Field><FieldLabel htmlFor="fact-csv-content">CSV 原文</FieldLabel>
-        <Textarea id="fact-csv-content" value={content} onChange={(event) => setContent(event.target.value)} required maxLength={200_000} rows={8} disabled={disabled} /></Field>
+      <InputField label="选择 CSV 文件" id="fact-upload-file" type="file" accept=".csv,text/csv" disabled={disabled}
+        onChange={(event) => void readFile(event.target.files?.[0])} />
+      <InputField label="来源文件名" id="fact-file-name" value={name} onChange={(event) => setName(event.target.value)} required maxLength={160} disabled={disabled} />
+      <TextareaField label="CSV 原文" id="fact-csv-content" value={content} onChange={(event) => setContent(event.target.value)} required maxLength={200_000} rows={8} disabled={disabled} />
     </FieldGroup>
     {readError ? <ApiErrorAlert error={readError} /> : null}
     {mutation.isError ? <ApiErrorAlert error={mutation.error} /> : null}
@@ -77,7 +73,8 @@ function UploadForm({ token, portfolio, account, onSaved }: {
   </form>;
 }
 
-export function StatementDecisionDialog({ token, batch, action, onSaved }: {
+export function StatementDecisionDialog({ token, batch, action, onSaved, suggestedReason }: {
+  suggestedReason?: string;
   token: string; batch: BatchDetail; action: "confirm" | "reverse"; onSaved: (batch: BatchDetail) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -108,8 +105,7 @@ export function StatementDecisionDialog({ token, batch, action, onSaved }: {
       </DialogDescription></DialogHeader>
       <form className="flex flex-col gap-4" onSubmit={submit}>
         <FieldGroup>
-          <Field><FieldLabel htmlFor="statement-reason">复核理由</FieldLabel>
-            <Textarea id="statement-reason" name="reason" required maxLength={1000} disabled={request.isPending} /></Field>
+          <TextareaField label="复核理由" id="statement-reason" defaultValue={action==="confirm"?suggestedReason:undefined} name="reason" required maxLength={1000} disabled={request.isPending} />
           {warning ? <Field orientation="horizontal" className="items-start">
             <Checkbox id="statement-differences" checked={acknowledged} disabled={request.isPending}
               onCheckedChange={(checked) => setAcknowledged(checked === true)} />

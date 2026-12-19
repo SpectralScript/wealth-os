@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormEvent, useEffect, useState } from "react";
 import type { RefObject } from "react";
 
+import { InputField } from "@/components/ui/input-field";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -154,17 +155,14 @@ export function DataSourceConfigurationDialog({
         <form onSubmit={submit}>
           <FieldGroup>
             <div className="grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
-              <Field>
-                <FieldLabel htmlFor="source-config-name">配置名称</FieldLabel>
-                <Input
-                  id="source-config-name"
-                  autoComplete="off"
-                  onChange={(event) =>
-                    setForm((current) => ({ ...current, name: event.target.value }))
-                  }
-                  value={form.name}
-                />
-              </Field>
+              <InputField label="配置名称"
+                id="source-config-name"
+                autoComplete="off"
+                onChange={(event) =>
+                  setForm((current) => ({ ...current, name: event.target.value }))
+                }
+                value={form.name}
+              />
               <Field>
                 <FieldLabel htmlFor="source-config-environment">使用环境</FieldLabel>
                 <Select
@@ -206,11 +204,8 @@ export function DataSourceConfigurationDialog({
             ) : null}
 
             {connector?.code === "futu_openapi" ? <>
-              <Field>
-                <FieldLabel htmlFor="source-config-app-key">富途 AppKey ID</FieldLabel>
-                <Input id="source-config-app-key" autoComplete="new-password" type="password" value={form.appKey}
-                  onChange={(event) => setForm((current) => ({ ...current, appKey: event.target.value }))} />
-              </Field>
+              <InputField label="富途 AppKey ID" id="source-config-app-key" autoComplete="new-password" type="password" value={form.appKey}
+                onChange={(event) => setForm((current) => ({ ...current, appKey: event.target.value }))} />
               <Field>
                 <FieldLabel htmlFor="source-config-private-key">Ed25519 私钥</FieldLabel>
                 <Textarea id="source-config-private-key" aria-describedby="source-config-private-key-hint"
@@ -223,19 +218,16 @@ export function DataSourceConfigurationDialog({
             </> : null}
 
             {hasTimeoutField(connector) || connector?.capability_schema.probe_supported === true ? <div className="grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
-              {hasTimeoutField(connector) ? <Field>
-                <FieldLabel htmlFor="source-config-timeout">连接超时时间（秒）</FieldLabel>
-                <Input
-                  id="source-config-timeout"
-                  max={120}
-                  min={1}
-                  onChange={(event) =>
-                    setForm((current) => ({ ...current, timeoutSeconds: event.target.value }))
-                  }
-                  type="number"
-                  value={form.timeoutSeconds}
-                />
-              </Field> : null}
+              {hasTimeoutField(connector) ? <InputField label="连接超时时间（秒）"
+                id="source-config-timeout"
+                max={120}
+                min={1}
+                onChange={(event) =>
+                  setForm((current) => ({ ...current, timeoutSeconds: event.target.value }))
+                }
+                type="number"
+                value={form.timeoutSeconds}
+              /> : null}
               {connector?.capability_schema.probe_supported === true ? <Field>
                 <FieldLabel htmlFor="source-config-health-interval">定期检查间隔（分钟）</FieldLabel>
                 <Input

@@ -1,8 +1,10 @@
 "use client";
 
+import { useStockLabel } from "@/features/market/stock-label";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { FactGrid } from "@/components/ui/fact-grid";
@@ -26,6 +28,7 @@ type Adjustment = OpenApiSchemas["FutuDailyBarsRead"]["adjustment"];
 const quotedPrice = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 4 });
 
 export function FutuQuotesDialog() {
+  const stockLabel = useStockLabel();
   const { accessToken } = useSession();
   const [symbol, setSymbol] = useState("HK.00700");
   const [adjustment, setAdjustment] = useState<Adjustment>("forward_adjusted");
@@ -104,13 +107,13 @@ export function FutuQuotesDialog() {
         { label: "最新价格", value: latest.last === null ? "—" : quotedPrice.format(latest.last) },
         { label: "来源报价时间", value: new Date(latest.observed_at).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" }) + " 北京时间" },
       ]} /> : quote.isSuccess ? <EmptyState title="富途未返回该标的的行情快照" /> : null}
-      {latest ? <div className="flex flex-wrap items-center gap-2">
+      {latest ? <InlineGroup>
         <MarketChartPeriodControl value="day" available={["day"]} compact onChange={() => {
           setMinuteMode(null);
           if (history.data?.adjustment !== adjustment) history.mutate({ code: latest.symbol, adjustment });
         }} minutes={{ value: minuteMode, onChange: setMinuteMode, disabled: !minuteSymbol || !minuteKind }} />
         <FutuMinuteAvailabilityNote availability={availability} />
-      </div> : null}
+      </InlineGroup> : null}
       <FutuMarketDepthLayout symbol={minuteSymbol ?? undefined} kind={minuteKind ?? undefined}
         active={Boolean(latest)} session={availability.data?.session}>
       {minuteMode && minuteSymbol && minuteKind ?
@@ -121,7 +124,7 @@ export function FutuQuotesDialog() {
       {history.isPending ? <LoadingState inline>正在读取富途日 K 线…</LoadingState> : null}
       {history.error ? <DataPlatformErrorState error={history.error} /> : null}
       {history.data?.rows.length ? <div className="flex flex-col gap-1">
-        <p className="text-xs text-muted-foreground">{history.data.symbol} · 日 K 线 · {marketAdjustmentLabels[history.data.adjustment]}</p>
+        <p className="text-xs text-muted-foreground">{stockLabel(history.data.symbol)} · 日 K 线 · {marketAdjustmentLabels[history.data.adjustment]}</p>
         <MarketQuoteChart key={`${history.data.symbol}:${history.data.adjustment}`}
           rows={history.data.rows} mode="price" priceDecimals={4}
           details={{ label: "交易日明细", open: detailsOpen, onOpenChange: setDetailsOpen, originalCurrency: true }} />

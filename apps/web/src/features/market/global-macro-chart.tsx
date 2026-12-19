@@ -7,7 +7,7 @@ import { SVGRenderer } from "echarts/renderers";
 import { useEffect, useRef, useState } from "react";
 
 import { EmptyState } from "@/components/ui/feedback-state";
-import { echartsThemeColor } from "@/lib/echarts-theme";
+import { echartsThemeColor, financialTooltip } from "@/lib/echarts-theme";
 
 registerChartModules([BarChart, DataZoomComponent, LineChart, ScatterChart, GridComponent, LegendScrollComponent, MarkLineComponent, TooltipComponent, SVGRenderer]);
 
@@ -81,7 +81,7 @@ export function GlobalMacroChart({ label, unit, lines, categories, steps = false
         pageIconInactiveColor: color("--border"),
       } : undefined,
       tooltip: {
-        trigger: pointsOnly ? "item" : "axis", renderMode: "richText", confine: true,
+        trigger: pointsOnly ? "item" : "axis", ...financialTooltip(style),
         valueFormatter: (value: unknown) => {
           const number: unknown = Array.isArray(value) ? value[1] : value;
           return typeof number === "number"

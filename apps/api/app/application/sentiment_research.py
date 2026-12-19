@@ -7,8 +7,8 @@ from uuid import UUID
 from sqlalchemy import select
 
 from app.application.research_projects import ResearchProjects, utc
+from app.domain.execution_identity import content_hash
 from app.domain.research_judgments import CHINA
-from app.domain.risk_execution import content_hash
 from app.domain.sentiment_replay import SentimentReplayInput, SentimentReplayRead
 from app.domain.sentiment_research import (
     FrozenSentimentStudy,

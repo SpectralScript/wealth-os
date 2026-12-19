@@ -84,7 +84,7 @@ def earnings_research_ranking(projects: ResearchProjects, *, now: datetime) -> A
 
 
 def _rank(events: dict[str, AvailableEvent], scores: dict[str, Decimal]) -> list[A1RankedEvent]:
-    from wealth_quant.features.targets.fundamental_repricing import rank_frozen_earnings
+    from app.infrastructure.wealth_quant.contracts.earnings import rank_frozen_earnings
 
     rows = []
     for symbol in rank_frozen_earnings(scores, limit=RANK_LIMIT):

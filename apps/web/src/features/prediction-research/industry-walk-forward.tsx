@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { WorkspaceBoardDelta, WorkspaceBoardTable } from "@/components/layout/workspace-board-table";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { FactGrid } from "@/components/ui/fact-grid";
 import { FieldGroup } from "@/components/ui/field";
 import { SelectField } from "@/components/ui/select-field";
@@ -79,11 +79,9 @@ export function IndustryWalkForward({ study }: { study: Study }) {
   const scoreByPeriod = new Map(allScores.filter((row) => row.model === "baseline").map((row) => [row.horizon, row]));
   return (
     <Card>
-      <CardHeader>
-        <CardTitle asChild><h3>四周期样本外对照</h3></CardTitle>
-        <CardDescription>{study.recommendation}</CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-4">
+      <CardHeading title="四周期样本外对照"
+        description={study.recommendation} />
+      <CardContent layout="grid">
         <FactGrid facts={[
           { label: "行情历史", value: `${study.history_start} 至 ${study.history_end}` },
           { label: "覆盖行业", value: `申万 2014 版 ${study.legacy_industries} 个 · 2021 版 ${study.current_industries} 个` },

@@ -1,5 +1,6 @@
+import { LoadMore } from "@/components/ui/table-pagination";
+import { ActionLink } from "@/components/layout/action-link";
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
 
 import { ApiErrorAlert } from "@/components/ui/api-error";
@@ -83,7 +84,7 @@ export function OpportunityDispositionForm({ card, access, onSaved }: {
     }))} change={(value) => { setTarget(value as OpportunityDraft["target"]); setKey(createRequestId()); }} disabled={save.isPending} />
     {review && <FieldSet disabled={save.isPending} className="gap-3">
       <FieldLegend variant="label" className="text-sm font-semibold">关联审核依据</FieldLegend>
-      <FieldGroup className="grid gap-3 sm:grid-cols-2">
+      <FieldGroup layout="pair">
         <Picker label="策略版本" value={links.strategy_version_id} options={versionOptions} clear
         disabled={card.holds_paper_slot || Boolean(card.links.holding)} change={(value) => update("strategy_version_id", value || null)} />
         <Picker label="条件优势研究" value={links.edge_study_id} options={advantageOptions} clear
@@ -113,8 +114,8 @@ export function OpportunityDispositionForm({ card, access, onSaved }: {
       <More label="读取更多策略版本" query={versions} />
       <RiskPicker access={access} value={links.risk} change={(value) => update("risk", value)} />
       <p className="flex flex-wrap gap-3 text-sm">
-        <Link className="underline underline-offset-4" href={`${project}#conclusions`}>项目证据与人工复核</Link>
-        <Link className="underline underline-offset-4" href="/risk/exposures">固定风险评估</Link>
+        <ActionLink href={`${project}#conclusions`}>项目证据与人工复核</ActionLink>
+        <ActionLink href="/risk/exposures">固定风险评估</ActionLink>
       </p>
     </FieldSet>}
     {holding && <HoldingPicker access={access} card={card} value={links.holding} change={(value) => update("holding", value)} disabled={save.isPending} />}
@@ -181,7 +182,7 @@ function HoldingPicker({ access, card, value, change, disabled }: {
     fetchProtectionStudies(access.token, id, study, cursor, signal), Boolean(study && arm));
   return <FieldSet disabled={disabled} className="gap-3">
     <FieldLegend variant="label" className="text-sm font-semibold">持有研究回放</FieldLegend>
-    <FieldGroup className="grid gap-3 sm:grid-cols-2">
+    <FieldGroup layout="pair">
       <Picker label="前向持有研究" value={study} options={studies.data?.pages.flatMap((page) => page.items.filter((row) =>
         row.design === "prospective" && row.strategy === card.primary && row.hypothesis_id === card.original.hypothesis_id)
         .map((row) => ({ id: row.id, label: row.title }))) ?? []} disabled={locked} clear
@@ -198,7 +199,7 @@ function HoldingPicker({ access, card, value, change, disabled }: {
     {detail.isError && <ApiErrorAlert error={detail.error} onRetry={() => void detail.refetch()} />}
     <More label="读取更多持有研究" query={studies} />
     <More label="读取更多退出研究" query={protection} />
-    <Link className="text-sm underline underline-offset-4" href={`/research/projects/${id}#holding-studies`}>查看项目中的持有与退出研究</Link>
+    <ActionLink href={`/research/projects/${id}#holding-studies`}>查看项目中的持有与退出研究</ActionLink>
   </FieldSet>;
 }
 
@@ -224,6 +225,5 @@ function More({ label, query }: { label: string; query: {
   isError: boolean; error: Error | null; hasNextPage: boolean; isFetchingNextPage: boolean; fetchNextPage: () => unknown; refetch: () => unknown;
 } }) {
   if (query.isError) return <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} />;
-  return query.hasNextPage ? <Button type="button" size="sm" variant="outline" disabled={query.isFetchingNextPage}
-    onClick={() => void query.fetchNextPage()}>{label}</Button> : null;
+  return <LoadMore query={query} label={label} />;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { WorkspaceGroup } from "@/components/layout/page-layout";
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 
@@ -38,7 +39,7 @@ export function FactorGroupReturnsPanel({ result }: { result: FactorDiagnosticRe
   const hasBars = rows.some((row) => row.returns !== null);
 
   return (
-    <section aria-label="因子分组毛收益" className="grid min-w-0 gap-3">
+    <WorkspaceGroup aria-label="因子分组毛收益">
       <Card density="flush" className="overflow-hidden border-primary/25">
         <WorkspaceBoardHeader title="因子分组毛收益" headingLevel={3} meta="固定评估"
           description={`${horizon} 个交易日复权收益 · ${direction === 1 ? "正向" : "反向"}因子 · ${groups} 组`} />
@@ -85,6 +86,6 @@ export function FactorGroupReturnsPanel({ result }: { result: FactorDiagnosticRe
             { id: "state", label: "截面状态", render: (row) => row.reason ?? (row.returns ? "完整" : "库未报告完整分组收益") },
           ]} />
       </Card> : null}
-    </section>
+    </WorkspaceGroup>
   );
 }

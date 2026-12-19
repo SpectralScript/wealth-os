@@ -5,11 +5,12 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useId, useState } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
@@ -89,11 +90,9 @@ export function StrategyCertificationPanel({ id, token, data, onSaved }: {
 
   return <section aria-label="策略认证" className="flex min-w-0 flex-col gap-4">
     <Card>
-      <CardHeader>
-        <CardTitle asChild><h3>策略认证进度</h3></CardTitle>
-        <CardDescription>等级依据当前可查证的材料。成熟候选还需正式验证和独立的人工风险复核。</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
+      <CardHeading title="策略认证进度"
+        description="等级依据当前可查证的材料。成熟候选还需正式验证和独立的人工风险复核。" />
+      <CardContent layout="stack" spacing="compact">
         <ol className="flex flex-wrap gap-2" aria-label="认证等级">
           {(Object.keys(certificationLevels) as (keyof typeof certificationLevels)[]).map((level) => <li key={level} aria-current={cert.level === level ? "step" : undefined}>
             <Badge variant={cert.level === level ? "default" : "outline"}>{certificationLabel(level)}</Badge>
@@ -111,10 +110,9 @@ export function StrategyCertificationPanel({ id, token, data, onSaved }: {
     </Card>
     {demo.data && !finding && <Results finding={demo.data} />}
     <Card>
-      <CardHeader><CardTitle asChild><h3>预注册方案</h3></CardTitle>
-        <CardDescription>按固定交易日填写各窗口。结束日排除在窗口外，训练、验证和样本外之间预留标签持有期及隔离期。</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardHeading title="预注册方案"
+        description="按固定交易日填写各窗口。结束日排除在窗口外，训练、验证和样本外之间预留标签持有期及隔离期。" />
+      <CardContent layout="stack">
         {registration ? <>
           <dl className="grid gap-3 sm:grid-cols-2 text-sm">
             <div><dt className="text-muted-foreground">冻结时间</dt><dd>{formatChinaDateTime(registration.registered_at)}</dd></div>
@@ -124,18 +122,18 @@ export function StrategyCertificationPanel({ id, token, data, onSaved }: {
             <div><dt className="text-muted-foreground">简单基准</dt><dd>{registration.study.benchmark}</dd></div>
             <div><dt className="text-muted-foreground">风险匹配基准</dt><dd>{registration.study.risk_benchmark}</dd></div>
           </dl>
-          <div className="flex flex-wrap gap-2">
+          <InlineGroup align="stretch">
             <Button type="button" variant="outline" size="sm" onClick={() => downloadResearchJson("冻结认证方案.json", registration)}>下载冻结方案</Button>
             <Button asChild type="button" variant="outline" size="sm">
               <Link href={`/research/projects/${registration.study.project_id}`}>打开研究项目</Link>
             </Button>
-          </div>
+          </InlineGroup>
         </> : cert.can_manage ? <>
-          <div className="flex flex-wrap gap-2">
+          <InlineGroup align="stretch">
             <Button type="button" size="sm" variant="outline" disabled={busy}
               onClick={() => setPlan(JSON.stringify(draftPlan(data.current), null, 2))}>载入空白方案</Button>
             <Button asChild type="button" size="sm" variant="outline"><Link href="/research/projects">选择研究项目</Link></Button>
-          </div>
+          </InlineGroup>
           <form className="flex flex-col gap-3" onSubmit={(event) => {
             event.preventDefault();
             if (plan.trim() && !busy) read<CertificationPlan>(plan, register.mutate);
@@ -153,10 +151,9 @@ export function StrategyCertificationPanel({ id, token, data, onSaved }: {
       </CardContent>
     </Card>
     {registration && cert.can_manage && !finding && <Card>
-      <CardHeader><CardTitle asChild><h3>提交验证回执</h3></CardTitle>
-        <CardDescription>同一冻结方案接收一次正式提交。各对照组须使用同一组预先锁定的交易日。正式方案在前向期结束后提交。</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
+      <CardHeading title="提交验证回执"
+        description="同一冻结方案接收一次正式提交。各对照组须使用同一组预先锁定的交易日。正式方案在前向期结束后提交。" />
+      <CardContent layout="stack" spacing="compact">
         <div><Button type="button" size="sm" variant="outline" disabled={busy}
           onClick={() => setPacket(JSON.stringify(actualPacketTemplate, null, 2))}>载入验证账本结构</Button></div>
         <form className="flex flex-col gap-3" onSubmit={(event) => {

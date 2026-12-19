@@ -1,7 +1,8 @@
 from datetime import date
 
 from pydantic import BaseModel, ConfigDict
-from wealth_quant.features.moving_average_patterns import (
+
+from app.infrastructure.wealth_quant.contracts.market import (
     MovingAveragePattern,
     MovingAveragePatternStatus,
 )

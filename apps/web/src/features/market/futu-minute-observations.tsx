@@ -4,6 +4,7 @@ import { useQueries, useQueryClient, type UseQueryResult } from "@tanstack/react
 import { Check, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Button } from "@/components/ui/button";
 import { CommandGroup, CommandItem } from "@/components/ui/command";
 import { marketObservationTrigger, MetricSeriesPicker } from "@/features/metrics/metric-series-controls";
@@ -58,12 +59,12 @@ export function minuteObservationSelection({ selection, onChange, kind }: Observ
   const selected = choices.filter(([key]) => selection[key] && key !== "volume" && key !== "amount" && key !== "volumePrice" &&
     (kind !== "index" || key !== "averagePrice"));
   if (!selected.length) return null;
-  return <div className="flex min-w-0 flex-wrap items-center gap-2" role="group" aria-label="已添加序列">
+  return <InlineGroup role="group" aria-label="已添加序列">
     {selected.map(([key, label]) => <Button key={key} type="button" size="sm" variant="secondary"
       aria-label={`移除${label}`} onClick={() => onChange(key)}>
       <span className="text-xs opacity-80">副图</span><span>{label}</span><X aria-hidden="true" />
     </Button>)}
-  </div>;
+  </InlineGroup>;
 }
 
 function summarizeBaselines(results: UseQueryResult<Baseline>[]) {

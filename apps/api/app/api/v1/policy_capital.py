@@ -5,8 +5,6 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
-from wealth_quant.research.studies.policy_capital.catalog import BASKETS
-from wealth_quant.research.studies.policy_capital.contracts import Mode
 
 from app.api.dependencies.data_platform import require_market_viewer
 from app.api.dependencies.market_stock_scope import require_supported_market_stock
@@ -15,6 +13,7 @@ from app.application.policy_capital import PolicyCapitalStudies
 from app.core.time import now_china
 from app.db.session import get_db
 from app.infrastructure.managed_data import DataSourceNotAdmittedError, standard_data_admission
+from app.infrastructure.wealth_quant.contracts.policy import BASKETS, Mode
 from app.infrastructure.wealth_quant.policy_capital import public_catalog
 from app.infrastructure.wealth_quant.policy_capital_live import (
     read_policy_etf,

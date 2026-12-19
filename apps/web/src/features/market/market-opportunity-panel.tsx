@@ -21,7 +21,7 @@ export function MarketOpportunityPanel() {
       </CardTitle>
       <Button asChild variant="outline" size="sm"><Link href="/quant/routing">查看路由详情</Link></Button>
     </CardHeader>
-    <CardContent className="grid gap-3">
+    <CardContent layout="grid" spacing="compact">
       {!accessToken ? <LoginRequiredState>登录后查看本人策略的研究路由。</LoginRequiredState>
         : route.isPending ? <LoadingState>正在核对市场状态与策略证据</LoadingState>
         : route.isError ? <ApiErrorAlert error={route.error} onRetry={() => void route.refetch()} />

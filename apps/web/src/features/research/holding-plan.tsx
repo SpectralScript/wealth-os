@@ -1,14 +1,14 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useId, useState, type FormEvent } from "react";
 
+import { InputField, TextareaField } from "@/components/ui/input-field";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
-import { Pager } from "@/components/ui/cursor-pager";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 import { LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { strategyCodes, strategyLabel } from "@/features/strategies/strategy-board-config";
 import { createRequestId } from "@/lib/api/core";
 import { fetchHoldingPresets, freezeHoldingStudy, type HoldingCreate, type HoldingPolicy, type HoldingStudy } from "@/lib/api/holding-research";
@@ -27,10 +27,9 @@ const costs = [
 
 function PolicyFields({ policy, disabled }: { policy: HoldingPolicy; disabled: boolean }) {
   const id = useId();
-  return <FieldGroup className="grid gap-3 sm:grid-cols-2">
-    <Field><FieldLabel htmlFor={`${id}-confirmation`}>确认期限（交易日）</FieldLabel>
-      <Input id={`${id}-confirmation`} name="confirmation_limit" type="number" min={1} max={250} step={1} required
-        disabled={disabled} defaultValue={policy.confirmation_limit} /></Field>
+  return <FieldGroup layout="pair">
+    <InputField label="确认期限（交易日）" id={`${id}-confirmation`} name="confirmation_limit" type="number" min={1} max={250} step={1} required
+      disabled={disabled} defaultValue={policy.confirmation_limit} />
     {[["feedback", "反馈窗口（交易日）", policy.feedback_windows], ["holding", "持有对照窗口（交易日）", policy.holding_windows]].map(([key, label, values]) => (
       <Field key={String(key)}><FieldLabel htmlFor={`${id}-${key}`}>{label}</FieldLabel>
         <Input id={`${id}-${key}`} name={String(key)} required disabled={disabled} defaultValue={Array.isArray(values) ? values.join(", ") : ""}
@@ -43,9 +42,7 @@ function PolicyFields({ policy, disabled }: { policy: HoldingPolicy; disabled: b
         aria-describedby={`${id}-review-help`} />
       <FieldDescription id={`${id}-review-help`}>选择一个反馈窗口。该日收盘后复核，最早次日尝试退出。</FieldDescription>
     </Field>
-    <Field><FieldLabel htmlFor={`${id}-price`}>价格反馈下界（R）</FieldLabel>
-      <Input id={`${id}-price`} name="price_floor_r" type="number" min={-20} max={20} step="any" required disabled={disabled} defaultValue={policy.price_floor_r ?? 0} />
-    </Field>
+    <InputField label="价格反馈下界（R）" id={`${id}-price`} name="price_floor_r" type="number" min={-20} max={20} step="any" required disabled={disabled} defaultValue={policy.price_floor_r ?? 0} />
     <Field><FieldLabel htmlFor={`${id}-residual`}>累计残差下界</FieldLabel>
       <Input id={`${id}-residual`} name="residual_floor" type="number" min={-3} max={3} step="any" required disabled={disabled} defaultValue={policy.residual_floor ?? 0}
         aria-describedby={`${id}-residual-help`} />
@@ -59,7 +56,7 @@ export function HoldingPlanForm({ access, onSaved }: { access: JudgmentAccess; o
   const [strategy, setStrategy] = useState<HoldingCreate["strategy"]>("C1");
   const [design, setDesign] = useState<NonNullable<HoldingCreate["design"]>>("historical");
   const [hypothesis, setHypothesis] = useState("");
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const [error, setError] = useState("");
   const [key] = useState(createRequestId);
   const settings = useQuery({ queryKey: ["holding-presets", access.owner, access.id], retry: false,
@@ -98,9 +95,8 @@ export function HoldingPlanForm({ access, onSaved }: { access: JudgmentAccess; o
   }
 
   return <form onSubmit={submit} className="flex flex-col gap-4">
-    <FieldGroup className="grid gap-3 sm:grid-cols-2">
-      <Field><FieldLabel htmlFor={`${id}-title`}>研究名称</FieldLabel>
-        <Input id={`${id}-title`} name="title" required maxLength={160} disabled={plan.isPending} /></Field>
+    <FieldGroup layout="pair">
+      <InputField label="研究名称" id={`${id}-title`} name="title" required maxLength={160} disabled={plan.isPending} />
       <Field><FieldLabel htmlFor={`${id}-hypothesis`}>有效假设版本</FieldLabel>
         <Select value={hypothesis} onValueChange={setHypothesis} disabled={plan.isPending || !active.length}>
           <SelectTrigger id={`${id}-hypothesis`} className="w-full"><SelectValue placeholder="选择已登记的假设" /></SelectTrigger>
@@ -108,7 +104,7 @@ export function HoldingPlanForm({ access, onSaved }: { access: JudgmentAccess; o
         </Select>
         {hypotheses.isError ? <ApiErrorAlert error={hypotheses.error} onRetry={() => void hypotheses.refetch()} /> : null}
         {hypotheses.data && !active.length ? <FieldDescription>本页暂无有效假设。<a href="#hypotheses" className="underline underline-offset-4">查看研究假设</a></FieldDescription> : null}
-        {hypotheses.data && (cursor || hypotheses.data.next_cursor) ? <Pager cursor={cursor} next={hypotheses.data.next_cursor}
+        {hypotheses.data && (cursor || hypotheses.data.next_cursor) ? <Pager label="研究假设" path={cursorPath} next={hypotheses.data.next_cursor}
           onChange={(value) => { setHypothesis(""); setCursor(value); }} disabled={hypotheses.isFetching || plan.isPending} /> : null}
       </Field>
       <Field><FieldLabel htmlFor={`${id}-strategy`}>子策略</FieldLabel>
@@ -122,10 +118,8 @@ export function HoldingPlanForm({ access, onSaved }: { access: JudgmentAccess; o
           <SelectContent><SelectGroup><SelectItem value="historical">历史对照</SelectItem>
             <SelectItem value="prospective">前向登记</SelectItem></SelectGroup></SelectContent>
         </Select></Field>
-      <Field><FieldLabel htmlFor={`${id}-confirmation-rule`}>右侧确认条件</FieldLabel>
-        <Textarea id={`${id}-confirmation-rule`} name="confirmation_rule" required maxLength={1000} rows={2} disabled={plan.isPending} /></Field>
-      <Field><FieldLabel htmlFor={`${id}-holding-thesis`}>持有依据及失效条件</FieldLabel>
-        <Textarea id={`${id}-holding-thesis`} name="holding_hypothesis" required maxLength={1000} rows={2} disabled={plan.isPending} /></Field>
+      <TextareaField label="右侧确认条件" id={`${id}-confirmation-rule`} name="confirmation_rule" required maxLength={1000} rows={2} disabled={plan.isPending} />
+      <TextareaField label="持有依据及失效条件" id={`${id}-holding-thesis`} name="holding_hypothesis" required maxLength={1000} rows={2} disabled={plan.isPending} />
     </FieldGroup>
     {settings.isPending ? <LoadingState>正在读取初始研究窗口</LoadingState> : null}
     {settings.isError ? <ApiErrorAlert error={settings.error} onRetry={() => void settings.refetch()} /> : null}
@@ -133,7 +127,7 @@ export function HoldingPlanForm({ access, onSaved }: { access: JudgmentAccess; o
     {error ? <FieldError>{error}</FieldError> : null}
     <details className="text-sm">
       <summary className="cursor-pointer font-medium">模拟成交与费用</summary>
-      <FieldGroup className="mt-3 grid gap-3 sm:grid-cols-2">{costs.map(([name, label, value, min, max, step]) => (
+      <FieldGroup layout="pair" className="mt-3">{costs.map(([name, label, value, min, max, step]) => (
         <Field key={name}><FieldLabel htmlFor={`${id}-${name}`}>{label}</FieldLabel>
           <Input id={`${id}-${name}`} name={name} type="number" defaultValue={value} min={min} max={max} step={step} required disabled={plan.isPending} />
         </Field>

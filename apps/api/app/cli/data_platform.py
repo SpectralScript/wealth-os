@@ -12,8 +12,8 @@ from app.api.dependencies.data_platform import get_fixed_data_browser
 from app.application.automation_plans import CALENDAR_ITEM
 from app.application.source_control_contracts import CatalogPrincipal
 from app.db.session import SessionLocal
+from app.domain.execution_identity import canonical
 from app.domain.fixed_backtest import REAL_MARKET_ITEM, RealMarketSource
-from app.domain.risk_execution import canonical
 from app.infrastructure.wealth_quant.dependencies import get_quant_gateway
 from app.models import User
 from app.models.fixed_data import FixedDataAccessReference

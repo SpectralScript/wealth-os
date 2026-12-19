@@ -19,8 +19,8 @@ from app.application.quant_gateway import QuantDatasetNotReadyError
 from app.application.source_control_contracts import CatalogNotFoundError, CatalogPrincipal
 from app.core.time import now_china
 from app.domain.data_preparation import DataPreparationSubmission, freeze_preparation_input
+from app.domain.execution_identity import canonical
 from app.domain.input_configuration import InputConfigurationRequest
-from app.domain.risk_execution import canonical
 from app.infrastructure.program_runs.catalog import FixedEnvironmentCatalog
 from app.infrastructure.program_runs.process import validate_record_response
 from app.infrastructure.program_runs.repository import SqlExecutionRepository
@@ -459,7 +459,7 @@ def test排队后公共门禁拒绝时Worker不接收成功(quality_inputs, monk
 
 
 def test旧配置不回填质量策略且不能派发验证(quality_inputs):
-    from app.domain.risk_execution import content_hash
+    from app.domain.execution_identity import content_hash
     from app.models.input_configuration import InputConfiguration
 
     sessions, _, _, service, prepare, build = quality_inputs

@@ -16,6 +16,7 @@ from app.application.quant_gateway import QuantGateway
 from app.application.source_control_contracts import CatalogPrincipal
 from app.application.strategy_versions import EDITORS
 from app.core.time import now_china
+from app.domain.execution_identity import canonical
 from app.domain.model_experiments import (
     ExperimentDatasetOption,
     ExperimentDatasetPage,
@@ -26,7 +27,6 @@ from app.domain.model_experiments import (
     ModelExperimentPreview,
     ModelExperimentRead,
 )
-from app.domain.risk_execution import canonical
 from app.models.input_configuration import InputConfiguration, InputDatasetBinding
 from app.models.model_experiment import ModelExperiment
 from app.services.auth import write_audit

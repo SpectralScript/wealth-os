@@ -1,8 +1,11 @@
 "use client";
 
+import { ActionLink } from "@/components/layout/action-link";
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -90,13 +93,13 @@ export function StrategyBoardMarket({ code, token, owner, route }: {
   const rankings = code.startsWith("B") || code.startsWith("C") || code === "D2";
   return <Card>
     <CardHeader>
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <InlineGroup justify="between">
         <CardTitle asChild><h2>市场与策略条件</h2></CardTitle>
         <Button asChild variant="outline" size="sm"><Link href="/quant/routing">查看策略路由</Link></Button>
-      </div>
+      </InlineGroup>
       <CardDescription>{sentimentBoard ? "市场情绪及昨日活跃股反馈" : "最近可用的收盘市场状态"}</CardDescription>
     </CardHeader>
-    <CardContent className="flex flex-col gap-4">
+    <CardContent layout="stack">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <Badge variant="outline">{marketV5Label(route?.market ?? regime?.market)}</Badge>
         {route?.mode === "cash" ? <Badge variant="secondary">现金观察</Badge> : null}
@@ -123,7 +126,7 @@ export function StrategyBoardMarket({ code, token, owner, route }: {
             </div> : null}
             <BoardMetrics metrics={marketMetrics(code, regime)} />
           </>
-          : <EmptyState title="暂无可用的收盘市场指标"><Link href="/market/overview" className="underline">查看行情与覆盖情况</Link></EmptyState>
+          : <EmptyState title="暂无可用的收盘市场指标"><ActionLink href="/market/overview">查看行情与覆盖情况</ActionLink></EmptyState>
       )}
       {rankings ? <SectorObservations code={code} owner={owner} token={token}
         regime={regime} regimeDate={environment.data?.trade_date} /> : null}
@@ -197,7 +200,7 @@ function SectorObservations({ code, token, owner, regime, regimeDate }: {
               : repair ? " 对照绝对收益，观察广度回升是否出现在此前表现较弱的行业。"
               : " 对照成分参与情况，观察行业强势是否集中在少数股票。"}
           </p>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <ContentLayout layout="pair">
             <StrategyBoardComparison title={x.label} signed format={x.format} maximum={comparableReturnBound}
               items={compared.map((row) => ({ label: row.name, value: x.value(row),
                 history: sectorHistory(row, x.key, x.label, repair ? "points" : "percent") }))} />
@@ -205,7 +208,7 @@ function SectorObservations({ code, token, owner, regime, regimeDate }: {
               format={y.signed ? formatSignedPercent : (value) => formatBoardValue(value, "percent")}
               items={compared.map((row) => ({ label: row.name, value: y.value(row), tone: "context",
                 history: sectorHistory(row, y.key, y.label, "percent") }))} />
-          </div>
+          </ContentLayout>
         </TabsContent>
         <TabsContent value="details">
           <DataTable aria-label="行业强度和广度" rows={repair ? [...rows].sort((a, b) => Number(b.repair) - Number(a.repair)) : rows}

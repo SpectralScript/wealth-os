@@ -62,7 +62,7 @@ export const foundationModuleDefinitions: Record<FoundationModuleKey, Foundation
     key: "portfolio",
     title: "组合管理",
     workspaces: [
-      { value: "accounts", label: "账户", href: "/portfolio/accounts", description: "管理账本账户、币种和期初余额及持仓。" },
+      { value: "accounts", label: "账户与持仓", href: "/portfolio/accounts", description: "管理账本账户、币种和期初余额及持仓。" },
       { value: "positions", label: "持仓", href: "/portfolio/positions", description: "核对持仓、成本批次、现金和交易事实。" },
       { value: "targets", label: "目标与建议", href: "/portfolio/targets", description: "维护投资政策、目标版本和调整候选。" },
       { value: "performance", label: "估值与绩效", href: "/portfolio/performance", description: "查看组合估值、基准收益、费用和收益归因。" },
@@ -76,7 +76,7 @@ export const foundationModuleDefinitions: Record<FoundationModuleKey, Foundation
     workspaces: [
       { value: "issues", label: "风险事项", href: "/risk/issues", description: "跟踪阻断、影响范围和解除条件。" },
       { value: "alerts", label: "风险警报", href: "/risk/alerts", description: "查看集中度、流动性、回撤与异常变化。" },
-      { value: "exposures", label: "暴露与情景", href: "/risk/exposures", description: "核对冻结估值的暴露、技术风险和业务阈值。" },
+      { value: "exposures", label: "组合风险", href: "/risk/exposures", description: "核对冻结估值的暴露、技术风险和业务阈值。" },
       { value: "simulations", label: "风控模拟", href: "/risk/simulations", description: "对组合穿透、压力场景与新增风险进行模拟审核。" },
       { value: "exceptions", label: "风险例外", href: "/risk/exceptions", description: "保存理由、范围、期限和人工批准证据。" },
     ],
@@ -89,7 +89,7 @@ export const foundationModuleDefinitions: Record<FoundationModuleKey, Foundation
     workspaces: [
       { value: "proposals", label: "调整建议", href: "/decisions/proposals", description: "比较建议、备选方案、成本和影响。" },
       { value: "records", label: "决策记录", href: "/decisions/records", description: "保存接受、拒绝、推迟、撤回和取代。" },
-      { value: "external-facts", label: "券商流水", href: "/decisions/external-facts", description: "登记券商 App 已成交的买卖、费用、分红及出入金。" },
+      { value: "external-facts", label: "流水与对账", href: "/decisions/external-facts", description: "登记券商 App 已成交的买卖、费用、分红及出入金。" },
       { value: "reconciliation", label: "对账", href: "/decisions/reconciliation", description: "核对券商账单与账户账本的差异。" },
     ],
   },

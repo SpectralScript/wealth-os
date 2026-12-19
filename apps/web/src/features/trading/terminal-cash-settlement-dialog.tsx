@@ -1,11 +1,14 @@
 "use client";
 
+import { useStockLabel } from "@/features/market/stock-label";
+import { ContentLayout } from "@/components/ui/content-layout";
 import { FormEvent, useMemo, useState } from "react";
 
+import { DatePickerField } from "@/components/ui/date-picker-field";
+import { InputField } from "@/components/ui/input-field";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { DatePicker } from "@/components/ui/date-picker";
 import {
   Dialog,
   DialogContent,
@@ -120,6 +123,7 @@ export function TerminalCashSettlementDialog({
   onUpdated,
   overview,
 }: TerminalCashSettlementDialogProps) {
+  const stockLabel = useStockLabel();
   const { notify } = useNotifications();
   const today = todayChinaIsoDate();
   const eligibleInstruments = useMemo(() => {
@@ -139,12 +143,12 @@ export function TerminalCashSettlementDialog({
         currency: account.currency,
         instrumentId: position.instrument_id,
         market: position.market,
-        name: `${position.symbol} · ${position.market}`,
+        name: `${stockLabel(position.symbol, undefined, position.market)} · ${position.market}`,
         symbol: position.symbol,
       });
     }
     return Array.from(unique.values());
-  }, [overview.accounts, overview.positions]);
+  }, [overview.accounts, overview.positions, stockLabel]);
   const initialInstrument = eligibleInstruments[0];
   const [open, setOpen] = useState(false);
   const [selectedInstrumentId, setSelectedInstrumentId] = useState(
@@ -265,7 +269,7 @@ export function TerminalCashSettlementDialog({
             </AlertDescription>
           </Alert>
           <FieldGroup>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <ContentLayout layout="pair">
               <Field>
                 <FieldLabel htmlFor="terminal-settlement-instrument">证券</FieldLabel>
                 <Select
@@ -316,109 +320,71 @@ export function TerminalCashSettlementDialog({
                   </SelectContent>
                 </Select>
               </Field>
-            </div>
+            </ContentLayout>
             <div className="grid gap-4 sm:grid-cols-3">
-              <Field>
-                <FieldLabel htmlFor="terminal-settlement-record-date">
-                  登记日
-                </FieldLabel>
-                <DatePicker
-                  aria-label="选择终止结算登记日"
-                  id="terminal-settlement-record-date"
-                  onChange={setRecordDate}
-                  value={recordDate}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="terminal-settlement-effective-date">
-                  权益终止生效日
-                </FieldLabel>
-                <DatePicker
-                  aria-label="选择权益终止生效日"
-                  id="terminal-settlement-effective-date"
-                  onChange={setEffectiveDate}
-                  value={effectiveDate}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="terminal-settlement-date">现金结算日</FieldLabel>
-                <DatePicker
-                  aria-label="选择终止现金结算日"
-                  id="terminal-settlement-date"
-                  onChange={setSettlementDate}
-                  value={settlementDate}
-                />
-              </Field>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="terminal-settlement-gross-cash">
-                  税前每股现金
-                </FieldLabel>
-                <Input
-                  id="terminal-settlement-gross-cash"
-                  inputMode="decimal"
-                  min="0.00000001"
-                  onChange={(event) => setGrossCash(event.target.value)}
-                  step="0.00000001"
-                  type="number"
-                  value={grossCash}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="terminal-settlement-net-cash">
-                  税后每股现金
-                </FieldLabel>
-                <Input
-                  id="terminal-settlement-net-cash"
-                  inputMode="decimal"
-                  min="0"
-                  onChange={(event) => setNetCash(event.target.value)}
-                  step="0.00000001"
-                  type="number"
-                  value={netCash}
-                />
-              </Field>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="terminal-settlement-authority">
-                  权威发布机构
-                </FieldLabel>
-                <Input
-                  id="terminal-settlement-authority"
-                  maxLength={160}
-                  onChange={(event) => setSourceAuthority(event.target.value)}
-                  placeholder="例如：上海证券交易所、SEC、上市公司"
-                  value={sourceAuthority}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="terminal-settlement-document-id">
-                  文件编号
-                </FieldLabel>
-                <Input
-                  id="terminal-settlement-document-id"
-                  maxLength={160}
-                  onChange={(event) => setSourceDocumentId(event.target.value)}
-                  placeholder="公告编号、8-K accession number 等"
-                  value={sourceDocumentId}
-                />
-              </Field>
-            </div>
-            <Field>
-              <FieldLabel htmlFor="terminal-settlement-source-reference">
-                权威原文 HTTPS 地址
-              </FieldLabel>
-              <Input
-                id="terminal-settlement-source-reference"
-                maxLength={2000}
-                onChange={(event) => setSourceReference(event.target.value)}
-                placeholder="https://..."
-                type="url"
-                value={sourceReference}
+              <DatePickerField label="登记日"
+                aria-label="选择终止结算登记日"
+                id="terminal-settlement-record-date"
+                onChange={setRecordDate}
+                value={recordDate}
               />
-            </Field>
+              <DatePickerField label="权益终止生效日"
+                aria-label="选择权益终止生效日"
+                id="terminal-settlement-effective-date"
+                onChange={setEffectiveDate}
+                value={effectiveDate}
+              />
+              <DatePickerField label="现金结算日"
+                aria-label="选择终止现金结算日"
+                id="terminal-settlement-date"
+                onChange={setSettlementDate}
+                value={settlementDate}
+              />
+            </div>
+            <ContentLayout layout="pair">
+              <InputField label="税前每股现金"
+                id="terminal-settlement-gross-cash"
+                inputMode="decimal"
+                min="0.00000001"
+                onChange={(event) => setGrossCash(event.target.value)}
+                step="0.00000001"
+                type="number"
+                value={grossCash}
+              />
+              <InputField label="税后每股现金"
+                id="terminal-settlement-net-cash"
+                inputMode="decimal"
+                min="0"
+                onChange={(event) => setNetCash(event.target.value)}
+                step="0.00000001"
+                type="number"
+                value={netCash}
+              />
+            </ContentLayout>
+            <ContentLayout layout="pair">
+              <InputField label="权威发布机构"
+                id="terminal-settlement-authority"
+                maxLength={160}
+                onChange={(event) => setSourceAuthority(event.target.value)}
+                placeholder="例如：上海证券交易所、SEC、上市公司"
+                value={sourceAuthority}
+              />
+              <InputField label="文件编号"
+                id="terminal-settlement-document-id"
+                maxLength={160}
+                onChange={(event) => setSourceDocumentId(event.target.value)}
+                placeholder="公告编号、8-K accession number 等"
+                value={sourceDocumentId}
+              />
+            </ContentLayout>
+            <InputField label="权威原文 HTTPS 地址"
+              id="terminal-settlement-source-reference"
+              maxLength={2000}
+              onChange={(event) => setSourceReference(event.target.value)}
+              placeholder="https://..."
+              type="url"
+              value={sourceReference}
+            />
             <Field>
               <FieldLabel htmlFor="terminal-settlement-published-at">
                 公告发布时间（北京时间）

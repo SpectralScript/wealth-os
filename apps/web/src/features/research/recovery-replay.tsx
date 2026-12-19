@@ -1,13 +1,13 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useId, useState, type FormEvent } from "react";
 
+import { InputField } from "@/components/ui/input-field";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
-import { Pager } from "@/components/ui/cursor-pager";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCaption, TableCell, TableColumns, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { fetchResearchEvidencePage, replayRecoveryStudy, type RecoveryReplayInput, type RecoveryReplayRead, type RecoveryStudyDetail } from "@/lib/api/research-judgments";
 
@@ -39,7 +39,7 @@ const maxSize = 10_000_000;
 
 export function RecoveryReplay({ access, versionId, study }: { access: JudgmentAccess; versionId: string; study: RecoveryStudyDetail }) {
   const id = useId();
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const [opened, setOpened] = useState(false);
   const [sourceId, setSourceId] = useState(study.review.evidence_id);
   const source = useQuery({ queryKey: [...evidenceKey(access), "page", cursor],
@@ -81,19 +81,16 @@ export function RecoveryReplay({ access, versionId, study }: { access: JudgmentA
               <SelectItem key={item.id} value={item.id}>{item.title}</SelectItem>)}
           </SelectGroup></SelectContent>
         </Select>
-        {source.data && (cursor || source.data.next_cursor) ? <Pager cursor={cursor} next={source.data.next_cursor}
+        {source.data && (cursor || source.data.next_cursor) ? <Pager label="研究证据" path={cursorPath} next={source.data.next_cursor}
           onChange={(value) => { setSourceId(study.review.evidence_id); setCursor(value); }} disabled={result.isPending || source.isFetching} /> : null}
         {source.isError ? <ApiErrorAlert error={source.error} onRetry={() => void source.refetch()} /> : null}
       </Field>
-      <Field>
-        <FieldLabel htmlFor={`${id}-file`}>读取回放文件（可选）</FieldLabel>
-        <Input id={`${id}-file`} type="file" accept=".json,application/json" disabled={result.isPending} onChange={(event) => {
-          const file = event.target.files?.[0];
-          if (!file) return;
-          if (file.size > maxSize) { setError("文件上限为 10 MB。"); return; }
-          void file.text().then(patch, () => setError("无法读取所选文件。"));
-        }} />
-      </Field>
+      <InputField label="读取回放文件（可选）" id={`${id}-file`} type="file" accept=".json,application/json" disabled={result.isPending} onChange={(event) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        if (file.size > maxSize) { setError("文件上限为 10 MB。"); return; }
+        void file.text().then(patch, () => setError("无法读取所选文件。"));
+      }} />
       <Field data-invalid={Boolean(error)}>
         <FieldLabel htmlFor={`${id}-packet`}>后续观察与 ETF 执行资料（JSON）</FieldLabel>
         <Textarea id={`${id}-packet`} required maxLength={maxSize} rows={6} className="font-mono" value={text} disabled={result.isPending}
@@ -155,8 +152,7 @@ function RecoveryReplayResults({ result, horizon }: { result: RecoveryReplayRead
     </Field> : <p className="text-sm text-muted-foreground">当前窗口暂无可分组的修复事件。</p>}
     {active ? <Table aria-label="修复成本后对照" scrollLabel="修复成本后对照横向滚动区">
       <TableCaption>{result.scope === "D1" ? "本表按当前宽基指数独立回放。" : ""}各事件以 {amount.format(result.initial_cash)} 元回放。平均净收益包含现金事件。净收益差仅比较本组内同一事件、同一持有窗口且双方都有净收益的记录。</TableCaption>
-      <TableHeader><TableRow>{["研究规则", "事件数", "已退出", "现金", "待结算或待补齐", "净收益为正", "平均净收益", ...(core ? ["中位净收益", "净收益第 10 分位", "同期指数超额"] : []), "配对净收益差", "费用合计"].map((name) =>
-        <TableHead key={name}>{name}</TableHead>)}</TableRow></TableHeader>
+      <TableColumns columns={["研究规则", "事件数", "已退出", "现金", "待结算或待补齐", "净收益为正", "平均净收益", ...(core ? ["中位净收益", "净收益第 10 分位", "同期指数超额"] : []), "配对净收益差", "费用合计"]} />
       <TableBody>{comparisons.filter((item) => item.horizon === horizon).map((row) => <TableRow key={row.variant}>
         <TableCell>{variants[row.variant] ?? row.variant}</TableCell><TableCell>{row.episodes}</TableCell><TableCell>{row.exited}</TableCell>
         <TableCell>{row.cash}</TableCell><TableCell>{row.unresolved}</TableCell><TableCell>{row.positive}</TableCell>
@@ -172,8 +168,7 @@ function RecoveryReplayResults({ result, horizon }: { result: RecoveryReplayRead
       </TableRow>)}</TableBody>
     </Table> : null}
     {active ? <details><summary className="cursor-pointer font-medium">本组逐事件成交结果</summary>
-      <Table aria-label="逐事件模拟成交"><TableHeader><TableRow>{["事件 / 规则", "状态", "买入 / 卖出", "剩余份额", "净收益"].map((label) =>
-        <TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader>
+      <Table aria-label="逐事件模拟成交"><TableColumns columns={["事件 / 规则", "状态", "买入 / 卖出", "剩余份额", "净收益"]} />
         <TableBody>{result.outcomes.filter((row) => (row.market_cohort ?? "unknown") === active).map((row) => {
           const fill = row.outcomes.find((item) => item.horizon === horizon);
           if (!fill) return null;

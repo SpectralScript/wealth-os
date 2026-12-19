@@ -10,6 +10,8 @@ import {
   useState,
 } from "react";
 
+import { ApiErrorAlert } from "@/components/ui/api-error";
+import { ApiClientError } from "@/lib/api/core";
 import { fetchMe, logout, refreshSession } from "@/lib/api/auth";
 import type { TokenResponse, UserRead } from "@/types/auth";
 
@@ -75,10 +77,27 @@ export function getAccessTokenRefreshDelay(
   }
 }
 
+function isSessionRejected(error: unknown) {
+  return error instanceof ApiClientError && (error.status === 401 || error.status === 403);
+}
+
+// 多个页面同时恢复时，只允许仍持有当前凭据的页面发起续期。
+async function renewSession(session: StoredSession): Promise<TokenResponse | null> {
+  const renew = async () => {
+    if (readStoredSession()?.refreshToken !== session.refreshToken) return null;
+    const tokens = await refreshSession({ refresh_token: session.refreshToken });
+    if (readStoredSession()?.refreshToken !== session.refreshToken) return null;
+    writeStoredSession(tokens);
+    return tokens;
+  };
+  return navigator.locks ? navigator.locks.request("wealth-os-session-refresh", renew) : renew();
+}
+
 export function AuthProvider({ children }: AuthProviderProps) {
   const [status, setStatus] = useState<SessionStatus>("loading");
   const [user, setUser] = useState<UserRead | null>(null);
   const [storedSession, setStoredSession] = useState<StoredSession | null>(null);
+  const [bootstrapFailed, setBootstrapFailed] = useState(false);
   const refreshInFlight = useRef<Promise<boolean> | null>(null);
 
   const clearSession = useCallback(() => {
@@ -103,15 +122,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
     if (!activeSession) {
       return Promise.resolve(false);
     }
-    const refreshRequest = refreshSession({
-      refresh_token: activeSession.refreshToken,
-    })
+    const refreshRequest = renewSession(activeSession)
       .then((refreshed) => {
-        const latestSession = readStoredSession();
-        if (latestSession?.refreshToken !== activeSession.refreshToken) {
-          return false;
-        }
-        writeStoredSession(refreshed);
+        if (!refreshed || readStoredSession()?.refreshToken !== refreshed.refresh_token) return false;
         setStoredSession(sessionFromTokens(refreshed));
         setUser(refreshed.user);
         setStatus("authenticated");
@@ -147,37 +160,41 @@ export function AuthProvider({ children }: AuthProviderProps) {
   useEffect(() => {
     let cancelled = false;
 
-    async function bootstrap() {
+    async function bootstrap(): Promise<void> {
+      if (cancelled || bootstrapFailed) return;
       const session = readStoredSession();
       if (!session) {
-        if (!cancelled) {
-          clearSession();
-        }
+        clearSession();
         return;
       }
 
+      const changed = () => readStoredSession()?.refreshToken !== session.refreshToken;
       try {
         const currentUser = await fetchMe(session.accessToken);
-        if (!cancelled) {
-          setStoredSession(session);
-          setUser(currentUser);
-          setStatus("authenticated");
+        if (cancelled) return;
+        if (changed()) return bootstrap();
+        setStoredSession(session);
+        setUser(currentUser);
+        setStatus("authenticated");
+      } catch (error) {
+        if (cancelled) return;
+        if (changed()) return bootstrap();
+        if (!isSessionRejected(error)) {
+          setBootstrapFailed(true);
+          return;
         }
-      } catch {
         try {
-          const refreshed = await refreshSession({
-            refresh_token: session.refreshToken,
-          });
-          if (!cancelled) {
-            writeStoredSession(refreshed);
-            setStoredSession(sessionFromTokens(refreshed));
-            setUser(refreshed.user);
-            setStatus("authenticated");
-          }
-        } catch {
-          if (!cancelled) {
-            clearSession();
-          }
+          const refreshed = await renewSession(session);
+          if (cancelled) return;
+          if (!refreshed || readStoredSession()?.refreshToken !== refreshed.refresh_token) return bootstrap();
+          setStoredSession(sessionFromTokens(refreshed));
+          setUser(refreshed.user);
+          setStatus("authenticated");
+        } catch (refreshError) {
+          if (cancelled) return;
+          if (changed()) return bootstrap();
+          if (isSessionRejected(refreshError)) clearSession();
+          else setBootstrapFailed(true);
         }
       }
     }
@@ -187,7 +204,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return () => {
       cancelled = true;
     };
-  }, [clearSession]);
+  }, [bootstrapFailed, clearSession]);
 
   useEffect(() => {
     if (status !== "authenticated" || !storedSession) {
@@ -247,6 +264,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
     [signIn, signOut, status, storedSession, user],
   );
 
+  if (bootstrapFailed) {
+    return <main className="mx-auto max-w-lg p-6">
+      <ApiErrorAlert error={null} fallbackTitle="暂时无法验证登录状态"
+        fallbackMessage="请检查网络或稍后重试。" onRetry={() => setBootstrapFailed(false)} />
+    </main>;
+  }
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
 

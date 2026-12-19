@@ -4,8 +4,8 @@ from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, FiniteFloat
-from wealth_quant.providers.futu_openapi import FutuAdjustment, FutuInstrumentKind
 
+from app.infrastructure.wealth_quant.contracts.quotes import FutuAdjustment, FutuInstrumentKind
 from app.schemas.market_intraday_volume_price import MinuteVolumePricePointRead
 from app.schemas.market_turnover import ChartTurnoverAveragesRead
 from app.schemas.market_volume_price import VolumePricePointRead

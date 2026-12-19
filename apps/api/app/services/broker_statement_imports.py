@@ -102,6 +102,7 @@ TEMPLATE_COLUMNS = [
     "market_value",
     "commission",
     "tax",
+    "transfer_fee",
     "other_fee",
     "amount",
     "cash_balance",
@@ -979,6 +980,13 @@ def _parse_statement(
                 findings=row_findings,
                 nonnegative=True,
             )
+            transfer_fee = _decimal(
+                raw_data.get("transfer_fee", "0") or "0",
+                field="transfer_fee",
+                row_number=row_number,
+                findings=row_findings,
+                nonnegative=True,
+            )
             other_fee = _decimal(
                 raw_data.get("other_fee", "0") or "0",
                 field="other_fee",
@@ -987,7 +995,7 @@ def _parse_statement(
                 nonnegative=True,
             )
             gross_amount = (quantity * price).quantize(MONEY_QUANT)
-            fee = (commission + tax + other_fee).quantize(MONEY_QUANT)
+            fee = (commission + tax + transfer_fee + other_fee).quantize(MONEY_QUANT)
             net_cash_effect = (
                 -(gross_amount + fee) if side == "buy" else gross_amount - fee
             ).quantize(MONEY_QUANT)
@@ -1001,6 +1009,7 @@ def _parse_statement(
                     "gross_amount": str(gross_amount),
                     "commission": str(commission.quantize(MONEY_QUANT)),
                     "tax": str(tax.quantize(MONEY_QUANT)),
+                    "transfer_fee": str(transfer_fee.quantize(MONEY_QUANT)),
                     "other_fee": str(other_fee.quantize(MONEY_QUANT)),
                     "fee": str(fee),
                     "net_cash_effect": str(net_cash_effect),
@@ -1552,6 +1561,7 @@ def _materialize_trade(
     gross_amount = Decimal(str(data["gross_amount"]))
     commission = Decimal(str(data["commission"]))
     tax = Decimal(str(data["tax"]))
+    transfer_fee = Decimal(str(data.get("transfer_fee", "0")))
     other_fee = Decimal(str(data["other_fee"]))
     fee = Decimal(str(data["fee"]))
     net_cash_effect = Decimal(str(data["net_cash_effect"]))
@@ -1577,6 +1587,7 @@ def _materialize_trade(
         estimated_fee_breakdown=[
             {"code": "commission", "amount": str(commission)},
             {"code": "tax", "amount": str(tax)},
+            {"code": "transfer_fee", "amount": str(transfer_fee)},
             {"code": "other_fee", "amount": str(other_fee)},
         ],
         estimated_slippage=ZERO,
@@ -1646,6 +1657,7 @@ def _materialize_trade(
         fee_breakdown=[
             {"code": "commission", "amount": str(commission)},
             {"code": "tax", "amount": str(tax)},
+            {"code": "transfer_fee", "amount": str(transfer_fee)},
             {"code": "other_fee", "amount": str(other_fee)},
         ],
         currency=account.currency,

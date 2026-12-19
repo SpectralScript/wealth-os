@@ -16,7 +16,7 @@ from app.domain.decision_outcomes import (
     OutcomeRead,
     OutcomeSummary,
 )
-from app.domain.risk_execution import content_hash
+from app.domain.execution_identity import content_hash
 from app.models.decision_outcome import DecisionOutcome, DecisionOutcomeTrade
 from app.models.external_fact import ExternalLedgerPosting
 from app.services.auth import write_audit

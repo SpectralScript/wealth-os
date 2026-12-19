@@ -1,3 +1,4 @@
+import { InlineGroup } from "@/components/layout/inline-group";
 import { CardGrid } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -94,11 +95,11 @@ export function MarketRegimeDimensions({ regime, tradeDate, compact = false, ris
   const rotation: HistorySubject = { ...market, scope: "rotation", name: "申万一级行业轮动" };
   const title = compact ? "market-dimensions-title" : "regime-dimensions-title";
   return <section aria-labelledby={title} className="grid min-w-0 gap-3">
-    <div className="flex flex-wrap items-center justify-between gap-2">
+    <InlineGroup justify="between">
       <h3 id={title} className="text-sm font-semibold">六维市场状态</h3>
       {compact ? <Button asChild size="sm" variant="outline"><a href="#v5-market-regime">查看完整判定</a></Button> : null}
-    </div>
-    <CardGrid className={compact ? "sm:grid-cols-2 xl:grid-cols-3" : "lg:grid-cols-2"}>
+    </InlineGroup>
+    <CardGrid layout={compact ? "directory" : "pair"}>
       {dimensionReadouts(regime, risk).map(({ name, status: [label, tone], metrics, subject, note, conclusion, chart, headlineKeys }, index) => {
         const origin = subject === "rotation" ? rotation : market;
         const choices = metrics.map((measure) => ({ subject: origin, metric: measure }));

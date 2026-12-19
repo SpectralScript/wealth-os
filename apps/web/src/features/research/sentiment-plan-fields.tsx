@@ -1,5 +1,6 @@
 import { useId } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -88,7 +89,7 @@ export function SentimentPlanFields({ draft, evidence, onChange, disabled, onLoa
           <SelectItem key={key} value={key}>{strategyDisplayCode(key)} · {label}</SelectItem>)}</SelectGroup></SelectContent>
       </Select>
     </Field>
-    {core ? <FieldGroup className="grid gap-3 sm:grid-cols-2">
+    {core ? <FieldGroup layout="pair">
       <Field><FieldLabel htmlFor={`${id}-submodule`}>研究分支</FieldLabel>
         <Select value={input?.policy?.submodule ?? "both"} disabled={disabled}
           onValueChange={(submodule) => updatePolicy({ submodule: submodule === "both" ? null : submodule as keyof typeof sentimentModules })}>
@@ -117,7 +118,7 @@ export function SentimentPlanFields({ draft, evidence, onChange, disabled, onLoa
       onChange={(packet) => patch({ packet })} onError={(packet) => patch({ packet })}
       error={invalid ? draft.packet.endsWith("。") ? draft.packet : "请提供板块与制度分组、交易日历及观察数组。" : undefined}
       help="每个方案使用同一板块、限价档位及制度时期。逐日提供母集、原价、限价、市场基准及风险判断。核心和直接受益标的须关联当时可知的项目事实。" />
-    <div className="flex flex-wrap gap-2">
+    <InlineGroup align="stretch">
       <Button type="button" size="sm" variant="outline" disabled={disabled || Boolean(draft.packet)} onClick={() => patch({
         packet: JSON.stringify(templateFor(draft.scope), null, 2),
       })}>填入字段模板</Button>
@@ -126,7 +127,7 @@ export function SentimentPlanFields({ draft, evidence, onChange, disabled, onLoa
       {onLoad ? <Button type="button" size="sm" variant="outline" disabled={disabled || loading || Boolean(draft.packet)} onClick={onLoad}>
         {loading ? "正在读取上一版" : "载入上一版资料"}
       </Button> : null}
-    </div>
+    </InlineGroup>
     {facts.length ? <details>
       <summary className="cursor-pointer text-sm font-medium">本页事实编号</summary>
       <ul className="mt-2 flex flex-col gap-1 text-sm">{facts.map((item) => <li key={item.id}>

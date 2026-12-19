@@ -1,5 +1,7 @@
 "use client";
 
+import { useStockLabel } from "@/features/market/stock-label";
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -7,7 +9,7 @@ import { type ReactNode, type Ref, useCallback, useEffect, useId, useMemo, useRe
 
 import { WorkspaceBoardHeader, WorkspaceBoardHighlights, WorkspaceBoardNotice } from "@/components/layout/workspace-board-layout";
 import { WorkspaceBoardTable } from "@/components/layout/workspace-board-table";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
@@ -26,6 +28,7 @@ import { FactorReadError } from "./factor-read-error";
 import { FactorHorizonComparison, FactorResearchEvaluation } from "./factor-research-evaluation";
 import { FactorSavedEvaluations } from "./factor-saved-evaluations";
 import { FactorValueDistribution, factorValueInBin, formatFactorValue, isFiniteFactorValue, useFactorValueDistribution } from "./factor-value-distribution";
+import { FactorIcScope } from "./factor-ic-scope";
 import { marketEnvironments } from "./factor-lifecycle-workspace";
 
 const Plot = dynamic(() => import("./factor-value-plot").then((module) => module.FactorValuePlot), {
@@ -46,35 +49,39 @@ const reportHorizons: ReportHorizon[] = [1, 5, 20, 60];
 const isTransient = (error: unknown) => error != null
   && (!(error instanceof ApiClientError) || (error.retryable && !error.isPermissionDenied));
 
-export function FactorResearchWorkspace({ detail, visible }: { detail: Detail; visible: boolean }) {
+export function FactorResearchWorkspace({ detail, visible, history, setHistory }: {
+  detail: Detail;
+  visible: boolean;
+  history?: "published" | "archive";
+  setHistory: (view?: "published" | "archive") => void;
+}) {
   const { accessToken, user } = useSession();
   const definition = detail.factor.name;
   const objectTypes = detail.object_types ?? [];
   const [objectType, setObjectType] = useState<Detail["object_types"][number] | null>(null);
   const [reportHorizon, setReportHorizon] = useState<ReportHorizon>(defaultReportHorizon);
-  const [publishedOpen, setPublishedOpen] = useState(false);
-  const [archiveOpen, setArchiveOpen] = useState(false);
   const valuesDetails = useRef<HTMLDetailsElement>(null);
-  const historyHeading = useRef<HTMLHeadingElement>(null);
   const evaluation = useQuery({
     queryKey: ["factor-dynamic-evaluation", user?.id, definition, detail.factor.definition_hash, objectType],
     queryFn: ({ signal }) => fetchFactorPreview(accessToken!, definition, {
       view: "report",
       ...(objectType ? { object_type: objectType } : {}),
     }, signal),
-    enabled: Boolean(visible && accessToken && user && !detail.factor.availability_reason),
+    enabled: Boolean(visible && !history && accessToken && user && !detail.factor.availability_reason),
     staleTime: 30_000, retry: false,
-    refetchOnWindowFocus: visible, refetchOnReconnect: visible,
+    refetchOnWindowFocus: visible && !history, refetchOnReconnect: visible && !history,
     refetchInterval: (query) => {
-      if (!visible) return false;
+      if (!visible || history) return false;
       if (query.state.error) return isTransient(query.state.error) ? 15_000 : false;
       if (query.state.data?.state === "pending") return 5_000;
+      if (query.state.data?.expansion === "retry") return 60_000;
       if (query.state.data?.sample_profile === "sampled") return 10_000;
       return query.state.data?.sample_profile === "recent" ? 30_000 : 300_000;
     },
   });
   const study = evaluation.isError && !isTransient(evaluation.error) ? undefined : evaluation.data;
   const report = study?.evaluation;
+  const periods = useMemo(() => report ? [report, ...(study?.horizon_views ?? [])] : [], [report, study?.horizon_views]);
   const hasResult = study?.state === "available" || Boolean(report);
   const selected = report?.horizon === reportHorizon ? report
     : study?.horizon_views?.find((view) => view.horizon === reportHorizon);
@@ -91,36 +98,43 @@ export function FactorResearchWorkspace({ detail, visible }: { detail: Detail; v
     <Link href={`/quant/factors/correlations?definition=${encodeURIComponent(definition)}`}>查看已发布比较</Link>
   </Button>;
   if (!visible || !accessToken || !user) return null;
-  return <div className="grid min-w-0 gap-4">
-    {!detail.factor.availability_reason ? <Card variant="flat" density="compact" className="overflow-hidden">
-      {study?.sample_profile === "sampled" ? <WorkspaceBoardNotice tone="info">
-        {study.message || "当前显示代表性样本。全市场评估完成后会自动更新。"}
+  return <ContentLayout layout="grid">
+    <Card variant="flat" density="compact" className="overflow-hidden">
+      {!history && study?.sample_profile === "sampled" ? <WorkspaceBoardNotice tone="info">
+        {study.message || "当前评估仅覆盖代表性样本。"}
       </WorkspaceBoardNotice> : null}
-      <CardContent><FieldGroup layout="toolbar" className="max-sm:grid max-sm:grid-cols-2">
-      {objectTypes.length > 1 ? <SelectField id="factor-evaluation-object" label="评估对象"
-        className="sm:w-48" value={objectType ?? "auto"}
-        options={[{ value: "auto", label: "自动选择" }, ...objectTypes.map((value) => ({
-          value, label: factorObjectLabels[value],
-        }))]}
-        onChange={(value) => setObjectType(objectTypes.find((type) => type === value) ?? null)} /> : null}
-      <SelectField id="factor-evaluation-horizon" label="报告预测周期"
-        className={objectTypes.length > 1 ? "sm:w-36" : "max-sm:col-span-full sm:w-36"} value={String(reportHorizon)}
-        options={reportHorizons.map((horizon) => ({ value: String(horizon), label: `${horizon} 日` }))}
-        onChange={(value) => selectHorizon(Number(value))} />
-      {study && hasResult && (study.rows.length > 0 || Boolean(study.value_rows_total)) ? <Button type="button" size="sm"
-        variant="outline" className="h-auto min-h-9 w-fit max-w-full self-end whitespace-normal" onClick={() => {
-          const details = valuesDetails.current;
-          if (!details) return;
-          details.open = true;
-          details.querySelector("summary")?.focus();
-        }}>打开因子值明细</Button> : null}
-      {publishedComparison}
-      <Button type="button" size="sm" variant="ghost" className="h-auto min-h-9 w-fit max-w-full self-end whitespace-normal"
-        onClick={() => historyHeading.current?.focus()}>查看评估历史</Button>
-      </FieldGroup></CardContent>
-    </Card> : null}
-    <section aria-labelledby="factor-evaluation-details" className="grid min-w-0 gap-3">
-      <h2 id="factor-evaluation-details" className="text-base font-semibold">评估详情</h2>
+      <CardContent className="flex flex-wrap items-end justify-between gap-3">
+        {!history && !detail.factor.availability_reason && <FieldGroup layout="toolbar" className="w-auto max-sm:grid max-sm:w-full max-sm:grid-cols-2">
+          {objectTypes.length > 1 ? <SelectField id="factor-evaluation-object" label="评估对象"
+            className="sm:w-48" value={objectType ?? "auto"}
+            options={[{ value: "auto", label: "自动选择" }, ...objectTypes.map((value) => ({
+              value, label: factorObjectLabels[value],
+            }))]}
+            onChange={(value) => setObjectType(objectTypes.find((type) => type === value) ?? null)} /> : null}
+          <SelectField id="factor-evaluation-horizon" label="报告预测周期"
+            className={objectTypes.length > 1 ? "sm:w-36" : "max-sm:col-span-full sm:w-36"} value={String(reportHorizon)}
+            options={reportHorizons.map((horizon) => ({ value: String(horizon), label: `${horizon} 日` }))}
+            onChange={(value) => selectHorizon(Number(value))} />
+          {study && hasResult && (study.rows.length > 0 || Boolean(study.value_rows_total)) ? <Button type="button" size="sm"
+            variant="outline" className="h-auto min-h-9 w-fit max-w-full self-end whitespace-normal" onClick={() => {
+              const details = valuesDetails.current;
+              if (!details) return;
+              details.open = true;
+              details.querySelector("summary")?.focus();
+            }}>打开因子值明细</Button> : null}
+        </FieldGroup>}
+        <div className="flex min-w-0 flex-wrap items-center gap-2" role="group" aria-label="报告来源">
+          <Button variant={!history ? "secondary" : "outline"} size="sm" aria-pressed={!history}
+            onClick={() => setHistory(undefined)}>当前评估</Button>
+          <Button variant={history === "published" ? "secondary" : "outline"} size="sm" aria-pressed={history === "published"}
+            onClick={() => setHistory("published")}>查看已发布历史报告</Button>
+          <Button variant={history === "archive" ? "secondary" : "outline"} size="sm" aria-pressed={history === "archive"}
+            onClick={() => setHistory("archive")}>查看历史评估归档</Button>
+          {publishedComparison}
+        </div>
+      </CardContent>
+    </Card>
+    {!history && <section aria-label="评估详情" className="grid min-w-0 gap-3">
       {detail.factor.availability_reason
         ? <EmptyState title="当前不支持动态评估">{detail.factor.availability_reason}</EmptyState>
         : <>
@@ -130,7 +144,7 @@ export function FactorResearchWorkspace({ detail, visible }: { detail: Detail; v
             ? <StudySnapshot detail={detail} study={selected === report ? study : {
               ...study, evaluation: selected ?? null, evaluation_message: null,
             }} valuesRequest={{ token: accessToken, owner: user.id, objectType, refreshReport: evaluation.refetch }}
-              horizonComparison={horizonComparison} valuesRef={valuesDetails} dynamicEvaluation />
+              periods={periods} onPeriod={selectHorizon} horizonComparison={horizonComparison} valuesRef={valuesDetails} dynamicEvaluation />
             : !evaluation.isError && (study?.state === "pending"
               ? <LoadingState>正在准备当前授权样本的评估结果</LoadingState>
               : !study ? <LoadingState>正在读取因子评估</LoadingState>
@@ -139,53 +153,49 @@ export function FactorResearchWorkspace({ detail, visible }: { detail: Detail; v
                   <StudySampleGaps study={study} />
                 </EmptyState>)}
         </>}
-    </section>
-    {detail.factor.availability_reason ? publishedComparison : null}
-    <Card variant="flat" density="compact">
-      <WorkspaceBoardHeader title="评估历史" headingRef={historyHeading} />
-      <CardContent className="grid min-w-0 gap-3">
-        <details onToggle={(event) => setPublishedOpen(event.currentTarget.open)}>
-          <summary className="cursor-pointer text-sm font-medium">查看已发布历史报告</summary>
-          {publishedOpen ? <div className="mt-3"><FactorPublicationView key={definition} definition={definition} kind="study"
-            label="已发布研究报告" emptyTitle="暂无已发布研究报告">
-            {(report) => report.study ? <StudySnapshot study={report.study} detail={detail}
-              download={<JsonDownloadButton label="下载研究报告" load={async () => ({
-                filename: `${definition}-${report.id.slice(-12)}.json`, payload: report,
-              })} />} /> : null}
-          </FactorPublicationView></div> : null}
-        </details>
-        <details onToggle={(event) => setArchiveOpen(event.currentTarget.open)}>
-          <summary className="cursor-pointer text-sm font-medium">查看历史评估归档</summary>
-          {archiveOpen ? <div className="mt-3"><FactorSavedEvaluations token={accessToken} owner={user.id}
-            factor={definition} candidateHorizons={detail.metadata.candidate_horizons} /></div> : null}
-        </details>
-      </CardContent>
-    </Card>
-  </div>;
+    </section>}
+    {history === "published" && <Card><CardContent>
+      <FactorPublicationView key={definition} definition={definition} kind="study"
+        label="已发布研究报告" emptyTitle="暂无已发布研究报告">
+        {(report) => report.study ? <StudySnapshot study={report.study} detail={detail}
+          download={<JsonDownloadButton label="下载研究报告" load={async () => ({
+            filename: `${definition}-${report.id.slice(-12)}.json`, payload: report,
+          })} />} /> : null}
+      </FactorPublicationView>
+    </CardContent></Card>}
+    {history === "archive" && <FactorSavedEvaluations token={accessToken} owner={user.id}
+      factor={definition} candidateHorizons={detail.metadata.candidate_horizons} />}
+  </ContentLayout>;
 }
 
-function StudySnapshot({ study, detail, dynamicEvaluation, download, valuesRequest, horizonComparison, valuesRef }: {
+function StudySnapshot({ study, detail, periods, onPeriod, dynamicEvaluation, download, valuesRequest, horizonComparison, valuesRef }: {
   study: Study; detail: Detail; dynamicEvaluation?: boolean; download?: React.ReactNode; valuesRequest?: ValuesRequest;
   horizonComparison?: ReactNode;
+  periods?: Study["horizon_views"];
+  onPeriod?: (period: number) => void;
   valuesRef?: Ref<HTMLDetailsElement>;
 }) {
   const scope = study.scope;
+  const size = scope?.group_codes?.length || scope?.symbols?.length;
+  const poolLabel = scope && [
+    factorObjectLabels[scope.object_type],
+    study.sample_profile === "sampled" ? "代表性样本" : scope.market_wide ? "全市场" : null,
+    size ? `入池 ${size.toLocaleString("zh-CN")} 项` : null,
+  ].filter(Boolean).join(" · ");
   const unit = detail.fields.find((field) => field.name === detail.output_column)?.unit ?? null;
   const refreshed = study.evaluated_at ? new Intl.DateTimeFormat("zh-CN", {
     timeZone: "Asia/Shanghai", dateStyle: "medium", timeStyle: "short", hour12: false,
   }).format(new Date(study.evaluated_at)) : null;
-  return <div className="grid gap-3">
+  return <ContentLayout layout="grid" spacing="compact">
     {study.definition_hash && study.definition_hash !== detail.factor.definition_hash
       ? <p className="text-sm text-muted-foreground">此报告使用历史因子定义。</p> : null}
     {study.evaluation ? <FactorResearchEvaluation result={study.evaluation} title={dynamicEvaluation ? "动态评估" : undefined}
-      scope={scope ? [factorObjectLabels[scope.object_type], `${scope.start} 至 ${scope.end}（不含）`,
-        study.sample_profile === "sampled" ? "代表性样本"
-          : study.sample_profile === "recent" ? "近期样本" : scope.market_wide ? "全市场" : null,
-      ].filter(Boolean).join(" · ") : undefined}
+      periods={periods} onPeriod={onPeriod} poolLabel={poolLabel ?? undefined}
+      scopeView={<FactorIcScope study={study} />}
+      scope={scope ? factorObjectLabels[scope.object_type] : undefined}
       scopeDetail={scope ? [
         study.closed_through ? `行情截至 ${study.closed_through} 收盘` : null,
         scope.market_wide ? "按历史交易日确定全市场样本" : null,
-        study.evaluation.charts?.latest_pair_date ? `最近成熟样本 ${study.evaluation.charts.latest_pair_date}` : null,
         refreshed ? `${refreshed} 更新` : null,
         scope.market_environment && scope.market_environment !== "all" ? marketEnvironments[scope.market_environment] : null,
         scope.direction === -1 ? "反向" : "正向"].filter(Boolean).join(" · ") : undefined}
@@ -197,7 +207,7 @@ function StudySnapshot({ study, detail, dynamicEvaluation, download, valuesReque
     {dynamicEvaluation ? <StudySampleGaps study={study} /> : null}
     {study.rows.length || (valuesRequest && study.value_rows_total)
       ? <ValueDetails study={study} unit={unit} definition={detail.factor.name} request={valuesRequest} detailsRef={valuesRef} /> : null}
-  </div>;
+  </ContentLayout>;
 }
 
 function StudySampleGaps({ study }: { study: OpenApiSchemas["FactorResearchRead"] }) {
@@ -237,8 +247,8 @@ function ValueDetails({ study, unit, definition, request, detailsRef }: {
   }, [replaced, refresh]);
   const rows = study.rows.length ? study.rows : values.data?.rows ?? [];
   const total = study.value_rows_total;
-  return <details ref={detailsRef} onToggle={(event) => setOpen(event.currentTarget.open)}>
-    <summary className="cursor-pointer text-sm font-medium">查看因子值曲线与明细</summary>
+  return <details className="min-w-0 rounded-lg border bg-card p-3" ref={detailsRef} onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <summary className={buttonVariants({ variant: "outline", size: "sm", className: "cursor-pointer" })}>查看因子值曲线与明细</summary>
     {open ? <Card variant="flat" className="mt-3 min-w-0">
       <CardContent>
         {values.isError ? <FactorReadError error={values.error} retry={() => void values.refetch()} />
@@ -255,6 +265,7 @@ function ValueDetails({ study, unit, definition, request, detailsRef }: {
 }
 
 function ValueObservations({ rows, unit }: { rows: Observation[]; unit: string | null }) {
+  const stockLabel = useStockLabel();
   const [mode, setMode] = useState<"time" | "distribution">("time");
   const [symbol, setSymbol] = useState("");
   const [search, setSearch] = useState("");
@@ -274,7 +285,7 @@ function ValueObservations({ rows, unit }: { rows: Observation[]; unit: string |
   const symbols = useMemo(() => [...bySymbol.keys()].sort(), [bySymbol]);
   const first = symbols.find((key) => bySymbol.get(key)?.some((row) => isFiniteFactorValue(row.value))) ?? symbols[0];
   const selected = bySymbol.has(symbol) ? symbol : mode === "distribution" ? "all" : first;
-  const matching = symbols.filter((key) => key.toLowerCase().includes(search.trim().toLowerCase()));
+  const matching = symbols.filter((key) => stockLabel(key).toLowerCase().includes(search.trim().toLowerCase()));
   const choices = [...new Set([...(selected && selected !== "all" ? [selected] : []), ...matching.slice(0, 40)])];
   const scopedRows = selected === "all" ? rows : bySymbol.get(selected) ?? emptyObservations;
   const visibleRows = useMemo(() => missingOnly ? scopedRows.filter(({ value }) => !isFiniteFactorValue(value)) : scopedRows,
@@ -295,20 +306,20 @@ function ValueObservations({ rows, unit }: { rows: Observation[]; unit: string |
     }
     return { start, end, valid, minimum, maximum };
   }, [scopedRows]);
-  return <div className="grid min-w-0 gap-4">
+  return <ContentLayout layout="grid">
     <FieldGroup layout="toolbar">
       <SelectField className="sm:w-36" label="数值图表" value={mode}
         options={{ time: "时间序列", distribution: "样本分布" }}
         onChange={(value) => { setMode(value === "distribution" ? "distribution" : "time"); setBin(null); }} />
       {symbols.length > 40 ? <Field className="sm:w-44">
         <FieldLabel htmlFor={id}>查找样本对象</FieldLabel>
-        <Input type="search" id={id} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="输入对象代码" />
+        <Input type="search" id={id} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="输入名称或代码" />
       </Field> : null}
       {symbols.length > 1 ? <SelectField className="sm:w-40" label="样本对象" value={selected ?? ""}
         description={search && !matching.length ? "已加载明细中没有匹配对象。" : undefined}
         options={[
           ...(mode === "distribution" ? [{ value: "all", label: "全部已加载对象" }] : []),
-          ...choices.map((value) => ({ value, label: value })),
+          ...choices.map((value) => ({ value, label: stockLabel(value) })),
         ]} onChange={(value) => { setSymbol(value); setBin(null); }} /> : null}
       {missingOnly || scopedRows.length > stats.valid ? <Field orientation="horizontal" className="gap-2 self-end py-2">
         <Checkbox id={`${id}-missing`} checked={missingOnly} onCheckedChange={(value) => { setMissingOnly(value === true); setBin(null); }} />
@@ -340,9 +351,9 @@ function ValueObservations({ rows, unit }: { rows: Observation[]; unit: string |
         rowKey={(row) => `${row.sample_date}:${row.entity_id}`}
         columns={[
           { id: "date", label: "日期", render: (row) => row.sample_date },
-          { id: "object", label: "对象", render: (row) => row.entity_id },
+          { id: "object", label: "对象", render: (row) => stockLabel(row.entity_id) },
           { id: "value", label: "因子值", numeric: true, render: (row) => isFiniteFactorValue(row.value) ? row.value : "—" },
         ]} />
     </Card>
-  </div>;
+  </ContentLayout>;
 }

@@ -19,11 +19,11 @@ from app.domain.decision_outcomes import (
     ReviewValuationEvidence,
     ReviewWeight,
 )
+from app.domain.execution_identity import content_hash
 from app.domain.external_facts import FactImportDetail
 from app.domain.investment_decisions import DecisionRead, DecisionSummary
 from app.domain.portfolio_performance import PerformanceQuery, PerformanceTrade
 from app.domain.portfolio_risk import CASH_ASSET
-from app.domain.risk_execution import content_hash
 
 
 class DecisionOutcomeEvidence:
@@ -51,6 +51,7 @@ class DecisionOutcomeEvidence:
             decision=DecisionSummary.model_validate(
                 decision.model_dump(include=set(DecisionSummary.model_fields))
             ),
+            opportunity=decision.evidence.opportunity,
             decision_evidence_hash=decision.evidence_hash,
             decision_retired_at=decision.retired_at,
             decision_valuation_id=proposal.valuation_id,

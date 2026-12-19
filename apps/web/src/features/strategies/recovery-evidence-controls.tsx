@@ -1,3 +1,4 @@
+import { ContentLayout } from "@/components/ui/content-layout";
 import { CircleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -52,7 +53,7 @@ export function RuleHelp({ title, details, bands, current }: {
     </PopoverTrigger>
     <PopoverContent align="start" collisionPadding={12} aria-label={`${title}规则`}
       className="w-80 max-w-[calc(100vw-1.5rem)] max-h-[var(--radix-popover-content-available-height)] overflow-y-auto p-3.5">
-      <div className="grid gap-2">
+      <ContentLayout layout="grid" spacing="tight">
         <h4 className="text-sm font-semibold">{title}规则</h4>
         <p className="text-xs leading-relaxed text-muted-foreground">{details}</p>
         {bands ? <dl className="grid gap-1 border-t pt-2">{bands.map((band) => <div key={band.label}
@@ -64,7 +65,7 @@ export function RuleHelp({ title, details, bands, current }: {
           </dt>
           <dd className="leading-relaxed text-muted-foreground">{band.meaning}</dd>
         </div>)}</dl> : null}
-      </div>
+      </ContentLayout>
     </PopoverContent>
   </Popover>;
 }

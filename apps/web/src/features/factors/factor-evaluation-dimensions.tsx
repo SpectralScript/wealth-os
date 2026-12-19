@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { ChevronDown } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { WorkspaceBoardChoices } from "@/components/layout/workspace-board-controls";
 import { WorkspaceBoardHeader } from "@/components/layout/workspace-board-layout";
 import { Card, CardContent } from "@/components/ui/card";
@@ -21,12 +23,12 @@ const metric = (label: string, value?: number | null, percent = false) =>
   has(value) ? `${label} ${(percent ? pct : num).format(value)}` : "";
 const environment = { up: "前一日上涨", down: "前一日下跌", flat: "前一日持平" } as const;
 
-export function FactorEvaluationDimensions({ report, feasibility, supported = true }: {
+export function FactorEvaluationDimensions({ report, feasibility }: {
   report?: Report | null;
   feasibility?: Feasibility | null;
-  supported?: boolean;
 }) {
   const [filter, setFilter] = useState<EvidenceFilter>("all");
+  const [expanded, setExpanded] = useState<string>();
   const coverage = report?.coverage;
   const horizons = report?.horizon_comparison ?? [];
   const independence = report?.independence;
@@ -50,14 +52,15 @@ export function FactorEvaluationDimensions({ report, feasibility, supported = tr
       detail: single ? "以单对象的远期收益计算时序相关。" : "使用可知因子值和已成熟的远期收益计算截面相关。",
     },
     {
-      title: "因子稳定性", state: single ? "不适用" : has(report?.rank_icir) ? "有结果" : has(report?.ic_positive_ratio) ? "部分有结果" : "无数据",
+      title: "因子稳定性", state: single ? "不适用" : has(report?.rank_icir) ? "有结果" : has(report?.ic_positive_ratio) || has(report?.rank_ic_positive_ratio) || report?.rank_ic_interval ? "部分有结果" : "无数据",
       values: [metric("未年化 Rank ICIR", report?.rank_icir), metric("IC 正值比例", report?.ic_positive_ratio, true),
         metric("Rank IC 正值比例", report?.rank_ic_positive_ratio, true),
         report?.rank_ic_interval ? `Rank IC 95% 区间 [${report.rank_ic_interval.map((v) => num.format(v)).join(", ")}]` : ""],
       detail: single ? "截面稳定性需要同日多个对象。" : "ICIR 使用逐截面均值与离散程度，正值比例按有效截面统计。",
     },
     {
-      title: "收益结构", state: report?.group_returns?.length ? "有结果" : single ? "不适用" : "无数据",
+      title: "收益结构", state: single ? "不适用" : report?.group_returns?.length ? "有结果"
+        : has(report?.long_short_return) || has(report?.monotonicity) ? "部分有结果" : "无数据",
       values: [metric("平均高低组差", report?.long_short_return, true), metric("分组单调性", report?.monotonicity)],
       detail: "分组超额收益以同日有效样本等权收益为基准。",
     },
@@ -111,31 +114,56 @@ export function FactorEvaluationDimensions({ report, feasibility, supported = tr
   ];
   const available = rows.filter(({ state }) => state === "有结果" || state === "部分有结果");
   const missing = rows.filter(({ state }) => state === "待验证" || state === "无数据");
-  const visible = supported && filter !== "all" ? filter === "available" ? available : missing : rows;
+  const visible = filter === "all" ? rows : filter === "available" ? available : missing;
+  const partial = available.filter((row) => row.state === "部分有结果").length;
+  const segmentsByState = [
+    { label: "有结果", count: available.length - partial, color: "bg-primary" },
+    { label: "部分有结果", count: partial, color: "bg-chart-2" },
+    { label: "待补证据", count: missing.length, color: "bg-muted-foreground/50" },
+    { label: "不适用", count: rows.length - available.length - missing.length, color: "bg-muted" },
+  ];
   return <Card className="min-w-0">
-    <WorkspaceBoardHeader title="十二维评价" description="查看本次可量化的结果及仍需补充的证据。"
-      actions={supported ? <WorkspaceBoardChoices label="证据状态筛选" value={filter} onChange={setFilter}
+    <WorkspaceBoardHeader title="十二维评价" meta="证据覆盖情况"
+      actions={<WorkspaceBoardChoices label="证据状态筛选" value={filter} onChange={setFilter}
         options={[
           { value: "all", label: `全部 ${rows.length}` },
           { value: "available", label: `已有证据 ${available.length}` },
           { value: "missing", label: `待补证据 ${missing.length}` },
-        ]} /> : undefined} />
-    <CardContent>
-      {visible.length ? <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {visible.map(({ title, state, detail, values }) => <li key={title}>
-          <Card variant="inset" className="h-full min-w-0" density="compact">
-            <CardContent className="grid content-start gap-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold">{title}</h3>
-                <StatusPill tone={state === "有结果" ? "ok" : state === "部分有结果" ? "degraded" : "neutral"}>
-                  {supported ? state : "不适用"}
-                </StatusPill>
-              </div>
-              {values?.some(Boolean) ? <p className="break-words text-sm font-medium tabular-nums">{values.filter(Boolean).join(" · ")}</p> : null}
-              <p className="text-xs text-muted-foreground">{detail}</p>
-            </CardContent>
-          </Card>
-        </li>)}
+        ]} />} />
+    <CardContent className="grid min-w-0 gap-3">
+      <figure aria-label="证据覆盖分布" className="grid gap-2">
+        <div aria-hidden="true" className="flex h-2 overflow-hidden rounded-full">
+          {segmentsByState.map(({ color, count, label }) =>
+            <span key={label} className={color} style={{ width: `${100 * count / rows.length}%` }} />)}
+        </div>
+        <figcaption className="flex flex-wrap gap-x-5 gap-y-1 text-xs tabular-nums text-muted-foreground">
+          {segmentsByState.filter(({ count }) => count).map(({ color, count, label }) =>
+            <span key={label} className="inline-flex items-center gap-2"><span className={`size-2 rounded-sm ${color}`} />{label} {count}</span>)}
+        </figcaption>
+      </figure>
+      {visible.length ? <ul aria-label="评价维度" className="min-w-0 divide-y border-t">
+        {visible.map(({ title, state, detail, values }) => {
+          const metrics = values?.filter(Boolean) ?? [];
+          const open = expanded === title;
+          return <li key={title} className="min-w-0">
+            <Button type="button" variant="ghost" aria-expanded={open} aria-label={title}
+              onClick={() => setExpanded(open ? undefined : title)}
+              className="grid h-auto w-full grid-cols-[1fr_auto_auto] gap-x-3 gap-y-1 whitespace-normal px-2 py-2 text-left sm:grid-cols-[8rem_minmax(0,1fr)_auto_auto]">
+              <span>{title}</span>
+              <span className="min-w-0 truncate text-sm font-normal tabular-nums text-muted-foreground max-sm:col-span-full max-sm:row-start-2">
+                {metrics.slice(0, 2).join(" · ")}{metrics.length > 2 && ` 等 ${metrics.length} 项`}
+              </span>
+              <StatusPill tone={state === "有结果" ? "ok" : state === "部分有结果" ? "degraded" : "neutral"}>{state}</StatusPill>
+              <ChevronDown aria-hidden className={open ? "rotate-180" : undefined} />
+            </Button>
+            {open && <div className="grid min-w-0 gap-2 rounded-md bg-muted/40 p-3 text-sm [overflow-wrap:anywhere]">
+              {metrics.length > 0 && <ul className="grid gap-2 tabular-nums sm:grid-cols-2 lg:grid-cols-3">
+                {metrics.map((item, index) => <li key={index}>{item}</li>)}
+              </ul>}
+              <p className="leading-6 text-muted-foreground">{detail}</p>
+            </div>}
+          </li>;
+        })}
       </ul> : <EmptyState title="当前筛选下暂无评价项" />}
     </CardContent>
   </Card>;

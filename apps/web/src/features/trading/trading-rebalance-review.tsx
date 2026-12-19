@@ -1,5 +1,10 @@
+import { useStockLabel } from "@/features/market/stock-label";
+import { WorkspaceMetric } from "@/components/layout/workspace-panel";
+import { ContentLayout } from "@/components/ui/content-layout";
 import { ArrowRightLeft } from "lucide-react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
+import { TextareaField } from "@/components/ui/input-field";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,14 +19,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableColumns, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import type { FxConversionPlanRead } from "@/types/fx-conversion";
 import type {
@@ -36,7 +34,6 @@ import {
   formatQuantity,
   sideText,
 } from "./trading-format";
-import { Metric } from "./trading-rebalance-evidence";
 
 export function BatchApprovalPanel({
   proposals,
@@ -57,8 +54,8 @@ export function BatchApprovalPanel({
 }) {
   return (
     <Card className="border-primary/20 bg-primary/5 shadow-none">
-      <CardContent className="flex flex-col gap-3 p-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+      <CardContent layout="stack" spacing="compact">
+        <InlineGroup align="start" justify="between" spacing="default">
           <div>
             <p className="font-medium text-foreground">批量审批队列</p>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -72,8 +69,8 @@ export function BatchApprovalPanel({
           >
             批量批准已选 {selectedIds.length} 条
           </Button>
-        </div>
-        <div className="grid gap-2">
+        </InlineGroup>
+        <ContentLayout layout="grid" spacing="tight">
           {proposals.map((proposal) => {
             const checkboxId = `batch-proposal-${proposal.id}`;
             return (
@@ -115,7 +112,7 @@ export function BatchApprovalPanel({
               </div>
             );
           })}
-        </div>
+        </ContentLayout>
       </CardContent>
     </Card>
   );
@@ -161,7 +158,7 @@ export function RebalanceFxRequirementPanel({
   return (
     <Card className="border-primary/25 bg-primary/5 shadow-none">
       <CardHeader className="gap-2 pb-3">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <InlineGroup align="start" justify="between" spacing="default">
           <div className="flex items-start gap-3">
             <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
               <ArrowRightLeft className="size-4" />
@@ -184,7 +181,7 @@ export function RebalanceFxRequirementPanel({
               重新计算再平衡
             </Button>
           ) : null}
-        </div>
+        </InlineGroup>
       </CardHeader>
       <CardContent>
         <div className="mb-3 flex flex-col gap-3">
@@ -441,6 +438,7 @@ export function ProposalReview({
   onRecalculate: () => void;
   onReject: () => void;
 }) {
+  const stockLabel = useStockLabel();
   const riskModel = isRecord(proposal.input_snapshot.risk_model)
     ? proposal.input_snapshot.risk_model
     : null;
@@ -462,8 +460,8 @@ export function ProposalReview({
     "cn_a_trading_statuses",
   );
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap gap-2">
+    <ContentLayout>
+      <InlineGroup align="stretch">
         <StatusPill tone={proposal.dataset_snapshot_id ? "ok" : "degraded"}>
           {proposal.dataset_snapshot_id
             ? `交易治理快照 ${proposal.dataset_snapshot_id.slice(0, 8)}`
@@ -482,70 +480,70 @@ export function ProposalReview({
             ? `交易状态 ${tradingStatusSnapshotId.slice(0, 8)}`
             : "缺少交易状态快照"}
         </StatusPill>
-      </div>
+      </InlineGroup>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Metric
+        <WorkspaceMetric size="small"
           label="组合账户权益"
           value={formatProposalMoney(proposal.total_equity)}
         />
-        <Metric
+        <WorkspaceMetric size="small"
           label="执行账户"
           value={`${proposal.account_ids?.length ?? 1} 个`}
         />
-        <Metric
+        <WorkspaceMetric size="small"
           label="预计买入"
           value={formatProposalMoney(proposal.gross_buy_amount)}
         />
-        <Metric
+        <WorkspaceMetric size="small"
           label="预计卖出"
           value={formatProposalMoney(proposal.gross_sell_amount)}
         />
-        <Metric
+        <WorkspaceMetric size="small"
           label="预计费用"
           value={formatProposalMoney(proposal.estimated_fee_amount)}
         />
-        <Metric
+        <WorkspaceMetric size="small"
           label="预计滑点"
           value={formatProposalMoney(proposal.estimated_slippage_amount)}
         />
-        <Metric
+        <WorkspaceMetric size="small"
           label="预计现金变化"
           value={formatProposalMoney(proposal.estimated_net_cash_change)}
         />
-        <Metric
+        <WorkspaceMetric size="small"
           label="当前压力损失"
           value={formatPercent(proposal.current_stress_loss)}
         />
-        <Metric
+        <WorkspaceMetric size="small"
           label="目标压力损失"
           value={formatPercent(proposal.target_stress_loss)}
         />
-        <Metric
+        <WorkspaceMetric size="small"
           label="最大单票压力贡献"
           value={formatPercent(proposal.max_position_stress_contribution)}
         />
-        <Metric label="预计换手" value={formatPercent(proposal.estimated_turnover)} />
+        <WorkspaceMetric size="small" label="预计换手" value={formatPercent(proposal.estimated_turnover)} />
         {targetRisk ? (
           <>
-            <Metric
+            <WorkspaceMetric size="small"
               label="目标年化波动率"
               value={formatPercent(String(targetRisk.annualized_volatility ?? 0))}
             />
-            <Metric
+            <WorkspaceMetric size="small"
               label="目标单日 VaR"
               value={formatMoney(String(targetRisk.daily_var_95 ?? 0))}
             />
-            <Metric
+            <WorkspaceMetric size="small"
               label="目标集中度 HHI"
               value={formatPercent(String(targetRisk.concentration_hhi ?? 0))}
             />
-            <Metric
+            <WorkspaceMetric size="small"
               label="风险模型"
               value={String(riskModel?.model_version ?? "未绑定")}
             />
           </>
         ) : null}
-        <Metric label="建议状态" value={proposalStatusText(proposal.status)} />
+        <WorkspaceMetric size="small" label="建议状态" value={proposalStatusText(proposal.status)} />
       </div>
 
       {proposal.status === "superseded" ? (
@@ -586,20 +584,7 @@ export function ProposalReview({
 
       <div className="overflow-x-auto">
         <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>证券</TableHead>
-              <TableHead>执行账户</TableHead>
-              <TableHead>方向</TableHead>
-              <TableHead>当前 → 目标</TableHead>
-              <TableHead>建议数量</TableHead>
-              <TableHead>参考价 → 估算成交价</TableHead>
-              <TableHead>毛金额</TableHead>
-              <TableHead>费用 / 滑点</TableHead>
-              <TableHead>净现金影响</TableHead>
-              <TableHead>状态与说明</TableHead>
-            </TableRow>
-          </TableHeader>
+          <TableColumns columns={["证券", "执行账户", "方向", "当前 → 目标", "建议数量", "参考价 → 估算成交价", "毛金额", "费用 / 滑点", "净现金影响", "状态与说明"]} />
           <TableBody>
             {proposal.legs.map((leg) => {
               const canAdjust =
@@ -612,7 +597,7 @@ export function ProposalReview({
               return (
               <TableRow key={leg.id}>
                 <TableCell className="font-medium text-foreground">
-                  {leg.symbol}
+                  {stockLabel(leg.symbol, undefined, leg.market)}
                   <span className="ml-1 text-xs text-muted-foreground">{leg.market}</span>
                 </TableCell>
                 <TableCell>
@@ -629,7 +614,7 @@ export function ProposalReview({
                     <div className="flex min-w-40 flex-col gap-1.5">
                       <div className="flex items-center gap-1.5">
                         <Input
-                          aria-label={`${leg.symbol} 调整数量`}
+                          aria-label={`${stockLabel(leg.symbol, undefined, leg.market)} 调整数量`}
                           className="h-8 w-28"
                           max={leg.recommended_quantity}
                           min="0"
@@ -760,20 +745,17 @@ export function ProposalReview({
       ) : null}
 
       <div className="grid gap-3 lg:grid-cols-[1fr_auto] lg:items-end">
-        <Field>
-          <FieldLabel htmlFor="rebalance-approval-note">审查说明</FieldLabel>
-          <Textarea
-            id="rebalance-approval-note"
-            onChange={(event) => onApprovalNoteChange(event.target.value)}
-            placeholder={
-              proposal.status === "review"
-                ? "存在需关注项，必须记录接受原因和后续处理方式"
-                : "可选：记录本次再平衡的判断与执行边界"
-            }
-            value={approvalNote}
-          />
-        </Field>
-        <div className="flex flex-wrap gap-2">
+        <TextareaField label="审查说明"
+          id="rebalance-approval-note"
+          onChange={(event) => onApprovalNoteChange(event.target.value)}
+          placeholder={
+            proposal.status === "review"
+              ? "存在需关注项，必须记录接受原因和后续处理方式"
+              : "可选：记录本次再平衡的判断与执行边界"
+          }
+          value={approvalNote}
+        />
+        <InlineGroup align="stretch">
           {["calculated", "review"].includes(proposal.status) ? (
             <Button disabled={isSubmitting} onClick={onApprove} type="button">
               批准建议
@@ -801,13 +783,13 @@ export function ProposalReview({
               历史转单记录仅供审计
             </span>
           ) : null}
-        </div>
+        </InlineGroup>
       </div>
       <p className="text-xs text-muted-foreground">
         建议第 {proposal.generation} 代 · 审查版本 {proposal.review_version} · 有效期至{" "}
         {formatDateTime(proposal.expires_at)}。本工作台仅保留内部建议、模拟能力与历史事实。
       </p>
-    </div>
+    </ContentLayout>
   );
 }
 function proposalStatusText(status: string) {

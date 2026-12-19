@@ -1,14 +1,15 @@
 "use client";
 
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 
+import { InputField } from "@/components/ui/input-field";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
-import { Pager } from "@/components/ui/cursor-pager";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { createAutomationPlan, type AutomationPlan, type AutomationSpec } from "@/lib/api/automation-plans";
 import { DataPlatformClient } from "@/lib/api/data-platform";
@@ -29,8 +30,8 @@ export function AutomationPlanForm({ token, owner, onSaved }: {
   const [profile, setProfile] = useState("");
   const [frequency, setFrequency] = useState<AutomationSpec["frequency"]>("trading_daily");
   const [weekday, setWeekday] = useState("1");
-  const [applicationCursor, setApplicationCursor] = useState("");
-  const [calendarCursor, setCalendarCursor] = useState("");
+  const [applicationCursor, setApplicationCursor, applicationCursorPath] = useCursorPager();
+  const [calendarCursor, setCalendarCursor, calendarCursorPath] = useCursorPager();
   const applications = useQuery({
     queryKey: ["automation-application-options", owner, applicationCursor],
     queryFn: ({ signal }) => fetchStrategyApplications(token, applicationCursor, signal),
@@ -77,17 +78,14 @@ export function AutomationPlanForm({ token, owner, onSaved }: {
   return (
     <form onSubmit={save} className="flex min-w-0 flex-col gap-4">
       <FieldGroup>
-        <Field>
-          <FieldLabel htmlFor={`${id}-name`}>计划名称</FieldLabel>
-          <Input id={`${id}-name`} name="name" maxLength={100} required disabled={command.isPending} />
-        </Field>
+        <InputField label="计划名称" id={`${id}-name`} name="name" maxLength={100} required disabled={command.isPending} />
         <Field>
           <Choice id={`${id}-application`} label="固定策略申请" value={application} onChange={setApplication} disabled={command.isPending}>
             {applications.data.items.map((item) => <SelectItem key={item.id} value={item.id}>{item.id.slice(0, 8)} · {item.snapshot_hash.slice(7, 15)}</SelectItem>)}
           </Choice>
           <FieldDescription>沿用申请里的策略修订、参数和 Dataset。固定输入须覆盖上一交易日。</FieldDescription>
           {!applications.data.items.length && !applicationCursor ? <EmptyState title="暂无固定策略申请" action={<Button variant="outline" asChild><a href="#strategy-application-history">查看策略申请</a></Button>}>先配置执行并保存一份申请。</EmptyState> : null}
-          {applicationCursor || applications.data.next_cursor ? <Pager cursor={applicationCursor} next={applications.data.next_cursor} disabled={command.isPending} onChange={(cursor) => {
+          {applicationCursor || applications.data.next_cursor ? <Pager label="策略应用" path={applicationCursorPath} next={applications.data.next_cursor} disabled={command.isPending} onChange={(cursor) => {
             setApplication("");
             setApplicationCursor(cursor);
           }} /> : null}
@@ -97,12 +95,12 @@ export function AutomationPlanForm({ token, owner, onSaved }: {
             {calendars.data.items.map((item) => <SelectItem key={item.id} value={item.id}>{item.label} · {item.version_id.slice(7, 15)}</SelectItem>)}
           </Choice>
           {!calendars.data.items.length && !calendarCursor ? <EmptyState title="暂无已授权交易日历">请由数据维护人员登记固定日历版本。</EmptyState> : null}
-          {calendarCursor || calendars.data.next_cursor ? <Pager cursor={calendarCursor} next={calendars.data.next_cursor} disabled={command.isPending} onChange={(cursor) => {
+          {calendarCursor || calendars.data.next_cursor ? <Pager label="交易日历" path={calendarCursorPath} next={calendars.data.next_cursor} disabled={command.isPending} onChange={(cursor) => {
             setCalendar("");
             setCalendarCursor(cursor);
           }} /> : null}
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <ContentLayout layout="pair">
           <Field><Choice id={`${id}-exchange`} label="交易所" value={calendarId} onChange={(value) => setCalendarId(value as AutomationSpec["calendar_id"])} disabled={command.isPending}>
             <SelectItem value="sse_a_share">上海证券交易所</SelectItem><SelectItem value="szse_a_share">深圳证券交易所</SelectItem>
           </Choice></Field>
@@ -112,26 +110,18 @@ export function AutomationPlanForm({ token, owner, onSaved }: {
           {frequency === "weekly" ? <Field><Choice id={`${id}-weekday`} label="每周执行日" value={weekday} onChange={setWeekday} disabled={command.isPending}>
             {weekdays.map((name, index) => <SelectItem value={String(index + 1)} key={name}>{name}</SelectItem>)}
           </Choice></Field> : null}
-          <Field><FieldLabel htmlFor={`${id}-scheduled`}>计划时刻（北京时间）</FieldLabel>
-            <Input id={`${id}-scheduled`} name="scheduled" type="time" defaultValue="16:00" required disabled={command.isPending} />
-          </Field>
-          <Field><FieldLabel htmlFor={`${id}-deadline`}>截止时间（北京时间）</FieldLabel>
-            <Input id={`${id}-deadline`} name="deadline" type="time" defaultValue="17:00" required disabled={command.isPending} />
-          </Field>
-        </div>
+          <InputField label="计划时刻（北京时间）" id={`${id}-scheduled`} name="scheduled" type="time" defaultValue="16:00" required disabled={command.isPending} />
+          <InputField label="截止时间（北京时间）" id={`${id}-deadline`} name="deadline" type="time" defaultValue="17:00" required disabled={command.isPending} />
+        </ContentLayout>
         <Field><Choice id={`${id}-profile`} label="策略执行配置" value={profileId} onChange={setProfile} disabled={command.isPending}>
           {profiles.map((item) => <SelectItem key={item.profile_id} value={item.profile_id}>{item.platform} · {item.profile_id.slice(7, 15)}</SelectItem>)}
         </Choice>
           <FieldDescription>设定允许的资源上限。所选执行配置须落在预算内。</FieldDescription>
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field><FieldLabel htmlFor={`${id}-seconds`}>单次最长时间（秒）</FieldLabel>
-            <Input id={`${id}-seconds`} name="seconds" type="number" min={1} max={3600} defaultValue={60} required disabled={command.isPending} />
-          </Field>
-          <Field><FieldLabel htmlFor={`${id}-memory`}>单次内存上限（MiB）</FieldLabel>
-            <Input id={`${id}-memory`} name="memory" type="number" min={1} max={16384} defaultValue={256} required disabled={command.isPending} />
-          </Field>
-        </div>
+        <ContentLayout layout="pair">
+          <InputField label="单次最长时间（秒）" id={`${id}-seconds`} name="seconds" type="number" min={1} max={3600} defaultValue={60} required disabled={command.isPending} />
+          <InputField label="单次内存上限（MiB）" id={`${id}-memory`} name="memory" type="number" min={1} max={16384} defaultValue={256} required disabled={command.isPending} />
+        </ContentLayout>
       </FieldGroup>
       {command.isError ? <ApiErrorAlert error={command.error} /> : null}
       <Button type="submit" className="w-fit" disabled={command.isPending || !application || !calendarChoice || !profileId}>保存运行计划</Button>

@@ -7,7 +7,7 @@ import { SVGRenderer } from "echarts/renderers";
 import { useEffect, useRef, useState } from "react";
 
 import { EmptyState } from "@/components/ui/feedback-state";
-import { echartsThemeColor } from "@/lib/echarts-theme";
+import { echartsThemeColor, financialTooltip } from "@/lib/echarts-theme";
 
 registerChartModules([BarChart, LineChart, GridComponent, LegendScrollComponent, TooltipComponent, SVGRenderer]);
 
@@ -92,7 +92,7 @@ export function MarketBreadthChart({ dates, benchmark, lines, fixedRatio, separa
           textStyle: { color: color("--muted-foreground") }, data: lines.map((line) => line.name),
         },
         axisPointer: { link: [{ xAxisIndex: "all" }] },
-        tooltip: { trigger: "axis", renderMode: "richText", confine: true },
+        tooltip: { trigger: "axis", ...financialTooltip(css) },
         series: [
           ...(hasBenchmark ? [{
             type: "line", name: benchmark.name, data: benchmark.values, showSymbol: false, connectNulls: false,

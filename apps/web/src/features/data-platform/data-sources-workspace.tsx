@@ -5,6 +5,7 @@ import { ArrowLeft, ExternalLink, Power, RefreshCw, Settings2 } from "lucide-rea
 import { useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { ListDetailButton } from "@/components/layout/list-detail-button";
 import { WorkspaceSplit } from "@/components/layout/page-layout";
 import { useListDetail } from "@/components/layout/use-list-detail";
@@ -167,7 +168,7 @@ export function DataSourcesWorkspace({ initialConnectorCode }: { initialConnecto
           </CardContent>
         ) : null}
         {error ? (
-          <CardContent className="p-6">
+          <CardContent>
             <DataPlatformErrorState
               error={error}
               onRetry={() => {
@@ -178,7 +179,7 @@ export function DataSourcesWorkspace({ initialConnectorCode }: { initialConnecto
           </CardContent>
         ) : null}
         {!pending && !error && connectors.length === 0 ? (
-          <CardContent className="p-6">
+          <CardContent>
             <DataPlatformEmptyState title="暂无数据源">
               请检查量化环境后刷新。
             </DataPlatformEmptyState>
@@ -319,7 +320,7 @@ function ConnectorDetails({
   const canToggle = source?.allowed_actions.includes(isEnabled ? "disable" : "enable");
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <InlineGroup align="start" justify="between" spacing="default">
         <div className="min-w-0">
           <h2 className="text-xl font-semibold tracking-tight">
             {connector.package_name}
@@ -328,7 +329,7 @@ function ConnectorDetails({
             <p className="mt-1 text-sm text-muted-foreground">{connector.connector_version}</p>
           ) : null}
         </div>
-        <div className="flex flex-wrap gap-2">
+        <InlineGroup align="stretch">
           {connector.code === "futu_openapi" && isEnabled && availability?.code !== "not_integrated" ? <FutuQuotesDialog /> : null}
           {source?.allowed_actions.includes("health_check") ? (
             <Button
@@ -362,8 +363,8 @@ function ConnectorDetails({
             <Settings2 aria-hidden="true" className="size-4" />
             配置
           </Button> : null}
-        </div>
-      </div>
+        </InlineGroup>
+      </InlineGroup>
       {canToggle && isEnabled ? (
         <p className="-mt-3 text-sm leading-6 text-muted-foreground" id="source-disable-impact">
           禁用后会停止新的读取授权与连接检查，已保存的数据仍可查看。
@@ -429,7 +430,7 @@ function ConnectorDetails({
             {availability.message}
           </p>
         ) : null}
-        <div className="flex flex-wrap gap-2">
+        <InlineGroup align="stretch">
           <Button
             disabled={connector.api_count === 0}
             onClick={() => setApiCatalogOpen(true)}
@@ -452,7 +453,7 @@ function ConnectorDetails({
               </a>
             </Button>
           ) : null}
-        </div>
+        </InlineGroup>
       </DetailsBlock>
 
       <SourceApiCatalogDialog

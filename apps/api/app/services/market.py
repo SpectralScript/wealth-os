@@ -231,6 +231,23 @@ def _instrument_filters[InstrumentQueryRow: tuple[object, ...]](
     return statement
 
 
+def list_registered_stock_names(
+    db: Session, *, include_securities: bool = False
+) -> list[tuple[str, str, str, str]]:
+    statement = (
+        select(Market.code, Exchange.code, Instrument.symbol, Instrument.name)
+        .join_from(Instrument, Instrument.market)
+        .join_from(Instrument, Instrument.exchange)
+        .order_by(Market.code, Instrument.symbol)
+    )
+    filtered = _instrument_filters(
+        statement, None, None,
+        None if include_securities else "stock",
+        "security" if include_securities else None,
+    )
+    return [tuple(row) for row in db.execute(filtered)]
+
+
 def list_instruments(
     db: Session,
     market_code: str | None = None,

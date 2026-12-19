@@ -1,16 +1,20 @@
 "use client";
 
+import { useStockLabel } from "@/features/market/stock-label";
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState, type ReactNode } from "react";
 
+import { FactGrid } from "@/components/ui/fact-grid";
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Pager } from "@/components/ui/cursor-pager";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -36,7 +40,7 @@ const eventLink = (id: string, item: string) => `${base(id)}?event=${item}#event
 export function ResearchConclusions({ access, focused }: { access: JudgmentAccess; focused?: string }) {
   const { id, owner, token, canManage } = access;
   const filterId = useId();
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const [level, setLevel] = useState<EvidenceLevelFilter | undefined>();
   const router = useRouter();
   const client = useQueryClient();
@@ -86,19 +90,19 @@ export function ResearchConclusions({ access, focused }: { access: JudgmentAcces
           <Button asChild size="sm" variant="outline"><Link href={conclusionLink(id, item.id)}>查看结论</Link></Button>
         </li>
       ))}</ul> : null}
-      {page && (cursor || page.next_cursor) ? <Pager cursor={cursor} next={page.next_cursor} onChange={setCursor} disabled={list.isFetching} /> : null}
+      {page && (cursor || page.next_cursor) ? <Pager label="研究结论" path={cursorPath} next={page.next_cursor} onChange={setCursor} disabled={list.isFetching} /> : null}
       {detail ? <ConclusionRead access={access} item={detail} refresh={refresh} open={open} /> : null}
     </SynthesisCard>
   );
 }
 
 function ConclusionHeading({ item }: { item: Conclusion }) {
-  return <div className="flex min-w-0 flex-wrap items-center gap-2">
+  return <InlineGroup>
     <h3 className="break-words font-semibold">{item.title}</h3>
     <Badge variant="outline">第 {item.version} 版</Badge>
     <Badge variant="outline">{item.evidence_level ? evidenceLevelLabels[item.evidence_level] : "待分级"}</Badge>
     <Badge variant="secondary">{statuses[item.status]}</Badge>
-  </div>;
+  </InlineGroup>;
 }
 
 function ConclusionRead({ access, item, refresh, open }: {
@@ -106,26 +110,26 @@ function ConclusionRead({ access, item, refresh, open }: {
 }) {
   const { id, token, canManage } = access;
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <ContentLayout>
       <ConclusionHeading item={item} />
       <p className="whitespace-pre-wrap break-words text-sm">{item.summary}</p>
-      <dl className="grid gap-4 text-sm sm:grid-cols-2">
+      <FactGrid columns={2} className="gap-3 text-sm">
         <div className="min-w-0"><dt className="text-muted-foreground">适用范围</dt><dd className="whitespace-pre-wrap break-words">{item.scope}</dd></div>
         <div className="min-w-0"><dt className="text-muted-foreground">失效条件</dt><dd className="whitespace-pre-wrap break-words">{item.invalidation_condition}</dd></div>
-      </dl>
+      </FactGrid>
       {item.validation_plan ? <ValidationPlanSummary plan={item.validation_plan} /> : null}
-      <div className="flex flex-wrap gap-2">
+      <InlineGroup align="stretch">
         <Button asChild size="sm" variant="outline"><Link href={`${base(id)}?hypothesis=${item.hypothesis_id}#hypotheses`}>查看假设版本</Link></Button>
         {item.predecessor_id ? <Button asChild size="sm" variant="outline"><Link href={conclusionLink(id, item.predecessor_id)}>查看上一版结论</Link></Button> : null}
         {item.successor_id ? <Button asChild size="sm" variant="outline"><Link href={conclusionLink(id, item.successor_id)}>查看后继结论</Link></Button> : null}
         {item.superseded_by_id && item.superseded_by_id !== item.successor_id ? <Button asChild size="sm" variant="outline"><Link href={conclusionLink(id, item.superseded_by_id)}>查看取代版本</Link></Button> : null}
-      </div>
+      </InlineGroup>
       <EvidenceLocators id={id} entries={item.evidence} />
       <Blockers items={item.review_blockers} />
       <ReviewRecord review={item.review} />
       {item.invalidated_at ? <p className="whitespace-pre-wrap break-words text-sm">失效于 {formatChinaDateTime(item.invalidated_at)} · {item.invalidation_reason}</p> : null}
       {item.superseded_at ? <p className="text-sm">取代于 {formatChinaDateTime(item.superseded_at)}</p> : null}
-      {canManage ? <div className="flex flex-wrap gap-2">
+      {canManage ? <InlineGroup align="stretch">
         {item.status === "pending" ? <>
           <ResearchReviewDialog label="批准结论" disabled={Boolean(item.review_blockers.length)}
             save={(reason) => reviewConclusion(token, id, item.id, { decision: "approved", reason })} onSaved={refresh} />
@@ -135,14 +139,14 @@ function ConclusionRead({ access, item, refresh, open }: {
         {item.status === "approved" ? <ResearchReviewDialog label="登记失效"
           save={(reason) => invalidateConclusion(token, id, item.id, reason)} onSaved={refresh} /> : null}
         {item.status !== "pending" && !item.successor_id ? <DraftConclusion access={access} previous={item} onSaved={open} /> : null}
-      </div> : null}
-    </div>
+      </InlineGroup> : null}
+    </ContentLayout>
   );
 }
 
 export function ResearchEvents({ access, focused }: { access: JudgmentAccess; focused?: string }) {
   const { id, owner, token, canManage } = access;
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const router = useRouter();
   const client = useQueryClient();
   const key = ["research-events", owner, id];
@@ -170,41 +174,42 @@ export function ResearchEvents({ access, focused }: { access: JudgmentAccess; fo
       {page && !page.items.length ? <EmptyState title="暂无事件候选">可从项目已登记的事实证据起草候选。</EmptyState> : null}
       {page?.items.length ? <ul className="divide-y">{page.items.map((item) => (
         <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <InlineGroup>
             <h3 className="break-words font-semibold">{item.title}</h3>
             <Badge variant="outline">{eventTypes[item.event_type]}</Badge><Badge variant="secondary">{statuses[item.status]}</Badge>
-          </div>
+          </InlineGroup>
           <Button asChild size="sm" variant="outline"><Link href={eventLink(id, item.id)}>查看候选</Link></Button>
         </li>
       ))}</ul> : null}
-      {page && (cursor || page.next_cursor) ? <Pager cursor={cursor} next={page.next_cursor} onChange={setCursor} disabled={list.isFetching} /> : null}
+      {page && (cursor || page.next_cursor) ? <Pager label="研究事件" path={cursorPath} next={page.next_cursor} onChange={setCursor} disabled={list.isFetching} /> : null}
       {detail ? <EventRead access={access} item={detail} refresh={refresh} /> : null}
     </SynthesisCard>
   );
 }
 
 function EventRead({ access, item, refresh }: { access: JudgmentAccess; item: EventDetail; refresh: () => void }) {
+  const stockLabel = useStockLabel();
   return (
-    <div className="flex min-w-0 flex-col gap-4">
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
+    <ContentLayout>
+      <InlineGroup>
         <h3 className="break-words font-semibold">{item.title}</h3>
         <Badge variant="outline">{eventTypes[item.event_type]}</Badge><Badge variant="secondary">{statuses[item.status]}</Badge>
-      </div>
-      <dl className="grid gap-4 text-sm sm:grid-cols-2">
-        <div className="min-w-0"><dt className="text-muted-foreground">涉及对象</dt><dd className="break-words">{item.entities.join("、")}</dd></div>
+      </InlineGroup>
+      <FactGrid columns={2} className="gap-3 text-sm">
+        <div className="min-w-0"><dt className="text-muted-foreground">涉及对象</dt><dd className="break-words">{item.entities.map((code) => stockLabel(code)).join("、")}</dd></div>
         <div><dt className="text-muted-foreground">发布日期与可得时间</dt><dd>{item.published_on} 发布 · {formatChinaDateTime(item.available_at)} 可得</dd></div>
-      </dl>
+      </FactGrid>
       <EvidenceLocators id={access.id} entries={item.facts} facts />
       {item.assessment ? <div><h4 className="text-sm font-medium">人工研判</h4><p className="whitespace-pre-wrap break-words text-sm">{item.assessment}</p></div> : null}
       <Blockers items={item.review_blockers} />
       <ReviewRecord review={item.review} />
-      {access.canManage && item.status === "pending" ? <div className="flex flex-wrap gap-2">
+      {access.canManage && item.status === "pending" ? <InlineGroup align="stretch">
         <ResearchReviewDialog label="批准事件候选" disabled={Boolean(item.review_blockers.length)} onSaved={refresh}
           save={(reason) => reviewEvent(access.token, access.id, item.id, { decision: "approved", reason })} />
         <ResearchReviewDialog label="拒绝事件候选" onSaved={refresh}
           save={(reason) => reviewEvent(access.token, access.id, item.id, { decision: "rejected", reason })} />
-      </div> : null}
-    </div>
+      </InlineGroup> : null}
+    </ContentLayout>
   );
 }
 
@@ -248,11 +253,11 @@ function SynthesisCard({ id, title, description, actions, children }: {
 }) {
   return <Card id={id} className="scroll-mt-32">
     <CardHeader>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <InlineGroup justify="between" spacing="default">
         <div className="min-w-0"><CardTitle asChild><h2>{title}</h2></CardTitle><CardDescription>{description}</CardDescription></div>
-        <div className="flex flex-wrap gap-2">{actions}</div>
-      </div>
+        <InlineGroup align="stretch">{actions}</InlineGroup>
+      </InlineGroup>
     </CardHeader>
-    <CardContent className="flex min-w-0 flex-col gap-4">{children}</CardContent>
+    <CardContent layout="stack">{children}</CardContent>
   </Card>;
 }

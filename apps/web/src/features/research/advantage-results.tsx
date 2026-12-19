@@ -1,12 +1,16 @@
 "use client";
 
+import { PagedItems } from "@/components/ui/paged-items";
+import { FactGrid } from "@/components/ui/fact-grid";
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useId, useState, type ReactNode } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { SignedRankList } from "@/components/visualization/signed-rank-list";
 import { Badge } from "@/components/ui/badge";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCaption, TableCell, TableColumns, TableRow } from "@/components/ui/table";
 import { MetricHistoryButton, type HistoryDataset, type HistoryMetric } from "@/features/metrics/metric-history";
 import { metricPoints } from "@/features/metrics/metric-history-data";
 import { marketV5Label } from "@/features/market/market-mechanisms";
@@ -31,14 +35,8 @@ const confidenceLabels = {
   insufficient: "独立证据不足", positive: "区间高于零", negative: "区间低于零", uncertain: "区间包含零",
 };
 
-function Head({ columns }: { columns: string[] }) {
-  return <TableHeader><TableRow>{columns.map((label) => <TableHead scope="col" key={label}>{label}</TableHead>)}</TableRow></TableHeader>;
-}
-
 function Metrics({ values }: { values: [string, ReactNode][] }) {
-  return <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">{values.map(([label, value]) =>
-    <div key={label}><dt className="text-muted-foreground">{label}</dt><dd className="font-medium tabular-nums">{value}</dd></div>
-  )}</dl>;
+  return <FactGrid columns={3} facts={values.map(([label, value]) => ({ label, value }))} />;
 }
 
 function chartValue(subject: HistoryDataset, key: string, label: string, unit: HistoryMetric["unit"], value: ReactNode) {
@@ -75,7 +73,7 @@ function FactorResults({ result, sample }: { result: Factor; sample: Sample }) {
     </div> : null}
     <Table aria-label="因子参数与中性化对照">
       <TableCaption>Rank ICIR 使用原观测频率。最高组净端要求该截面的组内收益齐全，基准差使用同组配对数据。</TableCaption>
-      <Head columns={["参数", "处理 / 环境", "配对 / 输入", "Rank IC / ICIR", "有效截面", "分组单调性", "最高组净收益 / 超额", "净收益完整期", "中性化排除期"]} />
+      <TableColumns columns={["参数", "处理 / 环境", "配对 / 输入", "Rank IC / ICIR", "有效截面", "分组单调性", "最高组净收益 / 超额", "净收益完整期", "中性化排除期"]} />
       <TableBody>{slices.map((row) => {
         const history = sectionData(row);
         return <TableRow key={JSON.stringify([row.parameter, row.control, row.regime])}>
@@ -90,7 +88,7 @@ function FactorResults({ result, sample }: { result: Factor; sample: Sample }) {
     </Table>
     <details>
       <summary className="cursor-pointer text-sm font-medium">五组毛收益</summary>
-      <Table aria-label="因子分组毛收益"><Head columns={["参数", "处理 / 环境", "最低组", "第二组", "第三组", "第四组", "最高组"]} />
+      <Table aria-label="因子分组毛收益"><TableColumns columns={["参数", "处理 / 环境", "最低组", "第二组", "第三组", "第四组", "最高组"]} />
         <TableBody>{slices.map((row) => <TableRow key={JSON.stringify([row.parameter, row.control, row.regime])}>
           <TableCell>{row.parameter === "base" ? "基础参数" : row.parameter}</TableCell>
           <TableCell>{row.control === "raw" ? "原始排序" : "行业与市值中性"}{row.regime ? ` · ${marketV5Label(row.regime)}` : ""}</TableCell>
@@ -100,12 +98,14 @@ function FactorResults({ result, sample }: { result: Factor; sample: Sample }) {
     </details>
     {main?.sections.length && mainHistory ? <details>
       <summary className="cursor-pointer text-sm font-medium">基础参数最近 24 个截面</summary>
-      <Table aria-label="基础因子逐日诊断"><Head columns={["交易日", "环境", "证券数", "最高组证券数", "Rank IC", "最高组净收益", "最高组超额"]} />
-        <TableBody>{main.sections.slice(-24).reverse().map((row) => <TableRow key={row.day}>
-          <TableCell>{row.day}</TableCell><TableCell>{marketV5Label(row.regime)}</TableCell><TableCell>{chartValue(mainHistory, "members", "截面证券数", "count", row.members)}</TableCell><TableCell>{chartValue(mainHistory, "topMembers", "最高组证券数", "count", row.top_members)}</TableCell>
-          <TableCell>{fmt(row.rank_ic)}</TableCell><TableCell>{pct(row.net_long)}</TableCell><TableCell>{pct(row.excess)}</TableCell>
-        </TableRow>)}</TableBody>
-      </Table>
+      <PagedItems items={main.sections.slice(-24).reverse()} label="基础因子逐日诊断">{(visible) => (
+        <Table aria-label="基础因子逐日诊断"><TableColumns columns={["交易日", "环境", "证券数", "最高组证券数", "Rank IC", "最高组净收益", "最高组超额"]} />
+          <TableBody>{visible.map((row) => <TableRow key={row.day}>
+            <TableCell>{row.day}</TableCell><TableCell>{marketV5Label(row.regime)}</TableCell><TableCell>{chartValue(mainHistory, "members", "截面证券数", "count", row.members)}</TableCell><TableCell>{chartValue(mainHistory, "topMembers", "最高组证券数", "count", row.top_members)}</TableCell>
+            <TableCell>{fmt(row.rank_ic)}</TableCell><TableCell>{pct(row.net_long)}</TableCell><TableCell>{pct(row.excess)}</TableCell>
+          </TableRow>)}</TableBody>
+        </Table>
+      )}</PagedItems>
     </details> : null}
   </>;
 }
@@ -149,7 +149,7 @@ function EdgeResults({ result, sample, plan }: { result: Edge; sample: Sample; p
     {row.known_outcomes ? <details>
       <summary className="cursor-pointer text-sm font-medium">查看所选区间的收益分布明细</summary>
       <Table aria-label="已知净收益分布">
-        <Head columns={["净收益区间", "结果数"]} /><TableBody>{row.histogram.map((bin) => <TableRow key={String(bin.lower)}>
+        <TableColumns columns={["净收益区间", "结果数"]} /><TableBody>{row.histogram.map((bin) => <TableRow key={String(bin.lower)}>
           <TableCell>{edgeBinLabel(bin)}</TableCell><TableCell>{bin.count}</TableCell>
         </TableRow>)}</TableBody>
       </Table>
@@ -169,16 +169,16 @@ function HealthResults({ result }: { result: Health }) {
   const view = (key: string, label: string, unit: HistoryMetric["unit"], value: ReactNode) =>
     chartValue(history, key, label, unit, value);
   return <section className="flex flex-col gap-3 border-t pt-3" aria-label="策略健康度">
-    <div className="flex flex-wrap items-center gap-2">
+    <InlineGroup>
       <h4 className="font-medium">策略健康度</h4><Badge variant="outline">{healthLabels[result.state]}</Badge>
-    </div>
+    </InlineGroup>
     <p className="text-sm text-muted-foreground">同环境参照期日均净收益 {pct(result.reference_ev)} · 每 {result.window_sessions} 个交易日复核一次。</p>
     <ResearchTimePlot label="滚动净期望" points={result.windows.map((row) => [row.end, row.net_ev])}
       reference={result.reference_ev == null ? undefined : { value: result.reference_ev, label: "参照期净期望" }} percentage />
     {result.windows.length ? <details>
       <summary className="cursor-pointer text-sm font-medium">最近 24 个监测窗口</summary>
       <Table aria-label="策略健康度监测窗口">
-        <Head columns={["窗口", "建议", "参照块 / 有效日", "净期望 / 分位", "平均 Rank IC", "平均盈亏比", "假突破率", "日均信号", "成交率", "滑点（基点）", "尾部亏损", "观察环境"]} />
+        <TableColumns columns={["窗口", "建议", "参照块 / 有效日", "净期望 / 分位", "平均 Rank IC", "平均盈亏比", "假突破率", "日均信号", "成交率", "滑点（基点）", "尾部亏损", "观察环境"]} />
         <TableBody>{result.windows.slice(-24).reverse().map((row) => <TableRow key={row.start}>
           <TableCell>{row.start}<span className="block">{row.end}</span></TableCell><TableCell>{healthLabels[row.status]}</TableCell>
           <TableCell>{view("blocks", "参照块数", "count", row.historical_blocks)} / {view("sessions", "有效交易日", "count", row.measured_sessions)}</TableCell><TableCell>{view("ev", "滚动净期望", "percent", pct(row.net_ev))} / {view("percentile", "净期望分位", "percent", pct(row.percentile))}</TableCell>
@@ -207,19 +207,19 @@ function PortfolioResults({ result }: { result: Portfolio }) {
       ]} />
       <ResearchTimePlot label="共同资金逐日净值" points={result.equity.map((row) => [row.day, row.equity])} />
       <details><summary className="cursor-pointer text-sm font-medium">策略贡献与相关性</summary>
-        <Table aria-label="共同资金策略贡献"><Head columns={["策略", "平均配置", "配置交易日", "日均净贡献"]} />
+        <Table aria-label="共同资金策略贡献"><TableColumns columns={["策略", "平均配置", "配置交易日", "日均净贡献"]} />
           <TableBody>{result.strategy.map((row) => <TableRow key={row.strategy}><TableCell>{strategyLabel(row.strategy)}</TableCell>
             <TableCell>{pct(row.mean_allocation)}</TableCell><TableCell>{row.active_days}</TableCell><TableCell>{pct(row.mean_contribution)}</TableCell>
           </TableRow>)}</TableBody>
         </Table>
-        {result.correlations.length ? <Table aria-label="日净贡献相关性"><Head columns={["策略配对", "日净贡献相关性"]} />
+        {result.correlations.length ? <Table aria-label="日净贡献相关性"><TableColumns columns={["策略配对", "日净贡献相关性"]} />
           <TableBody>{result.correlations.map((row) => <TableRow key={`${row.left}/${row.right}`}>
             <TableCell>{row.left} / {row.right}</TableCell><TableCell>{fmt(row.correlation)}</TableCell>
           </TableRow>)}</TableBody>
         </Table> : null}
       </details>
       <details><summary className="cursor-pointer text-sm font-medium">最近 24 个组合会话</summary>
-        <Table aria-label="共同资金净值"><Head columns={["交易日", "净值", "现金占比"]} />
+        <Table aria-label="共同资金净值"><TableColumns columns={["交易日", "净值", "现金占比"]} />
           <TableBody>{result.equity.slice(-24).reverse().map((row) => <TableRow key={row.day}><TableCell>{row.day}</TableCell>
             <TableCell>{fmt(row.equity)}</TableCell><TableCell>{pct(row.cash_weight)}</TableCell>
           </TableRow>)}</TableBody>
@@ -232,7 +232,7 @@ function PortfolioResults({ result }: { result: Portfolio }) {
 export function AdvantageResults({ report, plan }: { report: AdvantageReport; plan: AdvantageStudy["plan"] }) {
   const id = useId();
   const [sample, setSample] = useState<Sample>("validation");
-  return <div className="flex min-w-0 flex-col gap-4">
+  return <ContentLayout>
     <Field><FieldLabel htmlFor={id}>研究区间</FieldLabel>
       <Select value={sample} onValueChange={(value) => setSample(value === "reference" ? "reference" : "validation")}>
         <SelectTrigger id={id} className="w-full sm:max-w-xs"><SelectValue /></SelectTrigger>
@@ -243,5 +243,5 @@ export function AdvantageResults({ report, plan }: { report: AdvantageReport; pl
     {report.edge ? <EdgeResults result={report.edge} sample={sample} plan={plan} /> : null}
     {sample === "validation" && report.health ? <HealthResults result={report.health} /> : null}
     {sample === "validation" && report.portfolio ? <PortfolioResults result={report.portfolio} /> : null}
-  </div>;
+  </ContentLayout>;
 }

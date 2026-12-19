@@ -15,7 +15,7 @@ from pydantic import (
     model_validator,
 )
 
-from app.domain.risk_execution import canonical
+from app.domain.execution_identity import canonical
 from app.domain.strategy_runs import StrategyRunSubmission
 
 OPERATION = "backtest.fixed"

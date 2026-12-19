@@ -16,8 +16,8 @@ from app.application.automation_scheduler import AutomationScheduler, check_auto
 from app.application.source_control_contracts import CatalogPrincipal
 from app.application.strategy_applications import StrategyApplications
 from app.domain.automation_plans import AutomationAvailability, AutomationPlanSpec
+from app.domain.execution_identity import canonical
 from app.domain.program_run import ProgramRunTransitionError
-from app.domain.risk_execution import canonical
 from app.domain.strategy_applications import StrategyApplicationConflict, StrategyPreflight
 from app.domain.strategy_runs import StrategyRunInput
 from app.infrastructure.program_runs.automation import enqueue_occurrence

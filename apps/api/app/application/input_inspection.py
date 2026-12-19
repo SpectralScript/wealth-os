@@ -16,7 +16,7 @@ from app.application.source_control_contracts import (
 )
 from app.domain.dataset_execution import freeze_dataset_input
 from app.domain.dataset_readiness import freeze_check_input
-from app.domain.risk_execution import content_hash
+from app.domain.execution_identity import content_hash
 from app.models import User
 from app.models.input_configuration import InputConfiguration
 from app.models.program_run import ProgramRunRecord

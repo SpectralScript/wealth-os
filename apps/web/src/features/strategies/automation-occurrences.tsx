@@ -2,12 +2,13 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Pager } from "@/components/ui/cursor-pager";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import {
   backfillAutomationOccurrence,
@@ -40,7 +41,7 @@ const missedReasons: Record<string, string> = {
 export function AutomationOccurrences({ token, owner, plan, canManage, focusOccurrence }: {
   token: string; owner: string; plan: AutomationPlan; canManage: boolean; focusOccurrence?: string;
 }) {
-  const [before, setBefore] = useState("");
+  const [before, setBefore, beforePath] = useCursorPager();
   const client = useQueryClient();
   const key = ["automation-occurrences", owner, plan.id];
   const query = useQuery({
@@ -64,11 +65,11 @@ export function AutomationOccurrences({ token, owner, plan, canManage, focusOccu
   });
 
   return <section aria-label="计划触发记录" className="flex min-w-0 flex-col gap-3">
-    <div className="flex flex-wrap items-center justify-between gap-2">
+    <InlineGroup justify="between">
       <h4 className="text-base font-semibold">计划触发记录</h4>
       <Button type="button" size="sm" variant="outline" disabled={query.isFetching}
         onClick={() => void query.refetch()}>刷新记录</Button>
-    </div>
+    </InlineGroup>
     {query.isPending ? <LoadingState>正在读取触发记录</LoadingState> : null}
     {query.isError ? <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} /> : null}
     {query.data?.items.length === 0 && !before ? <EmptyState title="暂无计划触发记录">到达计划时刻后可在此查看。</EmptyState> : null}
@@ -79,12 +80,12 @@ export function AutomationOccurrences({ token, owner, plan, canManage, focusOccu
         <li key={item.id} id={`occurrence-${item.id}`} tabIndex={-1}
           className="flex min-w-0 flex-wrap items-start justify-between gap-3 border-b pb-3 focus-visible:outline-ring">
           <div className="flex min-w-0 flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-2">
+            <InlineGroup>
               <span className="font-medium">{formatChinaDateTime(item.scheduled_at)}</span>
               <Badge variant={item.phase === "submitted" ? "default" : "secondary"}>
                 {item.mode === "backfill" ? "已补跑" : phases[item.phase]}
               </Badge>
-            </div>
+            </InlineGroup>
             <p className="text-sm text-muted-foreground">截止 {formatChinaDateTime(item.deadline_at)}</p>
             <p className="text-sm text-muted-foreground">{item.message}</p>
             {item.missed_at ? <p className="text-sm">
@@ -104,7 +105,7 @@ export function AutomationOccurrences({ token, owner, plan, canManage, focusOccu
       ))}
     </ul> : null}
     {query.data && (before || query.data.next_before) ? (
-      <Pager cursor={before} next={query.data.next_before} disabled={query.isFetching} onChange={setBefore} />
+      <Pager label="触发记录" path={beforePath} next={query.data.next_before} disabled={query.isFetching} onChange={setBefore} />
     ) : null}
   </section>;
 }

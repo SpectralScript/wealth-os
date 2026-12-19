@@ -5,7 +5,7 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-from app.domain.risk_execution import canonical, content_hash
+from app.domain.execution_identity import canonical, content_hash, execution_request_hash
 
 POLICY_CONTRACT = "wealth-os.readiness-policy/v1"
 OPERATION = "dataset.check"
@@ -99,10 +99,4 @@ class DatasetCheckSubmission:
 
     @property
     def request_hash(self) -> str:
-        return content_hash(
-            {
-                "operation": OPERATION,
-                "input": json.loads(self.input_json),
-                "environment_profile_id": self.environment_profile_id,
-            }
-        )
+        return execution_request_hash(OPERATION, self.input_json, self.environment_profile_id)

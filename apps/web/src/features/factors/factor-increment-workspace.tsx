@@ -13,7 +13,7 @@ export function FactorIncrementReport({ result, candidate }: {
   return <Card>
     <WorkspaceBoardHeader title="增量预测检验" meta={candidate}
       description={`${result.horizon} 个交易日 · 留出样本起始于 ${result.holdout_start}`} />
-    <CardContent className="grid gap-3">
+    <CardContent layout="grid" spacing="compact">
       {result.status === "available" ? <>
         <p className="text-sm text-muted-foreground">
           训练 {result.train_days} 日（{result.train_rows} 条） · 留出 {result.test_days} 日（{result.test_rows} 条）

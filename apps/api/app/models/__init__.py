@@ -106,6 +106,7 @@ from app.models.research_opportunity import (
 from app.models.research_project import ResearchProject, ResearchReference
 from app.models.research_synthesis import ResearchConclusion, ResearchEventCandidate
 from app.models.research_training import TrainingAttempt, TrainingCase, TrainingMilestone
+from app.models.resonance import ResonanceRun as ResonanceRun
 from app.models.review import (
     DailyReview,
     DrawdownReview,
@@ -272,3 +273,4 @@ __all__ = [
     "WorkflowRun",
     "WorkflowTask",
 ]
+from app.models.strategy_portfolio import StrategyPortfolio as StrategyPortfolio

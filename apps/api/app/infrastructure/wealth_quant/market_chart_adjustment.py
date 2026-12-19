@@ -42,19 +42,30 @@ def _factor_range(
     today = now_china().date()
     converter = STANDARD_DATA_ITEMS_BY_CODE[code].converter_ref
 
-    def load_year(first: date, last: date) -> dict[date, float]:
+    def load_period(first: date, last: date, ttl: int) -> dict[date, float]:
         return cached_projection(
             "market-adjustment-factors:v1",
             (source.key, code, converter, symbol, first, last),
             _FACTORS,
             lambda: market_adjustment_factors(source.provider(), kind, symbol, first, last),
-            ttl=300 if last == today else 86_400,
+            ttl=ttl,
         )
 
+    periods = [(date(year, 1, 1), min(today, date(year, 12, 31)), 86_400)
+               for year in range(end.year, start.year - 1, -1)]
+    if end.year - start.year >= 5:
+        # 回溯多年时复用固定五年区间，避免每只股票逐年回源。
+        latest = end.year // 5 * 5
+        periods = [
+            (date(latest, 1, 1), min(today, date(latest + 4, 12, 31)), 86_400),
+            *((date(year, 1, 1), date(year + 4, 12, 31), 86_400 * 30)
+              for year in range(latest - 5, start.year // 5 * 5 - 1, -5)),
+        ]
+
     result: dict[date, float] = {}
-    for year in range(end.year, start.year - 1, -1):
+    for first, last, ttl in periods:
         try:
-            result.update(load_year(date(year, 1, 1), min(today, date(year, 12, 31))))
+            result.update(load_period(first, last, 300 if last == today else ttl))
         except (TushareProviderError, ValueError):
             if not result:
                 raise

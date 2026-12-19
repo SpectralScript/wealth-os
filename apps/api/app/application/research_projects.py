@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.application.program_runs import ExecutionForbiddenError, ExecutionNotFoundError
 from app.application.strategy_watch import StrategyWatch
+from app.domain.execution_identity import content_hash
 from app.domain.program_run import IdempotencyConflictError
 from app.domain.research_projects import (
     ReferenceState,
@@ -24,7 +25,6 @@ from app.domain.research_projects import (
     ResearchResultIdentity,
     material_uri,
 )
-from app.domain.risk_execution import content_hash
 from app.domain.strategy_routing import SubStrategyCode
 from app.domain.strategy_watch import StrategyWatchSelection
 from app.models.research_judgment import ResearchEvidence

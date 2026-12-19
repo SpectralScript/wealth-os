@@ -1,8 +1,12 @@
+import { PagedItems } from "@/components/ui/paged-items";
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useId, useState } from "react";
 
+import { FactGrid } from "@/components/ui/fact-grid";
+import { InlineGroup } from "@/components/layout/inline-group";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,7 +14,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCaption, TableCell, TableColumns, TableRow } from "@/components/ui/table";
 import { strategyDisplayCode } from "@/features/strategies/strategy-display";
 import { fetchRotationStudy, type RotationReview, type RotationStudyDetail } from "@/lib/api/research-judgments";
 
@@ -48,14 +52,14 @@ export function SectorRotationSummary({ access, versionId, review }: {
     enabled: open, retry: false,
   });
   return <section className="flex min-w-0 flex-col gap-3 border-t border-border pt-3 text-sm" aria-label="行业 ETF 轮动">
-    <div className="flex flex-wrap items-center gap-2"><h4 className="font-semibold">{strategyDisplayCode(review.version)} · {rotationVersions[review.version]}</h4>
+    <InlineGroup><h4 className="font-semibold">{strategyDisplayCode(review.version)} · {rotationVersions[review.version]}</h4>
       <Badge variant={review.state === "source_unavailable" ? "destructive" : "outline"}>{rotationStates[review.state]}</Badge>
       <span className="text-muted-foreground">{review.trade_date} · {review.scope === "industry" ? "一级行业" : "产业专题"}</span>
-    </div>
-    <div className="flex flex-wrap gap-2">
+    </InlineGroup>
+    <InlineGroup align="stretch">
       <Button variant="outline" size="sm" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "收起轮动对照" : "查看轮动对照"}</Button>
       <Button asChild variant="outline" size="sm"><Link href={`/research/projects/${access.id}?evidence=${review.evidence_id}#evidence`}>查看快照来源</Link></Button>
-    </div>
+    </InlineGroup>
     {open ? <>
       {query.isPending ? <LoadingState>正在读取研究快照</LoadingState> : null}
       {query.isError ? <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} /> : null}
@@ -85,7 +89,7 @@ export function SectorRotationDetail({ study, sourceUnavailable }: { study: Rota
   const trendSectors = paths ? result.sectors.filter((row) => paths[row.code]?.length >= 2) : [];
   const chart = trendSectors.find((row) => row.code === chartSector);
   const unavailable = sourceUnavailable || study.review.state === "source_unavailable";
-  return <div className="flex min-w-0 flex-col gap-4">
+  return <ContentLayout>
     {unavailable ? <Alert><AlertDescription>来源当前不可用，以下为已冻结的历史记录。请核对来源后再继续研究。</AlertDescription></Alert> : null}
     <Field>
       <FieldLabel htmlFor={section}>对照版本</FieldLabel>
@@ -101,33 +105,35 @@ export function SectorRotationDetail({ study, sourceUnavailable }: { study: Rota
       {buffered && policy?.exit_rank ? ` · 前 ${policy.exit_rank} 名保留` : ""}
       {core && policy.confirmation && policy.confirmation !== "none" ? ` · ${rotationConfirmations[policy.confirmation]}` : ""}
     </p>
-    {market ? <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    {market ? <FactGrid columns={4} className="gap-3">
       <div><dt>市场广度</dt><dd className="tabular-nums">{pct(market.breadth20)}</dd></div>
       <div><dt>上涨行业 / 有收益数据</dt><dd className="tabular-nums">{market.positive_sectors} / {market.observed_sectors}</dd></div>
       <div><dt>20 日行业离散度</dt><dd className="tabular-nums">{pct(market.dispersion20)}</dd></div>
       <div><dt>行业排名相关</dt><dd className="tabular-nums">{market.rank_stability == null ? "待齐" : number.format(market.rank_stability)}</dd></div>
-    </dl> : null}
-    <div role="status" className="flex flex-wrap items-center gap-2">
+    </FactGrid> : null}
+    <InlineGroup role="status">
       <Badge variant="outline">{unavailable ? `冻结时 · ${rotationStates[result.state]}` : rotationStates[result.state]}</Badge>
       <span>{result.market_veto === true ? "系统性风险否决新增" : result.market_veto == null ? "市场风险待核对" : result.rebalance_due ? "到达调整日" : "尚未到调整日"}</span>
       {result.blockers?.length ? <span className="text-muted-foreground">{reasons(result.blockers, rotationStudyReasons)}</span> : null}
-    </div>
+    </InlineGroup>
     {Object.keys(result.targets).length ? <div><h5 className="font-semibold">{weighted ? "逆波动率研究候选" : "等权研究候选"}</h5>
       <ul className="mt-1 flex flex-wrap gap-2">{Object.entries(result.targets).map(([symbol, weight]) => <li key={symbol}><Badge variant="secondary">{symbol} · {pct(weight)}</Badge></li>)}</ul></div> : null}
-    <Table aria-label="行业评分与准入" className="text-sm">
-      <TableCaption>{core ? "相对收益按行业与基准的累计价格比计算。" : "绝对动量和相对收益按对数口径展示。"}</TableCaption>
-      <TableHeader><TableRow>{["名次", "行业与主指数", "AM20", "RS20", "RS60", "Slope20", ...(core ? ["Breadth20", "偏离（ATR）"] : []), "得分与准入"].map((label) => <TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader>
-      <TableBody>{result.sectors.map((row) => <TableRow key={row.code}>
-        <TableCell>{row.rank ?? "—"}</TableCell><TableCell>{row.name}<span className="block text-muted-foreground">{row.index ?? "待核对"}</span></TableCell>
-        <TableCell className="tabular-nums">{pct(core ? row.absolute20 : row.absolute_log20)}</TableCell><TableCell className="tabular-nums">{pct(core ? row.relative20 : row.relative_log20)}</TableCell>
-        <TableCell className="tabular-nums">{pct(core ? row.relative60 : row.relative_log60)}</TableCell><TableCell className="tabular-nums">{row.slope20 == null ? "待齐" : number.format(row.slope20)}</TableCell>
-        {core ? <><TableCell className="tabular-nums">{pct(row.breadth20)}</TableCell>
-          <TableCell className="tabular-nums">{row.extension == null ? "待齐" : number.format(row.extension)}</TableCell></> : null}
-        <TableCell>{row.score == null ? "—" : number.format(row.score)}{row.blockers.length ? <span className="block text-muted-foreground">{reasons(row.blockers, sectorReasons)}</span> : null}
-          {row.rule_codes?.length ? <span className="block font-mono text-xs text-muted-foreground">{row.rule_codes.join(" · ")}</span> : null}
-          {Object.keys(row.groups).length ? <details><summary>因子组百分位</summary><FactorGroups groups={row.groups} /></details> : null}</TableCell>
-      </TableRow>)}</TableBody>
-    </Table>
+    <PagedItems items={result.sectors} label="行业评分与准入">{(visible) => (
+      <Table aria-label="行业评分与准入" className="text-sm">
+        <TableCaption>{core ? "相对收益按行业与基准的累计价格比计算。" : "绝对动量和相对收益按对数口径展示。"}</TableCaption>
+        <TableColumns columns={["名次", "行业与主指数", "AM20", "RS20", "RS60", "Slope20", ...(core ? ["Breadth20", "偏离（ATR）"] : []), "得分与准入"]} />
+        <TableBody>{visible.map((row) => <TableRow key={row.code}>
+          <TableCell>{row.rank ?? "—"}</TableCell><TableCell>{row.name}<span className="block text-muted-foreground">{row.index ?? "待核对"}</span></TableCell>
+          <TableCell className="tabular-nums">{pct(core ? row.absolute20 : row.absolute_log20)}</TableCell><TableCell className="tabular-nums">{pct(core ? row.relative20 : row.relative_log20)}</TableCell>
+          <TableCell className="tabular-nums">{pct(core ? row.relative60 : row.relative_log60)}</TableCell><TableCell className="tabular-nums">{row.slope20 == null ? "待齐" : number.format(row.slope20)}</TableCell>
+          {core ? <><TableCell className="tabular-nums">{pct(row.breadth20)}</TableCell>
+            <TableCell className="tabular-nums">{row.extension == null ? "待齐" : number.format(row.extension)}</TableCell></> : null}
+          <TableCell>{row.score == null ? "—" : number.format(row.score)}{row.blockers.length ? <span className="block text-muted-foreground">{reasons(row.blockers, sectorReasons)}</span> : null}
+            {row.rule_codes?.length ? <span className="block font-mono text-xs text-muted-foreground">{row.rule_codes.join(" · ")}</span> : null}
+            {Object.keys(row.groups).length ? <details><summary>因子组百分位</summary><FactorGroups groups={row.groups} /></details> : null}</TableCell>
+        </TableRow>)}</TableBody>
+      </Table>
+    )}</PagedItems>
     {trendSectors.length ? <Field>
       <FieldLabel htmlFor={`${section}-trend`}>行业与基准走势</FieldLabel>
       <Select value={chart?.code ?? ""} onValueChange={setChartSector}>
@@ -141,19 +147,21 @@ export function SectorRotationDetail({ study, sourceUnavailable }: { study: Rota
     ))}</ul></div> : null}
     <details>
       <summary className="cursor-pointer font-medium">ETF 映射与产品核对</summary>
-      {study.result.products.length ? <Table aria-label="ETF 映射与产品核对">
-        <TableHeader><TableRow>{["基金", "跟踪指数", "敞口分组", "日均成交额（元）", ...(core ? ["规模（元）", "上市 / 指数历史（交易日）"] : []), "跟踪误差", "折溢价", "核对结果"].map((label) => <TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader>
-        <TableBody>{study.result.products.map((item) => <TableRow key={item.symbol}>
-          <TableCell>{item.name}<span className="block text-muted-foreground">{item.symbol}</span></TableCell><TableCell>{item.index ?? "待齐"}</TableCell>
-          <TableCell>{item.exposure_group ?? "待齐"}</TableCell><TableCell className="tabular-nums">{item.amount20 == null ? "待齐" : number.format(item.amount20)}</TableCell>
-          {core ? <><TableCell className="tabular-nums">{item.aum == null ? "待齐" : number.format(item.aum)}</TableCell>
-            <TableCell className="tabular-nums">{item.listing_sessions ?? "待齐"} / {item.index_sessions ?? "待齐"}</TableCell></> : null}
-          <TableCell className="tabular-nums">{pct(item.tracking_error)}</TableCell><TableCell className="tabular-nums">{pct(item.premium)}</TableCell>
-          <TableCell>{item.blockers.length ? reasons(item.blockers, productReasons) : "符合产品过滤"}</TableCell>
-        </TableRow>)}</TableBody>
-      </Table> : <p className="mt-2 text-muted-foreground">这份快照尚未关联 ETF 产品。</p>}
+      {study.result.products.length ? <PagedItems items={study.result.products} label="产品核对">{(visible) => (
+        <Table aria-label="ETF 映射与产品核对">
+          <TableColumns columns={["基金", "跟踪指数", "敞口分组", "日均成交额（元）", ...(core ? ["规模（元）", "上市 / 指数历史（交易日）"] : []), "跟踪误差", "折溢价", "核对结果"]} />
+          <TableBody>{visible.map((item) => <TableRow key={item.symbol}>
+            <TableCell>{item.name}<span className="block text-muted-foreground">{item.symbol}</span></TableCell><TableCell>{item.index ?? "待齐"}</TableCell>
+            <TableCell>{item.exposure_group ?? "待齐"}</TableCell><TableCell className="tabular-nums">{item.amount20 == null ? "待齐" : number.format(item.amount20)}</TableCell>
+            {core ? <><TableCell className="tabular-nums">{item.aum == null ? "待齐" : number.format(item.aum)}</TableCell>
+              <TableCell className="tabular-nums">{item.listing_sessions ?? "待齐"} / {item.index_sessions ?? "待齐"}</TableCell></> : null}
+            <TableCell className="tabular-nums">{pct(item.tracking_error)}</TableCell><TableCell className="tabular-nums">{pct(item.premium)}</TableCell>
+            <TableCell>{item.blockers.length ? reasons(item.blockers, productReasons) : "符合产品过滤"}</TableCell>
+          </TableRow>)}</TableBody>
+        </Table>
+      )}</PagedItems> : <p className="mt-2 text-muted-foreground">这份快照尚未关联 ETF 产品。</p>}
     </details>
-  </div>;
+  </ContentLayout>;
 }
 
 function FactorGroups({ groups }: { groups: Record<string, number> }) {

@@ -1,5 +1,7 @@
 "use client";
 
+import { useStockLabel } from "@/features/market/stock-label";
+import { LoadMore } from "@/components/ui/table-pagination";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { ArrowLeft, History } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -7,9 +9,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { marketIndexSections, marketWorkspaces } from "@/components/layout/main-navigation";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -314,7 +317,7 @@ function MarketSelection({ asset, symbol, client, cacheScope, active }: {
 
   const versionPicker = <Field>
     <FieldLabel htmlFor="market-version">固定行情版本</FieldLabel>
-    <div className="flex flex-wrap items-center gap-2">
+    <InlineGroup>
       <Select value={ref?.id ?? ""} onValueChange={(id) => setSelection({ item: asset.item, id })} disabled={!items.length}>
         <SelectTrigger className="w-full sm:max-w-lg" id="market-version"><SelectValue placeholder="选择固定版本" /></SelectTrigger>
         <SelectContent><SelectGroup>
@@ -323,13 +326,8 @@ function MarketSelection({ asset, symbol, client, cacheScope, active }: {
           ))}
         </SelectGroup></SelectContent>
       </Select>
-      {versions.hasNextPage ? (
-        <Button type="button" variant="ghost" size="sm"
-          disabled={versions.isFetchingNextPage} onClick={() => void versions.fetchNextPage()}>
-          {versions.isFetchingNextPage ? "正在加载…" : "加载更多版本"}
-        </Button>
-      ) : null}
-    </div>
+      <LoadMore query={versions} label="加载更多版本" />
+    </InlineGroup>
   </Field>;
 
   return (
@@ -434,18 +432,15 @@ function MarketObservations({ data, rows, asset, client, cacheScope, trend, setT
   history: MarketChartHistoryControls;
   period: MarketBarPeriod;
 }) {
+  const stockLabel = useStockLabel();
   const last = rows.at(-1);
-  const source = { mode: "version", id: `${data.reference.id}:${data.symbol}:${period}`, name: `${data.symbol} · ${data.reference.label}`,
+  const source = { mode: "version", id: `${data.reference.id}:${data.symbol}:${period}`, name: `${stockLabel(data.symbol)} · ${data.reference.label}`,
     priceUnit: asset.key === "index" ? "index" : "price" } as const;
   return (
     <Card>
-      <CardHeader>
-        <CardTitle asChild><h2>{data.symbol}</h2></CardTitle>
-        <CardDescription>
-          {data.reference.label} · {asset.key === "index" ? "指数点位" : "未复权价格"}（{asset.unit}）
-          {last ? ` · ${last.trade_date} 收盘 ${formatValue(last.close)}` : ""}
-        </CardDescription>
-      </CardHeader>
+      <CardHeading level={2} title={stockLabel(data.symbol)}
+        description={<>{data.reference.label} · {asset.key === "index" ? "指数点位" : "未复权价格"}（{asset.unit}）
+          {last ? ` · ${last.trade_date} 收盘 ${formatValue(last.close)}` : ""}</>} />
       <CardContent>
         <Tabs defaultValue="price">
           <TabsList aria-label="行情视图">

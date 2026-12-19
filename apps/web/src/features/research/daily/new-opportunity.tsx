@@ -1,9 +1,12 @@
 "use client";
 
+import { LoadMore } from "@/components/ui/table-pagination";
 import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
+import { InputField, TextareaField } from "@/components/ui/input-field";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -67,7 +70,7 @@ export function NewOpportunity({ access, desk, project: initial, onSaved }: {
     });
   }
   return <form className="flex flex-col gap-4" onSubmit={submit} onChange={() => setKey(createRequestId())}>
-    <FieldGroup className="grid gap-3 sm:grid-cols-2">
+    <FieldGroup layout="pair">
       <Field><FieldLabel htmlFor={`${field}-project`}>研究项目</FieldLabel>
         <Choice id={`${field}-project`} value={project} placeholder="选择本人研究项目" options={projectOptions}
           onChange={(value) => { setProject(value); setHypothesis(""); setKey(createRequestId()); }} disabled={save.isPending} />
@@ -85,9 +88,7 @@ export function NewOpportunity({ access, desk, project: initial, onSaved }: {
           placeholder="600000.SH" pattern="[0-9]{6}\.(SH|SZ|BJ|sh|sz|bj)" required disabled={save.isPending} />
         <FieldDescription id={`${field}-symbol-help`}>使用证券交易所后缀。</FieldDescription>
       </Field>
-      <Field><FieldLabel htmlFor={`${field}-headline`}>机会名称</FieldLabel>
-        <Input id={`${field}-headline`} name="headline" required maxLength={160} disabled={save.isPending} />
-      </Field>
+      <InputField label="机会名称" id={`${field}-headline`} name="headline" required maxLength={160} disabled={save.isPending} />
       <Field><FieldLabel htmlFor={`${field}-primary`}>主策略</FieldLabel>
         <Choice id={`${field}-primary`} value={strategy} placeholder="选择唯一主策略"
           options={desk.definitions.map((item) => ({ id: item.code, label: strategyLabel(item.code, item.title) }))}
@@ -105,13 +106,13 @@ export function NewOpportunity({ access, desk, project: initial, onSaved }: {
     {project && hypotheses.isPending && <LoadingState>正在读取有效假设</LoadingState>}
     {projects.isError && <ApiErrorAlert error={projects.error} onRetry={() => void projects.refetch()} />}
     {hypotheses.isError && <ApiErrorAlert error={hypotheses.error} onRetry={() => void hypotheses.refetch()} />}
-    {(projects.hasNextPage || hypotheses.hasNextPage || (project && hypotheses.data && !activeHypotheses.length)) && <div className="flex flex-wrap gap-2">
-      {projects.hasNextPage && <Button type="button" size="sm" variant="outline" onClick={() => void projects.fetchNextPage()}>更多项目</Button>}
-      {hypotheses.hasNextPage && <Button type="button" size="sm" variant="outline" onClick={() => void hypotheses.fetchNextPage()}>更多假设</Button>}
+    {(projects.hasNextPage || hypotheses.hasNextPage || (project && hypotheses.data && !activeHypotheses.length)) && <InlineGroup align="stretch">
+      <LoadMore query={projects} label="更多项目" />
+      <LoadMore query={hypotheses} label="更多假设" />
       {project && hypotheses.data && !activeHypotheses.length && <Button asChild size="sm" variant="outline">
         <Link href={`/research/projects/${project}#hypotheses`}>到项目登记假设</Link>
       </Button>}
-    </div>}
+    </InlineGroup>}
     {strategy && <details>
       <summary className="cursor-pointer text-sm font-medium">辅助策略标签</summary>
       <FieldGroup className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -125,25 +126,13 @@ export function NewOpportunity({ access, desk, project: initial, onSaved }: {
         </Field>)}
       </FieldGroup>
     </details>}
-    <FieldGroup className="grid gap-3 sm:grid-cols-2">
-      <Field><FieldLabel htmlFor={`${field}-confirmation`}>预设右侧确认规则</FieldLabel>
-        <Textarea id={`${field}-confirmation`} name="confirmation" rows={2} required maxLength={1000} disabled={save.isPending} />
-      </Field>
-      <Field><FieldLabel htmlFor={`${field}-counterargument`}>反方解释</FieldLabel>
-        <Textarea id={`${field}-counterargument`} name="counterargument" rows={2} required maxLength={1000} disabled={save.isPending} />
-      </Field>
-      <Field><FieldLabel htmlFor={`${field}-risk`}>初始风险参考价</FieldLabel>
-        <Input id={`${field}-risk`} name="risk" type="number" min="0.0001" max="1000000" step="0.0001" required disabled={save.isPending} />
-      </Field>
-      <Field><FieldLabel htmlFor={`${field}-feedback`}>初期反馈窗口（交易日）</FieldLabel>
-        <Input id={`${field}-feedback`} name="feedback" type="number" min={1} max={60} required disabled={save.isPending} />
-      </Field>
-      <Field><FieldLabel htmlFor={`${field}-holding`}>基准持有窗口（交易日）</FieldLabel>
-        <Input id={`${field}-holding`} name="holding" type="number" min={1} max={500} required disabled={save.isPending} />
-      </Field>
-      <Field><FieldLabel htmlFor={`${field}-protection`}>预设退出组编码（可选）</FieldLabel>
-        <Input id={`${field}-protection`} name="protection" maxLength={64} disabled={save.isPending} />
-      </Field>
+    <FieldGroup layout="pair">
+      <TextareaField label="预设右侧确认规则" id={`${field}-confirmation`} name="confirmation" rows={2} required maxLength={1000} disabled={save.isPending} />
+      <TextareaField label="反方解释" id={`${field}-counterargument`} name="counterargument" rows={2} required maxLength={1000} disabled={save.isPending} />
+      <InputField label="初始风险参考价" id={`${field}-risk`} name="risk" type="number" min="0.0001" max="1000000" step="0.0001" required disabled={save.isPending} />
+      <InputField label="初期反馈窗口（交易日）" id={`${field}-feedback`} name="feedback" type="number" min={1} max={60} required disabled={save.isPending} />
+      <InputField label="基准持有窗口（交易日）" id={`${field}-holding`} name="holding" type="number" min={1} max={500} required disabled={save.isPending} />
+      <InputField label="预设退出组编码（可选）" id={`${field}-protection`} name="protection" maxLength={64} disabled={save.isPending} />
       <Field className="sm:col-span-2"><FieldLabel htmlFor={`${field}-exit`}>持有与退出规则</FieldLabel>
         <Textarea id={`${field}-exit`} name="exit" rows={2} required maxLength={1000} disabled={save.isPending} />
       </Field>

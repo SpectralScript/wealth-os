@@ -2,24 +2,15 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import math
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+from app.domain.execution_identity import canonical, execution_request_hash
+
 OPERATION = "risk.calculate"
-
-
-def canonical(value: object) -> str:
-    return json.dumps(
-        value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False
-    )
-
-
-def content_hash(value: object) -> str:
-    return hashlib.sha256(canonical(value).encode()).hexdigest()
 
 
 def freeze_risk_input(
@@ -81,11 +72,9 @@ class ExecutionSubmission:
 
     @property
     def request_hash(self) -> str:
-        return content_hash(
-            {
-                "operation": OPERATION,
-                "input": json.loads(self.input_json),
-                "environment_profile_id": self.environment_profile_id,
-                **({"persist_result": True} if self.persist_result else {}),
-            }
+        return execution_request_hash(
+            OPERATION,
+            self.input_json,
+            self.environment_profile_id,
+            persist_result=self.persist_result or None,
         )

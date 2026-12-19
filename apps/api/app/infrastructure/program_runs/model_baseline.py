@@ -18,9 +18,9 @@ from app.application.source_control_contracts import CatalogAccessError, Catalog
 from app.application.strategy_versions import EDITORS
 from app.core.config import get_settings
 from app.core.time import now_china
+from app.domain.execution_identity import canonical
 from app.domain.model_baseline import OPERATION, ModelBaselineInput, ModelBaselineSubmission
 from app.domain.model_experiments import ModelExperimentPreview
-from app.domain.risk_execution import canonical
 from app.infrastructure.program_runs.catalog import FixedEnvironmentCatalog
 from app.infrastructure.program_runs.repository import SqlExecutionRepository
 from app.infrastructure.wealth_quant.dependencies import get_quant_gateway

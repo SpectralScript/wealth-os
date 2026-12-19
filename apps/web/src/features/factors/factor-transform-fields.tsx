@@ -1,9 +1,9 @@
 "use client";
 
+import { InputField } from "@/components/ui/input-field";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { SelectField } from "@/components/ui/select-field";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
 
@@ -92,16 +92,10 @@ export function FactorTransformFields({ factors, labels, drafts, onChange, disab
             const method = value as Method;
             update(id, { method, window: method.startsWith("TS_") ? "20" : "1" });
           }} />
-        {needsWindow(method) ? <Field>
-          <FieldLabel htmlFor={`transform-window-${id}`}>交易日窗口</FieldLabel>
-          <Input id={`transform-window-${id}`} type="number" min={minimumWindow(method)} max={252}
-            value={window} disabled={disabled} required onChange={(event) => update(id, { window: event.target.value })} />
-        </Field> : null}
-        {needsIndustry(method) ? <Field>
-          <FieldLabel htmlFor={`transform-taxonomy-${id}`}>申万分类版本</FieldLabel>
-          <Input id={`transform-taxonomy-${id}`} value={taxonomy} maxLength={48} disabled={disabled} required
-            onChange={(event) => update(id, { taxonomy: event.target.value })} />
-        </Field> : null}
+        {needsWindow(method) ? <InputField label="交易日窗口" id={`transform-window-${id}`} type="number" min={minimumWindow(method)} max={252}
+          value={window} disabled={disabled} required onChange={(event) => update(id, { window: event.target.value })} /> : null}
+        {needsIndustry(method) ? <InputField label="申万分类版本" id={`transform-taxonomy-${id}`} value={taxonomy} maxLength={48} disabled={disabled} required
+          onChange={(event) => update(id, { taxonomy: event.target.value })} /> : null}
         {method === "RESIDUALIZE" ? <FieldSet>
           <FieldLegend>风险暴露</FieldLegend>
           {factors.filter((item) => item !== factor).map((item) => <Field key={item} orientation="horizontal">

@@ -16,8 +16,7 @@ export function WorkspaceBoardChoices<Value extends string>({ label, value, opti
   onChange: (value: Value) => void;
 }) {
   return <div role="group" aria-label={label} className="inline-flex max-w-full flex-wrap items-center gap-0.5 rounded-md bg-muted p-0.5">
-    {options.map((option) => <Button key={option.value} type="button" variant="ghost" size="sm" aria-pressed={option.value === value}
-      className="h-8 gap-1.5 px-2 text-xs text-muted-foreground aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-sm sm:px-2.5"
+    {options.map((option) => <Button key={option.value} type="button" variant="ghost" size="sm" aria-pressed={option.value === value} className="gap-1.5 px-2 text-muted-foreground aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-sm sm:px-2.5"
       onClick={() => onChange(option.value)}>{option.icon}{option.label}</Button>)}
   </div>;
 }
@@ -43,7 +42,7 @@ export function WorkspaceBoardInfo({ label, title = label, wide = false, align =
     <PopoverTrigger asChild><Button type="button" variant="ghost" size="sm" aria-label={triggerLabel} className={cn("h-8 gap-1.5 px-2 text-xs", triggerClassName)}>
       <CircleHelp aria-hidden="true" />{label}
     </Button></PopoverTrigger>
-    <PopoverContent align={align} collisionPadding={12} aria-label={title} className={cn("grid max-h-[70dvh] w-[min(22rem,calc(100vw-2rem))] gap-2 overflow-y-auto text-sm leading-relaxed", wide && "w-[min(27rem,calc(100vw-2rem))]")}>
+    <PopoverContent align={align} collisionPadding={12} aria-label={title} className={cn("grid max-h-[min(70dvh,var(--radix-popover-content-available-height))] w-[min(22rem,calc(100vw-2rem))] gap-2 overflow-y-auto text-sm leading-relaxed", wide && "w-[min(27rem,calc(100vw-2rem))]")}>
       {children}
     </PopoverContent>
   </Popover>;
@@ -110,7 +109,7 @@ export function WorkspaceBoardControls({ search, scope, filters, actions, status
           aria-label={`移除筛选 ${label}`} className="h-7 min-w-0 max-w-full gap-1 rounded-full px-2 text-xs font-normal" onClick={() => clearFilter(remove)}>
           <span className="truncate">{label}</span><X aria-hidden="true" className="size-3 shrink-0" />
         </Button>)}
-        {filters.active.length > 1 ? <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs"
+        {filters.active.length > 1 ? <Button type="button" variant="outline" size="sm" className="px-2"
           onClick={() => clearFilter(filters.clear)}>清除全部筛选</Button> : null}
       </div> : null}
       {filters ? <section id={filterId} hidden={!expanded} aria-label="筛选条件"

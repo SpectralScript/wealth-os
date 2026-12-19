@@ -1,5 +1,6 @@
 "use client";
 
+import { ContentLayout } from "@/components/ui/content-layout";
 import Link from "next/link";
 import { useId, useMemo, useRef, useState } from "react";
 
@@ -58,7 +59,7 @@ export function FactorCorrelationMatrix({ report }: { report: Report }) {
   const choose = (i: number, j: number) => setSelection([i, j]);
   const pairOptions = columns.map((_, index) => ({ value: String(index), label: title(index) }));
   if (!matrix.length) return <EmptyState title={report.state === "unsupported" ? "当前对象不支持比较" : "暂无可用样本"}>{report.message}</EmptyState>;
-  return <div className="grid min-w-0 gap-4">
+  return <ContentLayout layout="grid">
     <WorkspaceSplit columns="right" className="gap-3">
     <Card density="flush" className="min-w-0 overflow-hidden">
       <WorkspaceBoardHeader title="因子相关性矩阵" meta={method}
@@ -117,7 +118,7 @@ export function FactorCorrelationMatrix({ report }: { report: Report }) {
       <CardContent className="flex flex-wrap gap-x-3 gap-y-1 px-3 py-2 sm:px-4">
         {[...new Set([left, right])].map((index) => {
           const definition = columns[index]?.definition_id ?? columns[index]?.factor_id;
-          return definition ? <Button key={index} asChild size="sm" variant="link" className="h-auto whitespace-normal px-0 text-left">
+          return definition ? <Button key={index} asChild size="sm" variant="outline" className="h-auto min-h-9 whitespace-normal text-left">
             <Link href={`/quant/factors/${encodeURIComponent(definition)}`}>查看 {columns[index].name}</Link>
           </Button> : null;
         })}
@@ -126,7 +127,7 @@ export function FactorCorrelationMatrix({ report }: { report: Report }) {
     </WorkspaceSplit>
     <Card className="min-w-0">
       <WorkspaceBoardHeader title="冗余复核" description={`已发布复核组使用绝对相关系数 ${format(report.threshold)}。下方筛选作用于因子对列表。`} />
-      <CardContent className="grid gap-4">
+      <CardContent layout="grid">
         <FieldGroup layout="toolbar">
           <SelectField label="最低绝对相关" className="sm:w-40" value={String(minimum)}
             options={[...new Set([0, 0.5, 0.7, 0.8, 0.9, report.threshold])].sort((a, b) => a - b)
@@ -165,5 +166,5 @@ export function FactorCorrelationMatrix({ report }: { report: Report }) {
         <p className="text-xs text-muted-foreground">高相关组合可通过残差化、正则化或样本外消融继续检验各因子的增量贡献。</p>
       </CardContent>
     </Card>
-  </div>;
+  </ContentLayout>;
 }

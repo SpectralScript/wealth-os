@@ -2,12 +2,13 @@
 
 WealthOS 是面向个人投资者的专业投资管理工作台。它把可信数据、投资研究、量化分析、组合、风险、投资决策、外部手工执行事实和复盘组织为可追溯、可复现、可恢复的闭环。
 
-WealthOS 单向依赖独立 `wealth-quant` 工程提供量化 L1—L4、研究计算、模型、回测、组合和风险研究；平台自身负责 Web、API、用户、任务、审计和 WealthAtlas 其它数字化能力。现有内置数据与量化核心属于迁移来源，不是最终归属。
+WealthOS 负责策略上架、账户授权、实盘运行、任务和审计。量化核心、研究和历史回测由独立的 `wealth-quant` 工程提供。按系列查阅[策略总目录](strategies/README.md)和[代码与数据分工](docs/development/strategy-series.md)。
 
 ## 从这里开始
 
 | 目标 | 入口 |
 | --- | --- |
+| 按操作场景了解功能取舍 | [功能取舍与使用路径](docs/project/wealth-os-product-workflows.md) |
 | 理解产品定位与模块 | [平台总览](docs/overview/wealth-os-platform.md) |
 | 确认产品永久边界 | [产品边界](docs/overview/product-boundaries.md) |
 | 理解完整投资闭环 | [投资管理工作流](docs/overview/investment-workflow.md) |

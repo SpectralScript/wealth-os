@@ -5,8 +5,8 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from app.core.time import ensure_china_timezone
+from app.domain.watchlist_limits import MAX_STOCK_GROUP_SIZE as MAX_STOCK_GROUP_SIZE
 
-MAX_STOCK_GROUP_SIZE = 50
 WatchlistName = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
 ]

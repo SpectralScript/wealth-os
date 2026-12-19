@@ -1,12 +1,12 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useId, useState, type FormEvent } from "react";
 
+import { TextareaField } from "@/components/ui/input-field";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
-import { Pager } from "@/components/ui/cursor-pager";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { fetchHoldingStudies, fetchHoldingStudy } from "@/lib/api/holding-research";
 import { registerReentry, type ReentryInput } from "@/lib/api/protection-research";
 
@@ -17,7 +17,7 @@ export function ReentryForm({ access, holding, study, symbol, caseId, arm, oldEx
   oldExit: string; onSaved: () => void;
 }) {
   const id = useId();
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const [replacement, setReplacement] = useState("");
   const [candidate, setCandidate] = useState("");
   const studies = useQuery({ queryKey: ["holding-studies", access.owner, access.id, cursor], retry: false,
@@ -42,14 +42,14 @@ export function ReentryForm({ access, holding, study, symbol, caseId, arm, oldEx
   }
 
   return <form onSubmit={submit} className="flex flex-col gap-3">
-    <FieldGroup className="grid gap-3 sm:grid-cols-2">
+    <FieldGroup layout="pair">
       <Field><FieldLabel htmlFor={`${id}-study`}>独立的持有研究</FieldLabel>
         <Select value={replacement} onValueChange={(value) => { setReplacement(value); setCandidate(""); }} disabled={!pool.length || mutation.isPending}>
           <SelectTrigger id={`${id}-study`} className="w-full"><SelectValue placeholder="选择另一项已回放的研究" /></SelectTrigger>
           <SelectContent><SelectGroup>{pool.map((row) => <SelectItem key={row.id} value={row.id}>{row.title}</SelectItem>)}</SelectGroup></SelectContent>
         </Select>
         {studies.isError ? <ApiErrorAlert error={studies.error} onRetry={() => void studies.refetch()} /> : null}
-        {studies.data && (cursor || studies.data.next_cursor) ? <Pager cursor={cursor} next={studies.data.next_cursor}
+        {studies.data && (cursor || studies.data.next_cursor) ? <Pager label="持有研究" path={cursorPath} next={studies.data.next_cursor}
           onChange={(value) => { setCursor(value); setReplacement(""); setCandidate(""); }} disabled={studies.isFetching || mutation.isPending} /> : null}
       </Field>
       <Field><FieldLabel htmlFor={`${id}-case`}>清仓后确认的同证券候选</FieldLabel>
@@ -65,8 +65,7 @@ export function ReentryForm({ access, holding, study, symbol, caseId, arm, oldEx
           <SelectContent><SelectGroup><SelectItem value="breakout">原趋势重新突破</SelectItem>
             <SelectItem value="pullback">强势回踩修复</SelectItem></SelectGroup></SelectContent>
         </Select></Field>
-      <Field><FieldLabel htmlFor={`${id}-rationale`}>新假设及独立依据</FieldLabel>
-        <Textarea id={`${id}-rationale`} name="rationale" maxLength={1000} required rows={2} disabled={mutation.isPending} /></Field>
+      <TextareaField label="新假设及独立依据" id={`${id}-rationale`} name="rationale" maxLength={1000} required rows={2} disabled={mutation.isPending} />
     </FieldGroup>
     <FieldDescription>先在另一个持有研究里登记清仓后的新假设及确认，再关联到这里。费用和价格差沿用新增盘面模拟成交。</FieldDescription>
     {mutation.isError ? <ApiErrorAlert error={mutation.error} /> : null}

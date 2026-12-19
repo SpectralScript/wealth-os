@@ -1,11 +1,13 @@
 "use client";
 
+import { instrumentLink } from "@/features/market/instrument-link";
+import { PagedItems } from "@/components/ui/paged-items";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
 import { ApiErrorAlert } from "@/components/ui/api-error";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -27,9 +29,8 @@ export function EarningsBoardRanking({ access }: { access: BoardAccess }) {
   });
   const rows = query.data?.[metric] ?? [];
   return <Card>
-    <CardHeader><CardTitle asChild><h2>已研究的盈余事件排行</h2></CardTitle>
-      <CardDescription>比较本人的 {strategyLabel("A1")} 项目中同一报告期的冻结事件，分别按盈利预期差（ES）与标准化盈余惊喜（SUE）排序。</CardDescription>
-    </CardHeader>
+    <CardHeading level={2} title="已研究的盈余事件排行"
+      description={<>比较本人的 {strategyLabel("A1")} 项目中同一报告期的冻结事件，分别按盈利预期差（ES）与标准化盈余惊喜（SUE）排序。</>} />
     <CardContent>
       {query.isPending ? <LoadingState>正在核对固定事件及证据来源</LoadingState>
         : query.isError ? <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} />
@@ -43,14 +44,16 @@ export function EarningsBoardRanking({ access }: { access: BoardAccess }) {
             <TabsTrigger value="sue">{labels.sue}（{query.data.sue_coverage}）</TabsTrigger>
           </TabsList>
           <TabsContent value={metric}>
-            {rows.length ? <Table aria-label={labels[metric]}>
-              <TableHeader><TableRow><TableHead>证券</TableHead><TableHead>{labels[metric]}</TableHead><TableHead>首次披露可知时间</TableHead></TableRow></TableHeader>
-              <TableBody>{rows.map((row) => <TableRow key={row.symbol}>
-                <TableCell><Link className="underline underline-offset-4" href={`/research/projects/${row.project_id}?hypothesis=${row.hypothesis_id}#hypotheses`}>{row.symbol}</Link></TableCell>
-                <TableCell className="tabular-nums">{formats[metric].format(Number(row.value))}</TableCell>
-                <TableCell>{formatChinaDateTime(row.event_available_at)}</TableCell>
-              </TableRow>)}</TableBody>
-            </Table> : <EmptyState title={`本期暂无可比的 ${metric.toUpperCase()} 数值`} />}
+            {rows.length ? <PagedItems items={rows} label="业绩排行">{(visible) => (
+              <Table aria-label={labels[metric]}>
+                <TableHeader><TableRow><TableHead>证券</TableHead><TableHead>{labels[metric]}</TableHead><TableHead>首次披露可知时间</TableHead></TableRow></TableHeader>
+                <TableBody>{visible.map((row) => <TableRow key={row.symbol}>
+                  <TableCell>{instrumentLink(row.symbol)}<Link className="block underline underline-offset-4" href={`/research/projects/${row.project_id}?hypothesis=${row.hypothesis_id}#hypotheses`}>查看研究假设</Link></TableCell>
+                  <TableCell className="tabular-nums">{formats[metric].format(Number(row.value))}</TableCell>
+                  <TableCell>{formatChinaDateTime(row.event_available_at)}</TableCell>
+                </TableRow>)}</TableBody>
+              </Table>
+            )}</PagedItems> : <EmptyState title={`本期暂无可比的 ${metric.toUpperCase()} 数值`} />}
           </TabsContent>
         </Tabs>}
     </CardContent>

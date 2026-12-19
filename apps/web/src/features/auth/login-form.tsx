@@ -3,8 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { InputField } from "@/components/ui/input-field";
 import { login } from "@/lib/api/auth";
 
 import { CredentialsForm } from "./credentials-form";
@@ -37,30 +36,24 @@ export function LoginForm() {
 
   return (
     <CredentialsForm submitLabel="登录" pendingLabel="正在登录…" pending={isSubmitting} error={error} onSubmit={handleSubmit}>
-      <Field>
-        <FieldLabel htmlFor="login-email">邮箱</FieldLabel>
-        <Input
-          autoComplete="email"
-          id="login-email"
-          name="email"
-          onChange={(event) => setEmail(event.target.value)}
-          required
-          type="email"
-          value={email}
-        />
-      </Field>
-      <Field>
-        <FieldLabel htmlFor="login-password">密码</FieldLabel>
-        <Input
-          autoComplete="current-password"
-          id="login-password"
-          name="password"
-          onChange={(event) => setPassword(event.target.value)}
-          required
-          type="password"
-          value={password}
-        />
-      </Field>
+      <InputField label="邮箱"
+        autoComplete="email"
+        id="login-email"
+        name="email"
+        onChange={(event) => setEmail(event.target.value)}
+        required
+        type="email"
+        value={email}
+      />
+      <InputField label="密码"
+        autoComplete="current-password"
+        id="login-password"
+        name="password"
+        onChange={(event) => setPassword(event.target.value)}
+        required
+        type="password"
+        value={password}
+      />
     </CredentialsForm>
   );
 }

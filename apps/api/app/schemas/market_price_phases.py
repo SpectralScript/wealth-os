@@ -1,7 +1,8 @@
 from datetime import date
 
 from pydantic import BaseModel, ConfigDict, FiniteFloat
-from wealth_quant.features.chart_price_phases import (
+
+from app.infrastructure.wealth_quant.contracts.market import (
     EvidenceUnit,
     PhaseCode,
     PhaseState,

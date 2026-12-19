@@ -1,11 +1,11 @@
-import { PageHeader } from "@/components/layout/page-header";
+import { WorkspacePage } from "@/components/layout/workspace-page";
 import { PageContainer } from "@/components/layout/page-layout";
 
 export default function NotFoundPage() {
   return (
     <main>
       <PageContainer className="py-6 sm:py-8">
-        <PageHeader
+        <WorkspacePage
           actionItems={[
             { href: "/home", label: "前往工作台" },
             { href: "/", label: "返回公开首页", variant: "outline" },

@@ -15,6 +15,7 @@ from app.api.v1.model_comparisons import router
 from app.application.model_comparisons import ModelComparisons
 from app.application.program_runs import ExecutionNotFoundError, submit_execution
 from app.db.session import get_db
+from app.domain.execution_identity import canonical
 from app.domain.model_comparison import ModelComparisonSide, compare
 from app.domain.model_validation import (
     ModelDevelopmentValidation,
@@ -22,7 +23,6 @@ from app.domain.model_validation import (
     ModelValidationSubmission,
     validate_model_validation_result,
 )
-from app.domain.risk_execution import canonical
 from app.infrastructure.program_runs.catalog import FixedEnvironmentCatalog
 from app.infrastructure.program_runs.repository import SqlExecutionRepository
 from app.infrastructure.program_runs.results import ResultUnavailable

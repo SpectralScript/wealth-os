@@ -1,0 +1,2 @@
+# 逐字节比对原始核验基准，保留 CSV 的 CRLF 换行。
+strategies/dividend/baseline.csv -text whitespace=cr-at-eol

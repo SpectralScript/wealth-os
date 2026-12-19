@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from app.application.program_runs import ExecutionEnvironmentError
-from app.domain.risk_execution import canonical, content_hash
+from app.domain.execution_identity import canonical, content_hash
 from app.infrastructure.wealth_quant.source import verify_source_runtime
 
 CATALOG = Path(__file__).with_name("catalog.json")

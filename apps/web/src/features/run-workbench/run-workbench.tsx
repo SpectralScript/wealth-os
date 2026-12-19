@@ -1,19 +1,18 @@
 "use client";
 
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
-import { CardGrid, WorkspaceSplit } from "@/components/layout/page-layout";
+import { InlineGroup } from "@/components/layout/inline-group";
+import { CardGrid } from "@/components/layout/page-layout";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
 import { LoginRequiredState } from "@/features/auth/login-required-state";
 import { useSession } from "@/features/auth/session-context";
 import { coreRunLabels, failureMessage, RunPhase } from "@/features/program-runs/run-presenters";
-import { automationNoticeTitles } from "@/features/strategies/automation-notices";
-import { fetchAutomationNotices, fetchAutomationPlans } from "@/lib/api/automation-plans";
 import { fetchHealth } from "@/lib/api/platform";
 import { fetchRuns } from "@/lib/api/program-runs";
 import { formatChinaDateTime } from "@/lib/time";
@@ -23,8 +22,6 @@ import type { RunSummary } from "@/types/program-run";
 const healthTones: Record<HealthStatus, StatusTone> = {
   OK: "ok", DEGRADED: "degraded", FAILED: "failed",
 };
-const plansHref = "/quant/strategies?automation=1#automation-plans";
-const planLimit = 4;
 type Access = { token: string; owner: string };
 type ResultOperation = "factor.evaluate" | "strategy.run" | "backtest.fixed";
 
@@ -41,7 +38,7 @@ function RunLink({ run, label }: { run: RunSummary; label: string }) {
 export function RunWorkbench() {
   const { status, accessToken, user } = useSession();
   if (status === "loading") return <LoadingState>正在恢复登录状态</LoadingState>;
-  if (!accessToken || !user) return <LoginRequiredState>登录后查阅本人运行、结果和定期任务异常。</LoginRequiredState>;
+  if (!accessToken || !user) return <LoginRequiredState>登录后查阅本人运行和结果。</LoginRequiredState>;
   const scope = JSON.stringify([user.id, [...user.roles].sort()]);
   return <Workbench key={scope} token={accessToken} owner={scope} />;
 }
@@ -58,13 +55,11 @@ function Workbench(access: Access) {
   const queued = runs.filter((run) => run.status === "QUEUED");
   const failures = runs.filter((run) => run.status === "FAILED").slice(0, 3);
   return <>
-    <WorkspaceSplit sidebar="left" className="items-stretch">
+    <CardGrid aria-label="运行状态与异常" layout="summary">
       <HealthCard running={running.length} queued={queued.length} sampled={recent.isSuccess} />
       <Card className="min-w-0">
-        <CardHeader>
-          <CardTitle asChild><h2>近期失败运行</h2></CardTitle>
-          <CardDescription>从本人最近 20 条运行中查看核心流程的失败记录。</CardDescription>
-        </CardHeader>
+        <CardHeading level={2} title="近期失败运行"
+          description="从本人最近 20 条运行中查看核心流程的失败记录。" />
         <CardContent className="flex min-w-0 flex-col items-start gap-3">
           {recent.isPending ? <LoadingState>正在读取本人运行</LoadingState> : null}
           {recent.isError ? <ApiErrorAlert error={recent.error} onRetry={() => void recent.refetch()} /> : null}
@@ -80,25 +75,24 @@ function Workbench(access: Access) {
               <RunLink run={run} label="查看失败详情" />
             </li>)}
           </ul> : null}
-          <Button asChild variant="outline" size="sm"><Link href="/tasks/attention">查看运行待办</Link></Button>
+          <Button asChild variant="outline" size="sm"><Link href="/tasks/attention">查看全部失败与计划异常</Link></Button>
         </CardContent>
       </Card>
-    </WorkspaceSplit>
-    <CardGrid className="md:grid-cols-2 2xl:grid-cols-3">
+    </CardGrid>
+    <CardGrid aria-label="研究结果" layout="pair">
       <Card className="min-w-0">
-        <CardHeader><CardTitle asChild><h2>因子结果</h2></CardTitle></CardHeader>
+        <CardHeading level={2} title="因子结果" />
         <CardContent>
           <ResultSummary {...access} operation="factor.evaluate" />
         </CardContent>
       </Card>
       <Card className="min-w-0">
-        <CardHeader><CardTitle asChild><h2>策略结果</h2></CardTitle></CardHeader>
-        <CardContent className="flex min-w-0 flex-col gap-4">
+        <CardHeading level={2} title="策略结果" />
+        <CardContent layout="stack">
           <ResultSummary {...access} operation="strategy.run" />
           <ResultSummary {...access} operation="backtest.fixed" />
         </CardContent>
       </Card>
-      <PeriodNotices {...access} />
     </CardGrid>
   </>;
 }
@@ -110,15 +104,15 @@ function HealthCard({ running, queued, sampled }: { running: number; queued: num
     retry: false,
   });
   return <Card id="runtime-health" className="min-w-0 scroll-mt-24">
-    <CardHeader><CardTitle asChild><h2>运行健康</h2></CardTitle></CardHeader>
+    <CardHeading level={2} title="运行健康" />
     <CardContent className="flex min-w-0 flex-col items-start gap-3">
       {query.isPending ? <LoadingState>正在检查运行健康</LoadingState> : null}
       {query.isError ? <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} /> : null}
       {query.isSuccess ? <>
-        <div className="flex flex-wrap items-center gap-2">
+        <InlineGroup>
           <StatusPill tone={healthTones[query.data.status]}>{query.data.status_text}</StatusPill>
           <span className="text-xs text-muted-foreground">检查于 {formatChinaDateTime(query.data.checked_at)}</span>
-        </div>
+        </InlineGroup>
         {query.data.components.filter((item) => item.status !== "OK").map((item) => (
           <p key={item.name} className="break-words text-sm text-muted-foreground">{item.display_name} · {item.status_text}</p>
         ))}
@@ -146,10 +140,10 @@ function ResultSummary({ token, owner, operation }: Access & { operation: Result
       结果将在运行成功并保存后显示。
     </EmptyState> : null}
     {run ? <>
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <InlineGroup>
         <p className="break-all text-sm font-medium">{title}</p>
         <RunPhase phase={run.phase} />
-      </div>
+      </InlineGroup>
       <p className="text-xs text-muted-foreground">{formatChinaDateTime(run.finished_at)} · {run.run_id.slice(0, 8)}</p>
       <RunLink run={run} label={`查看${label}结果`} />
     </> : null}
@@ -159,57 +153,4 @@ function ResultSummary({ token, owner, operation }: Access & { operation: Result
       </Link>
     </Button> : null}
   </section>;
-}
-
-function PeriodNotices({ token, owner }: Access) {
-  const plans = useQuery({
-    queryKey: ["automation-plans", owner, "workbench"],
-    queryFn: ({ signal }) => fetchAutomationPlans(token, "", signal, { enabled: true, limit: planLimit }),
-    retry: false,
-  });
-  const visible = plans.isSuccess ? plans.data.items : [];
-  const notices = useQueries({
-    queries: visible.map((plan) => ({
-      queryKey: ["automation-notices", owner, plan.id],
-      queryFn: ({ signal }: { signal: AbortSignal }) => fetchAutomationNotices(token, plan.id, signal),
-      retry: false,
-    })),
-  });
-  const items = notices.flatMap((query, index) => query.isSuccess
-    ? query.data.items.map((notice) => ({ notice, plan: visible[index] })) : []
-  ).sort((left, right) => Date.parse(right.notice.occurred_at) - Date.parse(left.notice.occurred_at)).slice(0, 4);
-  const complete = plans.isSuccess && notices.every((query) => query.isSuccess);
-
-  return <Card className="min-w-0">
-    <CardHeader>
-      <CardTitle asChild><h2>定期任务异常</h2></CardTitle>
-      <CardDescription>查看首批最多 {planLimit} 份启用计划各自最近 20 次触发的异常。</CardDescription>
-    </CardHeader>
-    <CardContent className="flex min-w-0 flex-col items-start gap-3">
-      {plans.isPending || notices.some((query) => query.isPending) ? <LoadingState>正在读取定期任务的异常</LoadingState> : null}
-      {plans.isError ? <ApiErrorAlert error={plans.error} onRetry={() => void plans.refetch()} /> : null}
-      {notices.map((query, index) => query.isError ? <div key={visible[index].id} className="w-full min-w-0">
-        <p className="break-words text-sm font-medium">{visible[index].spec.name}</p>
-        <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} />
-      </div> : null)}
-      {complete && !items.length ? <EmptyState title={visible.length ? "所查计划近期没有异常" : "暂无启用的运行计划"}>
-        打开计划详情可查看完整触发记录。
-      </EmptyState> : null}
-      {items.length ? <ul className="flex w-full min-w-0 flex-col gap-3">
-        {items.map(({ notice, plan }) => <li key={notice.id} className="flex flex-wrap items-center justify-between gap-3 border-b pb-3 last:border-b-0">
-          <div className="min-w-0">
-            <p className="break-words text-sm font-medium">{automationNoticeTitles[notice.kind]} · {notice.scheduled_date}</p>
-            <p className="break-words text-sm text-muted-foreground">{plan.spec.name}</p>
-          </div>
-          <Button asChild size="sm" variant="outline">
-            <Link href={`/quant/strategies?plan=${encodeURIComponent(plan.id)}#automation-plans`}>处理计划异常</Link>
-          </Button>
-        </li>)}
-      </ul> : null}
-      <div className="flex flex-wrap gap-2">
-        <Button asChild variant="outline" size="sm"><Link href="/tasks/notifications">查看定期任务通知</Link></Button>
-        <Button asChild variant="outline" size="sm"><Link href={plansHref}>查看全部运行计划</Link></Button>
-      </div>
-    </CardContent>
-  </Card>;
 }

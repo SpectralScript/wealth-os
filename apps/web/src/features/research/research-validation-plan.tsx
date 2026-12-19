@@ -1,8 +1,10 @@
+import { LoadMore } from "@/components/ui/table-pagination";
+import { DatePickerField } from "@/components/ui/date-picker-field";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useId } from "react";
 
+import { FactGrid } from "@/components/ui/fact-grid";
 import { ApiErrorAlert } from "@/components/ui/api-error";
-import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { LoadingState } from "@/components/ui/feedback-state";
@@ -85,8 +87,7 @@ export function ValidationPlanFields({ token, owner, draft, onChange, disabled }
         {versions.isPending ? <LoadingState>正在读取策略版本</LoadingState> : null}
         {versions.isError ? <ApiErrorAlert error={versions.error} onRetry={() => void versions.refetch()} /> : null}
         {versions.isSuccess && !items.length ? <FieldDescription>请先在策略目录登记一个固定策略版本。</FieldDescription> : null}
-        {versions.hasNextPage ? <Button type="button" variant="outline" size="sm" className="w-fit"
-          disabled={disabled || versions.isFetching} onClick={() => void versions.fetchNextPage()}>加载更多策略版本</Button> : null}
+        <LoadMore query={versions} label="加载更多策略版本" disabled={disabled} />
       </Field>
       {draft.mode === "out_of_sample" ? <Field>
         <FieldLabel htmlFor={`${field}-training`}>训练截止日</FieldLabel>
@@ -94,10 +95,9 @@ export function ValidationPlanFields({ token, owner, draft, onChange, disabled }
           onChange={(training) => onChange({ ...draft, training })} disabled={disabled} />
         {invalidTraining ? <FieldError>训练截止日须早于验证起始日。</FieldError> : null}
       </Field> : null}
-      <FieldGroup className="grid gap-3 sm:grid-cols-2">
-        <Field><FieldLabel htmlFor={`${field}-start`}>验证起始日</FieldLabel>
-          <DatePicker id={`${field}-start`} aria-label="验证起始日" value={draft.start}
-            onChange={(start) => onChange({ ...draft, start })} disabled={disabled} /></Field>
+      <FieldGroup layout="pair">
+        <DatePickerField label="验证起始日" id={`${field}-start`} aria-label="验证起始日" value={draft.start}
+          onChange={(start) => onChange({ ...draft, start })} disabled={disabled} />
         <Field><FieldLabel htmlFor={`${field}-end`}>验证结束日（不含）</FieldLabel>
           <DatePicker id={`${field}-end`} aria-label="验证结束日（不含）" value={draft.end}
             onChange={(end) => onChange({ ...draft, end })} disabled={disabled} />
@@ -123,7 +123,7 @@ export function ValidationPlanFields({ token, owner, draft, onChange, disabled }
 }
 
 export function ValidationPlanSummary({ plan }: { plan: FrozenPlan }) {
-  return <dl className="grid gap-2 text-sm sm:grid-cols-2">
+  return <FactGrid columns={2} className="gap-2 text-sm">
     <div><dt className="text-muted-foreground">验证方案</dt><dd>{validationModes[plan.mode]}</dd></div>
     <div><dt className="text-muted-foreground">验证期</dt><dd>{plan.start} 至 {plan.end}（不含）</dd></div>
     {plan.training_end ? <div><dt className="text-muted-foreground">训练截止日</dt><dd>{plan.training_end}</dd></div> : null}
@@ -131,5 +131,5 @@ export function ValidationPlanSummary({ plan }: { plan: FrozenPlan }) {
     <div><dt className="text-muted-foreground">策略版本</dt><dd className="break-all">{plan.strategy_version_id}</dd></div>
     <div><dt className="text-muted-foreground">制品摘要</dt><dd className="break-all font-mono text-xs">{plan.artifact_id}</dd></div>
     <div><dt className="text-muted-foreground">参数摘要</dt><dd className="break-all font-mono text-xs">{plan.parameters_hash}</dd></div>
-  </dl>;
+  </FactGrid>;
 }

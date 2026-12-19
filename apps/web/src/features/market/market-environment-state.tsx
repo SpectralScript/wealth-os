@@ -1,9 +1,10 @@
 import Link from "next/link";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardHeading, CardTitle } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { DataTable } from "@/components/ui/data-table";
@@ -65,10 +66,10 @@ export function MarketEnvironmentState({ data, pending, error, retry }: {
       <Card>
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 px-4 py-3">
           <CardTitle asChild className="text-base"><h2 id="market-state-title" className="scroll-mt-24">市场辅助分类与风险</h2></CardTitle>
-          {data?.trade_date && state ? <div className="flex flex-wrap items-center gap-2">
+          {data?.trade_date && state ? <InlineGroup>
             <time dateTime={data.trade_date} className="text-xs text-muted-foreground">{data.trade_date} 收盘</time>
             <Button asChild variant="ghost" size="sm"><a href="#market-opportunity-title">策略路由</a></Button>
-          </div> : null}
+          </InlineGroup> : null}
         </CardHeader>
         <CardContent className="grid min-w-0 gap-4 px-4 pb-4 pt-0">
           {!state ? (
@@ -125,7 +126,7 @@ export function MarketEnvironmentState({ data, pending, error, retry }: {
             </div> : null}
             {state.missing.length ? <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
               <span className="text-muted-foreground">证据缺口 · {state.missing.map((group) => groupNames[group]).join("、")}</span>
-              <Button variant="link" size="sm" className="h-auto p-0" onClick={retry}>重新读取</Button>
+              <Button variant="outline" size="sm" className="h-auto min-h-9 max-w-full whitespace-normal" onClick={retry}>重新读取</Button>
             </div> : null}
             {state.core_factors ? <MarketCoreFactors data={state.core_factors} /> : null}
             <EvidenceDetails evidence={state.evidence} crossCheck={state.cross_check}
@@ -160,7 +161,7 @@ function TransitionSummary({ transition, active }: {
       {reason === "missing" ? <span className="text-muted-foreground">当日证据不足，连续确认已中断</span> : null}
     </div> : null}
     <details>
-      <summary className="cursor-pointer text-muted-foreground">状态转换规则</summary>
+      <summary className="cursor-pointer">状态转换规则</summary>
       <p className="mt-2 text-muted-foreground">
         候选连续满足 {confirmation_days} 个收盘日后生效。普涨进入要求 B20 ≥ {ratio(transition.broad_entry_breadth20)}。
         其余普涨条件仍满足时，B20 降至 {ratio(transition.broad_exit_breadth20)} 才进入退出确认。
@@ -238,9 +239,7 @@ function RuleDetails({ checks }: { checks: State["checks"] }) {
     <p className="my-2 text-muted-foreground">首版研究参数。产业催化可到<Link href="/research/hypotheses" className="underline underline-offset-2">研究假设</Link>核对证据。</p>
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {Object.entries(checks).map(([code, group]) => <Card key={code}>
-        <CardHeader className="px-3 py-2">
-          <CardTitle asChild className="text-sm"><h4>{marketV5Label(code)}</h4></CardTitle>
-        </CardHeader>
+        <CardHeading level={4} size="small" title={marketV5Label(code)} />
         <CardContent className="px-3 pb-3 pt-0">
           <dl className="grid gap-2">
             {Object.entries(group).map(([key, pass]) => <div key={key} className="flex items-start justify-between gap-2">

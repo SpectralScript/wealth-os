@@ -4,9 +4,11 @@ import { useQuery } from "@tanstack/react-query";
 import { Columns3 } from "lucide-react";
 import { useId, useState, useSyncExternalStore } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { TableCell } from "@/components/ui/table";
 import { useSession } from "@/features/auth/session-context";
@@ -71,23 +73,36 @@ function subscribe(onChange: () => void) {
 }
 
 export function useConstituentColumns(scope: "index" | "group", weightLabel?: string) {
+  return useStockColumns({ scope, weightLabel, label: "成分股", initial: defaults, daily: true, constituent: true });
+}
+
+type FieldOption = { id: string; label: string };
+type FieldSection = { label: string; metrics: FieldOption[] };
+
+export function useStockColumns({ scope, label, initial, sections = [], daily, constituent, weightLabel, excluded }: {
+  scope: string; label: string; initial: readonly string[]; sections?: FieldSection[];
+  daily: boolean; constituent?: boolean; weightLabel?: string; excluded?: ReadonlySet<string>;
+}) {
   const { user } = useSession();
-  const key = `${preferencesEvent}:${scope}:${user?.id ?? "anonymous"}:v1`;
+  const key = `${constituent ? preferencesEvent : "wealth-os:stock-columns"}:${scope}:${user?.id ?? "anonymous"}:v1`;
   const stored = useSyncExternalStore(subscribe, () => {
     try { return window.localStorage.getItem(key); } catch { return null; }
   }, noPreferences);
   const [fallback, setFallback] = useState<{ key: string; value: readonly string[] }>();
-  const selected = new Set(fallback?.key === key ? fallback.value : stored == null ? defaults : stored.split(","));
-  const available = groups.map(group => ({
+  const selected = new Set(fallback?.key === key ? fallback.value : stored == null ? initial : stored.split(","));
+  const available = daily ? groups.map(group => ({
     label: group.label,
-    metrics: group.metrics.flatMap(metric => metric.id !== "weight" ? [metric] :
-      weightLabel ? [{ ...metric, label: weightLabel }] : []),
-  })).filter(group => group.metrics.length);
+    metrics: group.metrics.filter(metric => metric.id !== "weight" || weightLabel).map(metric => ({
+      ...metric, label: metric.id === "weight" ? weightLabel! : metric.id === "close" && !constituent ? "收盘价" : metric.label,
+    })).filter(metric => !excluded?.has(metric.label)),
+  })).filter(group => group.metrics.length) : [];
+  const options = [...sections, ...available].filter(group => group.metrics.length);
   const metrics = available.flatMap(group => group.metrics).filter(metric => selected.has(metric.id));
 
-  function update(value: readonly Metric[]) {
+  function update(value: readonly string[]) {
     try {
       window.localStorage.setItem(key, value.join(","));
+      setFallback(undefined);
       window.dispatchEvent(new Event(preferencesEvent));
     } catch {
       setFallback({ key, value });
@@ -98,42 +113,66 @@ export function useConstituentColumns(scope: "index" | "group", weightLabel?: st
   const indicators = metrics.some(metric => metric.id in metricGroups.交易与规模 || metric.id in metricGroups.估值与分红);
   const include: Include = quotes && indicators ? "all" : quotes ? "quotes" : indicators ? "indicators" : undefined;
 
+  const ids = options.flatMap(group => group.metrics.map(metric => metric.id));
+  const presets = available.length ? [
+    { label: "量价", ids: ["close", "return_ratio", "amplitude", "amount_cny", "turnover_rate", "volume_ratio"] },
+    { label: "估值", ids: ["total_mv", "pe_ttm", "pb", "ps_ttm", "dv_ttm"] },
+    { label: "股本", ids: ["total_mv", "circ_mv", "total_share", "float_share", "free_share"] },
+  ].map(preset => ({ label: preset.label, apply: () => {
+    const local = [...selected].filter(id => id.includes(":") || id === "weight");
+    update([...local, ...preset.ids.filter(id => ids.includes(id))]);
+  } })) : [];
   return {
-    metrics,
-    include,
-    menu: <ConstituentColumnPicker groups={available} selected={selected} onChange={(id, checked) => {
+    selected, metrics, include,
+    menu: ids.length ? <StockColumnPicker presets={presets} label={label} groups={options} selected={selected} onChange={(id, checked) => {
       const next = new Set(selected);
       if (checked) next.add(id);
       else next.delete(id);
-      update(groups.flatMap(group => group.metrics).map(metric => metric.id).filter(id => next.has(id)));
-    }} onAll={() => update([...new Set([...available.flatMap(group => group.metrics.map(metric => metric.id)),
-      ...(selected.has("weight") ? ["weight" as const] : [])])])} onReset={() => update(defaults)} />,
+      update([...next]);
+    }} onAll={() => update(ids)} onReset={() => update(initial)} /> : null,
   };
 }
 
-function ConstituentColumnPicker({ groups, selected, onChange, onAll, onReset }: {
-  groups: { label: string; metrics: { id: Metric; label: string }[] }[];
+function StockColumnPicker({ label, groups, selected, onChange, onAll, onReset, presets }: {
+  presets: { label: string; apply: () => void }[];
+  label: string; groups: FieldSection[];
   selected: ReadonlySet<string>;
-  onChange: (id: Metric, checked: boolean) => void;
+  onChange: (id: string, checked: boolean) => void;
   onAll: () => void;
   onReset: () => void;
 }) {
   const id = useId();
-  return <Popover>
+  const [query, setQuery] = useState("");
+  const filtered = groups.map(group => ({
+    ...group, metrics: group.metrics.filter(metric =>
+      [group.label, metric.label, metric.id].join(" ").toLowerCase().includes(query.trim().toLowerCase())),
+  })).filter(group => group.metrics.length);
+  const count = groups.flatMap(group => group.metrics).filter(metric => selected.has(metric.id)).length;
+  return <Popover onOpenChange={open => { if (!open) setQuery(""); }}>
     <PopoverTrigger asChild><Button type="button" variant="outline" size="sm">
       <Columns3 aria-hidden="true" />显示列
     </Button></PopoverTrigger>
-    <PopoverContent align="end" collisionPadding={12} aria-label="成分股显示列"
-      className="grid w-[min(90vw,30rem)] gap-3 p-3">
-      <div className="flex flex-wrap justify-between gap-2">
-        <p className="self-center text-sm font-semibold">显示列</p>
+    <PopoverContent align="end" collisionPadding={12} aria-label={`${label}显示列`}
+      className="flex max-h-[var(--radix-popover-content-available-height)] w-[min(92vw,31rem)] flex-col gap-3 p-3">
+      <InlineGroup align="stretch" justify="between">
+        <p className="self-center text-sm font-semibold">已选 {count} 列</p>
         <div className="flex gap-1">
           <Button type="button" variant="ghost" size="sm" onClick={onAll}>全部显示</Button>
           <Button type="button" variant="ghost" size="sm" onClick={onReset}>恢复默认</Button>
         </div>
-      </div>
+      </InlineGroup>
+      <Field>
+        <FieldLabel className="sr-only" htmlFor={id}>搜索字段</FieldLabel>
+        <Input id={id} type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="搜索字段名称或代码" />
+      </Field>
+      {presets.length ? <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-xs text-muted-foreground">切换日线字段</span>
+        {presets.map(preset => <Button key={preset.label} type="button" size="sm" variant="outline"
+          onClick={() => { setQuery(""); preset.apply(); }}>{preset.label}</Button>)}
+      </div> : null}
       <div className="grid max-h-[min(56dvh,24rem)] gap-3 overflow-y-auto px-1 pb-1">
-        {groups.map(group => <FieldSet key={group.label} className="min-w-0 gap-2">
+        {!filtered.length ? <p className="text-sm text-muted-foreground">没有匹配的字段</p> : null}
+        {filtered.map(group => <FieldSet key={group.label} className="min-w-0 gap-2">
           <FieldLegend variant="label" className="mb-1 text-xs text-muted-foreground">{group.label}</FieldLegend>
           <FieldGroup className="grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-3">
             {group.metrics.map(metric => <Field key={metric.id} orientation="horizontal" className="items-start gap-2">
@@ -151,7 +190,7 @@ export function canReadEquityQuote(symbol: string) {
   return /^(?!900\d{3}\.SH$|2\d{5}\.SZ$)\d{6}\.(SH|SZ|BJ)$/.test(symbol);
 }
 
-export function useConstituentSnapshot(symbols: readonly string[], include: Include,
+export function useStockSnapshot(symbols: readonly string[], include: Include,
   tradeDate?: string, enabled = true) {
   const { accessToken, user } = useSession();
   return useQuery({
@@ -170,7 +209,7 @@ const statusText = {
   empty: "该交易日暂无数据", unavailable: "暂不可用",
 } as const;
 
-export function ConstituentSnapshotStatus({ data, fetching, failed, retry, dateLabel = true }: {
+export function StockSnapshotStatus({ data, fetching, failed, retry, dateLabel = true }: {
   data?: Snapshot; fetching: boolean; failed: boolean; retry: () => void; dateLabel?: boolean;
 }) {
   const issues = ([["日线", data?.quotes_status], ["每日指标", data?.indicators_status]] as const)
@@ -179,8 +218,8 @@ export function ConstituentSnapshotStatus({ data, fetching, failed, retry, dateL
   return <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
     <p role="status" className="flex flex-wrap gap-x-3 gap-y-1">
       {dateLabel && data?.trade_date ? <span>TuShare 基准日 <time dateTime={data.trade_date}>{data.trade_date}</time></span> : null}
-      {fetching ? <span>正在读取成分行情…</span> : null}
-      {failed ? <span>成分行情读取失败</span> : null}
+      {fetching ? <span>正在读取股票行情…</span> : null}
+      {failed ? <span>股票行情读取失败</span> : null}
       {issues.map(issue => <span key={issue}>{issue}</span>)}
     </p>
     {failed || data?.quotes_status === "unavailable" || data?.indicators_status === "unavailable" ? (
@@ -190,7 +229,12 @@ export function ConstituentSnapshotStatus({ data, fetching, failed, retry, dateL
 }
 
 export function ConstituentMetricCell({ value, format }: { value?: number | null; format: Display }) {
-  return <TableCell className={cn("whitespace-nowrap text-right tabular-nums", signed.has(format) && marketTone(value ?? null))}>
-    {value == null ? <span className="text-muted-foreground" title="该交易日暂无数据">—</span> : formatters[format](value)}
-  </TableCell>;
+  return <TableCell numeric><StockMetricValue value={value} format={format} /></TableCell>;
+}
+
+export function StockMetricValue({ value, format }: { value?: number | null; format: Display }) {
+  if (value == null) return <span className="text-muted-foreground" title="暂无可用数据">—</span>;
+  return <span className={cn("whitespace-nowrap tabular-nums", signed.has(format) && marketTone(value))}>
+    {formatters[format](value)}
+  </span>;
 }

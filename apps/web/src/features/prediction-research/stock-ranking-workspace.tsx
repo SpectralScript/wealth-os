@@ -1,23 +1,27 @@
 "use client";
 
+import { ReportViews } from "./report-views";
+
+import { useStockLabel } from "@/features/market/stock-label";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 
-import { PageHeader } from "@/components/layout/page-header";
-import { PageStack } from "@/components/layout/page-layout";
+import { WorkspacePage } from "@/components/layout/workspace-page";
 import { WorkspaceBoardDelta, WorkspaceBoardTable } from "@/components/layout/workspace-board-table";
+import { DatePickerField } from "@/components/ui/date-picker-field";
+import { InputField } from "@/components/ui/input-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { DatePicker } from "@/components/ui/date-picker";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { FactGrid } from "@/components/ui/fact-grid";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { FieldGroup } from "@/components/ui/field";
 import { SelectField } from "@/components/ui/select-field";
-import { PagePagination } from "@/components/ui/table-pagination";
+import { useListPagination } from "@/components/ui/data-table";
+import { TablePagination } from "@/components/ui/table-pagination";
 import { LoginRequiredState } from "@/features/auth/login-required-state";
+import { StockList } from "@/features/market/stock-list";
 import { useSession } from "@/features/auth/session-context";
 import { readMarketIndustryDirectory } from "@/features/market/market-monitor-client";
 import { fetchIndustryStockRanking, fetchModelPublications, fetchStockRanking, PREDICTION_RESEARCH_PATH } from "@/lib/api/prediction-research";
@@ -38,7 +42,6 @@ const number = new Intl.NumberFormat("zh-CN");
 const decimal = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 3 });
 const percent = new Intl.NumberFormat("zh-CN", { style: "percent", signDisplay: "exceptZero", maximumFractionDigits: 2 });
 const coverage = new Intl.NumberFormat("zh-CN", { style: "percent", maximumFractionDigits: 1 });
-const pageSize = 25;
 const phases = { test: "独立测试", validation: "验证与选参" };
 const selectionModels = ["momentum", "regressor", "ranker"] as const;
 
@@ -107,6 +110,7 @@ const historyModes = { observed: "归档时点", restated: "来源历史区间�
 const industryFilterAll = { value: "all", label: "全部一级行业" };
 
 export function StockRankingWorkspace({ industry = false }: { industry?: boolean }) {
+  const stockLabel = useStockLabel();
   const { accessToken, user } = useSession();
   const dateId = useId();
   const searchId = useId();
@@ -114,7 +118,6 @@ export function StockRankingWorkspace({ industry = false }: { industry?: boolean
   const [sampleDate, setSampleDate] = useState("");
   const [model, setModel] = useState<string | null>(null);
   const [search, setSearch] = useState("");
-  const [page, setPage] = useState(0);
   const [showFeatures, setShowFeatures] = useState(false);
   const [phase, setPhase] = useState<keyof typeof phases>("test");
   const [pickedHistory, setHistory] = useState<string | null>(null);
@@ -158,32 +161,29 @@ export function StockRankingWorkspace({ industry = false }: { industry?: boolean
   const sectorFilter = sectors.includes(sector) ? sector : "all";
   const sectorName = (code: string) => directory.data?.level_one?.[code] ?? code;
   const searchText = search.trim().toUpperCase();
-  const matched = selected?.rows.filter((row) => row.entity_id.includes(searchText)
+  const matched = selected?.rows.filter((row) => stockLabel(row.entity_id).toUpperCase().includes(searchText)
     && (sectorFilter === "all" || row.industry_code === sectorFilter)) ?? [];
-  const currentPage = Math.min(page, Math.max(0, Math.ceil(matched.length / pageSize) - 1));
+  const { page: currentPage, pageSize, setPage, props: pagination } = useListPagination(matched.length, 25);
   const rows = matched.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
   const messages = [...(query.data?.input_messages ?? []), forecast?.model_message].filter(Boolean);
 
-  return <PageStack>
-    <PageHeader title={`${industry ? "S02" : "S01"} · ${title}`}
-      description={industry ? "预测股票相对形成日所属申万一级行业的同期超额收益。"
-        : "预测股票未来复权收益减去同期中证全指价格收益的差值。"}
-      actionItems={[{ href: PREDICTION_RESEARCH_PATH, label: "返回研究决策中心", variant: "outline" }]} />
+  return <WorkspacePage title={`${industry ? "S02" : "S01"} · ${title}`}
+    description={industry ? "预测股票相对形成日所属申万一级行业的同期超额收益。"
+      : "预测股票未来复权收益减去同期中证全指价格收益的差值。"}
+    actionItems={[{ href: PREDICTION_RESEARCH_PATH, label: "返回预测研究", variant: "outline" }]}
+  >
     {!accessToken || !user ? <LoginRequiredState>登录后查看已授权的选股研究。</LoginRequiredState> : <>
       <Card>
-        <CardContent className="grid gap-4">
+        <CardContent layout="grid">
           <FieldGroup layout="filters">
             <SelectField label="预测周期" options={periods} value={horizon} onChange={(value) => {
               setHorizon(value);
               setPage(0);
             }} />
-            <Field>
-              <FieldLabel htmlFor={dateId}>预测截面</FieldLabel>
-              <DatePicker id={dateId} aria-label="预测截面" value={sampleDate} onChange={(value) => {
-                setSampleDate(value);
-                setPage(0);
-              }} placeholder="最新已发布结果" />
-            </Field>
+            <DatePickerField label="预测截面" id={dateId} aria-label="预测截面" value={sampleDate} onChange={(value) => {
+              setSampleDate(value);
+              setPage(0);
+            }} placeholder="最新已发布结果" />
             {industry ? <SelectField label="行业归属口径"
               description="来源历史区间仅用于回顾研究。"
               options={historyModes} value={history}
@@ -222,103 +222,102 @@ export function StockRankingWorkspace({ industry = false }: { industry?: boolean
                 : <EmptyState title={`暂无${title}结果`}>{query.data?.message}</EmptyState>}
         </CardContent>
       </Card>
-      {!industry && query.data?.optimization ? <StockSelectionOptimization report={query.data.optimization} /> : null}
-      {!industry && query.data?.round_one ? <StockSelectionAblation report={query.data.round_one} /> : null}
-      {!industry && query.data?.forward ? <StockSelectionForward forward={query.data.forward} /> : null}
-      {forecast && selected ? <>
-        <Card>
-          <CardHeader><CardTitle asChild><h2>{industry ? "申万一级行业内排名" : "股票横截面排名"}</h2></CardTitle></CardHeader>
-          <CardContent className="grid gap-4">
-            <FieldGroup layout="filters">
-              <SelectField label="排序模型" value={selected.model}
-                options={forecast.models.map((item) => ({ value: item.model, label: models[item.model] }))}
-                onChange={(value) => { setModel(value); setPage(0); }} />
-              {industry ? <SelectField label="一级行业" value={sectorFilter}
-                options={[industryFilterAll, ...sectors.map((code) => ({ value: code, label: sectorName(code) }))]}
-                onChange={(value) => { setSector(value); setPage(0); }} /> : null}
-              <Field>
-                <FieldLabel htmlFor={searchId}>搜索股票代码</FieldLabel>
-                <Input id={searchId} type="search" value={search} placeholder="如 600519"
-                  onChange={(event) => { setSearch(event.target.value); setPage(0); }} />
-              </Field>
-            </FieldGroup>
-            {rows.length ? <>
-              <WorkspaceBoardTable label={industry ? "行业内股票排名" : "全市场股票排名"} rows={rows} rowKey={(row) => row.entity_id}
-                resetKey={`${currentPage}:${selected.model}:${forecast.sample_date}`}
-                columns={[
-                  { id: "rank", label: industry ? "行业内名次" : "全市场名次", numeric: true, render: (row) => row.rank },
-                  { id: "code", label: "股票代码", render: (row) => row.entity_id },
-                  ...(industry ? [{
-                    id: "industry", label: "一级行业",
-                    render: (row: (typeof rows)[number]) => sectorName(row.industry_code ?? "—"),
-                  }] : []),
-                  { id: "score", label: selected.model === "regressor" ? (industry ? "预期行业超额" : "预期超额收益")
-                    : selected.model === "ranker" ? "排序分值" : "过去 20 日收益",
-                    numeric: true, render: (row) => selected.model === "ranker" ? decimal.format(row.score) : excess(row.score) },
-                ]} />
-              <PagePagination label="股票排名" page={currentPage} hasNext={(currentPage + 1) * pageSize < matched.length}
-                description={`${number.format(currentPage * pageSize + 1)}–${number.format(currentPage * pageSize + rows.length)} / ${number.format(matched.length)} 只`}
-                onPageChange={setPage} />
-            </> : <EmptyState title="没有匹配的股票代码" />}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader><CardTitle asChild><h2>{study ? "滚动训练与样本外对照" : retrospective ? "历史区间回顾对照" : "共同截面样本外对照"}</h2></CardTitle></CardHeader>
-          <CardContent className="grid gap-4">
-            {study ? <>
+      <ReportViews standalone views={{
+        "股票排名": forecast && selected ? (
+          <Card>
+            <CardHeading level={2} title={industry ? "申万一级行业内排名" : "股票横截面排名"} />
+            <CardContent layout="grid">
               <FieldGroup layout="filters">
-                <SelectField label="评估阶段" options={phases} value={phase}
-                  onChange={(value) => setPhase(value === "validation" ? "validation" : "test")} />
+                <SelectField label="排序模型" value={selected.model}
+                  options={forecast.models.map((item) => ({ value: item.model, label: models[item.model] }))}
+                  onChange={(value) => { setModel(value); setPage(0); }} />
+                {industry ? <SelectField label="一级行业" value={sectorFilter}
+                  options={[industryFilterAll, ...sectors.map((code) => ({ value: code, label: sectorName(code) }))]}
+                  onChange={(value) => { setSector(value); setPage(0); }} /> : null}
+                <InputField label="搜索股票名称或代码" id={searchId} type="search" value={search} placeholder="输入名称或代码"
+                  onChange={(event) => { setSearch(event.target.value); setPage(0); }} />
               </FieldGroup>
-              <FactGrid facts={[
-                { label: `${phases[phase]}形成日`, value: `${study[phase].first_date} 至 ${study[phase].last_date}` },
-                { label: "滚动训练窗", value: `${study.initial_training_years} 年` },
-                ...(phase === "validation" && study.validation_windows?.length ? [
-                  { label: "验证时段", value: `${study.validation_windows.length} 个` },
-                ] : []),
-                { label: "配置搜索数", value: study.trials.length },
-                { label: "验证选定模型", value: models[study.primary_model] },
-              ]} />
-            </> : null}
-            {metrics.length ? <>
-              <p className="text-sm text-muted-foreground">{study
-                ? "验证按 Rank IC 选参。逐日比较采用共同成熟样本，远期收益日期可能重叠。"
-                : `留出期从 ${forecast.validation_fit_date} 开始。`}分组收益使用等权超额，未扣交易成本。</p>
-              <div className="grid gap-4 lg:grid-cols-2">
-                <ModelMetricBars label="Rank IC 对比" format={(value) => decimal.format(value)}
-                  rows={metrics.map((row) => ({ name: models[row.model], value: row.rank_ic }))} />
-                <ModelMetricBars label="前 20% 平均超额收益" format={(value) => percent.format(value)}
-                  rows={metrics.map((row) => ({ name: models[row.model], value: row.top_quintile_excess }))} />
-              </div>
-              <WorkspaceBoardTable label={study ? `${phases[phase]}指标` : retrospective ? "历史区间回顾指标" : `${title}样本外指标`} rows={metrics} rowKey={(row) => row.model}
-                columns={[
-                  { id: "model", label: "模型", render: (row) => models[row.model] },
-                  { id: "ic", label: "Rank IC", numeric: true, render: (row) => row.rank_ic == null ? "—" : decimal.format(row.rank_ic) },
-                  { id: "top", label: "前 20% 平均超额", numeric: true, render: (row) => excess(row.top_quintile_excess) },
-                  { id: "bottom", label: "后 20% 平均超额", numeric: true, render: (row) => excess(row.bottom_quintile_excess) },
-                  { id: "dates", label: "有效 Rank IC 截面", numeric: true, render: (row) => number.format(row.valid_dates) },
-                  ...(industry ? [{
-                    id: "groups", label: "有效日期行业组", numeric: true,
-                    render: (row: (typeof forecast.scores)[number]) => number.format(row.valid_groups ?? 0),
-                  }] : []),
-                  { id: "pairs", label: "有效配对", numeric: true, render: (row) => number.format(row.pairs) },
+              {rows.length ? <>
+                <StockList scope={industry ? "forecast-industry" : "forecast-ranking"} fixedIds={["code"]} label={industry ? "行业内股票排名" : "全市场股票排名"} rows={rows} rowKey={(row) => row.entity_id}
+                  resetKey={`${currentPage}:${selected.model}:${forecast.sample_date}`}
+                  columns={[
+                    { id: "rank", label: industry ? "行业内名次" : "全市场名次", numeric: true, render: (row) => row.rank },
+                    { id: "code", label: "股票", render: (row) => stockLabel(row.entity_id) },
+                    ...(industry ? [{
+                      id: "industry", label: "一级行业",
+                      render: (row: (typeof rows)[number]) => sectorName(row.industry_code ?? "—"),
+                    }] : []),
+                    { id: "score", label: selected.model === "regressor" ? (industry ? "预期行业超额" : "预期超额收益")
+                      : selected.model === "ranker" ? "排序分值" : "过去 20 日收益",
+                      numeric: true, render: (row) => selected.model === "ranker" ? decimal.format(row.score) : excess(row.score) },
+                  ]} />
+                <TablePagination label="股票排名" {...pagination} />
+              </> : <EmptyState title="没有匹配的股票" />}
+            </CardContent>
+          </Card>
+        ) : null,
+        "样本外对照": forecast && selected ? (
+          <Card>
+            <CardHeading level={2} title={study ? "滚动训练与样本外对照" : retrospective ? "历史区间回顾对照" : "共同截面样本外对照"} />
+            <CardContent layout="grid">
+              {study ? <>
+                <FieldGroup layout="filters">
+                  <SelectField label="评估阶段" options={phases} value={phase}
+                    onChange={(value) => setPhase(value === "validation" ? "validation" : "test")} />
+                </FieldGroup>
+                <FactGrid facts={[
+                  { label: `${phases[phase]}形成日`, value: `${study[phase].first_date} 至 ${study[phase].last_date}` },
+                  { label: "滚动训练窗", value: `${study.initial_training_years} 年` },
+                  ...(phase === "validation" && study.validation_windows?.length ? [
+                    { label: "验证时段", value: `${study.validation_windows.length} 个` },
+                  ] : []),
+                  { label: "配置搜索数", value: study.trials.length },
+                  { label: "验证选定模型", value: models[study.primary_model] },
                 ]} />
-            </> : <EmptyState title="暂无成熟的留出验证截面">当前数据可训练最新预测，留出期仍缺可用样本。</EmptyState>}
-            {phase === "test" && study?.test_diagnostics
-              ? <StockSelectionDiagnostics report={study.test_diagnostics} models={models} /> : null}
-            {study ? <StudyDetails study={study} phase={phase} /> : null}
-            <Button variant="outline" className="justify-self-start" aria-expanded={showFeatures}
-              onClick={() => setShowFeatures(!showFeatures)}>{showFeatures ? "收起因子覆盖" : "查看因子覆盖"}</Button>
-            {showFeatures ? <WorkspaceBoardTable label={`${title}因子覆盖`} rows={forecast.features} rowKey={(row) => row.name}
-              columns={[
-                { id: "factor", label: "标准因子", render: (row) => row.label },
-                { id: "train", label: "训练覆盖率", numeric: true, render: (row) => coverage.format(row.training_coverage) },
-                { id: "today", label: "当日有值", numeric: true, render: (row) => number.format(row.scored_today) },
-                { id: "used", label: "入模", render: (row) => row.used ? "已采用" : "未采用" },
-              ]} /> : null}
-          </CardContent>
-        </Card>
-      </> : null}
+              </> : null}
+              {metrics.length ? <>
+                <p className="text-sm text-muted-foreground">{study
+                  ? "验证按 Rank IC 选参。逐日比较采用共同成熟样本，远期收益日期可能重叠。"
+                  : `留出期从 ${forecast.validation_fit_date} 开始。`}分组收益使用等权超额，未扣交易成本。</p>
+                <div className="grid gap-4 lg:grid-cols-2">
+                  <ModelMetricBars label="Rank IC 对比" format={(value) => decimal.format(value)}
+                    rows={metrics.map((row) => ({ name: models[row.model], value: row.rank_ic }))} />
+                  <ModelMetricBars label="前 20% 平均超额收益" format={(value) => percent.format(value)}
+                    rows={metrics.map((row) => ({ name: models[row.model], value: row.top_quintile_excess }))} />
+                </div>
+                <WorkspaceBoardTable label={study ? `${phases[phase]}指标` : retrospective ? "历史区间回顾指标" : `${title}样本外指标`} rows={metrics} rowKey={(row) => row.model}
+                  columns={[
+                    { id: "model", label: "模型", render: (row) => models[row.model] },
+                    { id: "ic", label: "Rank IC", numeric: true, render: (row) => row.rank_ic == null ? "—" : decimal.format(row.rank_ic) },
+                    { id: "top", label: "前 20% 平均超额", numeric: true, render: (row) => excess(row.top_quintile_excess) },
+                    { id: "bottom", label: "后 20% 平均超额", numeric: true, render: (row) => excess(row.bottom_quintile_excess) },
+                    { id: "dates", label: "有效 Rank IC 截面", numeric: true, render: (row) => number.format(row.valid_dates) },
+                    ...(industry ? [{
+                      id: "groups", label: "有效日期行业组", numeric: true,
+                      render: (row: (typeof forecast.scores)[number]) => number.format(row.valid_groups ?? 0),
+                    }] : []),
+                    { id: "pairs", label: "有效配对", numeric: true, render: (row) => number.format(row.pairs) },
+                  ]} />
+              </> : <EmptyState title="暂无成熟的留出验证截面">当前数据可训练最新预测，留出期仍缺可用样本。</EmptyState>}
+              {phase === "test" && study?.test_diagnostics
+                ? <StockSelectionDiagnostics report={study.test_diagnostics} models={models} /> : null}
+              {study ? <StudyDetails study={study} phase={phase} /> : null}
+              <Button variant="outline" className="justify-self-start" aria-expanded={showFeatures}
+                onClick={() => setShowFeatures(!showFeatures)}>{showFeatures ? "收起因子覆盖" : "查看因子覆盖"}</Button>
+              {showFeatures ? <WorkspaceBoardTable label={`${title}因子覆盖`} rows={forecast.features} rowKey={(row) => row.name}
+                columns={[
+                  { id: "factor", label: "标准因子", render: (row) => row.label },
+                  { id: "train", label: "训练覆盖率", numeric: true, render: (row) => coverage.format(row.training_coverage) },
+                  { id: "today", label: "当日有值", numeric: true, render: (row) => number.format(row.scored_today) },
+                  { id: "used", label: "入模", render: (row) => row.used ? "已采用" : "未采用" },
+                ]} /> : null}
+            </CardContent>
+          </Card>
+        ) : null,
+        "模型优化": !industry && query.data?.optimization ? <StockSelectionOptimization report={query.data.optimization} /> : null,
+        "因子消融": !industry && query.data?.round_one ? <StockSelectionAblation report={query.data.round_one} /> : null,
+        "前向跟踪": !industry && query.data?.forward ? <StockSelectionForward forward={query.data.forward} /> : null,
+      }} />
     </>}
-  </PageStack>;
+  </WorkspacePage>;
 }

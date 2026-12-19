@@ -1,16 +1,17 @@
 "use client";
 
+import { WorkspaceGroup } from "@/components/layout/page-layout";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
-import { PageHeader } from "@/components/layout/page-header";
-import { PageStack } from "@/components/layout/page-layout";
+import { InlineGroup } from "@/components/layout/inline-group";
+import { WorkspacePage } from "@/components/layout/workspace-page";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Pager } from "@/components/ui/cursor-pager";
+import { Card, CardContent, CardDescription, CardHeader, CardHeading, CardTitle } from "@/components/ui/card";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -24,19 +25,17 @@ import { fetchTaskRuns } from "@/lib/api/program-runs";
 import { formatChinaDateTime } from "@/lib/time";
 import type { RunSummary } from "@/types/program-run";
 
-type Workspace = "attention" | "notifications" | "search";
+type Workspace = "attention" | "search";
 type Access = { token: string; userId: string; roleKey: string };
 type Filters = { term: string; operation: string; status: string };
 
 const titles: Record<Workspace, string> = {
   attention: "运行待办",
-  notifications: "定期任务通知",
   search: "查找运行",
 };
 
 const taskDescriptions: Record<Workspace, string> = {
   attention: "查看失败任务和定期任务的异常。",
-  notifications: "查看已启用计划的异常和原始触发记录。",
   search: "查找自己的运行记录，以及当前有权查看的结果。",
 };
 
@@ -52,28 +51,27 @@ export function RunTasksWorkspace({ workspace }: { workspace: Workspace }) {
     roleKey: [...user.roles].sort().join(","),
   } : undefined;
 
-  return <PageStack>
-    <PageHeader title={titles[workspace]} description={taskDescriptions[workspace]}
-      actionItems={[{ href: "/tasks/runs", label: "打开运行控制台", variant: "outline" }]} />
+  return <WorkspacePage title={titles[workspace]} description={taskDescriptions[workspace]}
+    actionItems={[{ href: "/tasks/runs", label: "打开运行控制台", variant: "outline" }]}
+  >
     {status === "loading" ? <LoadingState>正在恢复登录状态</LoadingState> : access ? (
       <TaskView key={`${access.userId}:${access.roleKey}:${workspace}`} access={access} workspace={workspace} />
     ) : <LoginRequiredState>登录后查看本人运行与定期任务通知。</LoginRequiredState>}
-  </PageStack>;
+  </WorkspacePage>;
 }
 
 function TaskView({ access, workspace }: { access: Access; workspace: Workspace }) {
   if (workspace === "search") return <SearchRuns access={access} />;
-  if (workspace === "notifications") return <NoticeIndex access={access} />;
   return <div className="grid min-w-0 items-start gap-4 xl:grid-cols-2">
     <RunIndex access={access} scope="attention" filters={initialFilters} />
-    <NoticeIndex access={access} />
+    <div id="notifications" className="min-w-0 scroll-mt-24"><NoticeIndex access={access} /></div>
   </div>;
 }
 
 function SearchRuns({ access }: { access: Access }) {
   const [draft, setDraft] = useState(initialFilters);
   const [applied, setApplied] = useState(initialFilters);
-  return <>
+  return <WorkspaceGroup aria-label="运行检索与结果">
     <Card>
       <CardContent className="pt-6">
         <form role="search" aria-label="查找运行记录" className="flex flex-col items-start gap-3"
@@ -111,11 +109,11 @@ function SearchRuns({ access }: { access: Access }) {
       </CardContent>
     </Card>
     <RunIndex key={JSON.stringify(applied)} access={access} scope="search" filters={applied} />
-  </>;
+  </WorkspaceGroup>;
 }
 
 function RunIndex({ access, scope, filters }: { access: Access; scope: "attention" | "search"; filters: Filters }) {
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const { token, userId, roleKey } = access;
   const query = useQuery({
     queryKey: ["program-runs", userId, "task-index", roleKey, scope, filters, cursor],
@@ -136,7 +134,7 @@ function RunIndex({ access, scope, filters }: { access: Access; scope: "attentio
       <CardTitle asChild><h2>{search ? "检索结果" : "待处理失败"}</h2></CardTitle>
       {search && filters.term ? <CardDescription className="break-all">检索词 · {filters.term}</CardDescription> : null}
     </CardHeader>
-    <CardContent className="flex min-w-0 flex-col gap-3">
+    <CardContent layout="stack" spacing="compact">
       {query.isPending ? <LoadingState>正在读取本人运行</LoadingState> : null}
       {query.isError ? <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} /> : null}
       {query.isSuccess && query.data.items.length ? <ul className="flex min-w-0 flex-col gap-3">
@@ -147,7 +145,7 @@ function RunIndex({ access, scope, filters }: { access: Access; scope: "attentio
         actionItems={[{ href: "/tasks/runs", label: "查看运行控制台" }]}
       /> : null}
       {query.isSuccess && (cursor || query.data.next_cursor) ? (
-        <Pager cursor={cursor} next={query.data.next_cursor} disabled={query.isFetching} onChange={setCursor} />
+        <Pager label="运行任务" path={cursorPath} next={query.data.next_cursor} disabled={query.isFetching} onChange={setCursor} />
       ) : null}
     </CardContent>
   </Card>;
@@ -162,9 +160,9 @@ function RunItem({ run }: { run: RunSummary }) {
   const label = run.status === "FAILED" ? "查看失败详情" : run.has_result ? "查看保存结果" : "查看运行详情";
   return <li className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-b pb-3 last:border-b-0">
     <div className="min-w-0">
-      <div className="flex flex-wrap items-center gap-2">
+      <InlineGroup>
         <p className="break-words text-sm font-medium">{title}</p><RunPhase phase={run.phase} />
-      </div>
+      </InlineGroup>
       <p className="break-words text-xs text-muted-foreground">
         {run.run_id.slice(0, 8)} · {formatChinaDateTime(run.updated_at)}
       </p>
@@ -176,7 +174,7 @@ function RunItem({ run }: { run: RunSummary }) {
 }
 
 function NoticeIndex({ access }: { access: Access }) {
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const { token, userId, roleKey } = access;
   const plans = useQuery({
     queryKey: ["automation-plans", userId, "task-notices", roleKey, cursor],
@@ -198,11 +196,9 @@ function NoticeIndex({ access }: { access: Access }) {
   const complete = plans.isSuccess && notices.every((query) => query.isSuccess);
 
   return <Card className="min-w-0">
-    <CardHeader>
-      <CardTitle asChild><h2>周期异常</h2></CardTitle>
-      <CardDescription>每页最多 {planLimit} 份启用计划，覆盖每份计划最近 20 次触发。</CardDescription>
-    </CardHeader>
-    <CardContent className="flex min-w-0 flex-col gap-3">
+    <CardHeading level={2} title="周期异常"
+      description={<>每页最多 {planLimit} 份启用计划，覆盖每份计划最近 20 次触发。</>} />
+    <CardContent layout="stack" spacing="compact">
       {plans.isPending || notices.some((query) => query.isPending) ? <LoadingState>正在核对周期异常</LoadingState> : null}
       {plans.isError ? <ApiErrorAlert error={plans.error} onRetry={() => void plans.refetch()} /> : null}
       {notices.map((query, index) => query.isError ? <div key={visible[index].id}>
@@ -215,10 +211,10 @@ function NoticeIndex({ access }: { access: Access }) {
       {items.length ? <ul className="flex min-w-0 flex-col gap-3">
         {items.map(({ notice, plan }) => <li key={notice.id} className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-b pb-3 last:border-b-0">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
+            <InlineGroup>
               <p className="break-words text-sm font-medium">{plan.spec.name}</p>
               <Badge variant="secondary">{automationNoticeTitles[notice.kind]}</Badge>
-            </div>
+            </InlineGroup>
             <p className="break-words text-sm text-muted-foreground">{notice.scheduled_date} · {notice.message}</p>
           </div>
           <Button variant="outline" size="lg" asChild>
@@ -227,7 +223,7 @@ function NoticeIndex({ access }: { access: Access }) {
         </li>)}
       </ul> : null}
       {page && (cursor || page.next_cursor) ? (
-        <Pager cursor={cursor} next={page.next_cursor ?? null} disabled={plans.isFetching} onChange={setCursor} />
+        <Pager label="自动计划" path={cursorPath} next={page.next_cursor ?? null} disabled={plans.isFetching} onChange={setCursor} />
       ) : null}
       <Button variant="outline" size="lg" className="self-start" asChild><Link href={plansHref}>查看全部运行计划</Link></Button>
     </CardContent>

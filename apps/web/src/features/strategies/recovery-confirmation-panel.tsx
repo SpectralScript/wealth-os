@@ -1,7 +1,10 @@
+import { instrumentLink } from "@/features/market/instrument-link";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useId } from "react";
 
+import { FactGrid } from "@/components/ui/fact-grid";
+import { InlineGroup } from "@/components/layout/inline-group";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
@@ -66,15 +69,15 @@ export function RecoveryConfirmationPanel({ result, history, access, registered 
   const confirmed = event?.state === "confirmed" || event?.state === "continued";
   return <Card asChild variant="inset" density="compact">
     <section aria-labelledby={id}>
-      <CardContent className="grid min-w-0 gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2" aria-live="polite">
+      <CardContent layout="grid" spacing="compact">
+        <InlineGroup justify="between" aria-live="polite">
           <CardTitle asChild><h3 id={id}>{recoveryPhaseLabel("PH2")} · 判定面板</h3></CardTitle>
           <StatusPill tone={riskVeto ? "failed" : evidence?.conditions_met ? "ok" : evidence?.conditions_met == null ? "degraded" : "neutral"}>
             {riskVeto ? "风险否决" : evidence?.conditions_met ? "收盘确认通过"
               : evidence?.conditions_met == null ? "确认条件待核验" : evidence.event_origin
                 ? "当日确认条件未达标" : confirmed ? "延续已确认的修复事件" : "等待有效超跌事件"}
           </StatusPill>
-        </div>
+        </InlineGroup>
         <div className="grid min-w-0 gap-2 xl:grid-cols-3" role="group" aria-label="右侧确认三项价格与广度证据">
           <RecoveryGate title="广度快速修复" value={latest.gates.breadth}
             help={`用当日 B20 减去五个交易日前的 B20，至少增加 ${signed.format(breadthThreshold * 100)} 个百分点。`}>
@@ -109,7 +112,7 @@ export function RecoveryConfirmationPanel({ result, history, access, registered 
               <p className="text-xs text-muted-foreground">收盘参考价已触及或跌破结构失效价。</p> : null}
             <Readings metricsToShow={[metrics.recoveryStop, metrics.recoveryTarget, metrics.recoveryMaximumEntry]} row={latest} history={history} />
             <details className="min-w-0 border-t pt-2">
-              <summary className="cursor-pointer text-xs font-medium">查看几何计算基准</summary>
+              <summary className="cursor-pointer font-medium">查看几何计算基准</summary>
               <div className="mt-1">
                 {evidence?.event_origin ? <p className="text-xs text-muted-foreground">事件开始日 <span className="whitespace-nowrap tabular-nums">{evidence.event_origin}</span></p> : null}
                 <Readings metricsToShow={[metrics.recoveryPeak, metrics.recoveryLow, metrics.atr]} row={latest} history={history} />
@@ -119,15 +122,15 @@ export function RecoveryConfirmationPanel({ result, history, access, registered 
           </RecoveryGate>
         </div>
         <Card variant="flat" density="compact">
-          <CardContent className="grid gap-2">
+          <CardContent layout="grid" spacing="tight">
             <h4 className="text-sm font-semibold">阶段、风险与载体核验</h4>
-            <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <FactGrid columns={4} className="gap-2">
               {requirements.map(({ label, value }) => <div key={label} className="grid min-w-0 gap-1">
                 <dt className="text-xs text-muted-foreground">{label}</dt>
                 <dd>{value === false && label === "重大风险检查" ? <StatusPill tone="failed">已否决</StatusPill>
                   : <GatePill value={value} />}</dd>
               </div>)}
-            </dl>
+            </FactGrid>
             <Readings metricsToShow={scopeMetrics} row={latest} history={history} />
             {scope === "D1" ? <p className="text-xs text-muted-foreground">全 A 五日广度同步改善门槛为 5 个百分点。</p>
               : <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
@@ -198,14 +201,14 @@ function ConfirmationTrend({ result, history }: { result: Assessment; history: H
   }));
   return <Card asChild variant="flat" density="compact">
     <section aria-label="近期广度与收盘结构">
-      <CardContent className="grid gap-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <CardContent layout="grid" spacing="tight">
+        <InlineGroup justify="between">
           <h4 className="text-sm font-semibold">近期广度与收盘结构</h4>
           <MetricChartButton title="右侧修复 · 广度与价格历史"
             initial={series.map(({ key, label, unit }) => ({ subject: history, metric: { key, label, unit } }))}>
             比较历史走势
           </MetricChartButton>
-        </div>
+        </InlineGroup>
         <MetricSeriesChart compact tradingSessions label="广度修复与收盘突破"
           range={{ start: rows[0].day, end: rows.at(-1)!.day }} plots={plots} />
       </CardContent>
@@ -229,12 +232,12 @@ function NextSession({ result, access, registered }: {
       && todayChinaIsoDate(new Date(signal.formed_at)) === latest.day) : undefined;
   const cutoff = registeredSignal?.earliest_open ?? evidence?.next_open;
   return <Card variant="flat" density="compact">
-    <CardContent className="grid gap-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <CardContent layout="grid" spacing="tight">
+      <InlineGroup justify="between">
         <h4 className="text-sm font-semibold">收盘候选与次日模拟入场</h4>
         {registeredSignal ? <StatusPill tone="ok">已登记同日收盘候选</StatusPill>
           : latest.gates.etf == null ? <StatusPill tone="degraded">ETF 证据待核验</StatusPill> : null}
-      </div>
+      </InlineGroup>
       <p className="text-sm leading-relaxed text-muted-foreground">
         信号在收盘后确认。次一交易日按可成交报价模拟执行，并用滑点后的价格重查空间。价格超过 ETF 入场上限或开盘跌破结构失效价时，跳过模拟入场。
       </p>
@@ -245,7 +248,7 @@ function NextSession({ result, access, registered }: {
         <span className="whitespace-nowrap tabular-nums">{formatChinaDateTime(cutoff)}</span>
       </div> : null}
       {registeredSignal?.symbol && registeredSignal.geometry ? <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
-        <div className="flex items-baseline gap-1.5"><dt>登记的 ETF</dt><dd className="tabular-nums">{registeredSignal.symbol}</dd></div>
+        <div className="flex items-baseline gap-1.5"><dt>登记的 ETF</dt><dd className="tabular-nums">{instrumentLink(registeredSignal.symbol,undefined,"CN")}</dd></div>
         {registeredSignal.geometry.etf_maximum_entry != null ? <div className="flex items-baseline gap-1.5">
           <dt>ETF 模拟入场上限</dt><dd className="whitespace-nowrap tabular-nums">{formatHistoryValue(registeredSignal.geometry.etf_maximum_entry, "price")} 元</dd>
         </div> : null}

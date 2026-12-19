@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { WorkspaceBoardDelta, WorkspaceBoardTable } from "@/components/layout/workspace-board-table";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { FactGrid } from "@/components/ui/fact-grid";
 import { FieldGroup } from "@/components/ui/field";
 import { SelectField } from "@/components/ui/select-field";
@@ -52,15 +52,11 @@ export function IndustryCostCalibration({ study, names }: { study: Study; names?
   const name = (id: string) => names?.[id] ? `${names[id]} · ${id}` : id;
 
   return <Card variant="inset">
-    <CardHeader>
-      <CardTitle asChild><h3>换仓成本与收益校准</h3></CardTitle>
-      <CardDescription>
-        {portfolio ? "按次一交易日收盘模拟，超额收益以行业指数等权组合为基准。"
+    <CardHeading title="换仓成本与收益校准"
+      description={portfolio ? "按次一交易日收盘模拟，超额收益以行业指数等权组合为基准。"
           : study.horizon === 20 ? "用已成熟的样本外收益分别校准市场与行业预测，误差越低越好。"
-            : "P10 至 P90 的名义覆盖率为 80%。区间宽度与分位损失用于判断覆盖改善是否有代价。"}
-      </CardDescription>
-    </CardHeader>
-    <CardContent className="grid gap-4">
+            : "P10 至 P90 的名义覆盖率为 80%。区间宽度与分位损失用于判断覆盖改善是否有代价。"} />
+    <CardContent layout="grid">
       <FactGrid facts={[
         { label: "历史回放", value: `${study.replay_start} 至 ${study.as_of}` },
         { label: "前瞻封存", value: formatChinaDateTime(study.sealed_at) },

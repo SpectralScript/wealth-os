@@ -1,5 +1,7 @@
 "use client";
 
+import { useStockLabel } from "@/features/market/stock-label";
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useQuery } from "@tanstack/react-query";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 
@@ -145,7 +147,7 @@ function DepthContent({ query, session }: { query: ReturnType<typeof useFutuMark
   const observation = (source: string | null | undefined) => source ? clock.format(new Date(source)) : null;
   const bookTime = observation(book?.observed_at ?? bookPart.received_at);
   const tapeTime = observation(tradesPart.received_at);
-  return <div className="grid gap-3">
+  return <ContentLayout layout="grid" spacing="compact">
     <p className="flex flex-wrap gap-x-1.5 px-2 text-xs text-muted-foreground">
       <span>富途 · 原始报价</span>
       <span>{marketOpen ? "每分钟更新" : hasSnapshots ? "休市 · 最近记录" : "休市"}</span>
@@ -177,30 +179,31 @@ function DepthContent({ query, session }: { query: ReturnType<typeof useFutuMark
         {message(tapeStatus)}{trades.length ? " · 显示最近记录" : ""}
       </p> : null}
     </section>
-  </div>;
+  </ContentLayout>;
 }
 
 export function FutuMarketDepthLayout({ symbol, kind, active, session, children }: {
   symbol?: string; kind?: Kind; active: boolean; session?: MarketSessionTiming; children: ReactNode;
 }) {
+  const stockLabel = useStockLabel();
   const wide = useSyncExternalStore(subscribeLayout, () => window.matchMedia(wideLayout).matches, () => false);
   const [open, setOpen] = useState(false);
   const supported = Boolean(symbol && kind);
   const query = useFutuMarketDepth({ symbol, kind, active: active && (wide || open), session });
   return <div className={cn("grid min-h-0 min-w-0 flex-1 gap-3", supported && "xl:grid-cols-[minmax(0,1fr)_18rem]")}>
-    <div className="flex min-w-0 flex-col gap-2">
+    <ContentLayout spacing="tight">
       {supported ? <Dialog open={open && !wide} onOpenChange={setOpen}>
         <DialogTrigger asChild>
           <Button type="button" variant="outline" size="sm" className="self-end xl:hidden">买卖盘与逐笔成交</Button>
         </DialogTrigger>
         <DialogContent size="compact">
           <DialogHeader><DialogTitle>买卖盘与逐笔成交</DialogTitle>
-            <DialogDescription>{symbol} 的富途盘口和最近成交</DialogDescription></DialogHeader>
+            <DialogDescription>{symbol && stockLabel(symbol)} 的富途盘口和最近成交</DialogDescription></DialogHeader>
           <DepthContent key={symbol} query={query} session={session} />
         </DialogContent>
       </Dialog> : null}
       {children}
-    </div>
+    </ContentLayout>
     {supported && wide ? <aside aria-label="买卖盘与逐笔成交" className="min-w-0 self-start">
       <Card density="compact"><CardContent className="py-2">
         <DepthContent key={symbol} query={query} session={session} />

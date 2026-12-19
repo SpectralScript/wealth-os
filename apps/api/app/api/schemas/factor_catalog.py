@@ -4,6 +4,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.domain.factor_daily import FactorDailySummary
 from app.schemas.data_platform import SourceApiFieldRead
 
 FACTOR_IDENTIFIER_PATTERN = r"^[a-z_][a-z0-9_]*(?:\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)?$"
@@ -98,6 +99,7 @@ class FactorCatalogRead(BaseModel):
     research_card_counts: dict[str, int]
     entries: list[FactorCatalogEntryRead]
     window_templates: list[FactorWindowTemplateRead] = Field(default_factory=list)
+    daily_evaluations: dict[str, FactorDailySummary] = Field(default_factory=dict)
     evaluation_missing_inputs: dict[str, list[str]] = Field(default_factory=dict)
 
 

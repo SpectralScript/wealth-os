@@ -6,7 +6,7 @@ import { useId, useState, type ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardHeading, CardTitle } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -74,7 +74,7 @@ export function MarketSentimentPanel({ data, pending, error, retry, renderMetric
       <h2 id="market-sentiment-title" className="scroll-mt-24 text-base font-semibold">市场情绪与赚钱效应</h2>
       {latest ? <p className="text-xs text-muted-foreground">{latest.trade_date} 收盘 · 沪深北 A 股 · TuShare</p> : null}
     </header>
-    {!latest ? <Card><CardContent className="p-4">
+    {!latest ? <Card><CardContent>
       {loading ? <LoadingState>正在核验日线与涨跌停价…</LoadingState> :
         data?.status === "unconfigured" ? <EmptyState title="TuShare 数据源尚未启用"
           action={<Button variant="outline" size="sm" asChild><Link href="/data/sources">查看数据源</Link></Button>} /> :
@@ -103,7 +103,7 @@ export function MarketSentimentPanel({ data, pending, error, retry, renderMetric
         </CardContent>
       </Card>
       {counts ? <><LimitSummary item={counts} render={render} /><CohortTable item={counts} render={render} /></> :
-        <Card><CardContent className="p-4"><EmptyState title="该涨跌幅限制下暂无可用样本" /></CardContent></Card>}
+        <Card><CardContent><EmptyState title="该涨跌幅限制下暂无可用样本" /></CardContent></Card>}
       <Card>
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 px-4 py-3">
           <CardTitle asChild className="text-sm"><h3>近 30 个交易日</h3></CardTitle>
@@ -172,7 +172,7 @@ function CohortTable({ item, render }: { item: Counts; render: RenderMetric }) {
     { key: "strong_return", name: "昨日强势", values: item.strong_return },
   ];
   return <Card className="min-w-0">
-    <CardHeader className="px-4 py-3"><CardTitle asChild className="text-sm"><h3>昨日股票池今日表现</h3></CardTitle></CardHeader>
+    <CardHeading size="small" title="昨日股票池今日表现" />
     <DataTable aria-label="昨日股票池今日收益" rows={cohorts}
       columns={[
         { label: "股票池", value: r => r.name, className: "pl-4" },

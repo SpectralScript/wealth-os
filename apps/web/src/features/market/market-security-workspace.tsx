@@ -1,3 +1,4 @@
+import { useStockLabel } from "@/features/market/stock-label";
 import { ChartCandlestick } from "lucide-react";
 
 import { WorkspaceSplit } from "@/components/layout/page-layout";
@@ -22,6 +23,7 @@ export function MarketSecurityWorkspace({ kind, example, recent, selected, onSel
   lookup?: string;
   unsupportedSymbol?: string;
 }) {
+  const stockLabel = useStockLabel();
   const fund = kind === "fund";
   return <WorkspaceSplit columns="single" className={selected
     ? "2xl:grid-cols-[minmax(14rem,17rem)_minmax(0,1fr)]" : "lg:grid-cols-[minmax(17rem,2fr)_minmax(0,3fr)] lg:items-stretch"}>
@@ -48,7 +50,7 @@ export function MarketSecurityWorkspace({ kind, example, recent, selected, onSel
           <EmptyDescription>{fund ? "查看 K 线、基金资料、技术指标和可用因子。" : "查看 K 线、所属板块、公司资料和技术指标。"}</EmptyDescription>
         </EmptyHeader>
         <EmptyContent><Button type="button" variant="outline" size="sm" className="tabular-nums"
-          onClick={() => onSelect({ kind, name: example, symbol: example })}>查看示例 {example}</Button></EmptyContent>
+          onClick={() => onSelect({ kind, name: example, symbol: example })}>查看示例 {kind === "stock" ? stockLabel(example) : example}</Button></EmptyContent>
       </Empty>
     </Card>}
   </WorkspaceSplit>;
@@ -59,6 +61,7 @@ function RecentSecurities({ items, selected, onSelect }: {
   selected: string;
   onSelect: (target: MarketInstrumentTarget) => void;
 }) {
+  const stockLabel = useStockLabel();
   return <nav aria-label="最近查看" className="grid min-w-0 gap-2 border-t border-border pt-3 lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0 2xl:border-l-0 2xl:border-t 2xl:pl-0 2xl:pt-3">
     <h3 className="text-xs font-semibold text-muted-foreground">最近查看</h3>
     <ul className="flex min-w-0 gap-1.5 overflow-auto p-0.5 2xl:max-h-72 2xl:flex-col">
@@ -70,7 +73,7 @@ function RecentSecurities({ items, selected, onSelect }: {
             onClick={() => onSelect(item)}>
             <ChartCandlestick aria-hidden="true" className={cn("size-4", !current && "text-muted-foreground")} />
             <span className="grid min-w-0 gap-0.5">
-              <span className="truncate" title={item.name}>{item.name}</span>
+              <span className="truncate" title={item.name}>{item.kind === "stock" && item.name === item.symbol ? stockLabel(item.symbol) : item.name}</span>
               {item.name !== item.symbol ? <span className="text-xs tabular-nums text-muted-foreground">{item.symbol}</span> : null}
             </span>
           </Button>

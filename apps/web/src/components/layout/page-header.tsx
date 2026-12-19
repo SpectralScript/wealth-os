@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 
 import { Button, type ButtonProps } from "@/components/ui/button";
+import { InlineGroup } from "@/components/layout/inline-group";
 import { cn } from "@/lib/utils";
 
 export type PageHeaderActionItem = {
@@ -20,7 +21,6 @@ type PageHeaderProps = {
   description?: ReactNode;
   testId?: string;
   title: string;
-  surface?: "page" | "feature" | "plain";
 };
 
 export function PageHeader({
@@ -33,7 +33,6 @@ export function PageHeader({
   description,
   testId,
   title,
-  surface = "page",
 }: PageHeaderProps) {
   const actionContent = actions ?? renderActionItems(actionItems);
 
@@ -41,17 +40,15 @@ export function PageHeader({
     <header
       className={cn(
         "grid min-w-0 items-center gap-4",
-        surface === "page" && "border-b border-border pb-4",
-        surface === "feature" && "rounded-lg border border-border bg-card p-[var(--panel-inset)] shadow-panel",
         aside && asidePlacement === "side" && "xl:grid-cols-[minmax(0,1fr)_minmax(12rem,16rem)]",
         className,
       )}
       data-slot="page-header"
       data-testid={testId}
     >
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <div className="grid min-w-0 max-w-full gap-1.5">
-          <h1 className="break-words text-2xl font-semibold leading-tight tracking-tight sm:text-[1.75rem]">
+      <div className="flex min-h-9 min-w-0 flex-wrap items-center justify-between gap-x-5 gap-y-3">
+        <div className="grid min-w-0 max-w-full gap-1.5 sm:flex-[1_1_20rem]">
+          <h1 className="break-words text-2xl font-bold leading-tight tracking-tight sm:text-[1.75rem] xl:text-[1.875rem]">
             {title}
           </h1>
           {description ? (
@@ -61,9 +58,9 @@ export function PageHeader({
           ) : null}
         </div>
         {actionContent ? (
-          <div aria-label={actionsLabel} className="flex min-w-0 max-w-full flex-wrap items-center gap-2" role="group">
+          <InlineGroup aria-label={actionsLabel} className="max-w-full" role="group">
             {actionContent}
-          </div>
+          </InlineGroup>
         ) : null}
       </div>
       {aside ? (

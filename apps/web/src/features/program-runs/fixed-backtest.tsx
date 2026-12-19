@@ -1,19 +1,23 @@
 "use client";
 
+import { instrumentLink } from "@/features/market/instrument-link";
+import { useStockLabel } from "@/features/market/stock-label";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { type FormEvent, useId, useRef, useState } from "react";
 
-import { Fact } from "@/components/ui/fact-grid";
+import { InlineGroup } from "@/components/layout/inline-group";
+import { DatePickerField } from "@/components/ui/date-picker-field";
+import { InputField } from "@/components/ui/input-field";
+import { Fact, FactGrid } from "@/components/ui/fact-grid";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
-import { DatePicker } from "@/components/ui/date-picker";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableColumns, TableRow } from "@/components/ui/table";
 import { useSession } from "@/features/auth/session-context";
 import { createRequestId } from "@/lib/api/core";
 import { fetchFixedBacktestMarketOptions, submitFixedBacktest } from "@/lib/api/program-runs";
@@ -94,6 +98,7 @@ function BacktestForm({
   onSelect: (runId: string) => void;
   onClose: () => void;
 }) {
+  const stockLabel = useStockLabel();
   const id = useId();
   const queryClient = useQueryClient();
   const [signalId, setSignalId] = useState(signals[0].signal_id);
@@ -154,7 +159,7 @@ function BacktestForm({
           单证券、人民币现金起步。按首个会话开盘映射信号。模拟佣金为万分之三、最低 5 元，另按冻结规则处理市场费用。
         </p>
       </div>
-      <FieldGroup className="grid gap-3 sm:grid-cols-2">
+      <FieldGroup layout="pair">
         <Field>
           <FieldLabel htmlFor={`${id}-mode`}>行情来源</FieldLabel>
           <Select value={marketMode} onValueChange={setMarketMode} disabled={submission.isPending}>
@@ -181,11 +186,8 @@ function BacktestForm({
           <Input key={signalId} id={`${id}-asset`} name="asset_id" defaultValue={asset}
             placeholder="600000.SH" required readOnly={Boolean(asset)} disabled={submission.isPending} />
         </Field> : null}
-        <Field>
-          <FieldLabel htmlFor={`${id}-cash`}>初始资金（元）</FieldLabel>
-          <Input id={`${id}-cash`} name="cash" inputMode="decimal" maxLength={11}
-            required disabled={submission.isPending} />
-        </Field>
+        <InputField label="初始资金（元）" id={`${id}-cash`} name="cash" inputMode="decimal" maxLength={11}
+          required disabled={submission.isPending} />
         {!archived ? <Field>
           <FieldLabel htmlFor={`${id}-delay`}>额外延迟</FieldLabel>
           <Select value={delay} onValueChange={setDelay} disabled={submission.isPending}>
@@ -207,12 +209,12 @@ function BacktestForm({
               <SelectTrigger id={`${id}-market`}><SelectValue placeholder="选择固定行情版本" /></SelectTrigger>
               <SelectContent><SelectGroup>{options.map((item) => (
                 <SelectItem key={item.reference_id} value={item.reference_id}>
-                  {item.label} · {item.asset_id}
+                  {item.label} · {stockLabel(item.asset_id)}
                 </SelectItem>
               ))}</SelectGroup></SelectContent>
             </Select>
             {market ? <p className="text-sm text-muted-foreground">
-              {market.start} 至 {market.end}（不含末日）。使用未复权报价、来源限价与交易状态。
+              {instrumentLink(market.asset_id)} · {market.start} 至 {market.end}（不含末日）。使用未复权报价、来源限价与交易状态。
             </p> : null}
           </Field>
         </FieldGroup>
@@ -223,13 +225,10 @@ function BacktestForm({
         <section key={index} aria-label={index === 0 ? "首个固定会话" : "延迟后的固定会话"}
           className="flex min-w-0 flex-col gap-3 border-t pt-3">
           <h4 className="text-sm font-semibold">{index === 0 ? "首个固定会话" : "延迟后的固定会话"}</h4>
-          <FieldGroup className="grid gap-3 sm:grid-cols-2">
-            <Field>
-              <FieldLabel htmlFor={`${id}-date-${index}`}>交易日期</FieldLabel>
-              <DatePicker id={`${id}-date-${index}`} aria-label="交易日期" value={date}
-                onChange={(next) => setDates((current) => current.map((day, row) => row === index ? next : day))}
-                disabled={submission.isPending} />
-            </Field>
+          <FieldGroup layout="pair">
+            <DatePickerField label="交易日期" id={`${id}-date-${index}`} aria-label="交易日期" value={date}
+              onChange={(next) => setDates((current) => current.map((day, row) => row === index ? next : day))}
+              disabled={submission.isPending} />
             {Object.entries(priceFields).map(([key, label]) => (
               <Field key={key}>
                 <FieldLabel htmlFor={`${id}-${key}-${index}`}>{label}（元）</FieldLabel>
@@ -237,22 +236,19 @@ function BacktestForm({
                   maxLength={11} required disabled={submission.isPending} />
               </Field>
             ))}
-            <Field>
-              <FieldLabel htmlFor={`${id}-volume-${index}`}>成交量（股）</FieldLabel>
-              <Input id={`${id}-volume-${index}`} name={`volume-${index}`} type="number"
-                min={0} max={1000000000} step={1} required disabled={submission.isPending} />
-            </Field>
+            <InputField label="成交量（股）" id={`${id}-volume-${index}`} name={`volume-${index}`} type="number"
+              min={0} max={1000000000} step={1} required disabled={submission.isPending} />
           </FieldGroup>
         </section>
       )) : null}
-      <div className="flex flex-wrap items-center gap-2">
+      <InlineGroup>
         <Button type="submit" disabled={submission.isPending ||
           (archived ? !market : dates.slice(0, barCount).some((date) => !date))}>
           发起模拟回测
         </Button>
         <Button type="button" variant="ghost" disabled={submission.isPending} onClick={onClose}>收起配置</Button>
         {submission.isPending ? <span role="status" className="text-sm text-muted-foreground">正在登记固定输入…</span> : null}
-      </div>
+      </InlineGroup>
       {submission.isError ? <ApiErrorAlert error={submission.error} /> : null}
     </form>
   );
@@ -279,10 +275,10 @@ export function FixedBacktestFacts({ value }: { value: Record<string, unknown> }
   const archivedMarket = value.archived_market as Record<string, string> | undefined;
   const href = `/tasks/runs?runId=${encodeURIComponent(String(value.source_run_id))}#run-detail`;
   return <section aria-label="固定模拟回测结果" className="flex min-w-0 flex-col gap-4">
-    <dl className="grid min-w-0 gap-3 sm:grid-cols-2">
+    <FactGrid columns={2} className="gap-3">
       <Fact label="模拟期末权益">{String(value.final_equity)} 元</Fact>
       <Fact label="期末现金">{String(value.final_cash)} 元</Fact>
-      <Fact label="期末持仓">{positions.length ? positions.map(([asset, shares]) => `${asset} ${shares} 股`).join("、") : "空仓"}</Fact>
+      <Fact label="期末持仓">{positions.length ? positions.map(([asset, shares], i) => <span key={asset}>{i ? "、" : ""}{instrumentLink(asset)} {shares} 股</span>) : "空仓"}</Fact>
       <Fact label="额外延迟">{String(value.additional_delay_sessions)} 个会话</Fact>
       <Fact label="策略来源"><Link className="underline" href={href}>查看来源策略运行</Link></Fact>
       <Fact label="行情来源">{archivedMarket ? "固定归档 · 未复权报价" : "合成行情"}</Fact>
@@ -295,17 +291,14 @@ export function FixedBacktestFacts({ value }: { value: Record<string, unknown> }
         <Fact label="交易日历版本">{archivedMarket.calendar}</Fact>
         <Fact label="公开会话规则">{archivedMarket.session_rule_hash}</Fact>
       </> : null}
-    </dl>
+    </FactGrid>
     {fills.length ? <Table aria-label="模拟成交"
       className="text-xs [&_td]:px-1.5 [&_th]:px-1.5 sm:text-sm sm:[&_td]:px-4 sm:[&_th]:px-4">
-      <TableHeader><TableRow>
-        <TableHead>会话</TableHead><TableHead>成交</TableHead><TableHead>价格（元）</TableHead>
-        <TableHead>佣金（元）</TableHead><TableHead>税费（元）</TableHead>
-      </TableRow></TableHeader>
+      <TableColumns columns={["会话", "成交", "价格（元）", "佣金（元）", "税费（元）"]} />
       <TableBody>{fills.map((fill) => (
         <TableRow key={`${fill.asset_id}-${fill.trade_date}-${fill.side}`}>
           <TableCell className="whitespace-nowrap">{fill.trade_date}</TableCell>
-          <TableCell>{fill.side === "buy" ? "买入" : "卖出"} {fill.filled_quantity} 股
+          <TableCell>{instrumentLink(fill.asset_id)} · {fill.side === "buy" ? "买入" : "卖出"} {fill.filled_quantity} 股
             {fill.status === "filled" ? null : ` · ${fill.status === "blocked" ? "未成交" : "部分成交"}`}
           </TableCell>
           <TableCell>{fill.price ?? "—"}</TableCell>

@@ -1,5 +1,6 @@
 "use client";
 
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -45,11 +46,11 @@ export function MarketMaPatterns({ trend, tradeDate, settings, formatPrice }: {
     else groups.set(mark.code, [mark]);
   }
   const ruleFeedback = rules.isPending && accessToken ? <LoadingState inline>正在读取均线规则…</LoadingState> : (
-    <div className="grid gap-2">
+    <ContentLayout layout="grid" spacing="tight">
       <p className="text-muted-foreground">暂时无法读取均线规则。</p>
       {accessToken ? <Button type="button" variant="outline" size="sm" className="w-fit"
         onClick={() => void rules.refetch()}>重试</Button> : null}
-    </div>
+    </ContentLayout>
   );
   const thresholds = `接近阈值 ${settings.maTolerancePercent}% · 近零阈值 ${settings.zeroTolerancePercent}%`;
 
@@ -99,7 +100,7 @@ export function MarketMaPatterns({ trend, tradeDate, settings, formatPrice }: {
       })}
     </ul> : <span className="text-muted-foreground">{trend?.ma_patterns ? "本期未命中形态" : "均线样本不足"}</span>}
     <Dialog onOpenChange={loadRules}>
-      <DialogTrigger asChild><Button type="button" variant="ghost" size="sm" className="h-6 px-2 text-xs">均线规则</Button></DialogTrigger>
+      <DialogTrigger asChild><Button type="button" variant="outline" size="sm" className="px-2">均线规则</Button></DialogTrigger>
       <DialogContent size="detail">
         <DialogHeader>
           <DialogTitle>均线形态量化规则</DialogTitle>

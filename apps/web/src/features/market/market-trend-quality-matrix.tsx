@@ -70,7 +70,7 @@ export function MarketTrendQualityMatrix({ benchmarks, sectors, onOpen }: {
     <QualityTable rows={visibleRows(benchmarks)} onOpen={onOpen} period={period}
       sort={sort} onSort={changeSort} resetKey={`${risingOnly}:${period}`} label="主要指数趋势质量" />
     {sectors.length ? <details className="min-w-0 border-t border-border pt-2">
-      <summary className="mx-4 mb-2 cursor-pointer text-xs font-medium">行业与主题指数</summary>
+      <summary className="mx-4 mb-2 cursor-pointer font-medium">行业与主题指数</summary>
       <QualityTable rows={visibleRows(sectors)} onOpen={onOpen} period={period}
         sort={sort} onSort={changeSort} resetKey={`${risingOnly}:${period}`} label="行业与主题指数趋势质量" />
     </details> : null}

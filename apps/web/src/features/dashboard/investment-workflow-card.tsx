@@ -1,5 +1,6 @@
 "use client";
 
+import { ContentLayout } from "@/components/ui/content-layout";
 import Link from "next/link";
 import {
   AlertOctagon,
@@ -90,23 +91,23 @@ export function InvestmentWorkflowCard({
         <section className="flex flex-col justify-between gap-6 border-b border-border bg-primary/[0.035] p-5 sm:p-6 xl:border-b-0 xl:border-r" aria-labelledby="current-mission-title">
           {currentStep ? (
             <>
-              <div className="flex flex-col gap-4">
+              <ContentLayout>
                 <div className="flex items-center gap-2">
                   <StatusPill tone={workflowStatusTones[currentStep.status]}>
                     当前任务 · {currentStep.statusLabel}
                   </StatusPill>
                 </div>
-                <div className="flex flex-col gap-2">
+                <ContentLayout spacing="tight">
                   <h2 className="text-2xl font-semibold tracking-tight" id="current-mission-title">
                     {currentStep.title}
                   </h2>
                   <p className="text-sm leading-6 text-muted-foreground">{currentStep.description}</p>
-                </div>
+                </ContentLayout>
                 <div className="rounded-md border border-border bg-background/80 p-4">
                   <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">状态证据</p>
                   <p className="mt-2 text-sm leading-6 text-foreground">{currentStep.evidence}</p>
                 </div>
-              </div>
+              </ContentLayout>
               <WorkflowAction
                 accessToken={accessToken}
                 onPortfolioCreated={onPortfolioCreated}
@@ -114,7 +115,7 @@ export function InvestmentWorkflowCard({
               />
             </>
           ) : (
-            <div className="flex flex-col gap-3">
+            <ContentLayout spacing="compact">
               <StatusPill tone="ok">本期流程完成</StatusPill>
               <h2 className="text-2xl font-semibold tracking-tight" id="current-mission-title">
                 当前没有必须推进的步骤
@@ -128,7 +129,7 @@ export function InvestmentWorkflowCard({
                   <ArrowRight data-icon="inline-end" />
                 </Link>
               </Button>
-            </div>
+            </ContentLayout>
           )}
         </section>
 

@@ -1,8 +1,12 @@
 "use client";
 
+import { useStockLabel } from "./stock-label";
+import { DivergingValue } from "@/features/metrics/diverging-value";
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { useId, useMemo, type ReactNode } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { FactGrid } from "@/components/ui/fact-grid";
 import { WorkspaceSplit } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
@@ -26,8 +30,8 @@ import {
   type MarketDetailSection, type MarketKind,
 } from "./market-monitor-client";
 import {
-  canReadEquityQuote, ConstituentMetricCell, ConstituentSnapshotStatus, useConstituentColumns, useConstituentSnapshot,
-} from "./market-constituent-columns";
+  canReadEquityQuote, ConstituentMetricCell, StockSnapshotStatus, useConstituentColumns, useStockSnapshot,
+} from "./stock-columns";
 import { MarketPageQuotes, marketPageQuoteKey, pageQuoteTarget, quoteSourceLabel } from "./market-page-quotes";
 import { MarketBoardHeader } from "./market-board-layout";
 import { MarketSavedFactors } from "./market-saved-factors";
@@ -212,7 +216,11 @@ function Constituents({ data, view, onChange, onOpen }: {
   onOpen: (target: MarketInstrumentTarget) => void;
 }) {
   const searchId = useId();
-  const members = useMemo(() => data.constituents ?? [], [data.constituents]);
+  const stockLabel = useStockLabel();
+  const members = useMemo(() => (data.constituents ?? []).map(member => {
+    const name = stockLabel(member.symbol, member.name, "CN", "name");
+    return name === member.symbol ? { ...member, name: null } : { ...member, name };
+  }), [data.constituents, stockLabel]);
   const keyword = view.keyword.trim().toUpperCase();
   const matching = members.filter((member) => member.symbol.includes(keyword) || member.name?.toUpperCase().includes(keyword));
   const stockGroup = data.constituent_basis === "stock_group";
@@ -222,14 +230,14 @@ function Constituents({ data, view, onChange, onOpen }: {
   const columns = useConstituentColumns(stockGroup ? "group" : "index", hasWeight ? weightedSample ? "等权系数" : "权重" : undefined);
   const symbols = useMemo(() => [...new Set(members.map(member => member.symbol).filter(canReadEquityQuote))].sort(), [members]);
   const sampleDay = weightedSample ? data.observation_date ?? undefined : undefined;
-  const quotes = useConstituentSnapshot(symbols, columns.include, sampleDay,
+  const quotes = useStockSnapshot(symbols, columns.include, sampleDay,
     data.constituent_basis !== "equal_weight_sample" || Boolean(sampleDay));
   const quoteDate = quotes.data?.trade_date;
   const value = (member: (typeof members)[number], id: (typeof columns.metrics)[number]["id"]) =>
     id === "weight" ? member.weight : quotes.data?.items?.[member.symbol]?.[id];
   const missingNames = members.filter((member) => !member.name).length;
-  return <div className="grid min-w-0 gap-3">
-    <div className="flex flex-wrap items-center justify-between gap-2">
+  return <ContentLayout layout="grid" spacing="compact">
+    <InlineGroup justify="between">
       <FieldGroup className="w-full sm:w-64">
         <Field>
           <FieldLabel htmlFor={searchId} className="sr-only">筛选成分股</FieldLabel>
@@ -242,8 +250,8 @@ function Constituents({ data, view, onChange, onOpen }: {
         {missingNames ? ` · ${missingNames} 只名称未收录` : ""}
       </p>
       {columns.menu}
-    </div>
-    {columns.include ? <ConstituentSnapshotStatus data={quotes.data} fetching={quotes.isFetching} failed={quotes.isError}
+    </InlineGroup>
+    {columns.include ? <StockSnapshotStatus data={quotes.data} fetching={quotes.isFetching} failed={quotes.isError}
       retry={() => void quotes.refetch()} dateLabel={quoteDate !== sampleDay || !sampleDay} /> : null}
     {weightedSample ? <p className="text-xs text-muted-foreground">
       样本等权系数为 1／当日有效样本数。
@@ -296,12 +304,12 @@ function Constituents({ data, view, onChange, onOpen }: {
       </MarketPageQuotes>}
     </DataTable> : <EmptyState title="没有匹配的成分股"
       action={<Button variant="outline" size="sm" onClick={() => onChange({ ...view, keyword: "", page: 0 })}>清除筛选</Button>} />}
-  </div>;
+  </ContentLayout>;
 }
 
 function NavHistory({ data, target }: { data: Detail; target: MarketInstrumentTarget }) {
   const history = data.nav_history ?? [];
-  return <div className="grid gap-4">
+  return <ContentLayout layout="grid">
     <DetailFields fields={data.fields} history={indicatorSubject(target, "reports", data.published_date)} />
     {history.length ? (
       <DataTable aria-label="最近单位净值" rows={history} pageSize={15} initialSort={{ column: 0, direction: "descending" }}
@@ -316,7 +324,7 @@ function NavHistory({ data, target }: { data: Detail; target: MarketInstrumentTa
           </TableRow>)}
       </DataTable>
     ) : null}
-  </div>;
+  </ContentLayout>;
 }
 
 export function InstrumentProfilePanel({ target, profile, quote, startDate, onOpen }: {
@@ -406,10 +414,10 @@ export function InstrumentMetricsPanel({ target, quote, quotes, trendQuery, anal
   const priceHistory = subject ? { ...subject, ...pricing } : undefined;
   const history = priceHistory ? { ...priceHistory, trend: trendQuery } : instrumentTrendHistory(target.name, quotes);
   return <WorkspaceSplit asChild columns="balanced"><section aria-label="标的指标">
-    <div className="grid min-w-0 gap-4">
+    <ContentLayout layout="grid">
       <MarketTechnicalCard quote={quote} analytics={analytics} loading={loading} fund={target.kind === "fund"} history={history} priceHistory={priceHistory} />
       <TrendQualityCard quote={quote} loading={loading} history={history} />
-    </div>
+    </ContentLayout>
     {priceHistory ? <InstrumentPriceMetrics subject={priceHistory} dailyVolume={quote && "volume" in quote ? quote.volume : undefined} /> : null}
     {target.kind !== "equal-weight" ? <div className="lg:col-span-2"><DetailCard
       title={target.kind === "fund" ? "净值指标" : "估值与交易指标"} query={metrics}
@@ -454,15 +462,15 @@ export function PriceMetricCards({ subject, day, kind, dailyVolume, values, pend
   };
   return <DataCard title="动量、波动与相对强弱" subtitle={day ? `${day} 收盘 · 日线` : "日线"}>
     {!day && !pending ? <EmptyState title="暂无可计算的日线数据" /> : pending
-      ? <LoadingState>正在读取动量、波动与相对收益…</LoadingState> : <div className="grid min-w-0 gap-4">
+      ? <LoadingState>正在读取动量、波动与相对收益…</LoadingState> : <ContentLayout layout="grid">
       {failed ? <EmptyState title="暂时无法读取技术指标"
         action={<Button type="button" size="sm" variant="outline" onClick={onRetry}>重试指标</Button>} />
         : !values ? <p className="text-xs text-muted-foreground" role="status">该交易日暂无可核对的指标数据。</p> : null}
       <section className="grid min-w-0 gap-2" aria-label="MACD 指标">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <InlineGroup justify="between">
           <h4 className="text-sm font-semibold">MACD（12、26、9）</h4>
           <MetricChartButton title="MACD 历史走势" initial={macd.map((metric) => ({ subject, metric }))}>查看 MACD 图表</MetricChartButton>
-        </div>
+        </InlineGroup>
         <FactGrid facts={macd.map(render)} />
         <p className="text-xs text-muted-foreground">按行情收盘价计算，柱值为 DIF − DEA。</p>
       </section>
@@ -476,7 +484,7 @@ export function PriceMetricCards({ subject, day, kind, dailyVolume, values, pend
         <FactGrid facts={relative.map(render)} />
         <p className="text-xs text-muted-foreground">按共同交易日计算相对累计对数收益，以百分点展示。</p>
       </section>
-    </div>}
+    </ContentLayout>}
   </DataCard>;
 }
 
@@ -553,23 +561,42 @@ export function InstrumentFactorPanel({ target, quote, analytics, loading }: {
 export function MarketPriceFactorCards({ quote, analytics, loading = false, history }: {
   quote?: TrendQuote; analytics?: Analytics | null; loading?: boolean; history?: HistorySubject | HistoryDataset;
 }) {
-  return <div className="grid items-start gap-4 lg:grid-cols-2">
-    <DataCard title="价格动量" subtitle={quote ? `${quote.trade_date} 收盘 · 当前行情口径` : undefined}>
-      {loading ? <LoadingState>正在读取价格因子…</LoadingState> : analytics ? (
-        <FactGrid facts={[
-          { label: "5 日", value: <MetricHistoryButton subject={history} metric={{ key: "momentum5", label: "5 日价格动量", unit: "percent" }}>{formatMarketPercent(analytics.momentum_5)}</MetricHistoryButton> },
-          { label: "20 日", value: <MetricHistoryButton subject={history} metric={{ key: "momentum20", label: "20 日价格动量", unit: "percent" }}>{formatMarketPercent(analytics.momentum_20)}</MetricHistoryButton> },
-          { label: "60 日", value: <MetricHistoryButton subject={history} metric={{ key: "momentum60", label: "60 日价格动量", unit: "percent" }}>{formatMarketPercent(analytics.momentum_60)}</MetricHistoryButton> },
-        ]} />
-      ) : <EmptyState title="暂无可计算的日线数据" />}
-    </DataCard>
-    <DataCard title="风险因子" subtitle="波动率按 252 个交易日年化；最大回撤为窗口内的损失幅度。">
-      {loading ? <LoadingState>正在读取风险因子…</LoadingState> : analytics ? (
-        <FactGrid facts={[
-          { label: "20 日年化波动率", value: <MetricHistoryButton subject={history} metric={{ key: "volatility", label: "20 日年化波动率", unit: "percent" }}>{analytics.volatility_20 == null ? "—" : rate.format(analytics.volatility_20)}</MetricHistoryButton> },
-          { label: "60 日最大回撤", value: <MetricHistoryButton subject={history} metric={{ key: "maximumDrawdown", label: "60 日最大回撤", unit: "percent", chart: "area" }}>{analytics.maximum_drawdown_60 == null ? "—" : rate.format(analytics.maximum_drawdown_60)}</MetricHistoryButton> },
-        ]} />
-      ) : <EmptyState title="暂无可计算的日线数据" />}
-    </DataCard>
+  const windows = ([5, 20, 60] as const).map(days => ({
+    days, value: analytics?.[`momentum_${days}`] ?? null,
+    metric: { key: `momentum${days}`, label: `${days} 日价格动量`, unit: "percent" } satisfies HistoryMetric,
+  }));
+  const limit = Math.max(...windows.map(({ value }) => value != null && Number.isFinite(value) ? Math.abs(value) : 0));
+  const risk = (metric: HistoryMetric, value: number | null) => <div className="flex flex-wrap items-center justify-between gap-x-2 text-sm">
+    <span className="text-xs text-muted-foreground">{metric.label}</span>
+    <MetricHistoryButton subject={history} metric={metric}>
+      {value == null ? "—" : rate.format(value)}
+    </MetricHistoryButton>
   </div>;
+  return <DataCard title="价格动量与风险" subtitle={quote ? `${quote.trade_date} · 当前行情口径` : undefined}>
+    {loading ? <LoadingState>正在读取价格因子…</LoadingState> : analytics ? (
+      <ContentLayout spacing="compact">
+        <InlineGroup justify="between">
+          <span className="text-xs text-muted-foreground">以零为中线，左右分别表示负动量和正动量。各周期共用刻度。</span>
+          {history && <MetricChartButton title="多周期价格动量" initial={windows.map(({ metric }) => ({ subject: history, metric }))}>
+            对比动量历史
+          </MetricChartButton>}
+        </InlineGroup>
+        <div className="grid divide-y md:grid-cols-3 md:divide-x md:divide-y-0">
+          {windows.map(({ days, metric, value }) => (
+            <section key={days} aria-label={metric.label} className="grid min-w-0 content-start gap-2 py-3 md:px-4 md:first:pl-0 md:last:pr-0">
+              <InlineGroup justify="between">
+                <h4 className="text-sm font-medium">{days} 日动量</h4>
+                <MetricHistoryButton subject={history} metric={metric} className="px-0">
+                  <DivergingValue value={value} limit={limit} percent />
+                </MetricHistoryButton>
+              </InlineGroup>
+              {days === 20 && risk({ key: "volatility", label: "20 日年化波动率", unit: "percent" }, analytics.volatility_20)}
+              {days === 60 && risk({ key: "maximumDrawdown", label: "60 日最大回撤", unit: "percent", chart: "area" }, analytics.maximum_drawdown_60)}
+            </section>
+          ))}
+        </div>
+        <p className="text-xs text-muted-foreground">波动率按 252 个交易日年化，最大回撤为窗口内的损失幅度。— 表示缺少可计算的观测。</p>
+      </ContentLayout>
+    ) : <EmptyState title="暂无可计算的日线数据" />}
+  </DataCard>;
 }

@@ -1,13 +1,16 @@
 "use client";
 
+import { instrumentLink } from "@/features/market/instrument-link";
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useQuery } from "@tanstack/react-query";
+import { TablePagination } from "@/components/ui/table-pagination";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -60,10 +63,8 @@ export function BacktestDetails({ token, owner, runId, available }: {
 
   return (
     <Card id="backtest-details" className="scroll-mt-48">
-      <CardHeader>
-        <CardTitle>回测明细</CardTitle>
-        <CardDescription>模拟持仓、现金与订单记录。金额单位为人民币元，数量单位为股。</CardDescription>
-      </CardHeader>
+      <CardHeading title="回测明细"
+        description="模拟持仓、现金与订单记录。金额单位为人民币元，数量单位为股。" />
       <CardContent>
         {!available ? <EmptyState title="尚无回测明细">回测完成并保存后可读取原生记录。</EmptyState> : (
           <Tabs value={section} onValueChange={(next) => {
@@ -90,9 +91,9 @@ function DetailPage({ data, target, href }: {
   href: (section: BacktestDetailSection, page: number, row?: string, anchor?: string) => string;
 }) {
   const config = sections[data.section];
-  const lastPage = Math.max(1, Math.ceil(data.total / data.page_size));
+  const router = useRouter();
   return (
-    <div className="flex min-w-0 flex-col gap-3">
+    <ContentLayout spacing="compact">
       {data.items.length ? (
         <Table aria-label={`${config.title}明细`} className="text-xs [&_td]:px-1.5 [&_th]:px-1.5 sm:text-sm sm:[&_td]:px-3 sm:[&_th]:px-3">
           <TableHeader><TableRow>
@@ -105,12 +106,12 @@ function DetailPage({ data, target, href }: {
               <TableRow key={identity} id={`backtest-${identity}`} data-state={target === identity ? "selected" : undefined}>
                 <TableCell>
                   <span className="whitespace-nowrap">{row.trade_date}</span>
-                  {row.kind === "fill" ? <span className="block">{row.asset_id} · {row.side === "buy" ? "买入" : "卖出"}</span> : null}
-                  {row.kind === "ledger" ? <span className="block">{entryLabel(row.event_type)} · {row.asset_id ?? "组合"}</span> : null}
+                  {row.kind === "fill" ? <span className="block">{instrumentLink(row.asset_id)} · {row.side === "buy" ? "买入" : "卖出"}</span> : null}
+                  {row.kind === "ledger" ? <span className="block">{entryLabel(row.event_type)} · {instrumentLink(row.asset_id ?? "组合")}</span> : null}
                 </TableCell>
                 <TableCell>
                   {row.kind === "session" ? (row.positions.length ? row.positions.map((position) => (
-                    <span key={position.asset_id} className="block">{position.asset_id} {position.quantity} 股</span>
+                    <span key={position.asset_id} className="block">{instrumentLink(position.asset_id)} {position.quantity} 股</span>
                   )) : "空仓") : row.kind === "fill" ? `${row.requested_quantity} / ${row.filled_quantity}` : row.quantity_delta}
                 </TableCell>
                 <TableCell className="tabular-nums">
@@ -130,21 +131,13 @@ function DetailPage({ data, target, href }: {
           {data.total ? "可返回第一页查看已保存记录。" : "当前分类没有已保存的记录，可切换分类查看。"}
         </EmptyState>
       )}
-      {data.total ? (
-        <nav aria-label="回测明细分页" className="flex flex-wrap items-center gap-2">
-          <Button size="sm" variant="outline" asChild={data.page > 1} disabled={data.page <= 1}>
-            {data.page > 1 ? <Link href={href(data.section, data.page - 1)} scroll={false}>上一页</Link> : "上一页"}
-          </Button>
-          <span role="status" className="text-xs text-muted-foreground">
-            第 {data.page} / {lastPage} 页，共 {data.total} 条
-          </span>
-          <Button size="sm" variant="outline" asChild={data.page < lastPage} disabled={data.page >= lastPage}>
-            {data.page < lastPage ? <Link href={href(data.section, data.page + 1)} scroll={false}>下一页</Link> : "下一页"}
-          </Button>
-        </nav>
+      {data.items.length ? (
+        <TablePagination label="回测明细" total={data.total} pageSize={data.page_size} page={data.page - 1}
+          renderLink={(index, content) => <Link href={href(data.section, index + 1)} scroll={false}>{content}</Link>}
+          onPageChange={(index) => router.push(href(data.section, index + 1), { scroll: false })} />
       ) : null}
       <Link className="w-fit text-xs text-primary underline underline-offset-4"
         href={href(data.section, data.page, undefined, "run-detail")}>回到对应运行</Link>
-    </div>
+    </ContentLayout>
   );
 }

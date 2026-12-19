@@ -10,6 +10,7 @@ import { SelectField } from "@/components/ui/select-field";
 import { sortTableRows, type TableSort } from "@/components/ui/data-table";
 import { cn } from "@/lib/utils";
 
+import { SeriesTrend } from "./series-trend";
 import { useInstrumentMarketDialog } from "./instrument-market-dialog";
 import { MarketBoardControls } from "./market-board-controls";
 import { MarketBoardBreadth, MarketBoardHeader, MarketBoardName, MarketBoardNotice } from "./market-board-layout";
@@ -36,18 +37,6 @@ const comparable = {
 };
 type SortKey = keyof typeof comparable;
 const indexSearchText = (value: string) => value.replace(/\s+/g, "").toUpperCase();
-
-export function SeriesTrend({ values, className, wide = false }: { values: number[]; className?: string; wide?: boolean }) {
-  if (values.length < 2) return null;
-  const min = Math.min(...values);
-  const span = Math.max(...values) - min;
-  const coordinates = values.map((value, i) =>
-    `${i * 92 / (values.length - 1) + 2},${span === 0 ? 16 : 28 - (value - min) * 24 / span}`).join(" ");
-  return <svg aria-hidden="true" viewBox="0 0 96 32" preserveAspectRatio={wide ? "none" : undefined}
-    className={cn("h-7 w-20 max-w-full", className)}>
-    <polyline points={coordinates} stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" fill="none" />
-  </svg>;
-}
 
 export function MarketBenchmarkBoard({ items, pending, error, retry, allowLookup = false, initialSymbol = "", live = false }: {
   items: MarketBenchmark[]; pending: boolean; error: boolean; retry: () => void;

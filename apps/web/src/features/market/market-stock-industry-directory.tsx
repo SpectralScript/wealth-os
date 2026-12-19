@@ -8,12 +8,13 @@ import { CardContent } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { FieldGroup } from "@/components/ui/field";
 import { SelectField } from "@/components/ui/select-field";
+import { StockList } from "@/features/market/stock-list";
 import { useSession } from "@/features/auth/session-context";
 
 import { useInstrumentMarketDialog } from "./instrument-market-dialog";
 import { MarketBoardControls } from "./market-board-controls";
 import { MarketBoardName } from "./market-board-layout";
-import { MarketBoardTable, type MarketBoardColumn } from "./market-board-table";
+import { type MarketBoardColumn } from "./market-board-table";
 import { readMarketIndustryDirectory, readMarketStockThemeDirectory } from "./market-monitor-client";
 import { MarketPageQuoteReadout, MarketPageQuotes, marketPageQuoteKey, pageQuoteTarget, type MarketPageQuote } from "./market-page-quotes";
 
@@ -84,7 +85,7 @@ export function MarketStockIndustryDirectory({ active }: { active: boolean }) {
     { id: "themes", label: "关联题材", detail: true, value: row => row.themes.length, cellClassName: "min-w-36",
       render: (row) => row.themes.length ? <>
         <span className="block">{row.themes.slice(0, 2).map(theme => theme.name).join("、")}</span>
-        <Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => openStock(row.code, row.name)}>
+        <Button variant="outline" size="sm" className="h-auto min-h-9 max-w-full whitespace-normal" onClick={() => openStock(row.code, row.name)}>
           查看 {row.themes.length} 个题材
         </Button>
       </> : themeDirectory?.status === "ok" ? "暂无关联" : "待核对" },
@@ -117,7 +118,7 @@ export function MarketStockIndustryDirectory({ active }: { active: boolean }) {
             ]} />
           </FieldGroup>,
         }} />
-        {matched.length ? <MarketBoardTable<DirectoryRow, string> label="A 股申万行业归属" rows={matched} columns={columns}
+        {matched.length ? <StockList<DirectoryRow> scope="industry-directory" symbol={row => row.code} label="A 股申万行业归属" rows={matched} columns={columns}
           summary={summary} rowKey={(row) => row.code} pageSize={25} resetKey={`${search}:${parent}:${child}`}
           renderPage={(rows, renderRow) => <MarketPageQuotes targets={active ? rows.map(row => pageQuoteTarget("stock", row.code)) : []}>
             {quotes => rows.map(row => renderRow({ ...row, quote: quotes[marketPageQuoteKey("stock", row.code)] }))}

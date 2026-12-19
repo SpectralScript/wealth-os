@@ -19,8 +19,8 @@ from app.application.program_runs import (
 from app.application.quant_gateway import QuantGateway
 from app.application.strategy_versions import EDITORS
 from app.core.time import now_china
+from app.domain.execution_identity import content_hash
 from app.domain.fixed_backtest import OPERATION, FixedBacktestInput
-from app.domain.risk_execution import content_hash
 from app.domain.strategy_applications import StrategyExecutionSnapshot
 from app.domain.strategy_comparison import (
     StrategyComparisonCondition,
@@ -98,9 +98,12 @@ class StrategyComparisons:
                 "strategy": json.loads(upstream.environment_json)["profile_id"],
                 "backtest": json.loads(record.environment_json)["profile_id"],
             }
+            performance = value["performance"]
+            if not isinstance(performance, Mapping):
+                raise ValueError("固定回测的绩效结果格式无效。")
             return (
                 *compare_side(run_id, inputs, snapshot, profiles, reference, value),
-                value["performance"],
+                performance,
             )
         except (KeyError, TypeError, ValueError) as error:
             raise ResultUnavailable("固定回测的比较证据未通过完整性校验。") from error

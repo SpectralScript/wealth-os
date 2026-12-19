@@ -1,17 +1,20 @@
 "use client";
 
+import { ReportViews } from "./report-views";
+
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 
 import { WorkspaceBoardDelta, WorkspaceBoardTable } from "@/components/layout/workspace-board-table";
+import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { DatePicker } from "@/components/ui/date-picker";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { FactGrid } from "@/components/ui/fact-grid";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { FieldGroup } from "@/components/ui/field";
 import { SelectField } from "@/components/ui/select-field";
 import { readMarketIndustryDirectory } from "@/features/market/market-monitor-client";
 import { fetchIndustryRanking } from "@/lib/api/prediction-research";
@@ -66,17 +69,12 @@ export function IndustryRankingWorkspace({ token, owner }: { token: string; owne
   const messages = [...(query.data?.input_messages ?? []), forecast?.ranker_message].filter(Boolean);
 
   return <Card id={INDUSTRY_RANKING_ANCHOR} className="scroll-mt-24">
-    <CardHeader>
-      <CardTitle asChild><h2>G02 · 行业横截面排序</h2></CardTitle>
-      <CardDescription>按交易日对申万一级行业分组，比较独立排序、G01 收益排序和行业动量。</CardDescription>
-    </CardHeader>
-    <CardContent className="grid gap-4">
+    <CardHeading level={2} title="G02 · 行业横截面排序"
+      description="按交易日对申万一级行业分组，比较独立排序、G01 收益排序和行业动量。" />
+    <CardContent layout="grid">
       <FieldGroup layout="filters">
         <SelectField label="行业排序周期" options={periods} value={horizon} onChange={setHorizon} />
-        <Field>
-          <FieldLabel htmlFor={dateId}>排序截面</FieldLabel>
-          <DatePicker id={dateId} aria-label="排序截面" value={sampleDate} onChange={setSampleDate} placeholder="最新已发布结果" />
-        </Field>
+        <DatePickerField label="排序截面" id={dateId} aria-label="排序截面" value={sampleDate} onChange={setSampleDate} placeholder="最新已发布结果" />
         <SelectField label="模拟组合往返成本" options={costs} value={cost} onChange={setCost} />
         {sampleDate ? <Button variant="outline" className="self-end justify-self-start"
           onClick={() => setSampleDate("")}>查看最新排序</Button> : null}
@@ -95,18 +93,20 @@ export function IndustryRankingWorkspace({ token, owner }: { token: string; owne
             ]} />
             {messages.length ? <Alert><AlertDescription>{messages.join(" ")}</AlertDescription></Alert> : null}
             {!forecast ? <EmptyState title="该周期暂无行业排序">{report.message}</EmptyState> : null}
-            <div className="grid gap-2">
+            <ReportViews views={{
+              "行业机会": <>
+            <ContentLayout layout="grid" spacing="tight">
               <h3 className="text-sm font-semibold">多周期行业机会</h3>
               <p className="text-sm text-muted-foreground">
                 各周期收益来自 G01 Ridge。10 日超额为行业绝对收益预测减去中证全指同期 EWMA 预测
                 {market10 == null ? "。" : `（${percent.format(market10)}）。`}
               </p>
-            </div>
+            </ContentLayout>
             {ranking && forecast ? <FieldGroup layout="filters">
               <SelectField label="机会表排序模型" value={ranking.model} onChange={setModel}
                 options={forecast.models.map((item) => ({ value: item.model, label: models[item.model] }))} />
             </FieldGroup> : null}
-            {opportunityRows.length ? <WorkspaceBoardTable label="多周期行业机会" rows={opportunityRows} rowKey={(code) => code}
+            {opportunityRows.length ? <WorkspaceBoardTable label="多周期行业机会" pageSize={10} resetKey={ranking?.model} rows={opportunityRows} rowKey={(code) => code}
               columns={[
                 { id: "industry", label: "申万一级行业", render: (code) => directory.data?.level_one?.[code] ?? code },
                 { id: "rank", label: `${horizon} 日排名`, numeric: true, render: (code) => ranked.get(code)?.rank ?? "—" },
@@ -128,7 +128,8 @@ export function IndustryRankingWorkspace({ token, owner }: { token: string; owne
             ).map((item) => (
               <p className="text-sm text-muted-foreground" key={item.horizon}>{item.horizon} 日预测 · {item.message}</p>
             ))}
-            {forecast?.validation_dates.length ? <>
+              </>,
+              "样本外对照": forecast?.validation_dates.length ? <>
               <h3 className="text-sm font-semibold">共同截面样本外对照</h3>
               <WorkspaceBoardTable label="行业排序样本外对照" rows={forecast.scores} rowKey={(row) => row.model}
                 columns={[
@@ -139,12 +140,12 @@ export function IndustryRankingWorkspace({ token, owner }: { token: string; owne
                   { id: "ic_dates", label: "有效 Rank IC 截面", numeric: true, render: (row) => row.rank_ic_dates },
                   { id: "ndcg_dates", label: "有效 NDCG 截面", numeric: true, render: (row) => row.ndcg_dates },
                 ]} />
-            </> : forecast ? <EmptyState title="暂无成熟的共同样本外截面" /> : null}
-            {forecast?.portfolios.length ? <>
-              <div className="grid gap-2">
+            </> : forecast ? <EmptyState title="暂无成熟的共同样本外截面" /> : null,
+              "模拟组合": forecast?.portfolios.length ? <>
+              <ContentLayout layout="grid" spacing="tight">
                 <h3 className="text-sm font-semibold">Top 1 / 3 / 5 行业模拟组合</h3>
                 <p className="text-sm text-muted-foreground">预测后的下一交易日收盘等权建仓，持有 {horizon} 个交易日。各轮扣除 {cost} 基点往返成本。</p>
-              </div>
+              </ContentLayout>
               <WorkspaceBoardTable label="行业排序模拟组合" rows={forecast.portfolios} rowKey={(row) => `${row.model}:${row.top_k}`}
                 columns={[
                   { id: "model", label: "模型", render: (row) => models[row.model] },
@@ -155,7 +156,8 @@ export function IndustryRankingWorkspace({ token, owner }: { token: string; owne
                   { id: "excess", label: "平均净超额", numeric: true, render: (row) => delta(row.mean_net_excess) },
                   { id: "cumulative", label: "累计净收益", numeric: true, render: (row) => delta(row.cumulative_net_return) },
                 ]} />
-            </> : forecast ? <EmptyState title="暂无已结束的模拟组合窗口" /> : null}
+            </> : forecast ? <EmptyState title="暂无已结束的模拟组合窗口" /> : null,
+            }} />
           </> : <EmptyState title="暂无行业排序标准样本">{query.data.message}</EmptyState>}
     </CardContent>
   </Card>;

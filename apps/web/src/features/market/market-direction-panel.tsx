@@ -44,7 +44,7 @@ export function MarketDirectionPanel({ data, pending, error, retry, onOpen, view
       <h2 id="market-direction-title" className="scroll-mt-24 text-base font-semibold">市场趋势</h2>
       {data?.trade_date ? <p className="text-xs text-muted-foreground">{data.trade_date} 收盘</p> : null}
     </header>
-    {!rows.length ? <Card><CardContent className="p-4">
+    {!rows.length ? <Card><CardContent>
       {loading ? <LoadingState>正在读取指数趋势…</LoadingState> :
         <EmptyState title="暂无可用的指数趋势"
           action={<Button variant="outline" size="sm" onClick={retry}>重试</Button>} />}
@@ -90,7 +90,7 @@ type TableProps = { rows: readonly IndexRow[]; onOpen: (target: MarketInstrument
 
 function SectorDetails(props: TableProps) {
   return props.rows.length ? <details className="min-w-0 border-t border-border pt-2">
-    <summary className="mx-4 mb-2 cursor-pointer text-xs font-medium">行业与主题指数</summary>
+    <summary className="mx-4 mb-2 cursor-pointer font-medium">行业与主题指数</summary>
     <DirectionTable {...props} label="行业与主题指数" />
   </details> : null;
 }

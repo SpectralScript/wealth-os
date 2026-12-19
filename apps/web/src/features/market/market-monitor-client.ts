@@ -233,6 +233,8 @@ const fundPrice = new Intl.NumberFormat("zh-CN", { minimumFractionDigits: 3, max
 export const formatInstrumentPrice = (value: number | null, fund: boolean) =>
   value !== null && fund ? fundPrice.format(value) : formatMarketNumber(value);
 export const formatMarketPercent = (value: number | null) => value === null ? "—" : signedPercent.format(value);
+export const formatMarketExcess = (value: number | null) =>
+  value === null ? "—" : `${signedNumber.format(value * 100)} 个百分点`;
 export const marketTone = (value: number | null) => value === null || value === 0
   ? "text-muted-foreground" : value > 0 ? "text-market-rise" : "text-market-fall";
 export const marketChange = (close: number | null, previous: number | null) =>

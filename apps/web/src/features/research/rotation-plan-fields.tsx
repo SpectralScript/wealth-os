@@ -1,5 +1,6 @@
 import { useId, useState, type Dispatch, type SetStateAction } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { SelectField } from "@/components/ui/select-field";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -128,7 +129,7 @@ export function RotationPlanFields({ draft, onChange, evidence, disabled, onLoad
       options={{ none: "不登记行业轮动", ...Object.fromEntries(versions.map(([key, label]) => [key, `${strategyDisplayCode(key)} · ${label}`])) }}
       onChange={(version) => patch({ version: version as RotationDraft["version"] })} />
     {draft.version !== "none" ? <>
-      {draft.profile === "b_core" ? <FieldGroup className="grid gap-3 sm:grid-cols-2">
+      {draft.profile === "b_core" ? <FieldGroup layout="pair">
         <SelectField id={`${id}-confirmation`} label="右侧确认实验" value={draft.confirmation} disabled={disabled}
           options={rotationConfirmations} onChange={(confirmation) => patch({ confirmation: confirmation as RotationDraft["confirmation"] })} />
         <SelectField id={`${id}-allocation`} label={`${strategyDisplayCode("B-V8")} · 敞口去重与组合权重`} value={draft.allocation} disabled={disabled}
@@ -138,7 +139,7 @@ export function RotationPlanFields({ draft, onChange, evidence, disabled, onLoad
       <SelectField id={`${id}-source`} label="截面来源事实" value={draft.source} disabled={disabled}
         options={Object.fromEntries(facts.map((item) => [item.id, item.title]))}
         onChange={(source) => patch({ source })} placeholder="选择本页可用事实" />
-      <FieldGroup className="grid gap-3 sm:grid-cols-3">
+      <FieldGroup layout="triple">
         <SelectField id={`${id}-entry`} label="进入名次" value={draft.entry} disabled={disabled} options={{ 3: "前 3", 5: "前 5" }}
           onChange={(entry) => patch({ entry: entry as RotationDraft["entry"] })} />
         <Field><FieldLabel htmlFor={`${id}-exit`}>排名缓冲末位（从 {strategyDisplayCode("B-V6")} 排名缓冲与动态退出开始）</FieldLabel>
@@ -172,12 +173,12 @@ export function RotationPlanFields({ draft, onChange, evidence, disabled, onLoad
           {draft.profile === "b_core" ? " 使用真实全收益基准、收盘后已知的市场广度和基金资料。规模填元，上市和指数历史填交易日数。可在 index_sources 提供带来源版本的指数日线，由 WealthQuant 计算价格因子。" : ""}
         </FieldDescription>
         {!validPacket && draft.packet.trim() ? <FieldError>请提供包含行业和产品数组的有效截面对象。</FieldError> : null}
-        <div className="flex flex-wrap gap-2">
+        <InlineGroup align="stretch">
           <Button type="button" size="sm" variant="outline" disabled={disabled || Boolean(draft.packet)} onClick={() => patch({ packet: JSON.stringify(inputTemplate(draft.profile), null, 2) })}>填入字段模板</Button>
           <Button type="button" size="sm" variant="outline" disabled={disabled}
             onClick={() => downloadResearchJson(`sector-rotation-${draft.profile}.json`, inputTemplate(draft.profile))}>下载截面模板</Button>
           {onLoad ? <Button type="button" size="sm" variant="outline" disabled={loading || disabled || Boolean(draft.packet)} onClick={onLoad}>{loading ? "正在读取上一版" : "载入上一版资料"}</Button> : null}
-        </div>
+        </InlineGroup>
       </Field>
     </> : null}
   </FieldGroup>;

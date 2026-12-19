@@ -1,6 +1,7 @@
 """授权两个估值、连续确认账单与指数点位，查询一次固定区间绩效。"""
 
 from datetime import datetime, timedelta
+from decimal import Decimal
 
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
@@ -37,13 +38,21 @@ def _period_facts(batch: FactImportDetail, posting_id: str) -> PerformanceFacts:
     flows: list[PerformanceCashFlow] = []
     trades: list[PerformanceTrade] = []
     dividends: list[PerformanceDividend] = []
-    if len(batch.rows) > MAX_STATEMENT_ROWS:
+    adjustment = Decimal(0)
+    if sum(row.record_type != "broker_check" for row in batch.rows) > MAX_STATEMENT_ROWS:
         raise OpeningConflict("账单超过固定区间读取预算。")
     for row in batch.rows:
         data = row.normalized_data
         source = {"row_number": row.row_number, "source_row_hash": row.source_row_hash}
         if data.get("currency") != "CNY":
             raise OpeningConflict("账单包含当前估值区间无法折算的币种。")
+        if row.record_type == "broker_check":
+            adjustment += Decimal(str(data.get("cash_adjustment", 0)))
+            if any(
+                Decimal(str(data[key])) for key in ("debt", "borrowed", "repaid", "interest_paid")
+            ):
+                raise OpeningConflict("当前组合绩效不含融资负债与利息，暂不支持该融资区间。")
+            continue
         if row.record_type == "cash_flow":
             flows.append(
                 PerformanceCashFlow.model_validate(
@@ -87,6 +96,7 @@ def _period_facts(batch: FactImportDetail, posting_id: str) -> PerformanceFacts:
         cash_flows=flows,
         trades=trades,
         dividends=dividends,
+        cash_adjustment=adjustment,
     )
 
 

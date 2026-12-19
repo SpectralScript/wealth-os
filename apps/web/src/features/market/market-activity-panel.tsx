@@ -1,12 +1,13 @@
 "use client";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useId, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardHeading, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -43,13 +44,13 @@ export function MarketActivityPanel({ data, pending, error, retry }: {
   return <section aria-labelledby="market-activity-title" className="grid min-w-0 grid-cols-1 gap-3">
     <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
       <h2 id="market-activity-title" className="scroll-mt-24 text-base font-semibold">市场活跃度</h2>
-      {latest ? <div className="flex flex-wrap items-center gap-3">
+      {latest ? <InlineGroup spacing="default">
         <p className="text-xs text-muted-foreground">{latest.trade_date} 收盘 · 沪深北 A 股 · TuShare</p>
         <Button type="button" variant="outline" size="sm" aria-expanded={showHistory}
           aria-controls="market-activity-history" onClick={() => setShowHistory((shown) => !shown)}>
           成交历史
         </Button>
-      </div> : null}
+      </InlineGroup> : null}
     </header>
     {latest ? <>
       {loading || error || data?.status === "incomplete" ? <p role="status" className="text-xs text-muted-foreground">
@@ -69,7 +70,7 @@ export function MarketActivityPanel({ data, pending, error, retry }: {
           量价关系以中证全指同日涨跌判断方向，旁列 AR 观察上涨参与度。成交额衡量已成交的交易规模。
         </p>
       </details>
-    </> : <Card><CardContent className="p-4">
+    </> : <Card><CardContent>
       {loading ? <LoadingState>正在核验全市场成交额…</LoadingState> :
         data?.status === "unconfigured" ? <EmptyState title="TuShare 数据源尚未启用"
           action={<Button asChild variant="outline" size="sm"><Link href="/data/sources">查看数据源</Link></Button>} /> :
@@ -103,7 +104,7 @@ function ActivitySummary({ point }: { point: ActivityPoint }) {
 
 function ActivityHistory({ data }: { data: Activity }) {
   return <Card className="min-w-0">
-    <CardHeader className="px-4 py-3"><CardTitle asChild className="text-sm"><h3>近 60 个交易日</h3></CardTitle></CardHeader>
+    <CardHeading size="small" title="近 60 个交易日" />
     <ActivityChart days={data.trading_days} rows={data.rows} />
     <CardContent className="grid grid-cols-1 px-4 pb-3">
       <details className="min-w-0 text-sm">

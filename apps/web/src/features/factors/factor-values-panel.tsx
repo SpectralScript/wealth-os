@@ -1,5 +1,7 @@
 "use client";
 
+import { useStockLabel } from "@/features/market/stock-label";
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -8,7 +10,7 @@ import { WorkspaceBoardHeader } from "@/components/layout/workspace-board-layout
 import { WorkspaceBoardTable } from "@/components/layout/workspace-board-table";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Fact } from "@/components/ui/fact-grid";
+import { Fact, FactGrid } from "@/components/ui/fact-grid";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
@@ -59,6 +61,7 @@ export function FactorValuesPanel({ token, owner, configuration, factor, instrum
 function PagedFactorObservations({ token, owner, initial, instrument, availableFactors }: {
   token: string; owner: string; initial: OpenApiSchemas["FactorValuesRead"]; instrument?: string; availableFactors: string[];
 }) {
+  const stockLabel = useStockLabel();
   const latest = shiftHistoryDate(initial.end, -1);
   const range = initialIndicatorRange(latest, initial.start);
   const [symbol, setSymbol] = useState(instrument ?? "all");
@@ -129,12 +132,12 @@ function PagedFactorObservations({ token, owner, initial, instrument, availableF
   const fault = query.error instanceof ApiClientError ? query.error : null;
   const inaccessible = fault && (fault.isPermissionDenied || fault.status === 404 || fault.status === 409);
   if (inaccessible) return <FactorReadError error={fault} retry={() => void query.refetch()} />;
-  return <div className="flex min-w-0 flex-col gap-4">
+  return <ContentLayout>
     {!instrument ? <FieldGroup className="sm:max-w-xs">
       <Field><FieldLabel htmlFor="factor-range-symbol">读取证券</FieldLabel>
         <Select value={symbol} onValueChange={setSymbol}><SelectTrigger id="factor-range-symbol"><SelectValue /></SelectTrigger>
           <SelectContent><SelectGroup><SelectItem value="all">全部固定证券</SelectItem>
-            {initial.symbols.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}
+            {initial.symbols.map((item) => <SelectItem key={item} value={item}>{stockLabel(item)}</SelectItem>)}
           </SelectGroup></SelectContent>
         </Select>
       </Field>
@@ -147,13 +150,14 @@ function PagedFactorObservations({ token, owner, initial, instrument, availableF
       if (isFetchNextPageError) loadOlder();
       else void query.refetch();
     }} /> : null}
-  </div>;
+  </ContentLayout>;
 }
 
 function FactorObservations({ data, managedRange, history, availableFactors, sourceReport = data, instrument }: {
   data: OpenApiSchemas["FactorValuesRead"]; managedRange?: ChartDateRange; availableFactors: string[];
   sourceReport?: OpenApiSchemas["FactorValuesRead"]; instrument?: string; history?: IndicatorHistoryControls;
 }) {
+  const stockLabel = useStockLabel();
   const latest = shiftHistoryDate(sourceReport.end, -1);
   const range = managedRange ?? { start: sourceReport.start, end: latest };
   const [date, setDate] = useState("all");
@@ -206,18 +210,18 @@ function FactorObservations({ data, managedRange, history, availableFactors, sou
   const chartTitle = mode === "time" ? "因子值走势" : mode === "distribution" ? "按证券查看因子值" : "因子值分布";
   return (
     <section className="flex min-w-0 flex-col gap-5 pt-2" aria-label="固定因子值与覆盖">
-      <dl className="grid min-w-0 gap-3 sm:grid-cols-2">
+      <FactGrid columns={2} className="gap-3">
         <Fact label="固定区间（左闭右开）">{data.start} 至 {data.end}</Fact>
-        <Fact label="固定证券">{data.symbols.join("、")}</Fact>
+        <Fact label="固定证券">{data.symbols.map((code) => stockLabel(code)).join("、")}</Fact>
         <Fact label="因子值单位">{unit}</Fact>
         {data.page ? <Fact label="固定截止时间">{data.page.observed_through}</Fact> : null}
         <Fact label="历史口径">{data.history_mode === "current_restated" ? "当前重述" : data.history_mode === "complete" ? "完整历史" : data.history_mode}</Fact>
-      </dl>
+      </FactGrid>
 
       <Card variant="flat" density="compact" className="min-w-0">
         <WorkspaceBoardHeader title="固定样本覆盖" headingLevel={3} description="按锁定样本计算。下方观测筛选仅作用于已加载明细。" />
-        <CardContent className="grid gap-3">
-          {data.coverage.length ? <div className="grid gap-3 sm:grid-cols-2">
+        <CardContent layout="grid" spacing="compact">
+          {data.coverage.length ? <ContentLayout layout="pair" spacing="compact">
             {data.coverage.map((item) => <div key={item.year} className="grid gap-1 text-sm">
               <p>{item.year} 年 · {item.expected ? <strong>{item.available}/{item.expected}（{percent.format(item.coverage)}）</strong> : "无预期样本"}</p>
               {item.expected ? <span aria-hidden="true" className="h-1 overflow-hidden rounded-full bg-muted">
@@ -225,7 +229,7 @@ function FactorObservations({ data, managedRange, history, availableFactors, sou
               </span> : null}
               <p className="text-xs text-muted-foreground">缺失 {item.missing} · 时点未可知 {item.not_known} · 重复 {item.duplicate}</p>
             </div>)}
-          </div> : <p className="text-sm text-muted-foreground">库未返回所选因子的覆盖记录。</p>}
+          </ContentLayout> : <p className="text-sm text-muted-foreground">库未返回所选因子的覆盖记录。</p>}
           {!data.dataset_ready ? (
             <Alert>
               <AlertTitle>整组数据集尚未就绪</AlertTitle>
@@ -240,10 +244,10 @@ function FactorObservations({ data, managedRange, history, availableFactors, sou
       <Card variant="flat" density="compact" className="min-w-0">
         <WorkspaceBoardHeader title="固定样本观测" headingLevel={3}
           description={`${selectedDate === "all" ? `${range.start} 至 ${range.end}` : selectedDate} · 已加载范围${data.unit ? ` · ${data.unit}` : ""}`} />
-        <CardContent className="grid min-w-0 gap-4">
+        <CardContent layout="grid">
           {chosenSymbol ? <div>
-            <MetricChartButton title="固定因子同图比较" initial={[savedFactorSeries(sourceReport, chosenSymbol)]}
-              choices={sourceReport.symbols.flatMap((entity) => availableFactors.map((factor) => savedFactorSeries(sourceReport, entity, factor)))}
+            <MetricChartButton title="固定因子同图比较" initial={[savedFactorSeries(sourceReport, chosenSymbol, sourceReport.factor, stockLabel(chosenSymbol))]}
+              choices={sourceReport.symbols.flatMap((entity) => availableFactors.map((factor) => savedFactorSeries(sourceReport, entity, factor, stockLabel(entity))))}
               range={range}>同图比较其他因子</MetricChartButton>
           </div> : null}
           <FieldGroup layout="toolbar">
@@ -254,7 +258,7 @@ function FactorObservations({ data, managedRange, history, availableFactors, sou
               options={[{ value: "all", label: "全部样本日" }, ...dates.map((day) => ({ value: day, label: day }))]}
               onChange={(value) => { setDate(value); setBin(null); }} />
             {!instrument ? <SelectField label="证券" className="sm:w-40" value={symbol}
-              options={[{ value: "all", label: "全部证券" }, ...data.symbols.map((item) => ({ value: item, label: item }))]}
+              options={[{ value: "all", label: "全部证券" }, ...data.symbols.map((item) => ({ value: item, label: stockLabel(item) }))]}
               onChange={(value) => { setSymbol(value); setBin(null); }} /> : null}
             <Field orientation="horizontal" className="gap-2 self-end py-2">
               <Checkbox id={missingId} checked={missingOnly} onCheckedChange={(checked) => { setMissingOnly(checked === true); setBin(null); }} />
@@ -286,7 +290,7 @@ function FactorObservations({ data, managedRange, history, availableFactors, sou
             rowKey={(row) => `${row.sample_date}:${row.entity_id}`}
             columns={[
               { id: "date", label: "样本日", render: (row) => row.sample_date },
-              { id: "object", label: "证券", render: (row) => row.entity_id },
+              { id: "object", label: "证券", render: (row) => stockLabel(row.entity_id) },
               { id: "value", label: "因子值", numeric: true, render: (row) => isFiniteFactorValue(row.value) ? row.value : "—" },
               ...(price ? [{ id: "price", label: "后复权收盘价", numeric: true, render: (row: (typeof rows)[number]) =>
                 priceByKey.get(`${row.sample_date}:${row.entity_id}`) ?? "—" }] : []),

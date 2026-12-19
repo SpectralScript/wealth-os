@@ -1,3 +1,4 @@
+import { StockLabelProvider } from "@/features/market/stock-label";
 import { MainShell } from "@/components/layout/main-shell";
 import { ProtectedRoute } from "@/components/layout/protected-route";
 import { InstrumentMarketProvider } from "@/features/market/instrument-market-dialog";
@@ -10,11 +11,13 @@ export default function MainLayout({
 }>) {
   return (
     <ProtectedRoute>
-      <MetricHistoryProvider>
-        <InstrumentMarketProvider>
-          <MainShell>{children}</MainShell>
-        </InstrumentMarketProvider>
-      </MetricHistoryProvider>
+      <StockLabelProvider>
+        <MetricHistoryProvider>
+          <InstrumentMarketProvider>
+            <MainShell>{children}</MainShell>
+          </InstrumentMarketProvider>
+        </MetricHistoryProvider>
+      </StockLabelProvider>
     </ProtectedRoute>
   );
 }

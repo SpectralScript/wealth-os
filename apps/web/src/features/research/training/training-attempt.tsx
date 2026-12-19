@@ -1,22 +1,26 @@
 "use client";
 
+import { useStockLabel } from "@/features/market/stock-label";
+import { PagedItems } from "@/components/ui/paged-items";
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
+import { InputField } from "@/components/ui/input-field";
 import { SelectField } from "@/components/ui/select-field";
-import { Fact } from "@/components/ui/fact-grid";
+import { Fact, FactGrid } from "@/components/ui/fact-grid";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableColumns, TableRow } from "@/components/ui/table";
 import {
   readTrainingAttempt, recordTrainingReview, revealTrainingResult, sealTrainingJudgment,
   type TrainingAttempt, type TrainingJudgment, type TrainingOverview, type TrainingReview,
@@ -40,6 +44,7 @@ const confidences = { low: "低", medium: "中", high: "高" } satisfies Record<
 export function TrainingAttemptPanel({ id, info, access, onChanged }: {
   id: string; info: TrainingOverview; access: TrainingAccess; onChanged: (result: TrainingAttempt) => void;
 }) {
+  const stockLabel = useStockLabel();
   const query = useQuery({
     queryKey: ["training-attempt", access.owner, id],
     queryFn: ({ signal }) => readTrainingAttempt(access.token, id, signal), retry: false,
@@ -54,28 +59,30 @@ export function TrainingAttemptPanel({ id, info, access, onChanged }: {
   const window = result?.feedback?.find((entry) => entry.sessions === attempt.judgment?.feedback_sessions);
   const before = attempt.preview.prices;
   const allPrices = [...before, ...(result?.prices ?? [])];
-  return <div className="flex min-w-0 flex-col gap-4">
-    <div className="flex flex-wrap items-center gap-2">
+  return <ContentLayout>
+    <InlineGroup>
       <Badge variant="secondary">{states[attempt.state]}</Badge>
       <Badge variant="outline">{origins[attempt.origin]}</Badge>
       {attempt.strategy && <span className="text-sm">{strategyLabel(attempt.strategy, info.definitions.find((row) => row.code === attempt.strategy)?.title)}</span>}
-    </div>
+    </InlineGroup>
     {attempt.current_source_available === false && <Alert><AlertDescription>项目来源当前不可用。已保存的判断和复盘可回查。</AlertDescription></Alert>}
     <Card>
-      <CardHeader><CardTitle asChild><h3>当时可见资料</h3></CardTitle></CardHeader>
-      <CardContent className="flex flex-col gap-3">
+      <CardHeading title="当时可见资料" />
+      <CardContent layout="stack" spacing="compact">
         {attempt.preview.context && <p className="whitespace-pre-wrap break-words text-sm">{attempt.preview.context}</p>}
         {allPrices.length > 0 ? <>
           <Chart before={before} after={result?.prices} />
           <details className="text-sm">
             <summary className="cursor-pointer">查看收盘指数明细</summary>
             <p className="mt-1 text-muted-foreground">形成日记为 0，首个可见收盘价折算为 100。</p>
-            <Table aria-label="匿名相对收盘指数">
-              <TableHeader><TableRow><TableHead>相对交易日</TableHead><TableHead>收盘指数</TableHead></TableRow></TableHeader>
-              <TableBody>{allPrices.map((point) => <TableRow key={point.session}>
-                <TableCell className="tabular-nums">{point.session}</TableCell><TableCell className="tabular-nums">{point.index}</TableCell>
-              </TableRow>)}</TableBody>
-            </Table>
+            <PagedItems items={allPrices} label="匿名相对收盘指数">{(visible) => (
+              <Table aria-label="匿名相对收盘指数">
+                <TableColumns columns={["相对交易日", "收盘指数"]} />
+                <TableBody>{visible.map((point) => <TableRow key={point.session}>
+                  <TableCell className="tabular-nums">{point.session}</TableCell><TableCell className="tabular-nums">{point.index}</TableCell>
+                </TableRow>)}</TableBody>
+              </Table>
+            )}</PagedItems>
           </details>
         </> : <p className="text-sm text-muted-foreground">当前可见资料缺少可绘制的原价序列。可把资料缺口记录为不行动的依据。</p>}
       </CardContent>
@@ -83,9 +90,9 @@ export function TrainingAttemptPanel({ id, info, access, onChanged }: {
     {attempt.state === "awaiting" && info.can_manage && attempt.current_source_available !== false &&
       <JudgmentForm id={id} info={info} access={access} onSaved={onChanged} />}
     {attempt.judgment && <Card>
-      <CardHeader><CardTitle asChild><h3>原始判断</h3></CardTitle></CardHeader>
+      <CardHeading title="原始判断" />
       <CardContent>
-        <dl className="grid min-w-0 gap-3 sm:grid-cols-2">
+        <FactGrid columns={2} className="gap-3">
           <Fact label="锁定时间">{formatChinaDateTime(attempt.judged_at)}</Fact>
           <Fact label="市场状态">{marketV5Label(attempt.judgment.market)}</Fact>
           <Fact label="行业主线">{attempt.judgment.sector}</Fact>
@@ -94,21 +101,21 @@ export function TrainingAttemptPanel({ id, info, access, onChanged }: {
           <Fact label="失败条件">{attempt.judgment.failure}</Fact>
           <Fact label="反馈窗口">{attempt.judgment.feedback_sessions} 个交易日</Fact>
           <Fact label="判断把握">{confidences[attempt.judgment.confidence]}</Fact>
-        </dl>
+        </FactGrid>
       </CardContent>
     </Card>}
-    {attempt.state === "sealed" && info.can_manage && <div className="flex flex-col gap-2">
+    {attempt.state === "sealed" && info.can_manage && <ContentLayout spacing="tight">
       <Button type="button" className="self-start" onClick={() => reveal.mutate()} disabled={reveal.isPending}>解封后续结果</Button>
       {reveal.isError && <ApiErrorAlert error={reveal.error} />}
-    </div>}
+    </ContentLayout>}
     {result && <Card>
-      <CardHeader><CardTitle asChild><h3>后续结果</h3></CardTitle></CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        <dl className="grid min-w-0 gap-3 sm:grid-cols-2">
+      <CardHeading title="后续结果" />
+      <CardContent layout="stack" spacing="compact">
+        <FactGrid columns={2} className="gap-3">
           <Fact label="结果分类">{outcomes[result.classification]}</Fact>
           <Fact label="对照窗口">{result.benchmark} · {result.horizon} 个交易日</Fact>
           {result.formed_at && <Fact label="原形成时点">{formatChinaDateTime(result.formed_at)}</Fact>}
-          {result.symbol && <Fact label="原证券">{result.symbol}</Fact>}
+          {result.symbol && <Fact label="原证券">{stockLabel(result.symbol)}</Fact>}
           <Fact label="成本后收益">{result.classification === "no_fill" ? "—" : trainingPct(result.execution?.net_return ?? result.example_net_return)}</Fact>
           <Fact label="成交费用">{result.execution?.fees != null ? `${result.execution.fees} 元` : trainingPct(result.example_fees)}</Fact>
           {result.execution && <>
@@ -118,13 +125,13 @@ export function TrainingAttemptPanel({ id, info, access, onChanged }: {
             <Fact label="模拟退出">{formatChinaDateTime(result.execution.exit_at)}</Fact>
             <Fact label="成交／剩余数量">{result.execution.entry.quantity} / {result.execution.remaining}</Fact>
           </>}
-        </dl>
-        {window && <dl className="grid min-w-0 gap-3 sm:grid-cols-2">
+        </FactGrid>
+        {window && <FactGrid columns={2} className="gap-3">
           <Fact label="原判断的反馈窗口">{window.sessions} 个交易日 · {holdingLabel(window.state)}</Fact>
           <Fact label="最大有利／不利变动">
             {window.mfe_r != null ? `${window.mfe_r.toFixed(2)} R` : "—"} / {window.mae_r != null ? `${window.mae_r.toFixed(2)} R` : "—"}
           </Fact>
-        </dl>}
+        </FactGrid>}
         {result.notes && <p className="text-sm text-muted-foreground">{result.notes}</p>}
         {result.source && <div className="flex flex-wrap gap-3 text-sm">
           <Link className="underline underline-offset-4" href={`/research/projects/${result.source.project_id}#holding-studies`}>原持有研究</Link>
@@ -135,19 +142,19 @@ export function TrainingAttemptPanel({ id, info, access, onChanged }: {
     </Card>}
     {attempt.state === "revealed" && result && info.can_manage && <ReviewForm id={id} loss={result.classification === "loss"} access={access} onSaved={onChanged} />}
     {attempt.review && <Card>
-      <CardHeader><CardTitle asChild><h3>复盘记录</h3></CardTitle></CardHeader>
+      <CardHeading title="复盘记录" />
       <CardContent>
-        <dl className="grid min-w-0 gap-3 sm:grid-cols-2">
+        <FactGrid columns={2} className="gap-3">
           <Fact label="案例类型">{caseTypes[attempt.review.case_type]}</Fact>
           <Fact label="执行纪律">{disciplines[attempt.review.discipline]}</Fact>
           <Fact label="归因">{attributions[attempt.review.attribution]}</Fact>
           <Fact label="结果与错误编码">{attempt.review.codes?.map(trainingAttributionLabel).join("、") || "未记录错误编码"}</Fact>
           <Fact label="过程复盘">{attempt.review.analysis}</Fact>
           <Fact label="下次改进">{attempt.review.improvement}</Fact>
-        </dl>
+        </FactGrid>
       </CardContent>
     </Card>}
-  </div>;
+  </ContentLayout>;
 }
 
 function JudgmentForm({ id, info, access, onSaved }: {
@@ -169,23 +176,21 @@ function JudgmentForm({ id, info, access, onSaved }: {
       failure: text("failure"), feedback_sessions: Number(text("feedback")) });
   }
   return <Card>
-    <CardHeader><CardTitle asChild><h3>登记当时判断</h3></CardTitle></CardHeader>
+    <CardHeading title="登记当时判断" />
     <CardContent>
       <form onSubmit={submit} className="flex flex-col gap-3">
-        <FieldGroup className="grid gap-3 sm:grid-cols-2">
+        <FieldGroup layout="pair">
           <SelectField placeholder="请选择" label="市场状态" value={market} options={markets} onChange={(value) => setMarket(value as TrainingJudgment["market"])} disabled={save.isPending} />
           <SelectField placeholder="请选择" label="策略路由" value={strategy} options={[{ value: "cash", label: "现金观察" }, ...info.definitions.map((row) => ({ value: row.code, label: strategyLabel(row.code, row.title) }))]}
             onChange={(value) => setStrategy(value as TrainingJudgment["strategy"])} disabled={save.isPending} />
           <TrainingText label="行业主线及依据" name="sector" disabled={save.isPending} />
           <TrainingText label="候选机会及盈利机制" name="thesis" disabled={save.isPending} />
           <TrainingText label="失败条件" name="failure" disabled={save.isPending} />
-          <div className="flex flex-col gap-3">
-            <Field><FieldLabel htmlFor={`${inputId}-feedback`}>反馈窗口（交易日）</FieldLabel>
-              <Input id={`${inputId}-feedback`} name="feedback" type="number" min={1} max={60} required disabled={save.isPending} />
-            </Field>
+          <ContentLayout spacing="compact">
+            <InputField label="反馈窗口（交易日）" id={`${inputId}-feedback`} name="feedback" type="number" min={1} max={60} required disabled={save.isPending} />
             <SelectField placeholder="请选择" label="判断把握" value={confidence} options={options(confidences)}
               onChange={(value) => setConfidence(value as TrainingJudgment["confidence"])} disabled={save.isPending} />
-          </div>
+          </ContentLayout>
         </FieldGroup>
         {save.isError && <ApiErrorAlert error={save.error} />}
         <Button type="submit" className="self-start" disabled={!market || !strategy || !confidence || save.isPending}>提交并锁定判断</Button>
@@ -215,10 +220,10 @@ function ReviewForm({ id, loss, access, onSaved }: {
       analysis: text("analysis"), improvement: text("improvement") });
   }
   return <Card>
-    <CardHeader><CardTitle asChild><h3>复盘当时的决策质量</h3></CardTitle></CardHeader>
+    <CardHeading title="复盘当时的决策质量" />
     <CardContent>
       <form onSubmit={submit} className="flex flex-col gap-3">
-        <FieldGroup className="grid gap-3 sm:grid-cols-3">
+        <FieldGroup layout="triple">
           <SelectField placeholder="请选择" label="案例类型" value={caseType} options={options(caseTypes)}
             onChange={(value) => setCaseType(value as TrainingReview["case_type"])} disabled={save.isPending} />
           <SelectField placeholder="请选择" label="执行纪律" value={discipline} options={options(disciplines)} onChange={(value) => {
@@ -249,7 +254,7 @@ function ReviewForm({ id, loss, access, onSaved }: {
             })}
           </FieldSet>
         </details>
-        <FieldGroup className="grid gap-3 sm:grid-cols-2">
+        <FieldGroup layout="pair">
           <TrainingText label="过程复盘" name="analysis" help="以原始判断和当时可知资料为依据。" disabled={save.isPending} />
           <TrainingText label="下次改进" name="improvement" disabled={save.isPending} />
         </FieldGroup>

@@ -52,7 +52,8 @@ it("按需读取冻结版本链，保留合成回放和缺失的组成项证据"
   disclosure.open = true;
   fireEvent(disclosure, new Event("toggle"));
   expect(await screen.findByText("趋势研究 · 1.0.0 · 修订 3")).toBeTruthy();
-  expect(screen.getByText(/合成行情 · 600000.SH/)).toBeTruthy();
+  expect(screen.getByText(/合成行情 ·/)).toBeTruthy();
+  expect(screen.getByRole("button", { name: /600000.SH/ }).getAttribute("aria-haspopup")).toBe("dialog");
   expect(screen.getByText("组成项版本暂时无法读取。")).toBeTruthy();
   expect(screen.getByRole("button", { name: "下载版本与来源" })).toBeTruthy();
 });

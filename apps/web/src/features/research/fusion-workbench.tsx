@@ -1,14 +1,18 @@
 "use client";
 
+import { DetailFlow } from "@/components/layout/detail-flow";
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
 
+import { FactGrid } from "@/components/ui/fact-grid";
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Pager } from "@/components/ui/cursor-pager";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -32,14 +36,14 @@ const studyKeys = (access: JudgmentAccess) => ["fusion-studies", access.owner, a
 const states = { awaiting: "待判断", late: "逾期", recorded: "已锁定", missing: "缺席" };
 
 export function FusionWorkspace({ access }: { access: JudgmentAccess }) {
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const [selected, setSelected] = useState("");
   const [creating, setCreating] = useState(false);
   const client = useQueryClient();
   const list = useQuery({ queryKey: [...studyKeys(access), cursor], retry: false,
     queryFn: ({ signal }) => fetchFusionStudies(access.token, access.id, cursor, signal) });
-  return <div className="flex min-w-0 flex-col gap-3">
-    {access.canManage ? <Button type="button" className="w-fit" variant={creating ? "outline" : "default"}
+  return <ContentLayout spacing="compact">
+    {!selected && access.canManage ? <Button type="button" className="w-fit" variant={creating ? "outline" : "default"}
       onClick={() => setCreating(!creating)}>{creating ? "取消登记" : "登记融合研究"}</Button> : null}
     {creating ? <FusionPlanForm access={access} onCreated={(row) => {
       setCreating(false);
@@ -47,23 +51,25 @@ export function FusionWorkspace({ access }: { access: JudgmentAccess }) {
       setSelected(row.id);
       void client.invalidateQueries({ queryKey: studyKeys(access) });
     }} /> : null}
+    <DetailFlow level={3} title="融合研究详情" backLabel="返回融合研究列表" onBack={() => setSelected("")}
+      detail={selected ? <StudyDetail key={selected} access={access} studyId={selected} /> : null}>
     {list.isPending ? <LoadingState>正在读取融合研究</LoadingState> : null}
     {list.isError ? <ApiErrorAlert error={list.error} onRetry={() => void list.refetch()} /> : null}
     {list.data?.items.length ? <ul className="divide-y">{list.data.items.map((row) => <li key={row.id}
       className="flex flex-wrap items-center justify-between gap-2 py-2">
-      <div className="flex flex-wrap items-center gap-2">
+      <InlineGroup>
         <span>{row.title}</span><Badge variant="outline">{strategyLabel(row.strategy)} · {fusionModes[row.mode]}</Badge>
         <span className="text-sm text-muted-foreground">{row.result_origin ? "已复算" : row.sealed_at ? "已封存" : "待审核"}</span>
-      </div>
+      </InlineGroup>
       <Button type="button" size="sm" variant="outline" aria-pressed={selected === row.id}
-        onClick={() => setSelected(selected === row.id ? "" : row.id)}>查看研究</Button>
+        onClick={() => setSelected(row.id)}>查看研究</Button>
     </li>)}</ul> : list.data ? <EmptyState title="暂无融合研究">可基于已有假设登记历史盲测或前向纸面验证。</EmptyState> : null}
-    {list.data && (cursor || list.data.next_cursor) ? <Pager cursor={cursor} next={list.data.next_cursor} onChange={(value) => {
+    {list.data && (cursor || list.data.next_cursor) ? <Pager label="融合研究" path={cursorPath} next={list.data.next_cursor} onChange={(value) => {
       setCursor(value);
       setSelected("");
     }} disabled={list.isFetching} /> : null}
-    {selected ? <StudyDetail key={selected} access={access} studyId={selected} /> : null}
-  </div>;
+    </DetailFlow>
+  </ContentLayout>;
 }
 
 function StudyDetail({ access, studyId }: { access: JudgmentAccess; studyId: string }) {
@@ -100,24 +106,24 @@ function StudyDetail({ access, studyId }: { access: JudgmentAccess; studyId: str
       {study.mode === "forward" || study.sealed_at ? ` · ${study.start} 至 ${study.end}` : ""}
       {study.sealed_at ? ` · 封存于 ${formatChinaDateTime(study.sealed_at)}` : ""}
     </p>
-    <div className="flex flex-wrap gap-2">
+    <InlineGroup align="stretch">
       {study.mode === "forward" || study.sealed_at ? <Button asChild variant="outline" size="sm">
         <Link href={`/research/projects/${access.id}?hypothesis=${study.hypothesis_id}#hypotheses`}>{study.hypothesis_title}</Link>
       </Button> : null}
       <Button type="button" variant="outline" size="sm" onClick={() => void detail.refetch()} disabled={detail.isFetching}>刷新研究</Button>
       {viewBatch ? <Button type="button" variant="outline" size="sm" aria-expanded={adding}
         onClick={() => setAdding(!adding)}>{adding ? "收起观察导入" : "登记观察"}</Button> : null}
-    </div>
+    </InlineGroup>
     {study.sources_available ? null : <Alert><AlertDescription>部分冻结资料当前不可用。可回读原记录，新增判断请核对来源。</AlertDescription></Alert>}
     <details className="text-sm">
       <summary className="cursor-pointer font-medium">冻结研究口径</summary>
-      <dl className="mt-2 grid gap-2 sm:grid-cols-2">
+      <FactGrid columns={2} className="mt-2 gap-2">
         {([
           ["可投母集", study.universe], ["量化基线", study.quant_rule], ["独立主观研究", study.human_protocol], ["模拟资金、成交与成本", study.execution_costs],
         ] as const).filter(([, value]) => value != null).map(([label, value]) => <div key={label}>
           <dt className="text-muted-foreground">{label}</dt><dd className="whitespace-pre-wrap break-words">{value}</dd>
         </div>)}
-      </dl>
+      </FactGrid>
     </details>
     {viewBatch && adding ? <CohortImport access={access} study={study} onSaved={(row) => { setAdding(false); saved(row); }} /> : null}
     {study.cases.length ? <>
@@ -132,25 +138,25 @@ function StudyDetail({ access, studyId }: { access: JudgmentAccess; studyId: str
       </Field>
       {item ? <FusionCaseReview key={item.case_id} study={study} item={item} access={access} onSaved={saved} /> : null}
     </> : null}
-    {access.canManage && !study.sealed_at && study.cases.length ? <div className="flex flex-col gap-2">
+    {access.canManage && !study.sealed_at && study.cases.length ? <ContentLayout spacing="tight">
       {confirmSeal ? <>
         <Alert><AlertDescription>封存后开放量化基线和收益复算，主观判断保持锁定。</AlertDescription></Alert>
-        <div className="flex flex-wrap gap-2">
+        <InlineGroup align="stretch">
           <Button type="button" size="sm" onClick={() => seal.mutate()} disabled={seal.isPending}>确认封存</Button>
           <Button type="button" size="sm" variant="outline" onClick={() => setConfirmSeal(false)} disabled={seal.isPending}>取消</Button>
-        </div>
+        </InlineGroup>
       </> : <Button type="button" size="sm" variant="outline" className="w-fit"
         onClick={() => setConfirmSeal(true)} disabled={study.mode === "blind" && reviewed !== study.cases.length}>封存判断</Button>}
       {seal.isError ? <ApiErrorAlert error={seal.error} /> : null}
-    </div> : null}
+    </ContentLayout> : null}
     {study.report ? <>
       <FusionResults report={study.report} origin={study.result_origin} />
-      <div className="flex flex-wrap gap-2">
+      <InlineGroup align="stretch">
         {study.result_evidence_id ? <Button asChild variant="outline" size="sm">
           <Link href={`/research/projects/${access.id}?evidence=${study.result_evidence_id}#evidence`}>核对结果来源</Link>
         </Button> : null}
         <Button type="button" variant="outline" size="sm" disabled={readInput.isPending} onClick={() => readInput.mutate()}>下载冻结复算资料</Button>
-      </div>
+      </InlineGroup>
       {readInput.isError ? <ApiErrorAlert error={readInput.error} /> : null}
       <p className="break-all text-sm text-muted-foreground">研究指纹 {study.fingerprint}</p>
     </> : study.sealed_at && access.canManage ? <ReplayImport access={access} study={study} onSaved={saved} /> : null}
@@ -209,10 +215,10 @@ function CohortImport({ access, study, onSaved }: {
       </Field>
     </FieldGroup>
     {save.isError ? <ApiErrorAlert error={save.error} /> : null}
-    <div className="flex flex-wrap gap-2">
+    <InlineGroup align="stretch">
       <Button type="button" size="sm" variant="outline" onClick={() => downloadResearchJson("fusion-cohort-template.json", cohortTemplate)}>下载观察模板</Button>
       <Button type="submit" size="sm" disabled={reading || save.isPending || !source || !batch.length}>{save.isPending ? "正在登记" : "冻结观察"}</Button>
-    </div>
+    </InlineGroup>
   </form>;
 }
 
@@ -243,7 +249,7 @@ function ReplayImport({ access, study, onSaved }: {
     }
   }
   return <form onSubmit={submit} className="flex min-w-0 flex-col gap-3">
-    <FieldGroup className="grid gap-3 sm:grid-cols-2">
+    <FieldGroup layout="pair">
       <ResearchFactSelect access={access} value={source} change={setSource} disabled={save.isPending} label="纸面复算资料来源" />
       <Field><FieldLabel htmlFor={id}>样本性质</FieldLabel>
         <Select value={origin} onValueChange={(value) => setOrigin(value === "synthetic" ? "synthetic" : "project_evidence")} disabled={save.isPending}>
@@ -257,10 +263,10 @@ function ReplayImport({ access, study, onSaved }: {
       onChange={(value) => { setRaw(value); setError(""); }} maxMb={2}
       help="登记每项观察同一假设交易的成本后结果和实际模拟尝试组，以及三个同起始资金账户的逐日净收益。未知值留空。" />
     {save.isError ? <ApiErrorAlert error={save.error} /> : null}
-    <div className="flex flex-wrap gap-2">
+    <InlineGroup align="stretch">
       <Button type="button" variant="outline" size="sm" disabled={Boolean(raw) || save.isPending}
         onClick={() => setRaw(JSON.stringify(resultTemplate, null, 2))}>填入字段模板</Button>
       <Button type="submit" size="sm" disabled={save.isPending || !source || !raw.trim()}>{save.isPending ? "正在复算" : "复算并冻结结果"}</Button>
-    </div>
+    </InlineGroup>
   </form>;
 }

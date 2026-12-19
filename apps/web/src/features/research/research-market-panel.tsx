@@ -3,14 +3,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { EmptyActionGroup, EmptyState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableColumns, TableRow } from "@/components/ui/table";
 import type {
   MarketCalendarRead,
   MarketRead,
@@ -54,14 +47,7 @@ export function ResearchMarketPanel({
       >
         {markets.length > 0 ? (
           <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>市场</TableHead>
-                <TableHead>币种</TableHead>
-                <TableHead>时区</TableHead>
-                <TableHead>交易所</TableHead>
-              </TableRow>
-            </TableHeader>
+            <TableColumns columns={["市场", "币种", "时区", "交易所"]} />
             <TableBody>
               {markets.map((market) => (
                 <TableRow key={market.id}>
@@ -103,13 +89,7 @@ export function ResearchMarketPanel({
         >
           {sessions.length > 0 || calendarRows.length > 0 ? (
             <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>类型</TableHead>
-                  <TableHead>名称</TableHead>
-                  <TableHead>时间</TableHead>
-                </TableRow>
-              </TableHeader>
+              <TableColumns columns={["类型", "名称", "时间"]} />
               <TableBody>
                 {sessions.map((session) => (
                   <TableRow key={session.id}>
@@ -157,13 +137,7 @@ export function ResearchMarketPanel({
         >
           {rules.length > 0 ? (
             <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>规则</TableHead>
-                  <TableHead>范围</TableHead>
-                  <TableHead>内容</TableHead>
-                </TableRow>
-              </TableHeader>
+              <TableColumns columns={["规则", "范围", "内容"]} />
               <TableBody>
                 {rules.map((rule) => (
                   <TableRow key={rule.id}>

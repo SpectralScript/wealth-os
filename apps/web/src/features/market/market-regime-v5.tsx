@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { marketIndexSections } from "@/components/layout/main-navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,16 +22,16 @@ export function MarketRegimeV5Panel({ data, tradeDate, status, token, owner, ris
 }) {
   return <Card id="v5-market-regime" className="scroll-mt-24">
     <CardHeader>
-      <div className="flex flex-wrap items-start justify-between gap-2">
+      <InlineGroup align="start" justify="between">
         <CardTitle asChild><h2>市场状态模型</h2></CardTitle>
-        <div className="flex flex-wrap gap-2">
+        <InlineGroup align="stretch">
           <Button asChild variant="outline" size="sm"><Link href={marketIndexSections.industries.href}>查看行业轮动</Link></Button>
           <Button asChild variant="outline" size="sm"><Link href={marketIndexSections.themes.href}>查看题材轮动</Link></Button>
           <Button asChild variant="outline" size="sm"><Link href="/quant/routing">查看策略路由</Link></Button>
-        </div>
-      </div>
+        </InlineGroup>
+      </InlineGroup>
     </CardHeader>
-    <CardContent className="flex min-w-0 flex-col gap-4">
+    <CardContent layout="stack">
       <MarketRegimeDecision data={data} tradeDate={tradeDate} status={status} triggers={riskTriggers} />
       {strategyRoute}
       <MarketSectorRegimes sectors={data.sectors} themes={data.themes ?? []} tradeDate={tradeDate} market={data.market} />

@@ -15,13 +15,13 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
 from app.application.program_runs import ExecutionRecord
+from app.domain.execution_identity import content_hash
 from app.domain.program_run import (
     PROGRAM_RUN_TRANSITIONS,
     ProgramRun,
     ProgramRunConcurrencyError,
     ProgramRunTransitionError,
 )
-from app.domain.risk_execution import content_hash
 from app.models import AuditLog
 from app.models.program_run import ProgramRunRecord
 

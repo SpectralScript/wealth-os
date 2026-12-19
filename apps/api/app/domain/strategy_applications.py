@@ -14,8 +14,8 @@ from pydantic import (
     field_validator,
 )
 
+from app.domain.execution_identity import content_hash
 from app.domain.model_adoption import StrategyModelBinding
-from app.domain.risk_execution import content_hash
 from app.domain.strategy_versions import Hash, Identifier, ParameterValue, StrategyReceipt
 
 CAPACITY = 24

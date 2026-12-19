@@ -1,7 +1,11 @@
 """把认证协议与研究证据映射到 WealthQuant 的公开研究接口。"""
 
+from __future__ import annotations
+
 from dataclasses import asdict
 from datetime import date
+from decimal import Decimal
+from typing import TYPE_CHECKING, TypedDict
 
 from app.domain.strategy_certification import (
     CertificationPlan,
@@ -10,11 +14,22 @@ from app.domain.strategy_certification import (
     CertificationWindow,
 )
 
-
-def _inputs(plan: CertificationPlan):
+if TYPE_CHECKING:
     from wealth_quant.research.studies.opportunities.certification import Fold, Policy, Window
 
-    def window(row: CertificationWindow):
+
+class _Inputs(TypedDict):
+    calendar: tuple[date, ...]
+    folds: tuple[Fold, ...]
+    holdout: Window
+    forward: Window
+    policy: Policy
+
+
+def _inputs(plan: CertificationPlan) -> _Inputs:
+    from wealth_quant.research.studies.opportunities.certification import Fold, Policy, Window
+
+    def window(row: CertificationWindow) -> Window:
         return Window(row.start, row.end)
 
     return {
@@ -57,7 +72,12 @@ def evaluate(plan: CertificationPlan, submitted: CertificationSubmission) -> Cer
     return CertificationReport.model_validate(asdict(report))
 
 
-def archive_certification(native):
+def archive_certification(
+    native: dict[str, object],
+) -> tuple[
+    dict[date, tuple[Decimal, Decimal, Decimal, Decimal, int, int]],
+    tuple[tuple[date, date, Decimal, Decimal], ...],
+]:
     from wealth_quant.backtest import BacktestResult
     from wealth_quant.research.studies.opportunities.certification import (
         archived_closed_trades,

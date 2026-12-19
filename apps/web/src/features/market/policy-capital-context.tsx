@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { fetchPolicyCapitalNotices } from "@/lib/api/policy-capital";
 import { formatChinaDateTime } from "@/lib/time";
 
@@ -17,7 +17,7 @@ export function PolicyCapitalContext({ token, owner }: { token: string; owner: s
   });
   const notice = latest.data?.items?.[0];
   return <Card>
-    <CardHeader><CardTitle asChild><h2>政策资金背景</h2></CardTitle></CardHeader>
+    <CardHeading level={2} title="政策资金背景" />
     <CardContent className="flex flex-wrap items-center justify-between gap-2 text-sm">
       <p className="text-muted-foreground">{notice ? `${formatChinaDateTime(notice.published_at)} · ${notice.title}`
         : latest.isPending ? "正在读取官方公告" : latest.data?.status === "empty" ? "近期扫描范围内暂无相关要闻" : "官方要闻暂不可用"}</p>

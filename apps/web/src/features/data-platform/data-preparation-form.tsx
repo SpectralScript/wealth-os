@@ -1,14 +1,16 @@
 "use client";
 
+import { useStockLabel } from "@/features/market/stock-label";
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 
+import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { DatePicker } from "@/components/ui/date-picker";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -20,6 +22,7 @@ import { fetchDataPreparationOptions, fetchRunDetail, fetchRunEnvironments, subm
 import type { DataPreparationSubmission } from "@/types/program-run";
 
 export function DataPreparationForm({ onBrowse }: { onBrowse: () => void }) {
+  const stockLabel = useStockLabel();
   const { accessToken, user } = useSession();
   const queryClient = useQueryClient();
   const [source, setSource] = useState("");
@@ -75,17 +78,17 @@ export function DataPreparationForm({ onBrowse }: { onBrowse: () => void }) {
     setValidation("");
     submission.mutate({ source_id: sourceId, environment_profile_id: profileId, symbols: securities, start, end, shared });
   }
-  return <div className="flex min-w-0 flex-col gap-5">
+  return <ContentLayout spacing="roomy">
     <Alert><AlertTitle>从已归档数据离线准备</AlertTitle><AlertDescription>当前支持 TuShare 日行情（daily_prices），最多 2 只证券、31 天、单一月份。任务固定原始计划并发布标准版本；归档缺失会失败，不会联网采集。历史保真度为当前重述，不能用于时点回测。</AlertDescription></Alert>
     <form onSubmit={submit} className="flex min-w-0 flex-col gap-5">
       <FieldGroup>
         <Field><FieldLabel htmlFor="prepare-source">来源配置</FieldLabel><Select value={sourceId} onValueChange={setSource} disabled={busy}><SelectTrigger id="prepare-source"><SelectValue /></SelectTrigger><SelectContent><SelectGroup>{options.data.sources.map((s) => <SelectItem value={s.id} key={s.id}>{s.name} · 配置版本 {s.revision}</SelectItem>)}</SelectGroup></SelectContent></Select></Field>
         <Field><FieldLabel htmlFor="prepare-environment">源码执行环境</FieldLabel><Select value={profileId} onValueChange={setProfile} disabled={busy}><SelectTrigger id="prepare-environment"><SelectValue placeholder="暂无准入环境" /></SelectTrigger><SelectContent><SelectGroup>{options.data.environments.map((e) => <SelectItem value={e.profile_id} key={e.profile_id}>WealthQuant {e.wealth_quant_version} · {e.platform}</SelectItem>)}</SelectGroup></SelectContent></Select><FieldDescription className="break-all">环境身份：{selectedProfile?.execution_environment_id ?? "未就绪"}</FieldDescription></Field>
         <Field data-invalid={Boolean(validation)}><FieldLabel htmlFor="prepare-symbols">证券代码</FieldLabel><Input id="prepare-symbols" value={symbols} onChange={(e) => setSymbols(e.target.value)} disabled={busy} maxLength={40} placeholder="000001.SZ,600000.SH" aria-invalid={Boolean(validation)} required /></Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field><FieldLabel htmlFor="prepare-start">开始日期（含）</FieldLabel><DatePicker id="prepare-start" aria-label="准备开始日期" value={start} onChange={setStart} disabled={busy} /></Field>
-          <Field><FieldLabel htmlFor="prepare-end">结束日期（不含）</FieldLabel><DatePicker id="prepare-end" aria-label="准备结束日期" value={end} onChange={setEnd} disabled={busy} /></Field>
-        </div>
+        <ContentLayout layout="pair">
+          <DatePickerField label="开始日期（含）" id="prepare-start" aria-label="准备开始日期" value={start} onChange={setStart} disabled={busy} />
+          <DatePickerField label="结束日期（不含）" id="prepare-end" aria-label="准备结束日期" value={end} onChange={setEnd} disabled={busy} />
+        </ContentLayout>
         <Field orientation="horizontal"><Checkbox id="prepare-shared" checked={shared} onCheckedChange={(v) => setShared(v === true)} disabled={busy} /><div className="flex flex-col gap-1"><FieldLabel htmlFor="prepare-shared">成功后共享只读版本</FieldLabel><FieldDescription>默认仅本人可见。提交时会保存这次的共享设置。已有版本继续按原权限访问。</FieldDescription></div></Field>
       </FieldGroup>
       {validation && <Alert variant="destructive"><AlertTitle>请检查输入</AlertTitle><AlertDescription>{validation}</AlertDescription></Alert>}
@@ -96,12 +99,12 @@ export function DataPreparationForm({ onBrowse }: { onBrowse: () => void }) {
       {run.isPending ? <LoadingState>正在读取准备任务</LoadingState> : run.isError ? <ApiErrorAlert error={run.error} onRetry={() => void run.refetch()} /> : <>
         <RunPhase phase={run.data.summary.phase} />
         <p className="break-all text-sm">任务：{runId} · 第 {run.data.summary.attempt_number} 次尝试</p>
-        {run.data.input_snapshot && <p className="break-all text-sm text-muted-foreground">本次任务使用的数据范围：{(run.data.input_snapshot.symbols as string[]).join("、")} · {String(run.data.input_snapshot.start)} 至 {String(run.data.input_snapshot.end)}（不含结束日）。{run.data.input_snapshot.shared ? "共享只读" : "仅本人可见"}。</p>}
+        {run.data.input_snapshot && <p className="break-all text-sm text-muted-foreground">本次任务使用的数据范围：{(run.data.input_snapshot.symbols as string[]).map((code) => stockLabel(code)).join("、")} · {String(run.data.input_snapshot.start)} 至 {String(run.data.input_snapshot.end)}（不含结束日）。{run.data.input_snapshot.shared ? "共享只读" : "仅本人可见"}。</p>}
         {run.data.summary.failure_code && <Alert variant="destructive"><AlertTitle>数据准备未完成</AlertTitle><AlertDescription>{failureMessage(run.data.summary.failure_code)}</AlertDescription></Alert>}
         {run.data.summary.status === "SUCCEEDED" && <Alert><AlertTitle>标准版本已保存并登记</AlertTitle><AlertDescription className="break-all">{String(run.data.result_projection?.version_id ?? "")}<br />可在数据版本页面查看，访问权限以该版本设置为准。</AlertDescription></Alert>}
         {run.data.summary.status === "SUCCEEDED" && <Button variant="outline" onClick={() => { void queryClient.invalidateQueries({ queryKey: ["data-platform", "fixed-versions"] }); onBrowse(); }}>查看准备后的固定版本</Button>}
       </>}
-      <Button asChild variant="link"><Link href={`/tasks/runs?runId=${encodeURIComponent(runId)}#run-detail`}>打开运行控制台，查看资源、取消或重试</Link></Button>
+      <Button asChild variant="outline" size="sm"><Link href={`/tasks/runs?runId=${encodeURIComponent(runId)}#run-detail`}>打开运行控制台，查看资源、取消或重试</Link></Button>
     </div>}
-  </div>;
+  </ContentLayout>;
 }

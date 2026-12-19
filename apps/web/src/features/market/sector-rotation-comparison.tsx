@@ -1,9 +1,11 @@
 "use client";
 
+import { CardGrid } from "@/components/layout/page-layout";
 import { Check, Plus, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useId, useState } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
@@ -114,8 +116,8 @@ export function SectorRotationComparison({ group, period, tradeDate, rankDates, 
       { label: `前 ${group.top_k} 名五日留存`, value: retention == null ? "—" : ratio.format(retention), detail: "按 5 日收益排名" },
       { label: `近 ${period} 日超额居首`, value: top?.row.name ?? "—", detail: top ? displayValue(top.value, "relative") : "等待同日基准数据" },
     ]} />
-    <CardContent className="grid min-w-0 gap-3">
-    <div className="grid min-w-0 gap-3 xl:grid-cols-2">
+    <CardContent layout="grid" spacing="compact">
+    <CardGrid aria-label="板块轮动对照" layout="pair">
       <Card variant="inset" className="min-w-0">
         <CardHeader className="flex-row flex-wrap items-start justify-between gap-2 p-3">
           <div><CardTitle asChild className="text-sm"><h3>板块强弱</h3></CardTitle>
@@ -182,7 +184,7 @@ export function SectorRotationComparison({ group, period, tradeDate, rankDates, 
           <p className="px-3 text-xs text-muted-foreground">按滚动 5 日收益排名。蓝色为前 {group.top_k} 名，缺少完整排名时留空。</p>
         </CardContent>
       </Card>
-    </div>
+    </CardGrid>
     <Card variant="inset" className="min-w-0">
       <CardHeader className="flex-row flex-wrap items-start justify-between gap-2 p-3">
         <div><CardTitle asChild className="text-sm"><h3>同图追踪</h3></CardTitle>
@@ -192,11 +194,11 @@ export function SectorRotationComparison({ group, period, tradeDate, rankDates, 
       </CardHeader>
       <CardContent className={cn("min-w-0 gap-3 px-3 pb-3", showHistory ? "grid" : "hidden")} id={`${id}-history`}>
         {showHistory ? <>
-          <div className="flex min-w-0 flex-wrap items-center gap-2" role="group" aria-label="已选比较板块">
+          <InlineGroup role="group" aria-label="已选比较板块">
             {picked.map((row) => <Button key={row.symbol} type="button" size="sm" variant="secondary" className="min-w-0 max-w-full"
               aria-label={`移除${row.name}对比`} onClick={() => toggle(row.symbol)}><span className="truncate">{row.name}</span><X aria-hidden="true" /></Button>)}
-          </div>
-          <div className="flex flex-wrap gap-2">
+          </InlineGroup>
+          <InlineGroup align="stretch">
             <Field orientation="horizontal" className="w-auto gap-2">
               <FieldLabel htmlFor={`${id}-add`} className="shrink-0 whitespace-nowrap">添加{noun}</FieldLabel>
               <Select value="" disabled={atLimit || selected.length === group.rows.length} onValueChange={(code) => toggle(code)}>
@@ -213,7 +215,7 @@ export function SectorRotationComparison({ group, period, tradeDate, rankDates, 
                   <SelectItem key={key} value={key}>{label}</SelectItem>)}</SelectGroup></SelectContent>
               </Select>
             </Field>
-          </div>
+          </InlineGroup>
           {hasHistory ? <>
             <p className="text-xs text-muted-foreground">{historyMetric === "rank" ? "按 5 日收益排名，第 1 名在上方" : `按同一截止日比较滚动 ${period} 日收益`} · 有效序列 {selectedCoverage} / {selected.length}</p>
             <HistoryChart label={`${noun}${historyMetrics[historyMetric]}历史对比`} range={{ start: comparisonDates[0], end: comparisonDates.at(-1)! }}

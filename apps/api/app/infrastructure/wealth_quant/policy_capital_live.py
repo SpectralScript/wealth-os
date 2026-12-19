@@ -12,15 +12,15 @@ from wealth_quant.providers.tushare.policy_capital import (
     etf_share_observations,
 )
 
-from app.infrastructure.managed_data import DataReadAdmission, standard_data_admission
-from app.infrastructure.managed_tushare import ManagedTushareSource, enabled_tushare_source
-from app.infrastructure.wealth_quant.market_cache import cached_projection
-from app.schemas.policy_capital import (
+from app.application.policy_capital_types import (
     PolicyCapitalEtfFeed,
     PolicyCapitalFeedStatus,
     PolicyCapitalNoticesFeed,
     PolicyCapitalStockFeed,
 )
+from app.infrastructure.managed_data import DataReadAdmission, standard_data_admission
+from app.infrastructure.managed_tushare import ManagedTushareSource, enabled_tushare_source
+from app.infrastructure.wealth_quant.market_cache import cached_projection
 
 
 def _tushare(

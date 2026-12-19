@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any
 
 from app.application.quant_gateway import QuantGatewayArtifactError, QuantGatewayInputError
 from app.core.config import get_settings
-from app.domain.risk_execution import canonical, content_hash
+from app.domain.execution_identity import canonical, content_hash
 
 if TYPE_CHECKING:
     from wealth_quant.datasets import Dataset, DatasetCursor

@@ -1,9 +1,9 @@
 "use client";
 
+import { LoadMore } from "@/components/ui/table-pagination";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 
-import { Button } from "@/components/ui/button";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -37,8 +37,8 @@ export function MarketSavedFactors({ client, cacheScope, symbol }: Props) {
   return (
     <section className="flex flex-col gap-3 border-t border-border pt-4" aria-labelledby={`${id}-saved-factors`}>
       <div>
-        <h3 id={`${id}-saved-factors`} className="font-medium">已保存的 Dataset 因子</h3>
-        <p className="text-sm text-muted-foreground">因子值沿用原 Dataset 的价格口径、观测范围和可知时间。</p>
+        <h3 id={`${id}-saved-factors`} className="font-medium">固定样本因子</h3>
+        <p className="text-sm text-muted-foreground">选择包含当前标的的数据集，按原价格口径、观测范围和可知时间核对因子。</p>
       </div>
       {configurations.isPending ? <LoadingState>正在读取固定输入配置…</LoadingState> : null}
       {configurations.isError ? <DataPlatformErrorState error={configurations.error} onRetry={() => void configurations.refetch()} /> : null}
@@ -56,12 +56,7 @@ export function MarketSavedFactors({ client, cacheScope, symbol }: Props) {
                 <SelectItem value={item.id} key={item.id}>{item.name}</SelectItem>,
               )}</SelectGroup></SelectContent>
             </Select>
-            {configurations.hasNextPage ? (
-              <Button type="button" size="sm" variant="ghost" className="w-fit"
-                disabled={configurations.isFetchingNextPage} onClick={() => void configurations.fetchNextPage()}>
-                加载更多配置
-              </Button>
-            ) : null}
+            <LoadMore query={configurations} label="加载更多配置" />
           </Field>
         </FieldGroup>
       ) : null}

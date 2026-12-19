@@ -6,7 +6,7 @@ import { init, use as registerChartModules } from "echarts/core";
 import { SVGRenderer } from "echarts/renderers";
 import { useEffect, useRef, useState } from "react";
 
-import { echartsThemeColor } from "@/lib/echarts-theme";
+import { echartsThemeColor, financialTooltip } from "@/lib/echarts-theme";
 import type { FactorGroupPoint } from "@/types/program-run";
 import { formatGroupReturn, groupLabel } from "./factor-group-format";
 
@@ -36,7 +36,7 @@ export function FactorGroupPlot({ rows, groupIds }: {
         textStyle: { color: foreground, fontFamily: "inherit" },
         grid: { left: 68, right: 18, top: 38, bottom: 29 },
         legend: { selectedMode: false, left: 2, top: 4, textStyle: { color: foreground } },
-        tooltip: { trigger: "item", renderMode: "richText", confine: true },
+        tooltip: { trigger: "item", ...financialTooltip(style) },
         xAxis: {
           type: "category", data: rows.map(({ date }) => date),
           axisLabel: { hideOverlap: true, formatter: (date: string) => date.slice(5) },

@@ -1,9 +1,11 @@
 "use client";
 
+import { ContentLayout } from "@/components/ui/content-layout";
 import dynamic from "next/dynamic";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { WorkspaceSplit } from "@/components/layout/page-layout";
 import { WorkspaceBoardHeader, WorkspaceBoardHighlights } from "@/components/layout/workspace-board-layout";
 import { WorkspaceBoardTable } from "@/components/layout/workspace-board-table";
@@ -60,7 +62,7 @@ export function FactorICExplorer({ points, coverage = noCoverage, excluded = noE
     if (day === "all" || byDate.has(day)) setDate(day);
   }, [byDate, setDate]);
   const selected = byDate.get(date);
-  const focused = selected ?? rows[0];
+  const focused = selected ?? rows.find((row) => row.point) ?? rows[0];
   if (!focused) return <EmptyState title="暂无逐日截面">当前报告未提供逐日 IC 或覆盖记录。</EmptyState>;
 
   const { point, sample, status } = focused;
@@ -68,11 +70,11 @@ export function FactorICExplorer({ points, coverage = noCoverage, excluded = noE
   const previous = dates[dates.indexOf(focused.day) - 1];
   const next = dates[dates.indexOf(focused.day) + 1];
   const extent = scale === "full" ? 1 : sampleExtent;
-  return <div className="grid min-w-0 gap-3">
+  return <ContentLayout layout="grid" spacing="compact">
     <WorkspaceSplit columns="right" className="gap-3">
       <Card variant="flat" density="compact">
         <WorkspaceBoardHeader title="IC 截面走势" headingLevel={3} />
-        <CardContent className="grid gap-3">
+        <CardContent layout="grid" spacing="compact">
           <FieldGroup layout="toolbar" className="max-sm:grid max-sm:grid-cols-2">
             <SelectField label="截面日期" className="min-w-0 sm:w-44" value={selected ? date : "all"} onChange={selectDate}
               options={[{ value: "all", label: "全部已报告截面" }, ...rows.map(({ day }) => ({ value: day, label: day }))]} />
@@ -88,7 +90,7 @@ export function FactorICExplorer({ points, coverage = noCoverage, excluded = noE
         </CardContent>
       </Card>
       <Card variant="inset" density="flush" className="overflow-hidden">
-        <WorkspaceBoardHeader title={selected ? "所选截面" : "最近截面"} headingLevel={3} meta={focused.day} />
+        <WorkspaceBoardHeader title={selected ? "所选截面" : point ? "最近有效截面" : "最近截面"} headingLevel={3} meta={focused.day} />
         <WorkspaceBoardHighlights className="[&>div:last-child:nth-child(odd)]:col-span-2" items={[
           { label: "当日 IC", value: format(point?.ic) },
           { label: "当日 Rank IC", value: format(point?.rank_ic) },
@@ -101,14 +103,14 @@ export function FactorICExplorer({ points, coverage = noCoverage, excluded = noE
         ]} />
         <CardContent className="grid gap-2 px-3 py-2 sm:px-4">
           <p aria-live="polite"><StatusPill tone={status === "有效" ? "ok" : "neutral"}>{status}</StatusPill></p>
-          <div role="group" aria-label="逐日浏览截面" className="flex flex-wrap gap-2">
+          <InlineGroup role="group" aria-label="逐日浏览截面" align="stretch">
             <Button type="button" variant="outline" size="sm" disabled={!previous} onClick={() => selectDate(previous)}>
               <ChevronLeft aria-hidden="true" />前一截面
             </Button>
             <Button type="button" variant="outline" size="sm" disabled={!next} onClick={() => selectDate(next)}>
               后一截面<ChevronRight aria-hidden="true" />
             </Button>
-          </div>
+          </InlineGroup>
         </CardContent>
       </Card>
     </WorkspaceSplit>
@@ -125,5 +127,5 @@ export function FactorICExplorer({ points, coverage = noCoverage, excluded = noE
           { id: "status", label: "截面状态", render: (row) => row.status },
         ]} />
     </Card>
-  </div>;
+  </ContentLayout>;
 }

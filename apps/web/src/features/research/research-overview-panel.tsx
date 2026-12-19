@@ -1,17 +1,12 @@
+import { useStockLabel } from "@/features/market/stock-label";
+import { ContentLayout } from "@/components/ui/content-layout";
 import Link from "next/link";
 
 import { ActionList } from "@/components/layout/action-list";
 import { Button } from "@/components/ui/button";
 import { EmptyActionGroup, EmptyState } from "@/components/ui/feedback-state";
 import { StatusPill } from "@/components/ui/status-pill";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableColumns, TableRow } from "@/components/ui/table";
 import type { InstrumentRead, MarketRead } from "@/types/market";
 import type { NewsArticleRead } from "@/types/news";
 import type { WatchlistRead } from "@/types/watchlist";
@@ -31,6 +26,7 @@ export function ResearchOverviewPanel({
   watchlists,
   articles,
 }: ResearchOverviewPanelProps) {
+  const stockLabel = useStockLabel();
   const watchlistItemCount = watchlists.reduce(
     (count, watchlist) => count + watchlist.items.length,
     0,
@@ -38,12 +34,12 @@ export function ResearchOverviewPanel({
   return (
     <>
       <ResearchSection title="指标摘要">
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <ContentLayout layout="summary" spacing="compact">
           <ResearchMetric label="市场" value={markets.length} />
           <ResearchMetric label="候选标的" value={instruments.length} />
           <ResearchMetric label="观察标的" value={watchlistItemCount} />
           <ResearchMetric label="事件线索" value={articles.length} />
-        </div>
+        </ContentLayout>
       </ResearchSection>
 
       <ResearchSection
@@ -67,20 +63,13 @@ export function ResearchOverviewPanel({
         title="待处理线索"
       >
         <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>来源</TableHead>
-              <TableHead>研究对象</TableHead>
-              <TableHead>摘要</TableHead>
-              <TableHead>状态</TableHead>
-            </TableRow>
-          </TableHeader>
+          <TableColumns columns={["来源", "研究对象", "摘要", "状态"]} />
           <TableBody>
             {articles.slice(0, 3).map((article) => (
               <TableRow key={article.id}>
                 <TableCell>事件线索</TableCell>
                 <TableCell>
-                  {article.instrument_links.map((link) => `${link.market}/${link.symbol}`).join("、") ||
+                  {article.instrument_links.map((link) => `${link.market}/${stockLabel(link.symbol, undefined, link.market)}`).join("、") ||
                     "-"}
                 </TableCell>
                 <TableCell>{article.title}</TableCell>

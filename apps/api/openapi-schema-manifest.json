@@ -4445,6 +4445,63 @@
         ]
       }
     },
+    "/api/v1/external-facts/{identity}/withdraw": {
+      "put": {
+        "deprecated": false,
+        "operation_id": "withdraw_external_statement_api_v1_external_facts__identity__withdraw_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "portfolio_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/FactReviewVersion"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/FactImportDetail"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/factor-comparisons": {
       "get": {
         "deprecated": false,
@@ -5707,7 +5764,13 @@
                     "relative_weakness",
                     "board_relative_strength",
                     "board_relative_weakness",
-                    "index_breadth_divergence"
+                    "index_breadth_divergence",
+                    "range_turn_up",
+                    "downtrend_rebound",
+                    "sustained_uptrend",
+                    "early_steady_uptrend",
+                    "volume_spike_ma5",
+                    "weekly_uptrend_pullback"
                   ],
                   "type": "string"
                 },
@@ -5753,6 +5816,186 @@
               "minimum": 1,
               "type": "integer"
             }
+          },
+          {
+            "in": "query",
+            "name": "family",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "limit",
+                    "price",
+                    "structure",
+                    "volatility",
+                    "session",
+                    "liquidity",
+                    "relative",
+                    "opportunity"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "breakout_stage",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "observation",
+                    "confirmed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "rebound_stage",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "observation",
+                    "confirmed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "weekly_pullback_stage",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "observation",
+                    "confirmed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "uptrend_phase",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "early",
+                    "established"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort_by",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "symbol",
+                    "event",
+                    "move",
+                    "window",
+                    "trend",
+                    "gain_since_low",
+                    "path_efficiency",
+                    "daily_rate",
+                    "daily_volatility",
+                    "max_drawdown",
+                    "excess_return",
+                    "forecast_return",
+                    "forecast_probability",
+                    "box_top",
+                    "box_bottom",
+                    "clearance",
+                    "breakout_volume_ratio",
+                    "rebound_loss",
+                    "rebound_low",
+                    "rebound_ma10",
+                    "rebound_followthrough",
+                    "rebound_invalidation",
+                    "volume_ratio",
+                    "volume_shares",
+                    "volume_ma5",
+                    "volume_ma20",
+                    "volume_price_position",
+                    "volume_return_5d",
+                    "volume_gain_from_low_5d",
+                    "volume_gain_from_high_5d",
+                    "volume_pe_ttm",
+                    "volume_float_market_cap",
+                    "volume_dividend_yield_ttm",
+                    "volume_turnover_rate",
+                    "volume_industry",
+                    "industry_volume_ratio",
+                    "industry_volume_breakout_ratio",
+                    "volume_industry_level_two",
+                    "industry_level_two_volume_ratio",
+                    "industry_level_two_volume_breakout_ratio",
+                    "weekly_rising_weeks",
+                    "weekly_drawdown",
+                    "weekly_efficiency",
+                    "weekly_support",
+                    "weekly_support_distance",
+                    "weekly_pullback_depth",
+                    "weekly_touch_date",
+                    "weekly_long_trend_return",
+                    "weekly_long_trend_shape"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "direction",
+            "required": false,
+            "schema": {
+              "default": "desc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -5764,6 +6007,25 @@
           "422": {
             "application/json": {
               "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/market-monitor/anomalies/uptrend-evaluation": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_market_uptrend_evaluation_api_v1_market_monitor_anomalies_uptrend_evaluation_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/MarketUptrendEvaluationRead"
             }
           }
         },
@@ -7089,6 +7351,62 @@
           "200": {
             "application/json": {
               "$ref": "#/components/schemas/MarketInstrumentSearchRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/market-monitor/instruments/security-names": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_security_names_api_v1_market_monitor_instruments_security_names_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/SecurityNameDirectoryRead"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/market-monitor/instruments/stock-names": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_registered_stock_names_api_v1_market_monitor_instruments_stock_names_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "include_securities",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "items": {
+                "$ref": "#/components/schemas/RegisteredStockNameRead"
+              },
+              "type": "array"
             }
           },
           "422": {
@@ -10869,6 +11187,119 @@
           "201": {
             "application/json": {
               "$ref": "#/components/schemas/PortfolioAccountRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/portfolios/{portfolio_id}/actual-accounts/{account_id}/methods": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_methods_api_v1_portfolios__portfolio_id__actual_accounts__account_id__methods_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "portfolio_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/AllocationView"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "deprecated": false,
+        "operation_id": "save_methods_api_v1_portfolios__portfolio_id__actual_accounts__account_id__methods_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "portfolio_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/AllocationCommand"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/AllocationView"
             }
           },
           "422": {
@@ -17939,6 +18370,701 @@
         ]
       }
     },
+    "/api/v1/resonance": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "workspace_api_v1_resonance_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "const": "live",
+              "default": "live",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "identity",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_dividend",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_ddr",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "additionalProperties": true,
+              "type": "object"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "deprecated": false,
+        "operation_id": "start_api_v1_resonance_post",
+        "parameters": [],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/Start"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "additionalProperties": true,
+              "type": "object"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/resonance/ddr-history": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "ddr_replay_api_v1_resonance_ddr_history_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "strategy",
+            "required": true,
+            "schema": {
+              "enum": [
+                "DDR-M-R1",
+                "DDR-M",
+                "DDR-F-R1",
+                "DDR-F",
+                "DDR-Half-R1",
+                "DDR-Half",
+                "DDR-Cap6-R1",
+                "DDR-Cap6",
+                "DDR-VXR-HT-B-R1",
+                "DDR-VXR-HT-B",
+                "DDR-VXR-HT-G-R1",
+                "DDR-VXR-HT-G",
+                "DDR-VXR-HT-J-R1",
+                "DDR-VXR-HT-J",
+                "DDR-QB25-X-B-R1",
+                "DDR-QB25-X-B",
+                "DDR-QB25-X-G-R1",
+                "DDR-QB25-X-G",
+                "DDR-QB25-X-J-R1",
+                "DDR-QB25-X-J",
+                "DDR-VXR-HT-D63-B-R1",
+                "DDR-VXR-HT-D63-B",
+                "DDR-VXR-HT-D63-J-R1",
+                "DDR-VXR-HT-D63-J",
+                "DDR-QB25-X-D63-B-R1",
+                "DDR-QB25-X-D63-B",
+                "DDR-QB25-X-D63-J-R1",
+                "DDR-QB25-X-D63-J",
+                "DDR-VXR-R1",
+                "DDR-VXR",
+                "DDR-QB25-R1",
+                "DDR-QB25",
+                "DDR-V16-R1",
+                "DDR-V16",
+                "DDR-Q20-R1",
+                "DDR-Q20",
+                "DDR-TL-R1",
+                "DDR-TL",
+                "DDR-CL-R1",
+                "DDR-CL",
+                "DDR-CLS-R1",
+                "DDR-CLS"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "capital",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0.0,
+                  "maximum": 1000000000000.0,
+                  "type": "number"
+                },
+                {
+                  "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$",
+                  "type": "string"
+                }
+              ],
+              "default": "500000"
+            }
+          },
+          {
+            "in": "query",
+            "name": "phase",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 4,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": "0",
+              "enum": [
+                "0",
+                "3",
+                "5"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "missed",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "execution",
+            "required": false,
+            "schema": {
+              "default": "E0",
+              "enum": [
+                "E0",
+                "E1",
+                "E2"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "additionalProperties": true,
+              "type": "object"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/resonance/dividend-history": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "dividend_history_api_v1_resonance_dividend_history_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "strategy",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "phase",
+            "required": false,
+            "schema": {
+              "default": "1",
+              "enum": [
+                "1",
+                "2",
+                "3"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "capital",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 100000000,
+                  "minimum": 0.01,
+                  "multipleOf": 0.01,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "compact",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "amount",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "10",
+                    "20",
+                    "50"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "fee_account",
+            "required": false,
+            "schema": {
+              "default": "credit",
+              "enum": [
+                "credit",
+                "ordinary"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "additionalProperties": true,
+              "type": "object"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/resonance/history": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "history_api_v1_resonance_history_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "strategy",
+            "required": false,
+            "schema": {
+              "default": "N4",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "capital",
+            "required": false,
+            "schema": {
+              "default": 100000,
+              "maximum": 100000000,
+              "minimum": 0.01,
+              "multipleOf": 0.01,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "additionalProperties": true,
+              "type": "object"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/resonance/refresh-active": {
+      "post": {
+        "deprecated": false,
+        "operation_id": "refresh_active_api_v1_resonance_refresh_active_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mode",
+            "required": true,
+            "schema": {
+              "const": "live",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/resonance/schedule": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "schedule_api_v1_resonance_schedule_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "day",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "additionalProperties": true,
+              "type": "object"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/resonance/{identity}/intervene": {
+      "post": {
+        "deprecated": false,
+        "operation_id": "intervene_api_v1_resonance__identity__intervene_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/Intervention"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "additionalProperties": true,
+              "type": "object"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/resonance/{identity}/{action}": {
+      "post": {
+        "deprecated": false,
+        "operation_id": "action_api_v1_resonance__identity___action__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "action",
+            "required": true,
+            "schema": {
+              "enum": [
+                "refresh",
+                "stop"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "from_day",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "additionalProperties": true,
+              "type": "object"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/reviews/daily": {
       "get": {
         "deprecated": false,
@@ -19224,6 +20350,279 @@
           "202": {
             "application/json": {
               "$ref": "#/components/schemas/StrategyDispatchRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/strategy-center": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "center_api_v1_strategy_center_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "additionalProperties": true,
+              "type": "object"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "deprecated": false,
+        "operation_id": "create_api_v1_strategy_center_post",
+        "parameters": [],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/Plan"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "additionalProperties": true,
+              "type": "object"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/strategy-center/etf/versions/list": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "etf_versions_api_v1_strategy_center_etf_versions_list_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "items": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "type": "array"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/strategy-center/etf/{reference}/{symbol}": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "etf_weights_api_v1_strategy_center_etf__reference___symbol__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reference",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "symbol",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "additionalProperties": true,
+              "type": "object"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/strategy-center/weekly/snapshot": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "weekly_snapshot_api_v1_strategy_center_weekly_snapshot_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "additionalProperties": true,
+              "type": "object"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/strategy-center/{identity}": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "detail_api_v1_strategy_center__identity__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "compact",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "additionalProperties": true,
+              "type": "object"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "deprecated": false,
+        "operation_id": "change_api_v1_strategy_center__identity__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "#/components/schemas/Decision"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "additionalProperties": true,
+              "type": "object"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/strategy-center/{identity}/day/{index}": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "day_detail_api_v1_strategy_center__identity__day__index__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "index",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mode",
+            "required": true,
+            "schema": {
+              "enum": [
+                "forward",
+                "replay"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "additionalProperties": true,
+              "type": "object"
             }
           },
           "422": {
@@ -26018,6 +27417,218 @@
       ],
       "type": "object"
     },
+    "AllocationCommand": {
+      "additionalProperties": false,
+      "properties": {
+        "assignments": {
+          "additionalProperties": {
+            "enum": [
+              "manual",
+              "quant",
+              "unassigned"
+            ],
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "basis": {
+          "type": "string"
+        },
+        "manual": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ]
+        },
+        "quant": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ]
+        },
+        "reason": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "version",
+        "basis",
+        "manual",
+        "quant",
+        "assignments",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "AllocationItem": {
+      "additionalProperties": false,
+      "properties": {
+        "cost": {
+          "default": "0",
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        "date": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "lot",
+            "dividend",
+            "interest",
+            "adjustment"
+          ],
+          "type": "string"
+        },
+        "method": {
+          "default": "unassigned",
+          "enum": [
+            "manual",
+            "quant",
+            "unassigned"
+          ],
+          "type": "string"
+        },
+        "quantity": {
+          "default": "0",
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        "realized": {
+          "default": "0",
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        "symbol": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "symbol",
+        "date",
+        "kind"
+      ],
+      "type": "object"
+    },
+    "AllocationTotal": {
+      "additionalProperties": false,
+      "properties": {
+        "cash": {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        "cost": {
+          "default": "0",
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        "method": {
+          "enum": [
+            "manual",
+            "quant",
+            "unassigned"
+          ],
+          "type": "string"
+        },
+        "realized": {
+          "default": "0",
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "method",
+        "cash"
+      ],
+      "type": "object"
+    },
+    "AllocationView": {
+      "additionalProperties": false,
+      "properties": {
+        "available": {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        "balance": {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        "basis": {
+          "type": "string"
+        },
+        "changed": {
+          "type": "boolean"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/AllocationItem"
+          },
+          "type": "array"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "recorded_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "totals": {
+          "items": {
+            "$ref": "#/components/schemas/AllocationTotal"
+          },
+          "type": "array"
+        },
+        "version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "version",
+        "basis",
+        "currency",
+        "balance",
+        "available",
+        "changed",
+        "recorded_at",
+        "reason",
+        "items",
+        "totals"
+      ],
+      "type": "object"
+    },
     "AnnualEPSRead": {
       "properties": {
         "actual_eps": {
@@ -28037,6 +29648,150 @@
       ],
       "type": "object"
     },
+    "BoxBreakout": {
+      "properties": {
+        "age": {
+          "type": "integer"
+        },
+        "bottom_visits": {
+          "type": "integer"
+        },
+        "box_bottom_price": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "box_return": {
+          "type": "number"
+        },
+        "box_top_price": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "box_width": {
+          "type": "number"
+        },
+        "breakout_volume_ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "clearance_day": {
+          "type": "integer"
+        },
+        "close_to_ma20": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "current_clearance": {
+          "type": "number"
+        },
+        "first_clearance": {
+          "type": "number"
+        },
+        "ma5_crossed_ma10": {
+          "default": false,
+          "type": "boolean"
+        },
+        "ma5_crossed_ma20": {
+          "default": false,
+          "type": "boolean"
+        },
+        "ma_confirmation": {
+          "anyOf": [
+            {
+              "enum": [
+                "close_above_ma20",
+                "ma5_crossed_both",
+                "both"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "minimum_clearance": {
+          "type": "number"
+        },
+        "stage": {
+          "enum": [
+            "first_close",
+            "above_box",
+            "confirmed"
+          ],
+          "type": "string"
+        },
+        "top_visits": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "stage",
+        "age",
+        "box_return",
+        "box_width",
+        "box_top_price",
+        "box_bottom_price",
+        "top_visits",
+        "bottom_visits",
+        "minimum_clearance",
+        "first_clearance",
+        "clearance_day",
+        "current_clearance",
+        "breakout_volume_ratio"
+      ],
+      "type": "object"
+    },
+    "BoxBreakoutTiming": {
+      "properties": {
+        "confirmed": {
+          "type": "integer"
+        },
+        "median_confirmation_lag": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observed": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "observed",
+        "confirmed",
+        "median_confirmation_lag"
+      ],
+      "type": "object"
+    },
     "BreadthBenchmarkPointRead": {
       "properties": {
         "changes": {
@@ -28268,6 +30023,181 @@
         "last_error",
         "created_at",
         "updated_at"
+      ],
+      "type": "object"
+    },
+    "BrokerCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "adjustment_reason": {
+          "anyOf": [
+            {
+              "maxLength": 1000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "baseline": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "borrowed": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ],
+          "default": "0"
+        },
+        "cash_adjustment": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": -1000000000000.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ],
+          "default": "0"
+        },
+        "contracts": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/FinancingContract"
+              },
+              "maxItems": 250,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "credit": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ]
+        },
+        "debt": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ]
+        },
+        "financing_limit": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "interest_paid": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ],
+          "default": "0"
+        },
+        "repaid": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ],
+          "default": "0"
+        },
+        "sellable": {
+          "additionalProperties": {
+            "maximum": 100000000.0,
+            "minimum": 0.0,
+            "type": "integer"
+          },
+          "maxProperties": 250,
+          "propertyNames": {
+            "maxLength": 80,
+            "minLength": 1
+          },
+          "type": "object"
+        },
+        "unpaid_interest": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "baseline",
+        "debt",
+        "credit",
+        "sellable"
       ],
       "type": "object"
     },
@@ -33464,6 +35394,42 @@
       ],
       "type": "object"
     },
+    "Decision": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "review",
+            "reject"
+          ],
+          "type": "string"
+        },
+        "decision_id": {
+          "anyOf": [
+            {
+              "maxLength": 36,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "note": {
+          "default": "",
+          "maxLength": 500,
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "revision",
+        "action"
+      ],
+      "type": "object"
+    },
     "DecisionCreate": {
       "additionalProperties": false,
       "properties": {
@@ -33475,6 +35441,17 @@
         "evidence_hash": {
           "pattern": "^sha256:[0-9a-f]{64}$",
           "type": "string"
+        },
+        "opportunity_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "outcome": {
           "enum": [
@@ -33591,6 +35568,16 @@
           "const": "wealth-os.decision-evidence/v1",
           "default": "wealth-os.decision-evidence/v1",
           "type": "string"
+        },
+        "opportunity": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/FrozenOpportunity"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "portfolio_id": {
           "maxLength": 36,
@@ -33873,6 +35860,17 @@
           "minLength": 1,
           "type": "string"
         },
+        "opportunity_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "portfolio_id": {
           "maxLength": 36,
           "minLength": 1,
@@ -34077,6 +36075,36 @@
         "float_ratio",
         "previous_report_on",
         "change_shares"
+      ],
+      "type": "object"
+    },
+    "EarlyUptrendTiming": {
+      "properties": {
+        "already_detected": {
+          "type": "integer"
+        },
+        "detected_later": {
+          "type": "integer"
+        },
+        "median_lead_sessions": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observed": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "observed",
+        "already_detected",
+        "detected_later",
+        "median_lead_sessions"
       ],
       "type": "object"
     },
@@ -36871,6 +38899,12 @@
           },
           "type": "array"
         },
+        "daily_evaluations": {
+          "additionalProperties": {
+            "$ref": "#/components/schemas/FactorDailySummary"
+          },
+          "type": "object"
+        },
         "entries": {
           "items": {
             "$ref": "#/components/schemas/FactorCatalogEntryRead"
@@ -37679,6 +39713,401 @@
         "status",
         "field",
         "note"
+      ],
+      "type": "object"
+    },
+    "FactorDailySummary": {
+      "properties": {
+        "checked_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "closed_through": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "coverage_rate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "covered_entity_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evaluated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evaluation_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expansion": {
+          "anyOf": [
+            {
+              "enum": [
+                "running",
+                "limited",
+                "retry"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "first_ic_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "horizon": {
+          "default": 20,
+          "type": "integer"
+        },
+        "ic": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ic_positive_ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ic_section_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ic_values": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maxItems": 24,
+          "type": "array"
+        },
+        "latest_pair_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "long_short_return": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "market_wide": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "missing_metrics": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mode": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "monotonicity": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "object_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "paired_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pearson_icir": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pool_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pool_preview": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 6,
+          "type": "array"
+        },
+        "rank_counts": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 24,
+          "type": "array"
+        },
+        "rank_dates": {
+          "items": {
+            "format": "date",
+            "type": "string"
+          },
+          "maxItems": 24,
+          "type": "array"
+        },
+        "rank_ic": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rank_ic_interval": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rank_ic_p_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rank_ic_positive_ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rank_ic_q_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rank_icir": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rank_series": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 24,
+          "type": "array"
+        },
+        "sample_end": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sample_start": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "spread_values": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maxItems": 24,
+          "type": "array"
+        },
+        "state": {
+          "enum": [
+            "available",
+            "sampled",
+            "insufficient",
+            "no_data",
+            "unsupported",
+            "pending",
+            "failed"
+          ],
+          "type": "string"
+        },
+        "top_bucket_target_turnover": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "state",
+        "checked_at"
       ],
       "type": "object"
     },
@@ -40048,6 +42477,20 @@
             }
           ]
         },
+        "expansion": {
+          "anyOf": [
+            {
+              "enum": [
+                "running",
+                "retry"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "feasibility": {
           "anyOf": [
             {
@@ -40979,6 +43422,59 @@
         "trading_access",
         "capabilities",
         "role"
+      ],
+      "type": "object"
+    },
+    "FinancingContract": {
+      "additionalProperties": false,
+      "properties": {
+        "contract_id": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "maturity": {
+          "format": "date",
+          "type": "string"
+        },
+        "opened": {
+          "format": "date",
+          "type": "string"
+        },
+        "principal": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "maximum": 1000000000000.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "active",
+            "pending",
+            "extended",
+            "rejected"
+          ],
+          "type": "string"
+        },
+        "symbol": {
+          "pattern": "^[0-9]{6}([.](SH|SZ|BJ))?$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "contract_id",
+        "symbol",
+        "opened",
+        "maturity",
+        "principal",
+        "status"
       ],
       "type": "object"
     },
@@ -42423,6 +44919,86 @@
         "market_snapshot_hash",
         "archive",
         "session_rule_hash"
+      ],
+      "type": "object"
+    },
+    "FrozenOpportunity": {
+      "additionalProperties": false,
+      "properties": {
+        "counterargument": {
+          "type": "string"
+        },
+        "event_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "falsification": {
+          "type": "string"
+        },
+        "headline": {
+          "type": "string"
+        },
+        "hypothesis_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "hypothesis_version": {
+          "type": "integer"
+        },
+        "id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "project_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "recorded_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "state": {
+          "enum": [
+            "observed",
+            "researching",
+            "confirming",
+            "review",
+            "paper",
+            "monitoring",
+            "invalidated",
+            "closed",
+            "reviewed"
+          ],
+          "type": "string"
+        },
+        "symbol": {
+          "type": "string"
+        },
+        "thesis": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "project_id",
+        "revision",
+        "headline",
+        "symbol",
+        "state",
+        "reason",
+        "recorded_at",
+        "hypothesis_id",
+        "hypothesis_version",
+        "thesis",
+        "counterargument",
+        "falsification",
+        "event_hash"
       ],
       "type": "object"
     },
@@ -52225,6 +54801,113 @@
       ],
       "type": "object"
     },
+    "Intervention": {
+      "additionalProperties": false,
+      "properties": {
+        "account_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "action": {
+          "enum": [
+            "pause",
+            "resume",
+            "configure",
+            "rebuild",
+            "adjust",
+            "skip",
+            "restore",
+            "exit",
+            "restart",
+            "switch"
+          ],
+          "type": "string"
+        },
+        "due": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "limit": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "qty": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "maxLength": 300,
+          "minLength": 1,
+          "type": "string"
+        },
+        "rules": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/LiveRules"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "strategy": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "symbol": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "version": {
+          "minimum": 1.0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "version",
+        "reason",
+        "action"
+      ],
+      "type": "object"
+    },
     "IntradayFund-Input": {
       "properties": {
         "iopv": {
@@ -55202,6 +57885,126 @@
       ],
       "type": "object"
     },
+    "LiveOpening": {
+      "additionalProperties": false,
+      "properties": {
+        "available": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cash": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ]
+        },
+        "confirmed": {
+          "const": true,
+          "type": "boolean"
+        },
+        "credit": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "debt": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ],
+          "default": "0"
+        },
+        "start_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stocks": {
+          "items": {
+            "$ref": "#/components/schemas/StartingStock"
+          },
+          "maxItems": 100,
+          "type": "array"
+        }
+      },
+      "required": [
+        "confirmed",
+        "cash"
+      ],
+      "type": "object"
+    },
+    "LiveRules": {
+      "additionalProperties": false,
+      "properties": {
+        "budget": {
+          "default": 100,
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        "days": {
+          "default": 20,
+          "maximum": 120.0,
+          "minimum": 1.0,
+          "type": "integer"
+        },
+        "loss": {
+          "default": 5,
+          "exclusiveMaximum": 100.0,
+          "exclusiveMinimum": 0.0,
+          "type": "number"
+        },
+        "take": {
+          "default": 1.5,
+          "exclusiveMinimum": 0.0,
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
     "LocalRegimeRead": {
       "properties": {
         "kind": {
@@ -55486,6 +58289,18 @@
           "minLength": 1,
           "type": "string"
         },
+        "share_quantity_delta": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "maximum": 100000000.0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "symbol": {
           "maxLength": 80,
           "minLength": 1,
@@ -55534,6 +58349,16 @@
             }
           ]
         },
+        "broker": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/BrokerCheck"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "cash_balance": {
           "anyOf": [
             {
@@ -55570,7 +58395,6 @@
             ]
           },
           "maxItems": 250,
-          "minItems": 1,
           "type": "array"
         },
         "portfolio_id": {
@@ -55579,6 +58403,18 @@
         "record_date": {
           "format": "date",
           "type": "string"
+        },
+        "replaces_trade": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -55604,6 +58440,9 @@
             {
               "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
               "type": "string"
+            },
+            {
+              "type": "null"
             }
           ]
         },
@@ -55625,6 +58464,22 @@
           "maxLength": 80,
           "minLength": 1,
           "type": "string"
+        },
+        "financing_amount": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "kind": {
           "const": "trade",
@@ -55704,6 +58559,20 @@
         "traded_at": {
           "format": "date-time",
           "type": "string"
+        },
+        "transfer_fee": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ],
+          "default": "0"
         }
       },
       "required": [
@@ -55714,8 +58583,7 @@
         "side",
         "traded_at",
         "quantity",
-        "price",
-        "available_quantity"
+        "price"
       ],
       "type": "object"
     },
@@ -56046,6 +58914,30 @@
           "default": 0,
           "type": "integer"
         },
+        "opportunities_available": {
+          "default": false,
+          "type": "boolean"
+        },
+        "rebound_rule_version": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rule_version": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "rules": {
           "items": {
             "$ref": "#/components/schemas/MarketAnomalyRuleRead"
@@ -56067,6 +58959,30 @@
           "default": 0,
           "type": "integer"
         },
+        "stock_box_breakout_analyzed": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stock_early_uptrend_analyzed": {
+          "default": 0,
+          "type": "integer"
+        },
+        "stock_rebound_analyzed": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "stock_rounding_analyzed": {
           "default": 0,
           "type": "integer"
@@ -56075,9 +58991,31 @@
           "default": 0,
           "type": "integer"
         },
+        "stock_turn_analyzed": {
+          "default": 0,
+          "type": "integer"
+        },
+        "stock_uptrend_analyzed": {
+          "default": 0,
+          "type": "integer"
+        },
         "stock_volatility_analyzed": {
           "default": 0,
           "type": "integer"
+        },
+        "stock_volume_analyzed": {
+          "default": 0,
+          "type": "integer"
+        },
+        "stock_weekly_pullback_analyzed": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "total": {
           "default": 0,
@@ -56105,6 +59043,33 @@
           "anyOf": [
             {
               "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "volume_industry_scan": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/MarketVolumeIndustryScanRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "weekly_pullback_valuation_status": {
+          "anyOf": [
+            {
+              "enum": [
+                "ok",
+                "empty",
+                "unavailable",
+                "permission",
+                "unconfigured"
+              ],
               "type": "string"
             },
             {
@@ -56169,6 +59134,64 @@
             }
           ]
         },
+        "box_breakout": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/BoxBreakout"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "box_breakout_band": {
+          "anyOf": [
+            {
+              "enum": [
+                "slow",
+                "moderate",
+                "fast"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "box_from": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "box_to": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "breakout_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "code": {
           "enum": [
             "first_limit_up",
@@ -56195,7 +59218,13 @@
             "relative_weakness",
             "board_relative_strength",
             "board_relative_weakness",
-            "index_breadth_divergence"
+            "index_breadth_divergence",
+            "range_turn_up",
+            "downtrend_rebound",
+            "sustained_uptrend",
+            "early_steady_uptrend",
+            "volume_spike_ma5",
+            "weekly_uptrend_pullback"
           ],
           "type": "string"
         },
@@ -56279,6 +59308,13 @@
             }
           ]
         },
+        "forecasts": {
+          "default": [],
+          "items": {
+            "$ref": "#/components/schemas/UptrendForecast"
+          },
+          "type": "array"
+        },
         "historical_cutoff": {
           "anyOf": [
             {
@@ -56298,6 +59334,14 @@
               "type": "null"
             }
           ]
+        },
+        "ma5_crossed_ma10": {
+          "default": false,
+          "type": "boolean"
+        },
+        "ma5_crossed_ma20": {
+          "default": false,
+          "type": "boolean"
         },
         "market_beta": {
           "anyOf": [
@@ -56362,6 +59406,63 @@
             }
           ]
         },
+        "prior_range": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rebound": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ReboundEvidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rebound_band": {
+          "anyOf": [
+            {
+              "enum": [
+                "slow",
+                "moderate",
+                "fast"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rebound_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rebound_low_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "recovered_fraction": {
           "anyOf": [
             {
@@ -56376,6 +59477,16 @@
           "anyOf": [
             {
               "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rising_days": {
+          "anyOf": [
+            {
+              "type": "integer"
             },
             {
               "type": "null"
@@ -56422,6 +59533,211 @@
             }
           ]
         },
+        "trend_days": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "trend_days_is_minimum": {
+          "default": false,
+          "type": "boolean"
+        },
+        "uptrend_advancing_blocks": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uptrend_aligned_days": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uptrend_close_to_ma20": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uptrend_context": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/MarketUptrendContextRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uptrend_daily_rate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uptrend_daily_volatility": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uptrend_max_daily_move": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uptrend_max_drawdown": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uptrend_path_efficiency": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uptrend_prior_return_20": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uptrend_prior_return_40": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uptrend_recent_daily_volatility": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uptrend_return_30": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uptrend_speed_band": {
+          "anyOf": [
+            {
+              "enum": [
+                "slow",
+                "moderate",
+                "fast"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uptrend_stage": {
+          "anyOf": [
+            {
+              "enum": [
+                "confirmed",
+                "structure_watch",
+                "pullback"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uptrend_started_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uptrend_top_two_gains_share": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uptrend_top_two_gains_share_30": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "volatility_multiple": {
           "anyOf": [
             {
@@ -56452,6 +59768,111 @@
             }
           ]
         },
+        "volume_industry": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/MarketVolumeIndustryRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "volume_industry_level_two": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/MarketVolumeIndustryRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "volume_ma20": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "volume_ma5": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "volume_price_is_low": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "volume_price_range": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/VolumePriceRange"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "volume_ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "volume_shares": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "volume_stock": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/MarketVolumeStockRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "weekly_pullback": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/WeeklyPullback"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "weekly_touch_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "window": {
           "type": "integer"
         }
@@ -56462,7 +59883,8 @@
         "scope",
         "target",
         "code",
-        "window"
+        "window",
+        "volume_price_is_low"
       ],
       "type": "object"
     },
@@ -56494,7 +59916,13 @@
             "relative_weakness",
             "board_relative_strength",
             "board_relative_weakness",
-            "index_breadth_divergence"
+            "index_breadth_divergence",
+            "range_turn_up",
+            "downtrend_rebound",
+            "sustained_uptrend",
+            "early_steady_uptrend",
+            "volume_spike_ma5",
+            "weekly_uptrend_pullback"
           ],
           "type": "string"
         },
@@ -56506,7 +59934,8 @@
             "volatility",
             "session",
             "liquidity",
-            "relative"
+            "relative",
+            "opportunity"
           ],
           "type": "string"
         },
@@ -56643,6 +60072,60 @@
         "close",
         "previous_close",
         "recent_closes"
+      ],
+      "type": "object"
+    },
+    "MarketBoxBreakoutEvaluationRead": {
+      "properties": {
+        "archived_sessions": {
+          "type": "integer"
+        },
+        "confirmation_checks": {
+          "items": {
+            "$ref": "#/components/schemas/UptrendForecastCheck"
+          },
+          "type": "array"
+        },
+        "forecasts": {
+          "items": {
+            "$ref": "#/components/schemas/UptrendForecast"
+          },
+          "type": "array"
+        },
+        "observation_checks": {
+          "items": {
+            "$ref": "#/components/schemas/UptrendForecastCheck"
+          },
+          "type": "array"
+        },
+        "recorded": {
+          "items": {
+            "$ref": "#/components/schemas/UptrendOutcomeSummary"
+          },
+          "type": "array"
+        },
+        "replay": {
+          "items": {
+            "$ref": "#/components/schemas/UptrendOutcomeSummary"
+          },
+          "type": "array"
+        },
+        "rule_version": {
+          "type": "integer"
+        },
+        "timing": {
+          "$ref": "#/components/schemas/BoxBreakoutTiming"
+        }
+      },
+      "required": [
+        "rule_version",
+        "archived_sessions",
+        "replay",
+        "recorded",
+        "forecasts",
+        "observation_checks",
+        "confirmation_checks",
+        "timing"
       ],
       "type": "object"
     },
@@ -60934,6 +64417,49 @@
       ],
       "type": "object"
     },
+    "MarketEarlyUptrendEvaluationRead": {
+      "properties": {
+        "archived_sessions": {
+          "default": 0,
+          "type": "integer"
+        },
+        "checks": {
+          "default": [],
+          "items": {
+            "$ref": "#/components/schemas/UptrendForecastCheck"
+          },
+          "type": "array"
+        },
+        "forecasts": {
+          "default": [],
+          "items": {
+            "$ref": "#/components/schemas/UptrendForecast"
+          },
+          "type": "array"
+        },
+        "recorded": {
+          "default": [],
+          "items": {
+            "$ref": "#/components/schemas/UptrendOutcomeSummary"
+          },
+          "type": "array"
+        },
+        "replay": {
+          "default": [],
+          "items": {
+            "$ref": "#/components/schemas/UptrendOutcomeSummary"
+          },
+          "type": "array"
+        },
+        "timing": {
+          "$ref": "#/components/schemas/EarlyUptrendTiming"
+        }
+      },
+      "required": [
+        "timing"
+      ],
+      "type": "object"
+    },
     "MarketEnvironmentEvidenceRead": {
       "properties": {
         "acc": {
@@ -64756,6 +68282,78 @@
       ],
       "type": "object"
     },
+    "MarketReboundEvaluationRead": {
+      "properties": {
+        "archived_sessions": {
+          "type": "integer"
+        },
+        "confirmation_checks": {
+          "items": {
+            "$ref": "#/components/schemas/UptrendForecastCheck"
+          },
+          "type": "array"
+        },
+        "forecasts": {
+          "items": {
+            "$ref": "#/components/schemas/UptrendForecast"
+          },
+          "type": "array"
+        },
+        "observation_checks": {
+          "items": {
+            "$ref": "#/components/schemas/UptrendForecastCheck"
+          },
+          "type": "array"
+        },
+        "recent_replay": {
+          "default": [],
+          "items": {
+            "$ref": "#/components/schemas/UptrendOutcomeSummary"
+          },
+          "type": "array"
+        },
+        "recent_window_from": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recorded": {
+          "items": {
+            "$ref": "#/components/schemas/UptrendOutcomeSummary"
+          },
+          "type": "array"
+        },
+        "replay": {
+          "items": {
+            "$ref": "#/components/schemas/UptrendOutcomeSummary"
+          },
+          "type": "array"
+        },
+        "rule_version": {
+          "type": "integer"
+        },
+        "timing": {
+          "$ref": "#/components/schemas/BoxBreakoutTiming"
+        }
+      },
+      "required": [
+        "rule_version",
+        "archived_sessions",
+        "replay",
+        "recorded",
+        "forecasts",
+        "observation_checks",
+        "confirmation_checks",
+        "timing"
+      ],
+      "type": "object"
+    },
     "MarketRecoveryEventRead": {
       "properties": {
         "confirmation_on": {
@@ -66948,6 +70546,164 @@
       ],
       "type": "object"
     },
+    "MarketUptrendContextRead": {
+      "properties": {
+        "benchmark_return": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "excess_return": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "gain_since_low": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "low_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "MarketUptrendEvaluationRead": {
+      "properties": {
+        "archived_sessions": {
+          "default": 0,
+          "type": "integer"
+        },
+        "as_of": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "available_sessions": {
+          "default": 0,
+          "type": "integer"
+        },
+        "breakout": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/MarketBoxBreakoutEvaluationRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "checks": {
+          "default": [],
+          "items": {
+            "$ref": "#/components/schemas/UptrendForecastCheck"
+          },
+          "type": "array"
+        },
+        "early": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/MarketEarlyUptrendEvaluationRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "forecasts": {
+          "default": [],
+          "items": {
+            "$ref": "#/components/schemas/UptrendForecast"
+          },
+          "type": "array"
+        },
+        "history_sessions": {
+          "default": 0,
+          "type": "integer"
+        },
+        "rebound": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/MarketReboundEvaluationRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recorded": {
+          "default": [],
+          "items": {
+            "$ref": "#/components/schemas/UptrendOutcomeSummary"
+          },
+          "type": "array"
+        },
+        "replay": {
+          "default": [],
+          "items": {
+            "$ref": "#/components/schemas/UptrendOutcomeSummary"
+          },
+          "type": "array"
+        },
+        "rule_version": {
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "waiting",
+            "unconfigured",
+            "ready"
+          ],
+          "type": "string"
+        },
+        "window_from": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "rule_version"
+      ],
+      "type": "object"
+    },
     "MarketValidationDecision": {
       "additionalProperties": false,
       "properties": {
@@ -67891,6 +71647,177 @@
         "expected_progress",
         "sampled_dates"
       ],
+      "type": "object"
+    },
+    "MarketVolumeIndustryRead": {
+      "properties": {
+        "analyzed_members": {
+          "type": "integer"
+        },
+        "breakout_members": {
+          "type": "integer"
+        },
+        "breakout_ratio": {
+          "type": "number"
+        },
+        "code": {
+          "type": "string"
+        },
+        "level": {
+          "default": 1,
+          "enum": [
+            1,
+            2
+          ],
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "total_members": {
+          "type": "integer"
+        },
+        "volume_ratio": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "code",
+        "name",
+        "volume_ratio",
+        "breakout_ratio",
+        "breakout_members",
+        "analyzed_members",
+        "total_members"
+      ],
+      "type": "object"
+    },
+    "MarketVolumeIndustryScanRead": {
+      "properties": {
+        "leader": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/MarketVolumeIndustryRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "market_volume_ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "price_history_unavailable": {
+          "default": 0,
+          "type": "integer"
+        },
+        "qualifying_industries": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/MarketVolumeIndustryRead"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "below_threshold",
+            "ready"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "type": "object"
+    },
+    "MarketVolumeStockRead": {
+      "properties": {
+        "dividend_yield_ttm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "float_market_cap_cny": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "gain_from_high_5d": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "gain_from_low_5d": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pe_ttm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "return_5d": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "turnover_rate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
       "type": "object"
     },
     "MarketWalkForwardStudyRead": {
@@ -70201,7 +74128,7 @@
           "items": {
             "$ref": "#/components/schemas/OpeningHolding"
           },
-          "maxItems": 20,
+          "maxItems": 100,
           "type": "array"
         },
         "reason": {
@@ -72650,6 +76577,16 @@
           "minLength": 1,
           "type": "string"
         },
+        "opportunity": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/FrozenOpportunity"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "portfolio_id": {
           "maxLength": 36,
           "minLength": 1,
@@ -74506,6 +78443,11 @@
         "batch_id": {
           "type": "string"
         },
+        "cash_adjustment": {
+          "default": "0",
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
         "cash_flows": {
           "items": {
             "$ref": "#/components/schemas/PerformanceCashFlow"
@@ -74920,6 +78862,16 @@
         "benchmark_price_return": {
           "type": "string"
         },
+        "cash_adjustment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "dividend_tax": {
           "type": "string"
         },
@@ -75015,6 +78967,90 @@
         "other_trading_fee",
         "input_hash",
         "performance_hash"
+      ],
+      "type": "object"
+    },
+    "Plan": {
+      "additionalProperties": false,
+      "properties": {
+        "cap": {
+          "default": 150,
+          "maximum": 150.0,
+          "minimum": 1.0,
+          "type": "integer"
+        },
+        "capital": {
+          "maximum": 100000000.0,
+          "minimum": 1000.0,
+          "type": "integer"
+        },
+        "confirmations": {
+          "default": 1,
+          "minimum": 1.0,
+          "type": "integer"
+        },
+        "end": {
+          "format": "date",
+          "type": "string"
+        },
+        "financing": {
+          "default": false,
+          "type": "boolean"
+        },
+        "gross_limit": {
+          "default": 150,
+          "maximum": 150.0,
+          "minimum": 1.0,
+          "type": "integer"
+        },
+        "industry_cap": {
+          "default": 150,
+          "maximum": 150.0,
+          "minimum": 1.0,
+          "type": "integer"
+        },
+        "name": {
+          "maxLength": 60,
+          "minLength": 1,
+          "type": "string"
+        },
+        "portfolio_industry": {
+          "default": 150,
+          "maximum": 150.0,
+          "minimum": 1.0,
+          "type": "integer"
+        },
+        "portfolio_stock": {
+          "default": 150,
+          "maximum": 150.0,
+          "minimum": 1.0,
+          "type": "integer"
+        },
+        "start": {
+          "format": "date",
+          "type": "string"
+        },
+        "trend": {
+          "default": false,
+          "type": "boolean"
+        },
+        "weights": {
+          "additionalProperties": {
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "type": "integer"
+          },
+          "maxProperties": 7,
+          "minProperties": 1,
+          "type": "object"
+        }
+      },
+      "required": [
+        "name",
+        "capital",
+        "weights",
+        "start",
+        "end"
       ],
       "type": "object"
     },
@@ -81061,6 +85097,109 @@
       ],
       "type": "object"
     },
+    "ReboundEvidence": {
+      "properties": {
+        "age": {
+          "type": "integer"
+        },
+        "close_to_ma10": {
+          "type": "number"
+        },
+        "close_to_ma20": {
+          "type": "number"
+        },
+        "followthrough_return": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "invalidation_price": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "low_price": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "low_sessions_ago": {
+          "type": "integer"
+        },
+        "ma5_crossed_ma10": {
+          "type": "boolean"
+        },
+        "ma5_crossed_ma20": {
+          "type": "boolean"
+        },
+        "minimum_followthrough": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "minimum_recovery": {
+          "type": "number"
+        },
+        "previous_return": {
+          "type": "number"
+        },
+        "recovery": {
+          "type": "number"
+        },
+        "stage": {
+          "enum": [
+            "observation",
+            "confirmed"
+          ],
+          "type": "string"
+        },
+        "trigger_price": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "stage",
+        "age",
+        "low_sessions_ago",
+        "previous_return",
+        "recovery",
+        "low_price",
+        "trigger_price",
+        "minimum_recovery",
+        "close_to_ma10",
+        "close_to_ma20",
+        "ma5_crossed_ma10",
+        "ma5_crossed_ma20"
+      ],
+      "type": "object"
+    },
     "ReconciliationIssueRead": {
       "properties": {
         "actual": {
@@ -84889,6 +89028,29 @@
         "email",
         "password",
         "display_name"
+      ],
+      "type": "object"
+    },
+    "RegisteredStockNameRead": {
+      "properties": {
+        "exchange": {
+          "type": "string"
+        },
+        "market": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "symbol": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "market",
+        "exchange",
+        "symbol",
+        "name"
       ],
       "type": "object"
     },
@@ -94446,6 +98608,78 @@
       ],
       "type": "object"
     },
+    "SecurityNameDirectoryRead": {
+      "properties": {
+        "fund_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fund_symbols": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "names": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "source_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_revision": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "partial",
+            "unconfigured",
+            "unavailable"
+          ],
+          "type": "string"
+        },
+        "stock_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "names"
+      ],
+      "type": "object"
+    },
     "SeedMarketReferenceResponse": {
       "properties": {
         "message": {
@@ -98921,6 +103155,126 @@
       "required": [
         "value",
         "label"
+      ],
+      "type": "object"
+    },
+    "Start": {
+      "additionalProperties": false,
+      "properties": {
+        "account_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fee_account": {
+          "default": "credit",
+          "enum": [
+            "credit",
+            "ordinary"
+          ],
+          "type": "string"
+        },
+        "mode": {
+          "const": "live",
+          "type": "string"
+        },
+        "opening": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/LiveOpening"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "phase": {
+          "default": 1,
+          "enum": [
+            1,
+            2,
+            3
+          ],
+          "type": "integer"
+        },
+        "strategy": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "mode",
+        "strategy"
+      ],
+      "type": "object"
+    },
+    "StartingStock": {
+      "additionalProperties": false,
+      "properties": {
+        "available": {
+          "anyOf": [
+            {
+              "maximum": 100000000.0,
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "bought": {
+          "format": "date",
+          "type": "string"
+        },
+        "cost": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "maximum": 1000000000000.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ]
+        },
+        "price": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "maximum": 1000000000000.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$",
+              "type": "string"
+            }
+          ]
+        },
+        "qty": {
+          "exclusiveMinimum": 0.0,
+          "maximum": 100000000.0,
+          "type": "integer"
+        },
+        "symbol": {
+          "pattern": "^[0-9]{6}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "symbol",
+        "bought",
+        "qty",
+        "cost",
+        "price"
       ],
       "type": "object"
     },
@@ -109534,6 +113888,346 @@
       ],
       "type": "object"
     },
+    "UptrendForecast": {
+      "properties": {
+        "band": {
+          "enum": [
+            "slow",
+            "moderate",
+            "fast"
+          ],
+          "type": "string"
+        },
+        "basis": {
+          "enum": [
+            "stage_speed",
+            "stage_clearance",
+            "stage"
+          ],
+          "type": "string"
+        },
+        "box_hold_probability": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expected_excess": {
+          "type": "number"
+        },
+        "expected_return": {
+          "type": "number"
+        },
+        "horizon": {
+          "type": "integer"
+        },
+        "median_return": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observed": {
+          "type": "integer"
+        },
+        "rebound_low_hold_probability": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "return_p25": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "return_p75": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "signal_days": {
+          "type": "integer"
+        },
+        "stage": {
+          "anyOf": [
+            {
+              "enum": [
+                "confirmed",
+                "structure_watch",
+                "pullback"
+              ],
+              "type": "string"
+            },
+            {
+              "enum": [
+                "breakout_observation",
+                "breakout_confirmed"
+              ],
+              "type": "string"
+            },
+            {
+              "enum": [
+                "rebound_observation",
+                "rebound_confirmed"
+              ],
+              "type": "string"
+            }
+          ]
+        },
+        "steady_probability": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "stage",
+        "band",
+        "horizon",
+        "basis",
+        "observed",
+        "signal_days",
+        "steady_probability",
+        "expected_return",
+        "expected_excess"
+      ],
+      "type": "object"
+    },
+    "UptrendForecastCheck": {
+      "properties": {
+        "baseline_brier": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "baseline_return_mae": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "brier": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "horizon": {
+          "type": "integer"
+        },
+        "observed": {
+          "type": "integer"
+        },
+        "return_mae": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "signal_days": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "horizon",
+        "observed",
+        "signal_days",
+        "brier",
+        "baseline_brier",
+        "return_mae",
+        "baseline_return_mae"
+      ],
+      "type": "object"
+    },
+    "UptrendOutcomeSummary": {
+      "properties": {
+        "box_hold_rate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "events": {
+          "type": "integer"
+        },
+        "group": {
+          "anyOf": [
+            {
+              "const": "all",
+              "type": "string"
+            },
+            {
+              "enum": [
+                "confirmed",
+                "structure_watch",
+                "pullback"
+              ],
+              "type": "string"
+            },
+            {
+              "enum": [
+                "breakout_observation",
+                "breakout_confirmed"
+              ],
+              "type": "string"
+            },
+            {
+              "enum": [
+                "rebound_observation",
+                "rebound_confirmed"
+              ],
+              "type": "string"
+            }
+          ]
+        },
+        "horizon": {
+          "type": "integer"
+        },
+        "mature": {
+          "type": "integer"
+        },
+        "mean_excess": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mean_return": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "median_drawdown": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "median_return": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observed": {
+          "type": "integer"
+        },
+        "positive_rate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rebound_low_hold_rate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "signal_days": {
+          "type": "integer"
+        },
+        "steady_rate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "group",
+        "horizon",
+        "events",
+        "mature",
+        "observed",
+        "signal_days",
+        "steady_rate",
+        "positive_rate",
+        "mean_return",
+        "median_return",
+        "mean_excess",
+        "median_drawdown"
+      ],
+      "type": "object"
+    },
     "UserRead": {
       "properties": {
         "display_name": {
@@ -110507,6 +115201,25 @@
       ],
       "type": "object"
     },
+    "VolumePriceRange": {
+      "properties": {
+        "high": {
+          "type": "number"
+        },
+        "low": {
+          "type": "number"
+        },
+        "position": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "low",
+        "high",
+        "position"
+      ],
+      "type": "object"
+    },
     "VolumePriceRuleRead": {
       "properties": {
         "code": {
@@ -110992,6 +115705,144 @@
         "missing_capabilities",
         "broker_write_capability",
         "automatic_model_adoption"
+      ],
+      "type": "object"
+    },
+    "WeeklyPullback": {
+      "properties": {
+        "close_to_support": {
+          "type": "number"
+        },
+        "long_trend_from": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "long_trend_median_gain": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "long_trend_return": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "long_trend_shape": {
+          "anyOf": [
+            {
+              "enum": [
+                "up",
+                "range"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "long_trend_weeks": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pe_ttm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pullback": {
+          "type": "number"
+        },
+        "rising_weeks": {
+          "type": "integer"
+        },
+        "stage": {
+          "enum": [
+            "observation",
+            "confirmed"
+          ],
+          "type": "string"
+        },
+        "support_period": {
+          "enum": [
+            20,
+            60
+          ],
+          "type": "integer"
+        },
+        "touch_sessions_ago": {
+          "type": "integer"
+        },
+        "week_from": {
+          "format": "date",
+          "type": "string"
+        },
+        "week_to": {
+          "format": "date",
+          "type": "string"
+        },
+        "weekly_drawdown": {
+          "type": "number"
+        },
+        "weekly_efficiency": {
+          "type": "number"
+        },
+        "weekly_ma10_to_ma20": {
+          "type": "number"
+        },
+        "weekly_ma5_to_ma10": {
+          "type": "number"
+        },
+        "weekly_return": {
+          "type": "number"
+        },
+        "weeks": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "stage",
+        "weeks",
+        "rising_weeks",
+        "weekly_return",
+        "weekly_drawdown",
+        "weekly_efficiency",
+        "weekly_ma5_to_ma10",
+        "weekly_ma10_to_ma20",
+        "week_from",
+        "week_to",
+        "support_period",
+        "close_to_support",
+        "pullback",
+        "touch_sessions_ago"
       ],
       "type": "object"
     },

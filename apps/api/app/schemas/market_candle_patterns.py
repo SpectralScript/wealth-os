@@ -1,7 +1,8 @@
 from datetime import date
 
 from pydantic import BaseModel, ConfigDict
-from wealth_quant.features.candle_patterns import CandlePattern, CandlePatternStatus
+
+from app.infrastructure.wealth_quant.contracts.market import CandlePattern, CandlePatternStatus
 
 
 class _CandlePatternRead(BaseModel):

@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { WorkspaceBoardTable } from "@/components/layout/workspace-board-table";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { FactGrid } from "@/components/ui/fact-grid";
 import { FieldGroup } from "@/components/ui/field";
 import { SelectField } from "@/components/ui/select-field";
@@ -41,11 +41,9 @@ export function MarketDirectionStockTransfer({ report, activeHorizon }: { report
   const direct = trial(period, "aggregate_ridge");
   const transferred = trial(period, "transfer_ridge");
   return <Card variant="inset" density="compact">
-    <CardHeader>
-      <CardTitle asChild><h3>M02 股票预训练研究</h3></CardTitle>
-      <CardDescription>{report.scope}</CardDescription>
-    </CardHeader>
-    <CardContent className="grid min-w-0 gap-4">
+    <CardHeading title="M02 股票预训练研究"
+      description={report.scope} />
+    <CardContent layout="grid">
       <FactGrid facts={[
         { label: "历史有报价股票", value: count.format(report.stock.stocks) },
         { label: "股票日特征", value: count.format(report.stock.rows) },

@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useId, useMemo, useState } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
@@ -129,13 +130,13 @@ export function MarketBreadthHistory({ overviewDate }: { overviewDate: string })
       </p> : null}
       <BreadthChart label="市场广度与基准联动图" plots={plots} range={timeline.extent} history={timeline.history} onDate={setDate} compact />
       {picked ? <div className="grid gap-2 border-y border-border px-4 py-3">
-        <div className="flex flex-wrap items-center gap-2">
+        <InlineGroup>
           <time dateTime={picked} className="text-sm font-medium tabular-nums">{picked}</time>
           <Button type="button" size="icon" variant="ghost" aria-label="前一交易日" className="size-7"
             disabled={index <= 0} onClick={() => setDate(dates[index - 1])}><ChevronLeft aria-hidden="true" /></Button>
           <Button type="button" size="icon" variant="ghost" aria-label="后一交易日" className="size-7"
             disabled={index >= dates.length - 1} onClick={() => setDate(dates[index + 1])}><ChevronRight aria-hidden="true" /></Button>
-        </div>
+        </InlineGroup>
         <dl aria-label="所选交易日广度" className="flex flex-wrap gap-x-5 gap-y-2 text-xs tabular-nums">
           <div><dt className="text-muted-foreground">{benchmarks[symbol]}收盘</dt>
             <dd className="mt-1 font-medium">{formatMarketNumber(lineValues[0].get(picked) ?? null)}</dd>
@@ -154,7 +155,7 @@ export function MarketBreadthHistory({ overviewDate }: { overviewDate: string })
         </dl>
       </div> : null}
       <CardContent className="grid min-w-0 gap-2 px-4 pb-4 pt-3 sm:px-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <InlineGroup justify="between">
           <h4 className="text-sm font-medium">广度观察</h4>
           <FieldGroup className="w-auto">
             <Field orientation="horizontal" className="w-auto gap-2">
@@ -167,7 +168,7 @@ export function MarketBreadthHistory({ overviewDate }: { overviewDate: string })
               </Select>
             </Field>
           </FieldGroup>
-        </div>
+        </InlineGroup>
         {chart.events.length ? <div className="min-w-0 [&>div]:max-h-64"><DataTable aria-label="市场广度背离与分化记录" rows={chart.events} pageSize={10} initialSort={{ column: 0, direction: "descending" }} resetKey={`${symbol}:${window}`}
           columns={[
             { label: "交易日", value: r => r.day },

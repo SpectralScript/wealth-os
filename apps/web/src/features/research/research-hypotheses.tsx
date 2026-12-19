@@ -4,18 +4,18 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
+import { DatePickerField } from "@/components/ui/date-picker-field";
+import { InputField, TextareaField } from "@/components/ui/input-field";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Pager } from "@/components/ui/cursor-pager";
-import { DatePicker } from "@/components/ui/date-picker";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { createRequestId } from "@/lib/api/core";
 import {
   createResearchHypothesis, falsifyResearchHypothesis, fetchResearchEvidencePage, fetchResearchHypotheses,
@@ -64,7 +64,7 @@ export function ResearchHypotheses({ access, focused, initialStrategy }: {
   access: JudgmentAccess; focused?: string; initialStrategy?: StrategyWatchCode;
 }) {
   const { id, token, canManage } = access;
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const [notice, setNotice] = useState("");
   const query = useQuery({
     queryKey: [...hypothesisKey(access), focused ? "single" : "page", focused ?? cursor],
@@ -81,21 +81,21 @@ export function ResearchHypotheses({ access, focused, initialStrategy }: {
   return (
     <Card id="hypotheses" className="scroll-mt-32">
       <CardHeader>
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <InlineGroup justify="between" spacing="default">
           <div className="min-w-0">
             <CardTitle asChild><h2>研究假设</h2></CardTitle>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <InlineGroup align="stretch">
             {focused ? <Button asChild variant="outline"><Link href={`/research/projects/${id}#hypotheses`}>查看全部假设</Link></Button> : null}
             <Button variant="outline" disabled={query.isFetching} onClick={() => void query.refetch()}>刷新假设</Button>
             {canManage ? <HypothesisDialog access={access} action={{ kind: "create", strategy: initialStrategy }} onSaved={(item) => {
               setCursor("");
               saved(item);
             }} /> : null}
-          </div>
-        </div>
+          </InlineGroup>
+        </InlineGroup>
       </CardHeader>
-      <CardContent className="flex min-w-0 flex-col gap-4">
+      <CardContent layout="stack">
         {notice ? <p role="status" className="text-sm">{notice}</p> : null}
         {query.isPending ? <LoadingState>正在读取研究假设</LoadingState> : null}
         {query.isError ? <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} /> : null}
@@ -103,7 +103,7 @@ export function ResearchHypotheses({ access, focused, initialStrategy }: {
         {page?.items.length ? <ul className="divide-y">{page.items.map((item) => (
           <HypothesisItem key={item.id} access={access} item={item} onSaved={saved} />
         ))}</ul> : null}
-        {page && !focused && (cursor || page.next_cursor) ? <Pager cursor={cursor} next={page.next_cursor} onChange={setCursor} disabled={query.isFetching} /> : null}
+        {page && !focused && (cursor || page.next_cursor) ? <Pager label="研究假设" path={cursorPath} next={page.next_cursor} onChange={setCursor} disabled={query.isFetching} /> : null}
       </CardContent>
     </Card>
   );
@@ -116,11 +116,11 @@ function HypothesisItem({ access, item, onSaved }: {
   const canDispose = access.canManage && (item.status === "active" || item.status === "expired");
   return (
     <li className="flex min-w-0 flex-col gap-3 py-4">
-      <div className="flex flex-wrap items-center gap-2">
+      <InlineGroup>
         <h3 className="break-words font-semibold">{item.title}</h3>
         <Badge variant="outline">第 {item.version} 版</Badge>
         <Badge variant={item.status === "falsified" ? "destructive" : "secondary"}>{statuses[item.status]}</Badge>
-      </div>
+      </InlineGroup>
       <p className="whitespace-pre-wrap break-words text-sm">{item.statement}</p>
       <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
         <div className="min-w-0"><dt className="text-muted-foreground">证伪条件</dt><dd className="whitespace-pre-wrap break-words">{item.falsification}</dd></div>
@@ -138,7 +138,7 @@ function HypothesisItem({ access, item, onSaved }: {
       {item.reversal_review ? <ReversalSummary access={access} versionId={item.id} review={item.reversal_review} /> : null}
       {item.recovery_review ? <MarketRecoverySummary access={access} versionId={item.id} review={item.recovery_review} /> : null}
       {item.rotation_review ? <SectorRotationSummary access={access} versionId={item.id} review={item.rotation_review} /> : null}
-      <div className="flex flex-wrap gap-2">
+      <InlineGroup align="stretch">
         {item.basis_evidence_id ? <Button asChild size="sm" variant="outline"><Link href={`${base}?evidence=${item.basis_evidence_id}#evidence`}>查看版本依据</Link></Button> : null}
         {item.disposal_evidence_id ? <Button asChild size="sm" variant="outline"><Link href={`${base}?evidence=${item.disposal_evidence_id}#evidence`}>查看处置依据</Link></Button> : null}
         {item.predecessor_id ? <Button asChild size="sm" variant="outline"><Link href={`${base}?hypothesis=${item.predecessor_id}#hypotheses`}>查看上一版</Link></Button> : null}
@@ -147,7 +147,7 @@ function HypothesisItem({ access, item, onSaved }: {
           <HypothesisDialog access={access} action={{ kind: "supersede", version: item }} onSaved={onSaved} />
           <HypothesisDialog access={access} action={{ kind: "falsify", version: item }} onSaved={onSaved} />
         </> : null}
-      </div>
+      </InlineGroup>
     </li>
   );
 }
@@ -192,7 +192,7 @@ function HypothesisForm({ access, action, onSaved }: {
   const strategy = action.kind === "create" ? action.strategy : undefined;
   const [deadline, setDeadline] = useState("");
   const [evidence, setEvidence] = useState("");
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const [key] = useState(createRequestId);
   const [plan, setPlan] = useState(emptyPlan);
   const [fundamentals, setFundamentals] = useState(() => {
@@ -305,14 +305,10 @@ function HypothesisForm({ access, action, onSaved }: {
     <form onSubmit={submit} className="flex flex-col gap-4">
       <FieldGroup className="gap-4">
         {changesDefinition ? <>
-          <Field><FieldLabel htmlFor="hypothesis-title">假设标题</FieldLabel>
-            <Input id="hypothesis-title" name="title" defaultValue={previous?.title} required maxLength={160} disabled={command.isPending} /></Field>
-          <Field><FieldLabel htmlFor="hypothesis-statement">假设陈述</FieldLabel>
-            <Textarea id="hypothesis-statement" name="statement" defaultValue={previous?.statement} required maxLength={1000} disabled={command.isPending} /></Field>
-          <Field><FieldLabel htmlFor="hypothesis-condition">证伪条件</FieldLabel>
-            <Textarea id="hypothesis-condition" name="falsification" defaultValue={previous?.falsification} required maxLength={1000} disabled={command.isPending} /></Field>
-          <Field><FieldLabel htmlFor="hypothesis-end">检验期限（北京时间日末）</FieldLabel>
-            <DatePicker id="hypothesis-end" aria-label="检验期限（北京时间日末）" value={deadline} onChange={setDeadline} disabled={command.isPending} /></Field>
+          <InputField label="假设标题" id="hypothesis-title" name="title" defaultValue={previous?.title} required maxLength={160} disabled={command.isPending} />
+          <TextareaField label="假设陈述" id="hypothesis-statement" name="statement" defaultValue={previous?.statement} required maxLength={1000} disabled={command.isPending} />
+          <TextareaField label="证伪条件" id="hypothesis-condition" name="falsification" defaultValue={previous?.falsification} required maxLength={1000} disabled={command.isPending} />
+          <DatePickerField label="检验期限（北京时间日末）" id="hypothesis-end" aria-label="检验期限（北京时间日末）" value={deadline} onChange={setDeadline} disabled={command.isPending} />
           <ValidationPlanFields token={token} owner={access.owner} draft={plan} onChange={setPlan} disabled={command.isPending} />
           <Field><FieldLabel htmlFor="hypothesis-family">研究方向</FieldLabel>
             <Select value={family} onValueChange={(value) => setFamily(value as typeof family)} disabled={command.isPending}>
@@ -370,13 +366,12 @@ function HypothesisForm({ access, action, onSaved }: {
           {source.isPending ? <LoadingState inline>正在读取证据</LoadingState> : null}
           {source.isError ? <ApiErrorAlert error={source.error} onRetry={() => void source.refetch()} /> : null}
           {source.data && !available.length ? <p className="text-sm text-muted-foreground">本页没有来源可用的证据。可以翻页或先登记证据。</p> : null}
-          {source.data && (cursor || source.data.next_cursor) ? <Pager cursor={cursor} next={source.data.next_cursor} onChange={(value) => {
+          {source.data && (cursor || source.data.next_cursor) ? <Pager label="研究证据" path={cursorPath} next={source.data.next_cursor} onChange={(value) => {
             setEvidence("");
             setCursor(value);
           }} disabled={command.isPending || source.isFetching} /> : null}
         </Field>
-        {action.kind !== "create" ? <Field><FieldLabel htmlFor="hypothesis-reason">处置原因</FieldLabel>
-          <Textarea id="hypothesis-reason" name="reason" required maxLength={1000} disabled={command.isPending} /></Field> : null}
+        {action.kind !== "create" ? <TextareaField label="处置原因" id="hypothesis-reason" name="reason" required maxLength={1000} disabled={command.isPending} /> : null}
       </FieldGroup>
       {command.isError ? <ApiErrorAlert error={command.error} /> : null}
       <Button type="submit" variant={action.kind === "falsify" ? "destructive" : "default"} className="w-fit" disabled={command.isPending || !canSave}>

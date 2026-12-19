@@ -1,12 +1,13 @@
 "use client";
 
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useId, useState } from "react";
 
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
-import { Pager } from "@/components/ui/cursor-pager";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -36,7 +37,7 @@ export function AttachFactorReport({ runId, token, title }: { runId: string; tok
 function ProjectPicker({ owner, runId, token, title }: { owner: string; runId: string; token: string; title: string }) {
   const queryClient = useQueryClient();
   const selectorId = useId();
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const [selected, setSelected] = useState("");
   const projects = useQuery({
     queryKey: ["research-projects", owner, cursor],
@@ -52,12 +53,12 @@ function ProjectPicker({ owner, runId, token, title }: { owner: string; runId: s
   const canPage = Boolean(cursor || projects.data?.next_cursor);
 
   if (save.isSuccess) return (
-    <div className="flex flex-col gap-3">
+    <ContentLayout spacing="compact">
       <p role="status" className="text-sm">
         {save.data.state === "available" ? "这份量化引用已保存。" : "项目已有该引用，当前不可用。请前往项目核对引用状态。"}
       </p>
       <Button asChild className="self-start"><Link href={`/research/projects/${encodeURIComponent(save.variables)}#references`}>查看项目中的引用</Link></Button>
-    </div>
+    </ContentLayout>
   );
 
   return (
@@ -87,7 +88,7 @@ function ProjectPicker({ owner, runId, token, title }: { owner: string; runId: s
         </FieldGroup>
       ) : null}
       {projects.data && canPage ? (
-        <Pager cursor={cursor} next={projects.data.next_cursor} disabled={projects.isFetching || save.isPending}
+        <Pager label="研究项目" path={cursorPath} next={projects.data.next_cursor} disabled={projects.isFetching || save.isPending}
           onChange={(next) => { setSelected(""); save.reset(); setCursor(next); }} />
       ) : null}
       {save.isError ? <ApiErrorAlert error={save.error} /> : null}

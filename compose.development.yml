@@ -9,6 +9,13 @@ x-source-environment: &source-environment
   UV_NO_SYNC: "true"
   WEALTH_QUANT_SOURCE_ROOT: /wealth-quant
 
+x-source-volumes: &source-volumes
+  - ./apps/api:/app/apps/api
+  - api_source_venv:/app/infra/quant-development/.venv
+  - ./infra/quant-development/pyproject.toml:/app/infra/quant-development/pyproject.toml:ro
+  - ./infra/quant-development/uv.lock:/app/infra/quant-development/uv.lock:ro
+  - ${WEALTH_QUANT_SOURCE_ROOT:-../wealth-quant}:/wealth-quant:ro
+
 x-dev-source-credential: &dev-source-credential
   DATA_SOURCE_CREDENTIAL_SECRET: wealth-os-development-data-source-secret
 
@@ -45,12 +52,11 @@ services:
       - "${API_PORT:-8000}:8000"
     environment:
       <<: [*source-environment, *dev-source-credential]
-    volumes:
-      - ./apps/api:/app/apps/api
-      - api_source_venv:/app/infra/quant-development/.venv
-      - ${WEALTH_QUANT_SOURCE_ROOT:-../wealth-quant}:/wealth-quant:ro
+    volumes: *source-volumes
 
   research-worker:
+    # 热更新时回收旧 Celery 进程遗留的子进程，避免占满 PID 配额。
+    init: true
     build: *source-build
     environment:
       <<: [*source-environment, *dev-source-credential]
@@ -66,14 +72,34 @@ services:
         "python",
         "--sigint-timeout",
         "20",
-        "celery -A app.workers.celery_app:celery_app worker --loglevel=INFO --queues=${CELERY_RESEARCH_QUEUE:-research} --concurrency=1 --hostname=research@%h",
+        "celery -A app.workers.celery_app:celery_app worker --loglevel=INFO --queues=${CELERY_RESEARCH_QUEUE:-research} --concurrency=${CELERY_RESEARCH_CONCURRENCY:-2} --max-memory-per-child=524288 --hostname=research@%h",
         "/app/apps/api/app",
         "/wealth-quant/src",
       ]
-    volumes:
-      - ./apps/api:/app/apps/api
-      - api_source_venv:/app/infra/quant-development/.venv
-      - ${WEALTH_QUANT_SOURCE_ROOT:-../wealth-quant}:/wealth-quant:ro
+    volumes: *source-volumes
+
+  signal-worker:
+    init: true
+    build: *source-build
+    environment:
+      <<: [*source-environment, *dev-source-credential]
+    command:
+      [
+        "uv",
+        "run",
+        "--no-sync",
+        "watchfiles",
+        "--target-type",
+        "command",
+        "--filter",
+        "python",
+        "--sigint-timeout",
+        "20",
+        "celery -A app.workers.celery_app:celery_app worker --loglevel=INFO --queues=${CELERY_RESEARCH_QUEUE:-research}.signals --concurrency=${CELERY_SIGNAL_CONCURRENCY:-2} --hostname=signals@%h",
+        "/app/apps/api/app",
+        "/wealth-quant/src",
+      ]
+    volumes: *source-volumes
 
   research-scheduler:
     build: *source-build
@@ -90,10 +116,7 @@ services:
         "--loglevel=INFO",
         "--schedule=/tmp/celerybeat-schedule",
       ]
-    volumes:
-      - ./apps/api:/app/apps/api
-      - api_source_venv:/app/infra/quant-development/.venv
-      - ${WEALTH_QUANT_SOURCE_ROOT:-../wealth-quant}:/wealth-quant:ro
+    volumes: *source-volumes
 
   data-worker:
     build: *source-build
@@ -111,10 +134,7 @@ services:
         "--concurrency=1",
         "--hostname=data@%h",
       ]
-    volumes:
-      - ./apps/api:/app/apps/api
-      - api_source_venv:/app/infra/quant-development/.venv
-      - ${WEALTH_QUANT_SOURCE_ROOT:-../wealth-quant}:/wealth-quant:ro
+    volumes: *source-volumes
     environment:
       <<: [*source-environment, *dev-source-credential]
 
@@ -133,10 +153,7 @@ services:
         "--loglevel=INFO",
         "--schedule=/tmp/data-celerybeat-schedule",
       ]
-    volumes:
-      - ./apps/api:/app/apps/api
-      - api_source_venv:/app/infra/quant-development/.venv
-      - ${WEALTH_QUANT_SOURCE_ROOT:-../wealth-quant}:/wealth-quant:ro
+    volumes: *source-volumes
 
   web:
     build:

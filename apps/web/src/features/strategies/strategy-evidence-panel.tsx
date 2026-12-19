@@ -1,12 +1,15 @@
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
+import { FactGrid } from "@/components/ui/fact-grid";
+import { InlineGroup } from "@/components/layout/inline-group";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Pager } from "@/components/ui/cursor-pager";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
@@ -58,7 +61,7 @@ export function StrategyEvidencePanel({ token, owner, version }: {
 }
 
 function EvidenceReview({ token, owner, id }: { token: string; owner: string; id: string }) {
-  const [before, setBefore] = useState("");
+  const [before, setBefore, beforePath] = useCursorPager();
   const [editing, setEditing] = useState(false);
   const [showCertification, setShowCertification] = useState(false);
   const restoreEditFocus = useRef(false);
@@ -88,10 +91,10 @@ function EvidenceReview({ token, owner, id }: { token: string; owner: string; id
   );
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <ContentLayout>
+      <InlineGroup justify="between">
         <Badge variant={data.status === "candidate" ? "default" : "secondary"}>{statusLabels[data.status]}</Badge>
-        <div className="flex flex-wrap gap-2">
+        <InlineGroup align="stretch">
           <Button type="button" variant="outline" disabled={review.isFetching} onClick={() => void review.refetch()}>
             刷新证据
           </Button>
@@ -107,8 +110,8 @@ function EvidenceReview({ token, owner, id }: { token: string; owner: string; id
           }}>
             {current ? "更新复核" : "建立复核"}
           </Button> : null}
-        </div>
-      </div>
+        </InlineGroup>
+      </InlineGroup>
       {showCertification ? <CertificationPanel token={token} id={id} data={data}
         onSaved={() => void review.refetch()} /> : <>
         {current ? <ReviewSummary revision={current} /> : (
@@ -119,10 +122,10 @@ function EvidenceReview({ token, owner, id }: { token: string; owner: string; id
             const finding = current?.findings.find((item) => item.check.stage === stage.stage);
             return (
               <li className="flex min-w-0 flex-col gap-1.5 py-2" key={stage.stage}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <InlineGroup justify="between">
                   <span className="text-sm font-medium">{stageLabels[stage.stage]}</span>
                   <Badge variant={stage.outcome === "failed" ? "destructive" : "outline"}>{stageStatus[stage.outcome]}</Badge>
-                </div>
+                </InlineGroup>
                 {current && finding ? (
                   <Link className="w-fit break-words text-sm underline underline-offset-4"
                     href={`/research/projects/${current.assessment.project_id}?conclusion=${finding.check.conclusion_id}#conclusions`}>
@@ -144,10 +147,10 @@ function EvidenceReview({ token, owner, id }: { token: string; owner: string; id
             {data.edge_layers.map((layer) => {
               const check = current?.assessment.edge_hypothesis?.checks.find((item) => item.layer === layer.layer);
               return <li className="flex min-w-0 flex-col gap-1.5 py-2" key={layer.layer}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <InlineGroup justify="between">
                   <span className="text-sm font-medium">{edgeLayerLabels[layer.layer]}</span>
                   <Badge variant={layer.outcome === "failed" ? "destructive" : "outline"}>{stageStatus[layer.outcome]}</Badge>
-                </div>
+                </InlineGroup>
                 {current && check && layer.conclusion_title ? <Link className="w-fit break-words text-sm underline underline-offset-4"
                   href={`/research/projects/${current.assessment.project_id}?conclusion=${check.conclusion_id}#conclusions`}>
                   {layer.conclusion_title}
@@ -162,12 +165,12 @@ function EvidenceReview({ token, owner, id }: { token: string; owner: string; id
             <Separator />
             <h3 className="text-sm font-medium">历史复核</h3>
             {data.history.map((revision) => <ReviewSummary key={revision.revision} revision={revision} history />)}
-            {before || data.next_before ? <Pager cursor={before} next={data.next_before?.toString() ?? null}
+            {before || data.next_before ? <Pager label="策略证据" path={beforePath} next={data.next_before?.toString() ?? null}
               onChange={setBefore} disabled={review.isFetching} /> : null}
           </section>
         ) : null}
       </>}
-    </div>
+    </ContentLayout>
   );
 }
 
@@ -194,7 +197,7 @@ function EdgeSummary({ hypothesis, history }: { hypothesis: EdgeHypothesis; hist
   const fields = Object.keys(edgeConditionLabels) as (keyof EdgeConditions)[];
   return <details className="text-sm">
     <summary className="cursor-pointer font-medium">{revenueLabels[hypothesis.revenue_source]} · 查看交易条件</summary>
-    <dl className="mt-2 grid min-w-0 gap-3 sm:grid-cols-2">
+    <FactGrid columns={2} className="mt-2 gap-3">
       {fields.map((key) => <div key={key}>
         <dt className="font-medium">{edgeConditionLabels[key]}</dt>
         <dd className="whitespace-pre-wrap break-words text-muted-foreground">{hypothesis.conditions[key]}</dd>
@@ -203,7 +206,7 @@ function EdgeSummary({ hypothesis, history }: { hypothesis: EdgeHypothesis; hist
         <dt className="font-medium">比较基准</dt>
         <dd className="whitespace-pre-wrap break-words text-muted-foreground">{hypothesis.benchmark}</dd>
       </div>
-    </dl>
+    </FactGrid>
     {history ? <ul className="mt-2 grid gap-1 text-muted-foreground">
       {hypothesis.checks.map(({ layer, outcome }) => <li key={layer}>{edgeLayerLabels[layer]} · {outcomeLabels[outcome]}</li>)}
     </ul> : null}

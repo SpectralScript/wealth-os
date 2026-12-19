@@ -43,3 +43,8 @@ export const reverseStatement = (token: string, batch: Batch, decision: FactDeci
   putJson<BatchDetail, FactDecision>(
     `/api/v1/external-facts/${encodeURIComponent(batch.id)}/reversal?${scope(batch.portfolio_id, batch.account_id)}`, decision, token,
   );
+export const withdrawStatement = (token: string, batch: Batch) =>
+  putJson<BatchDetail, OpenApiSchemas["FactReviewVersion"]>(
+    `/api/v1/external-facts/${encodeURIComponent(batch.id)}/withdraw?${scope(batch.portfolio_id, batch.account_id)}`,
+    { expected_version: batch.review_version }, token,
+  );

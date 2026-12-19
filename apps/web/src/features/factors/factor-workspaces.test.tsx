@@ -7,9 +7,12 @@ import type { OpenApiSchemas } from "@/types/openapi.generated";
 
 import { parseFactorCatalogQuery } from "./factor-catalog-query";
 import { FactorCatalogWorkspace } from "./factor-catalog-workspace";
+import { FactorResearchCards } from "./factor-research-cards";
+import { factorFraction } from "./factor-formula";
 import { FactorDetailWorkspace } from "./factor-detail-workspace";
 
-const mocks = vi.hoisted(() => ({ catalog: vi.fn(), detail: vi.fn(), configurations: vi.fn(), select: vi.fn(), publication: vi.fn(), publications: vi.fn(), preview: vi.fn(), runs: vi.fn(), runDetail: vi.fn(), runResult: vi.fn(), role: "viewer" }));
+const mocks = vi.hoisted(() => ({ cards: vi.fn(), catalog: vi.fn(), detail: vi.fn(), configurations: vi.fn(), select: vi.fn(), publication: vi.fn(), publications: vi.fn(), preview: vi.fn(), runs: vi.fn(), runDetail: vi.fn(), runResult: vi.fn(), role: "viewer" }));
+vi.mock("@/lib/api/advantage-research", () => ({ fetchFactorResearchCards: mocks.cards }));
 vi.mock("@/lib/api/program-runs", () => ({ fetchRuns: mocks.runs, fetchRunDetail: mocks.runDetail, readRunResult: mocks.runResult }));
 vi.mock("@/features/auth/session-context", () => ({
   useSession: () => ({ accessToken: "viewer-token", user: { id: "viewer", roles: [mocks.role] } }),
@@ -93,8 +96,12 @@ const detail: OpenApiSchemas["FactorDetailRead"] = {
   invalidation_conditions: [],
 };
 
-function detailView(name: string) {
-  return view(<FactorDetailWorkspace name={name} onSelect={mocks.select} onClose={vi.fn()} onRestoreFocus={vi.fn()} />);
+function openDefinition() {
+  fireEvent.mouseDown(screen.getByRole("tab", { name: "因子说明" }), { button: 0 });
+}
+
+function detailView(name: string, summaries?: Record<string, OpenApiSchemas["FactorDailySummary"]>) {
+  return view(<FactorDetailWorkspace summaries={summaries} name={name} onSelect={mocks.select} onClose={vi.fn()} onRestoreFocus={vi.fn()} />);
 }
 
 function view(element: ReactNode) {
@@ -132,6 +139,7 @@ describe("因子目录和详情", () => {
     expect((await screen.findByRole("link", { name: availableLabel })).getAttribute("href")).toBe("/quant/factors?factor=security.value.book_to_price");
     fireEvent.change(screen.getByRole("searchbox", { name: "搜索因子" }), { target: { value: "报告期" } });
     expect(screen.queryByRole("link", { name: availableLabel })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "全部列" }));
     expect(screen.getByText(blocked.availability_reason)).toBeTruthy();
     fireEvent.change(screen.getByRole("searchbox", { name: "搜索因子" }), { target: { value: "未匹配" } });
     expect(await screen.findByText("没有符合条件的因子")).toBeTruthy();
@@ -192,11 +200,26 @@ describe("因子目录和详情", () => {
   it("展示受限原因、报告期依赖和未声明单位", async () => {
     detailView(blocked.name);
     expect(await screen.findByRole("heading", { name: "REPORT_FACTOR · 报告期因子" })).toBeTruthy();
+    openDefinition();
     expect(await screen.findByText(blocked.availability_reason)).toBeTruthy();
     expect(screen.getByText("未注明")).toBeTruthy();
     fireEvent.mouseDown(screen.getByRole("tab", { name: "数据依赖" }), { button: 0 });
     expect(within(screen.getByRole("table", { name: "因子依赖" })).getByText("报告期")).toBeTruthy();
     expect(within(screen.getByRole("table", { name: "因子依赖" })).getByText("declared_input")).toBeTruthy();
+  });
+
+  it("按标准数据筛选依赖，联动字段频率和明细", async () => {
+    mocks.detail.mockResolvedValue({ ...detail, dependencies: [...detail.dependencies,
+      { column: "close", frequency: "daily", sources: ["stock_prices"], observation_lag_sessions: 0 }] });
+    detailView(blocked.name);
+    fireEvent.mouseDown(await screen.findByRole("tab", { name: "数据依赖" }), { button: 0 });
+    fireEvent.click(await screen.findByRole("button", { name: /stock_prices/ }));
+    const chart = within(screen.getByRole("figure", { name: "字段频率分布" }));
+    expect(chart.getByText("日频")).toBeTruthy();
+    expect(chart.queryByText("报告期")).toBeNull();
+    expect(within(screen.getByRole("table", { name: "因子依赖" })).queryByText("declared_input")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /全部字段/ }));
+    expect(chart.getByText("报告期")).toBeTruthy();
   });
 
   it("展示计算窗口与候选预测周期，研究阶段使用独立的生命周期入口", async () => {
@@ -212,6 +235,7 @@ describe("因子目录和详情", () => {
       },
     });
     detailView(blocked.name);
+    openDefinition();
     expect(await screen.findByText("定义与观察规则")).toBeTruthy();
     expect(screen.getByRole("tab", { name: "生命周期" })).toBeTruthy();
     expect(screen.getByText("条件性")).toBeTruthy();
@@ -220,6 +244,63 @@ describe("因子目录和详情", () => {
     expect(screen.getByText("保留缺失")).toBeTruthy();
     fireEvent.mouseDown(screen.getByRole("tab", { name: "数据依赖" }), { button: 0 });
     expect(screen.getByText("fixed_intermediate")).toBeTruthy();
+  });
+
+  it("默认只读近期截面，区分全期方向和近期正值占比，支持键盘查看零值", async () => {
+    mocks.detail.mockResolvedValue({ ...detail, factor: available, coverage: bp });
+    detailView(available.name, { [available.name]: {
+      state: "sampled", checked_at: "2026-12-11T17:30:00+08:00", mode: "cross_section",
+      rank_ic: -0.2, rank_series: [-0.1, 0, 0.1, 0.2], rank_ic_positive_ratio: 0.3,
+      missing_metrics: ["monotonicity"], pearson_icir: 0, rank_ic_interval: [-0.4, 0.1], rank_ic_q_value: 0.025,
+    } });
+    const plot = await screen.findByRole("slider", { name: "查看截面 Rank IC" });
+    expect(screen.getByText("与全期反向")).toBeTruthy();
+    expect(screen.getByText("缺少分组单调性，不计为零。")).toBeTruthy();
+    expect(screen.getByText("全期 ICIR（未年化）").nextElementSibling?.textContent).toBe("0");
+    expect(screen.getByText("跨周期校正 q 值").nextElementSibling?.textContent).toBe("0.025");
+    expect(screen.getByText("-0.4 至 0.1")).toBeTruthy();
+    expect(screen.getByText("近期正值占比").nextElementSibling?.textContent).toBe("50%");
+    expect(within(screen.getByRole("figure", { name: "近期方向分布" })).getAllByText("25%")).toHaveLength(2);
+    expect(screen.getByText("全期正值占比").nextElementSibling?.textContent).toBe("30%");
+    expect(screen.queryByText("定义与观察规则")).toBeNull();
+    fireEvent.keyDown(plot, { key: "Home" });
+    fireEvent.keyDown(plot, { key: "ArrowRight" });
+    expect(plot.getAttribute("aria-valuetext")).toBe("第 2 个截面，Rank IC 0");
+    expect(mocks.preview).not.toHaveBeenCalled();
+  });
+
+  it("缩短回看范围时只改变近期统计，保留预测周期和全期结果", async () => {
+    mocks.detail.mockResolvedValue({ ...detail, factor: available, coverage: bp });
+    detailView(available.name, { [available.name]: {
+      state: "available", checked_at: "2026-12-11T17:30:00+08:00", mode: "cross_section",
+      rank_ic: 0.02, rank_series: [-1, -1, -1, -1, -1, 0, 0.1, 0.2, 0.3, 0.4],
+      ic_values: [1, 1, 1, 1, 1, 0, null, -0.2, 0.1, -0.3],
+      spread_values: [0, 0, 0, 0, 0, 0, 0.02, null, null, null],
+    } });
+    fireEvent.click(await screen.findByRole("button", { name: "近 5 期" }));
+    expect(screen.getByText("近期正值占比").nextElementSibling?.textContent).toBe("80%");
+    expect(screen.getByText("近期 Rank IC 均值").nextElementSibling?.textContent).toBe("0.2");
+    expect(screen.getByText("近期 IC 均值").nextElementSibling?.textContent).toBe("-0.1");
+    expect(screen.getByText("高低组平均收益差").nextElementSibling?.textContent).toBe("1%");
+    expect(screen.getByText("2 / 5 个有效截面")).toBeTruthy();
+    expect(screen.getByText(/预测未来 20 个交易日/)).toBeTruthy();
+    expect(screen.getByText("0.02")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "近 10 期" }));
+    expect(screen.getByText("近期正值占比").nextElementSibling?.textContent).toBe("40%");
+    expect(screen.getByText("近期 Rank IC 均值").nextElementSibling?.textContent).toBe("-0.4");
+    expect(mocks.preview).not.toHaveBeenCalled();
+  });
+
+  it("时序报告只展示时序相关和样本信息", async () => {
+    mocks.detail.mockResolvedValue({ ...detail, factor: available, coverage: bp });
+    detailView(available.name, { [available.name]: {
+      state: "available", checked_at: "2026-12-11T17:30:00+08:00", mode: "time_series", rank_ic: 0,
+    } });
+    expect(await screen.findByText("Spearman 相关")).toBeTruthy();
+    expect(screen.getByText("Spearman 相关").nextElementSibling?.textContent).toBe("0");
+    expect(screen.getByRole("figure", { name: "时序相关对比" })).toBeTruthy();
+    expect(screen.queryByText("最新 Rank IC")).toBeNull();
+    expect(mocks.preview).not.toHaveBeenCalled();
   });
 
   it("首次进入因子评估时自动计算，短时间切换标签复用结果", async () => {
@@ -234,7 +315,7 @@ describe("因子目录和详情", () => {
     fireEvent.mouseDown(screen.getByRole("tab", { name: "因子评估" }), { button: 0 });
     expect(await screen.findByText("缺少评估所需的标准数据")).toBeTruthy();
     expect(screen.getByText(/缺少标准数据 daily_indicators/)).toBeTruthy();
-    fireEvent.mouseDown(screen.getByRole("tab", { name: "概览" }), { button: 0 });
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "近期表现" }), { button: 0 });
     fireEvent.mouseDown(screen.getByRole("tab", { name: "因子评估" }), { button: 0 });
     expect(mocks.publications).not.toHaveBeenCalled();
     expect(mocks.preview).toHaveBeenCalledTimes(1);
@@ -289,15 +370,25 @@ describe("因子目录和详情", () => {
     expect(screen.getByRole("figure", { name: "因子与远期收益" })).toBeTruthy();
     fireEvent.mouseDown(analysisTabs.getByRole("tab", { name: "验证证据" }), { button: 0 });
     expect(screen.getByText("已排除问题样本")).toBeTruthy();
+    expect(screen.getByRole("figure", { name: "证据覆盖分布" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^已有证据/ }));
+    expect(screen.queryByRole("button", { name: "增量贡献" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "因子预测力" }));
+    expect(screen.getByText(/使用可知因子值和已成熟/)).toBeTruthy();
     expect(screen.getByText(/最近成熟样本 2026-09-01/)).toBeTruthy();
     expect(screen.getByText("查看因子值曲线与明细")).toBeTruthy();
     expect(mocks.preview).toHaveBeenCalledTimes(1);
     expect(mocks.publications).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText("查看已发布历史报告"));
     expect(await screen.findByText("留出样本 Rank IC")).toBeTruthy();
+    expect(screen.queryByText("动态评估")).toBeNull();
     expect(screen.getAllByText("有效配对数").map((item) => item.nextElementSibling?.textContent)).toContain("8");
     expect(screen.getByRole("button", { name: "下载研究报告" })).toBeTruthy();
     expect(mocks.publication).toHaveBeenCalledWith("viewer-token", "study", header.id, expect.any(AbortSignal));
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "近期表现" }), { button: 0 });
+    fireEvent.click(screen.getByRole("button", { name: "查看多周期评估" }));
+    expect(await screen.findByRole("heading", { name: "动态评估" })).toBeTruthy();
+    expect(screen.queryByText("留出样本 Rank IC")).toBeNull();
     expect(mocks.preview).toHaveBeenCalledTimes(1);
   });
 
@@ -315,6 +406,68 @@ describe("因子目录和详情", () => {
     rerender(scene(true));
     fireEvent.mouseDown(await screen.findByRole("tab", { name: "因子评估" }), { button: 0 });
     await waitFor(() => expect(mocks.preview).toHaveBeenCalledTimes(2));
+  });
+
+  it("多周期趋势对齐观测日，保留零值与未成熟空档，查看早期样本时定位矩阵页", async () => {
+    mocks.detail.mockResolvedValue({ ...detail, factor: available, coverage: bp });
+    const days = ["12", "13", "14", "15", "16", "19"].map((day) => `2026-10-${day}`);
+    const series = (horizon: number, dates: string[]) => ({
+      mode: "cross_section", horizon, rank_ic: 0.1, paired_count: 20,
+      ic_series: dates.map((cross_section, i) => ({ cross_section, rank_ic: i ? 0.1 : 0, ic: -0.2, observation_count: 10 })),
+    });
+    mocks.preview.mockResolvedValue({
+      state: "available", rows: [], scope: { object_type: "stock", start: days[0], end: "2026-11-30", symbols: ["600005.SH"] },
+      evaluation: series(20, days.slice(0, 1)), horizon_views: [series(5, days)],
+    });
+    detailView(available.name);
+    fireEvent.mouseDown(await screen.findByRole("tab", { name: "因子评估" }), { button: 0 });
+    expect(await screen.findByRole("region", { name: "Rank IC 多周期趋势" }, { timeout: 4000 })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /查看 2026-10-12 未来 20 日 Rank IC 明细，0/ })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "因子观测日" }), { key: "ArrowDown" });
+    fireEvent.click(await screen.findByRole("option", { name: days[5] }));
+    expect(screen.getByRole("button", { name: /查看 2026-10-19 未来 20 日/ }).hasAttribute("disabled")).toBe(true);
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "截面指标" }), { key: "ArrowDown" });
+    fireEvent.click(await screen.findByRole("option", { name: "IC" }));
+    expect(await screen.findByRole("region", { name: "IC 多周期趋势" })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "因子观测日" }), { key: "ArrowDown" });
+    fireEvent.click(await screen.findByRole("option", { name: days[0] }));
+    fireEvent.click(screen.getByRole("button", { name: /查看 2026-10-12 未来 5 日 IC 明细，-0.2/ }));
+    expect(screen.getByRole("button", { name: /2026-10-12，未来 5 日，IC -0.2/ })).toBeTruthy();
+    expect(mocks.preview).toHaveBeenCalledTimes(1);
+  });
+
+  it("评估矩阵按因子日和收益周期联动指标与股票配对，区分候选池、抽样明细和区间统计", async () => {
+    mocks.detail.mockResolvedValue({ ...detail, factor: available, coverage: bp });
+    const date = "2026-10-12";
+    const series = (horizon: number) => ({
+      horizon, mode: "cross_section", rank_ic: 0.2, paired_count: 10, rank_icir: 0.6,
+      ic_series: [{ cross_section: date, ic: -0.1, rank_ic: horizon === 5 ? 0 : 0.2, observation_count: 10 }],
+      group_returns: [{ sample_date: date, returns: { "1": 0, "2": 0.01 }, long_short_return: 0.01 }],
+      charts: {
+        latest_pair_date: date, coverage: [{ date, mature_count: 10, expected_count: 20, valid_count: 15 }],
+        scatter: [{ date, entity_id: horizon === 5 ? "600005.SH" : "600020.SH", value: 3, forward_return: 0.01 }],
+        rank_ic_histogram: [], rank_ic_rolling: [],
+      },
+    });
+    mocks.preview.mockResolvedValue({
+      state: "available", rows: [], sample_profile: "sampled", expansion: "running",
+      scope: { object_type: "stock", start: date, end: "2026-11-12", symbols: ["600005.SH", "600020.SH"] },
+      evaluation: series(20), horizon_views: [series(5)],
+    });
+    detailView(available.name);
+    fireEvent.mouseDown(await screen.findByRole("tab", { name: "因子评估" }), { button: 0 });
+    const matrix = within(await screen.findByRole("table", { name: "日期与预测周期矩阵" }));
+    fireEvent.click(matrix.getByRole("button", { name: /2026-10-12，未来 5 日，Rank IC 0，10 对/ }));
+    expect(screen.getByText("预测未来 5 个交易日")).toBeTruthy();
+    expect(screen.getByText(/以下为抽样明细/)).toBeTruthy();
+    expect(within(screen.getByRole("table", { name: "当日配对明细" })).getByText("600005.SH")).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "截面指标" }), { key: "ArrowDown" });
+    fireEvent.click(await screen.findByRole("option", { name: "高低组收益差" }));
+    expect(within(screen.getByRole("table", { name: "日期与预测周期矩阵" })).getByRole("button", { name: /未来 5 日，高低组收益差 1%/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "全期指标" }));
+    fireEvent.click(screen.getByRole("button", { name: "Rank ICIR，未来 20 日，0.6" }));
+    expect(screen.getByText("预测未来 20 个交易日")).toBeTruthy();
+    expect(mocks.preview).toHaveBeenCalledTimes(1);
   });
 
   it("一次读取四个周期，切换详情时保持对比且无需重新请求", async () => {
@@ -428,11 +581,11 @@ describe("因子目录和详情", () => {
     render(<QueryClientProvider client={client}><FactorDetailWorkspace name={available.name}
       onSelect={mocks.select} onClose={vi.fn()} onRestoreFocus={vi.fn()} /></QueryClientProvider>);
     fireEvent.mouseDown(await screen.findByRole("tab", { name: "因子评估" }), { button: 0 });
-    expect(await screen.findByText(/当前显示代表性样本/)).toBeTruthy();
+    expect(await screen.findByText(/当前评估仅覆盖代表性样本/)).toBeTruthy();
     expect(screen.getByText("有效配对数").nextElementSibling?.textContent).toBe("192");
     await client.invalidateQueries({ queryKey: ["factor-dynamic-evaluation"] });
     await waitFor(() => {
-      expect(screen.queryByText(/当前显示代表性样本/)).toBeNull();
+      expect(screen.queryByText(/当前评估仅覆盖代表性样本/)).toBeNull();
       expect(screen.getByText("有效配对数").nextElementSibling?.textContent).toBe("5,300");
     });
   });
@@ -455,6 +608,21 @@ describe("因子目录和详情", () => {
     expect(await screen.findByText("Rank ICIR", { exact: true })).toBeTruthy();
     expect(screen.getByText("0.7", { exact: true })).toBeTruthy();
     expect(mocks.runResult).toHaveBeenCalledWith("viewer-token", "selected", expect.any(AbortSignal));
+  });
+
+  it("研究卡片按因子逐行展示，详情保留计算口径和定义入口", async () => {
+    mocks.cards.mockResolvedValue([{
+      code: "TEST", name: "价格动量", group: "趋势", role: "alpha", binding: "registered",
+      hypothesis: "趋势延续", calculation: "区间收益率", strategies: [], parameters: [], evidence: {}, definition_ids: ["momentum"],
+    }]);
+    view(<FactorResearchCards initial="" />);
+    const table = await screen.findByRole("table", { name: "因子研究列表" });
+    expect(within(table).getAllByRole("row")).toHaveLength(2);
+    expect(screen.queryByText("区间收益率")).toBeNull();
+    fireEvent.click(within(table).getByRole("button", { name: "查看价格动量详情" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "价格动量" }));
+    expect(dialog.getByText("区间收益率")).toBeTruthy();
+    expect(dialog.getByRole("link", { name: "momentum" }).getAttribute("href")).toBe("/quant/factors/momentum");
   });
 
   it("打开分类链接时保留没有计算定义的类别及其研究卡片入口", async () => {
@@ -527,6 +695,7 @@ describe("因子目录和详情", () => {
     mocks.detail.mockResolvedValue({ ...detail, factor, coverage: tagged, output_column: factor.name });
     detailView(factor.name);
     expect(await screen.findByRole("heading", { name: "LOG_MV · 总市值" })).toBeTruthy();
+    openDefinition();
     const detailTags = screen.getByRole("group", { name: "研究用途" });
     expect(within(detailTags).getByText("风险暴露")).toBeTruthy();
     expect(within(detailTags).getByText("样本分层")).toBeTruthy();
@@ -608,6 +777,7 @@ describe("因子目录和详情", () => {
     mocks.detail.mockResolvedValue({ ...detail, object_types: ["market_board"], parameters });
     detailView(blocked.name);
     expect(within(await screen.findByRole("group", { name: "适用对象" })).getByText("市场板块")).toBeTruthy();
+    openDefinition();
     expect(screen.getByText(basis, { exact: true })).toBeTruthy();
   });
 
@@ -621,11 +791,15 @@ describe("因子目录和详情", () => {
     fireEvent.click(screen.getByRole("button", { name: /^筛选/ }));
     expect(screen.getByRole("combobox", { name: "因子类别" }).textContent).toBe("F01 · 价值估值（3）");
     expect(within(table).getAllByRole("columnheader").map(({ textContent }) => textContent)).toEqual([
-      "因子名称", "英文标识", "适用对象", "计算口径", "状态",
+      "因子名称", "20 日评估", "最新 Rank IC", "近期走势", "近期正值占比", "全期 Rank IC", "Rank ICIR", "高低组收益差",
+      "覆盖率", "时序秩相关", "评估起点", "最近成熟样本", "英文标识", "适用对象",
     ]);
     fireEvent.click(screen.getByRole("button", { name: "全部列" }));
     expect(within(table).getAllByRole("columnheader").map(({ textContent }) => textContent)).toEqual([
-      "因子名称", "英文标识", "类别", "适用对象", "周期", "计算口径", "含义与适用范围", "状态",
+      "因子名称", "20 日评估", "最新 Rank IC", "近期走势", "近期正值占比", "全期 Rank IC", "Rank ICIR", "高低组收益差",
+      "覆盖率", "配对样本", "入池数", "有效覆盖数", "IC", "全期正值占比", "ICIR", "IC 正值占比", "有效 IC 截面数",
+      "分组单调性", "最高组目标单边换手率", "Rank IC p 值", "跨周期校正 q 值", "核心指标缺失数", "时序秩相关", "评估起点", "最近成熟样本", "区间结束（不含）", "行情截至", "评估时间",
+      "检查时间", "英文标识", "类别", "适用对象", "周期", "计算口径", "含义与适用范围", "状态",
     ]);
     expect(within(table).getByText(available.meaning)).toBeTruthy();
     expect(within(table).getAllByText("支持计算")).toHaveLength(2);
@@ -644,6 +818,7 @@ describe("因子目录和详情", () => {
     expect(screen.getAllByRole("table")).toHaveLength(1);
     expect(within(table).getByRole("link", { name: "RETURN_ON_EQUITY · 披露净资产收益率" })).toBeTruthy();
     expect(within(table).getAllByRole("link", { name: "ROIC · 投入资本回报率" })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "全部列" }));
     expect(within(table).getByText("税后经营利润 TTM／平均投入资本")).toBeTruthy();
     fireEvent.change(screen.getByRole("searchbox", { name: "搜索因子" }), { target: { value: "core_profit" } });
     expect(within(table).queryByText("ROIC · 投入资本回报率")).toBeNull();
@@ -651,6 +826,57 @@ describe("因子目录和详情", () => {
     expect(new URL(link.getAttribute("href")!, window.location.origin).searchParams.get("factor"))
       .toBe("security.quality.core_profit_share");
     expect(within(table).queryByRole("link", { name: "RETURN_ON_EQUITY · 披露净资产收益率" })).toBeNull();
+  });
+
+  it("默认跨页按未来 20 日全期 Rank IC 降序，排除时序、无效和未评估读数", async () => {
+    const entries = Array.from({ length: 14 }, (_, i) => ({
+      category: valuation, definition: { ...available, name: `item_${i}` }, object_types: ["stock"],
+      coverage: { ...bp, field: `item_${i}`, code: `S${i}`, name: `样本${i}` },
+    }));
+    const checked_at = "2026-12-11T17:30:00+08:00";
+    const daily = { checked_at, horizon: 20, state: "available", mode: "cross_section" };
+    mocks.catalog.mockResolvedValue({ categories: [valuation], entries, research_card_counts: {},
+      daily_evaluations: {
+        item_0: { ...daily, rank_ic: 0.99, mode: "time_series" },
+        item_1: { ...daily, rank_ic: 0.95, state: "insufficient" },
+        item_2: { ...daily, rank_ic: -0.7 },
+        item_3: { ...daily, rank_ic: 0 },
+        item_4: { ...daily, rank_ic: 0.1, rank_series: [0.9] },
+        item_13: { ...daily, rank_ic: 0.3, state: "sampled", rank_series: [-0.1] },
+      },
+    });
+    view(<FactorCatalogWorkspace initialQuery={selection("size=10")} />);
+    const table = within(await screen.findByRole("table", { name: "因子列表" }));
+    expect(table.getAllByRole("rowheader").slice(0, 4).map((cell) => cell.textContent))
+      .toEqual(["样本13", "样本4", "样本3", "样本2"]);
+  });
+
+  it("按评估结果排序保留零值，缺失结果在两个方向都排在末尾", async () => {
+    window.history.replaceState(null, "", "/quant/factors?category=F01");
+    const catalog = await mocks.catalog();
+    const checked_at = "2026-12-11T17:30:00+08:00";
+    mocks.catalog.mockResolvedValue({ ...catalog, daily_evaluations: {
+      [available.name]: { checked_at, state: "available", rank_ic: 0, rank_series: [-0.1, 0], missing_metrics: [] },
+      [residual.field]: { checked_at, state: "available", rank_ic: -0.1 },
+    } });
+    view(<FactorCatalogWorkspace initialQuery={selection("category=F01")} />);
+    const table = within(await screen.findByRole("table", { name: "因子列表" }));
+    const names = () => table.getAllByRole("rowheader").map((cell) => cell.textContent);
+    expect(table.getByRole("img", { name: /最近 2 个有效截面/ })).toBeTruthy();
+    expect(screen.getByText(/^核心指标齐全 1 \//)).toBeTruthy();
+    expect(table.getByRole("columnheader", { name: "全期 Rank IC" }).getAttribute("aria-sort")).toBe("descending");
+    expect(names()).toEqual([bp.name, residual.name, fwdEp.name]);
+    fireEvent.click(table.getByRole("button", { name: "全期 Rank IC" }));
+    expect(names()).toEqual([residual.name, bp.name, fwdEp.name]);
+    expect(new URLSearchParams(window.location.search).get("sort")).toBe("rank_ic");
+    fireEvent.click(table.getByRole("button", { name: "最新 Rank IC" }));
+    expect(names()[0]).toBe(bp.name);
+    expect(new URLSearchParams(window.location.search).get("sort")).toBe("latest_rank_ic");
+    fireEvent.click(table.getByRole("button", { name: "近期正值占比" }));
+    expect(names()[0]).toBe(bp.name);
+    expect(new URLSearchParams(window.location.search).get("sort")).toBe("recent_positive_ratio");
+    fireEvent.click(screen.getByRole("button", { name: /常规样本 2/ }));
+    expect(names()).toHaveLength(2);
   });
 
   it("翻页、跳页并保留目录地址，改变搜索或排序会回到第一页", async () => {
@@ -730,6 +956,7 @@ describe("因子目录和详情", () => {
 
     mocks.detail.mockResolvedValue({ ...detail, consolidation: historical });
     detailView(historical.previous);
+    openDefinition();
     fireEvent.click(await screen.findByRole("button", { name: "查看首选因子" }));
     expect(mocks.select).toHaveBeenCalledWith("book_to_price");
   });
@@ -743,6 +970,7 @@ describe("因子目录和详情", () => {
       });
       const page = detailView(factor.name);
       expect(await screen.findByRole("heading", { name: `${coverage.code} · ${coverage.name}` })).toBeTruthy();
+      openDefinition();
       expect(screen.getByText(coverage.formula)).toBeTruthy();
       expect(screen.getByText("支持计算")).toBeTruthy();
       expect(screen.getByRole("tab", { name: "数据依赖" })).toBeTruthy();
@@ -753,10 +981,34 @@ describe("因子目录和详情", () => {
     expect(sections[0]).toEqual(sections[1]);
   });
 
+  it("保留括号、函数和分式外的减一，不拆分有歧义的多项表达式", () => {
+    expect(factorFraction("P(t) / P(t−N) − 1")).toEqual({ numerator: "P(t)", denominator: "P(t−N)", suffix: "− 1" });
+    expect(factorFraction("（现金流－支出）／市值")?.numerator).toBe("（现金流－支出）");
+    for (const source of ["A / B / C", "A + B / C", "A / (B", "A / B × C", "√[mean(ln(H/L)²)]", ""]) {
+      expect(factorFraction(source)).toBeUndefined();
+    }
+  });
+
+  it("近期表现直接查看公式和规则声明，保留原始参数及输入，不请求评估", async () => {
+    mocks.detail.mockResolvedValue({ ...detail, factor: available, coverage: bp, output_column: available.name });
+    detailView(available.name);
+    fireEvent.click(await screen.findByRole("button", { name: "查看因子规则" }));
+    expect(screen.getByText("归母净资产")).toBeTruthy();
+    expect(screen.getByText("总市值")).toBeTruthy();
+    expect(screen.getByRole("figure", { name: "因子计算流程" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "查看规则代码" }));
+    expect(JSON.parse(screen.getByLabelText("规则声明").textContent!)).toMatchObject({
+      formula: bp.formula, parameters: detail.parameters, inputs: ["declared_input"], output_column: available.name,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "查看公式图解" }));
+    expect(mocks.preview).not.toHaveBeenCalled();
+  });
+
   it("详情沿用目录业务名称和公式", async () => {
     mocks.detail.mockResolvedValue({ ...detail, factor: available, coverage: bp });
     detailView(available.name);
     expect(await screen.findByRole("heading", { name: availableLabel })).toBeTruthy();
+    openDefinition();
     expect(screen.getByText(bp.formula)).toBeTruthy();
     expect(screen.queryByText("源码环境")).toBeNull();
     expect(screen.queryByText("定义摘要")).toBeNull();

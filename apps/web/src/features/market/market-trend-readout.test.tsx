@@ -58,6 +58,22 @@ it("成交量和成交额分别显示所选分钟的三条均线与计算口径"
   expect(within(help).getByText(/有效数据不足/)).toBeTruthy();
 });
 
+it("日 K 成交量说明显示所选交易日和精确均量，便于复核前一日 MA20", async () => {
+  const row = {
+    trade_date: "2026-12-09", close: 26, volume: 17692778,
+    turnover_averages: { volume: { 5: null, 10: 0, 20: 13028169.2 }, amount: {} },
+  } satisfies WealthMarketChartRow;
+  const plots = marketTrendPlots([row], defaultMarketTrend);
+  render(<MarketIndicatorLegend pane="volume" row={row} plots={plots} volumeUnit="股" />);
+  const group = screen.getByRole("group", { name: "成交量" });
+  expect(within(group).queryByText("13,028,169.2")).toBeNull();
+  fireEvent.click(within(group).getByRole("button", { name: "查看成交量说明" }));
+  const help = await screen.findByRole("dialog", { name: "成交量说明" });
+  expect(within(help).getByText(row.trade_date)).toBeTruthy();
+  expect(within(help).getAllByRole("definition").map((value) => value.textContent)).toEqual(["—", "0", "13,028,169.2"]);
+  expect(within(help).getByText(/信号日前一交易日的成交量 MA20/)).toBeTruthy();
+});
+
 it("新副图共享图例，说明包含标的、单位和日期口径", async () => {
   const pane = { id: "atr", title: "平均真实波幅 ATR20", unit: "元" };
   const plot = { id: "atr-20", name: pane.title, label: pane.title, subjectName: "浦发银行", unit: "price" as const,

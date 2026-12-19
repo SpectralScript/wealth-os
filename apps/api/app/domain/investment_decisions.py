@@ -9,6 +9,7 @@ from pydantic import model_validator
 from app.domain.adjustment_proposals import AdjustmentProposalRead, Digest, Scenario
 from app.domain.portfolio_opening import Memo, OpeningFields
 from app.domain.portfolio_risk import Id
+from app.domain.research_opportunities import OpportunityState
 from app.domain.research_projects import ResearchResultIdentity
 from app.domain.research_synthesis import ResearchConclusionDetail
 
@@ -22,6 +23,7 @@ class DecisionSources(OpeningFields):
     proposal_id: Id
     research_project_id: UUID | None = None
     research_conclusion_id: UUID | None = None
+    opportunity_id: UUID | None = None
     quant_run_id: UUID | None = None
 
     @model_validator(mode="after")
@@ -41,11 +43,29 @@ class DecisionQuantEvidence(ResearchResultIdentity):
     run_id: UUID
 
 
+class FrozenOpportunity(OpeningFields):
+    id: UUID
+    project_id: UUID
+    revision: int
+    headline: str
+    symbol: str
+    state: OpportunityState
+    reason: str
+    recorded_at: datetime
+    hypothesis_id: UUID
+    hypothesis_version: int
+    thesis: str
+    counterargument: str
+    falsification: str
+    event_hash: Digest
+
+
 class DecisionEvidence(OpeningFields):
     contract: Literal["wealth-os.decision-evidence/v1"] = "wealth-os.decision-evidence/v1"
     portfolio_id: Id
     account_id: Id
     proposal: AdjustmentProposalRead
+    opportunity: FrozenOpportunity | None = None
     research: DecisionResearchEvidence | None = None
     quant: DecisionQuantEvidence | None = None
     approvable_scenarios: list[Scenario]

@@ -1,5 +1,6 @@
 "use client";
 
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 
@@ -45,8 +46,11 @@ export function FactorPublicationView({ kind, definition, emptyTitle, label, chi
   if (list.isPending) return <LoadingState>正在读取发布目录</LoadingState>;
   const refresh = <Button type="button" size="sm" variant="outline" disabled={list.isFetching}
     onClick={() => void list.refetch()}>刷新发布</Button>;
+  if (!id && kind === "monitoring") return <div className="flex flex-wrap items-center justify-between gap-2">
+    <span className="text-sm text-muted-foreground">{emptyTitle}</span>{refresh}
+  </div>;
   if (!id) return <EmptyState title={emptyTitle} action={refresh}>当前授权范围内尚无 Wealth Quant 发布记录。</EmptyState>;
-  return <div className="grid min-w-0 gap-4">
+  return <ContentLayout layout="grid">
     <Card variant="flat" density="compact"><CardContent className="flex flex-wrap items-end gap-2">
       <SelectField className="min-w-0 flex-1 sm:max-w-xl" label={label} value={id} onChange={setSelected}
         options={reports.map(({ id, scope, created_at }) => ({
@@ -60,5 +64,5 @@ export function FactorPublicationView({ kind, definition, emptyTitle, label, chi
     </CardContent></Card>
     {result.isError ? <FactorReadError error={result.error} retry={() => void result.refetch()} />
       : result.data ? children(result.data) : <LoadingState>正在读取已发布结果</LoadingState>}
-  </div>;
+  </ContentLayout>;
 }

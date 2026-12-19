@@ -1,5 +1,6 @@
 "use client";
 
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -16,6 +17,7 @@ import type { LucideIcon } from "lucide-react";
 import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { MouseEventHandler, ReactNode } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { ListDetailButton } from "@/components/layout/list-detail-button";
 import { WorkspaceSplit } from "@/components/layout/page-layout";
 import { useListDetail } from "@/components/layout/use-list-detail";
@@ -190,7 +192,7 @@ export function DataAssetsWorkspace({
           </CardContent>
         ) : null}
         {catalogQuery.isError ? (
-          <CardContent className="p-6">
+          <CardContent>
             <DataPlatformErrorState
               error={catalogQuery.error}
               onRetry={() => void catalogQuery.refetch()}
@@ -375,12 +377,12 @@ function StandardDataDetails({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3">
+      <ContentLayout spacing="compact">
         <p className="text-xs text-muted-foreground">{item.category_path.join(" / ")}</p>
         <h2 className="text-[1.375rem] font-semibold leading-tight tracking-tight">{item.name}</h2>
         <p className="text-sm leading-6 text-muted-foreground">{item.description}</p>
         <p className="font-mono text-xs text-muted-foreground">{item.code}</p>
-      </div>
+      </ContentLayout>
 
       <DetailsBlock title="一行数据代表什么">
         <p className="text-sm leading-6">{item.grain}</p>
@@ -398,14 +400,14 @@ function StandardDataDetails({
       ) : null}
 
       <DetailsBlock title="更新方式">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <ContentLayout layout="pair" spacing="compact">
           <Definition label="更新频率" value={item.update_policy.cadence} />
           <Definition
             label="保存方式"
             value={persisted ? "固定数据版本" : item.update_policy.storage_mode === "registered_document"
               ? "按来源登记原始证据" : "按来源缓存观察数据"}
           />
-        </div>
+        </ContentLayout>
         <p className="mt-3 text-sm leading-6 text-muted-foreground">
           {item.update_policy.description}
         </p>
@@ -415,7 +417,7 @@ function StandardDataDetails({
         <p className="mb-3 text-sm leading-6 text-muted-foreground">
           {item.fusion_strategy}
         </p>
-        <div className="flex flex-wrap gap-2">
+        <InlineGroup align="stretch">
           {item.sources.map((source) => (
             <Button asChild size="sm" variant="outline" key={`${source.connector_code}:${source.api_name}`}>
               <Link href={`/data/sources?connector=${encodeURIComponent(source.connector_code)}`}>
@@ -423,7 +425,7 @@ function StandardDataDetails({
               </Link>
             </Button>
           ))}
-        </div>
+        </InlineGroup>
       </DetailsBlock>
 
       <DetailsBlock title="管理与查看">

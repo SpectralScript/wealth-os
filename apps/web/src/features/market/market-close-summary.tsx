@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
+import { ExpandableCard } from "@/components/layout/expandable-card";
 import { WorkspaceSplit } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -64,15 +65,8 @@ export function MarketCloseSummary({ state, regime, day, status, activity, senti
   const indicatorsTitle = hasDimensions ? "market-supplement-title" : "market-dimensions-title";
   const riskReasons = [...new Set([...state.risk_triggers, ...(riskPoint?.triggers ?? [])])]
     .map(trigger => marketRiskTriggerNames[trigger]).filter(Boolean);
-  return <>
-    <WorkspaceSplit columns="balanced" className="items-stretch">
-      <MarketRegimeSummary state={state} regime={regime} day={day} status={status} risk={level} riskReasons={riskReasons} />
-      {overviewChart}
-    </WorkspaceSplit>
-    {regime?.dimensions ? <MarketRegimeDimensions regime={regime} tradeDate={day} risk={level} compact /> : null}
-    {benchmarks}
-    <section aria-labelledby={indicatorsTitle} className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <h3 id={indicatorsTitle} className="text-sm font-semibold sm:col-span-2 xl:col-span-4">{hasDimensions ? "收盘补充观察" : "收盘观察指标"}</h3>
+  const indicators = <section aria-label={hasDimensions ? "补充指标" : undefined} aria-labelledby={hasDimensions ? undefined : indicatorsTitle} className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {!hasDimensions && <h3 id={indicatorsTitle} className="text-sm font-semibold sm:col-span-2 xl:col-span-4">收盘观察指标</h3>}
       {!hasDimensions ? <><MetricGroup title="趋势方向" href="#market-direction-title" onClick={() => onViewTrend?.("direction")}
         context={"全市场等权 · " + marketLongTermNames[state.long_term]} metrics={[
         { label: "5 日斜率", key: "trend5", unit: "percent", value: perDay(evidence.slope5), change: evidence.slope5 },
@@ -124,7 +118,7 @@ export function MarketCloseSummary({ state, regime, day, status, activity, senti
         { label: "连板晋级率", key: "promotion_ratio", unit: "percent", scope: "sentiment", value: ratio(counts?.promotion_ratio) },
         { label: "炸板率", key: "failure_ratio", unit: "percent", scope: "sentiment", value: ratio(counts?.failure_ratio) },
       ]}>
-        <Button asChild variant="link" size="sm" className="mt-2 h-auto p-0 text-xs">
+        <Button asChild variant="outline" size="sm" className="mt-2 h-auto min-h-9 max-w-full whitespace-normal">
           <Link href={`/market/instruments?board=limit_up&day=${encodeURIComponent(day)}#dashboard`} prefetch={false}>
             查看同日涨停榜<ChevronRight aria-hidden="true" />
           </Link>
@@ -135,7 +129,18 @@ export function MarketCloseSummary({ state, regime, day, status, activity, senti
         { label: "宽基 20 日波动率", key: "volatility20", unit: "percent", value: ratio(riskPoint?.index.volatility20) },
         { label: "跌停比例", key: "limitDown", unit: "percent", value: ratio(riskPoint?.stocks.limit_down_ratio) },
       ]} /> : null}
-    </section>
+    </section>;
+  return <>
+    <WorkspaceSplit columns="balanced" className="items-stretch">
+      <MarketRegimeSummary state={state} regime={regime} day={day} status={status} risk={level} riskReasons={riskReasons} />
+      {overviewChart}
+    </WorkspaceSplit>
+    {regime?.dimensions ? <MarketRegimeDimensions regime={regime} tradeDate={day} risk={level} compact /> : null}
+    {benchmarks}
+    {hasDimensions ? <ExpandableCard title="收盘补充观察" action="补充指标"
+      description="查看成交活跃度、板块结构和短线情绪的明细。">
+      <CardContent>{indicators}</CardContent>
+    </ExpandableCard> : indicators}
   </>;
 }
 

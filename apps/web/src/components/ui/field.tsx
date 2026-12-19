@@ -43,6 +43,8 @@ function FieldLegend({
 
 const fieldGroupLayouts = {
   stack: "flex flex-col gap-7 [&>[data-slot=field-group]]:gap-4",
+  pair: "grid gap-3 sm:grid-cols-2",
+  triple: "grid gap-3 sm:grid-cols-3",
   filters: "grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3",
   search: "grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(12rem,16rem)]",
   toolbar: "flex flex-wrap items-center gap-x-3 gap-y-2",

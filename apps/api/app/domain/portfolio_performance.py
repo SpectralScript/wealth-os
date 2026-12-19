@@ -76,6 +76,7 @@ class PerformanceFacts(OpeningFields):
     cash_flows: list[PerformanceCashFlow]
     trades: list[PerformanceTrade]
     dividends: list[PerformanceDividend]
+    cash_adjustment: Decimal = Field(default=Decimal(0), exclude_if=lambda v: not v)
 
 
 class BenchmarkPoint(OpeningFields):
@@ -115,6 +116,7 @@ class PeriodPerformanceNative(OpeningFields):
     trading_commission: str
     trading_tax: str
     other_trading_fee: str
+    cash_adjustment: str | None = Field(default=None, exclude_if=lambda v: v is None)
     input_hash: str
     performance_hash: str
 

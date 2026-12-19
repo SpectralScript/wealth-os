@@ -1,19 +1,23 @@
 "use client";
 
+import { WorkspaceGroup } from "@/components/layout/page-layout";
+import { ContentLayout } from "@/components/ui/content-layout";
+import { DatePickerField } from "@/components/ui/date-picker-field";
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useId, useState } from "react";
 
+import { FactGrid } from "@/components/ui/fact-grid";
+import { InlineGroup } from "@/components/layout/inline-group";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { DatePicker } from "@/components/ui/date-picker";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { FieldGroup } from "@/components/ui/field";
 import { SelectField } from "@/components/ui/select-field";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableColumns, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { readRecoveryMonitor } from "@/features/market/market-monitor-client";
 import { firstIndicatorDate } from "@/features/metrics/indicator-timeline";
@@ -98,18 +102,18 @@ export function RecoveryMonitor({ access, scope, target, onTargetChange }: {
   } : null;
   const marketResult = (symbol === market ? data : marketQuery.data)?.result;
   const current = phaseOf(result);
-  return <>
+  return <WorkspaceGroup aria-label="修复监测与历史">
     <Card asChild>
       <section aria-labelledby={label}>
         <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <InlineGroup justify="between">
             <CardTitle asChild><h2 id={label}>超跌修复阶段监测</h2></CardTitle>
-            <Button asChild size="sm" variant="outline"><Link href="#strategy-watch">查看 ETF 跟踪标的</Link></Button>
-          </div>
+            <Button asChild size="sm" variant="outline"><a href="#strategy-watch">查看 ETF 跟踪标的</a></Button>
+          </InlineGroup>
           <CardDescription>按收盘核对超跌条件和修复进展。</CardDescription>
         </CardHeader>
-        <CardContent className="flex min-w-0 flex-col gap-4">
-          <div className="flex flex-wrap items-end gap-3">
+        <CardContent layout="stack">
+          <InlineGroup align="end" spacing="default">
             {scope === "D1" ? <FieldGroup layout="filters" className="max-w-xs sm:w-64 sm:grid-cols-1 lg:grid-cols-1">
               <SelectField label="监测指数" options={broad} value={symbol} onChange={onTargetChange} />
             </FieldGroup> : <div className="flex flex-wrap items-center gap-2 pb-1">
@@ -117,14 +121,11 @@ export function RecoveryMonitor({ access, scope, target, onTargetChange }: {
               <Button asChild size="sm" variant="outline"><Link href="#recovery-market-fit">切换行业</Link></Button>
             </div>}
             <FieldGroup layout="filters" className="max-w-48 sm:grid-cols-1 lg:grid-cols-1">
-              <Field>
-                <FieldLabel htmlFor={`${label}-as-of`}>观察日期</FieldLabel>
-                <DatePicker id={`${label}-as-of`} aria-label="观察日期" placeholder="最新收盘日"
-                  value={asOf || last?.day || ""} onChange={setAsOf} minDate={firstIndicatorDate} maxDate={todayChinaIsoDate()} />
-              </Field>
+              <DatePickerField label="观察日期" id={`${label}-as-of`} aria-label="观察日期" placeholder="最新收盘日"
+                value={asOf || last?.day || ""} onChange={setAsOf} minDate={firstIndicatorDate} maxDate={todayChinaIsoDate()} />
             </FieldGroup>
             {asOf ? <Button variant="outline" type="button" onClick={() => setAsOf("")}>回到最新</Button> : null}
-          </div>
+          </InlineGroup>
           {symbol !== market ? <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
             <span className="font-medium">全 A 市场参照</span>
             {marketQuery.isPending ? <LoadingState inline>正在读取</LoadingState> : <StageStatus result={marketResult} />}
@@ -134,7 +135,7 @@ export function RecoveryMonitor({ access, scope, target, onTargetChange }: {
             ? <ApiErrorAlert error={selected.error} onRetry={() => void selected.refetch()} />
             : result && last && data && history ? <>
               <Card variant="inset" density="compact">
-                <CardContent className="grid gap-2">
+                <CardContent layout="grid" spacing="tight">
                   <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1" aria-live="polite">
                     <span className="text-sm font-semibold">{data.name}</span>
                     {asOf ? <span className="whitespace-nowrap text-xs font-medium text-primary">历史观察</span> : null}
@@ -199,7 +200,7 @@ export function RecoveryMonitor({ access, scope, target, onTargetChange }: {
           <CardTitle asChild><h2 id={`${label}-history`}>修复阶段走势</h2></CardTitle>
           <CardDescription>按阶段为指数走势着色。向右拖动加载更早的行情与阶段，悬停查看当日状态。</CardDescription>
         </CardHeader>
-        <CardContent className="grid min-w-0 gap-3">
+        <CardContent layout="grid" spacing="compact">
           {result && last && data && history ? <>
             <RecoveryStageHistory key={`${symbol}:${last.day}`} subject={history} end={last.day}
               token={access.token} owner={access.owner} />
@@ -215,7 +216,7 @@ export function RecoveryMonitor({ access, scope, target, onTargetChange }: {
             {result.episodes.length ? <details className="min-w-0">
               <summary className="cursor-pointer text-sm font-medium">查看最近事件的阶段变化</summary>
               <Table aria-label="最近修复事件阶段变化" scrollLabel="阶段变化横向滚动区">
-                <TableHeader><TableRow><TableHead>日期</TableHead><TableHead>阶段</TableHead><TableHead>变化依据</TableHead></TableRow></TableHeader>
+                <TableColumns columns={["日期", "阶段", "变化依据"]} />
                 <TableBody>{result.episodes.at(-1)?.timeline?.map((point) => <TableRow key={`${point.day}:${point.phase}`}>
                   <TableCell className="whitespace-nowrap tabular-nums">{point.day}</TableCell><TableCell>{recoveryPhaseLabel(point.phase)}</TableCell>
                   <TableCell>{recoveryTransitionReasons[point.reason] ?? "详见规则"}</TableCell>
@@ -227,7 +228,7 @@ export function RecoveryMonitor({ access, scope, target, onTargetChange }: {
         </CardContent>
       </section>
     </Card>
-  </>;
+  </WorkspaceGroup>;
 }
 
 function StageStatus({ result }: { result?: Assessment | null }) {
@@ -257,21 +258,21 @@ function RecoveryContinuation({ result, history, actual, replayHref }: {
   const { latest } = result;
   return <Card asChild variant="inset" density="compact">
     <section aria-label={`${recoveryPhaseLabel("PH3")} · 判定面板`}>
-      <CardContent className="grid gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <CardContent layout="grid" spacing="compact">
+        <InlineGroup justify="between">
           <CardTitle asChild><h3>{recoveryPhaseLabel("PH3")} · 判定面板</h3></CardTitle>
           {actual === "PH3" ? <StatusPill tone={tones.PH3}>当日阶段</StatusPill> : null}
-        </div>
+        </InlineGroup>
         <p className="text-sm leading-relaxed text-muted-foreground">{stageRules.PH3}</p>
-        <div className="grid gap-2">
-          <dl className="grid gap-2 sm:grid-cols-3">
+        <ContentLayout layout="grid" spacing="tight">
+          <FactGrid columns={3} className="gap-2">
             {["ETF 模拟成交", "第 3 日收盘反馈", "前三日最高收盘达到 +0.5R"].map((condition) => <div key={condition} className="grid gap-1">
               <dt className="text-xs text-muted-foreground">{condition}</dt>
               <dd><StatusPill tone="degraded">待回放核验</StatusPill></dd>
             </div>)}
-          </dl>
+          </FactGrid>
           {replayHref ? <Button asChild size="sm" variant="outline" className="w-fit"><Link href={replayHref}>打开研究与回放</Link></Button> : null}
-        </div>
+        </ContentLayout>
         <div className="grid gap-2 border-t pt-3">
           <h4 className="text-sm font-medium">当日参考指标</h4>
           <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
@@ -304,9 +305,9 @@ function Rules({ scope }: { scope: "D1" | "D2" }) {
     ["END", `超跌观察第 15 日未确认即到期。成交后以 ${scope === "D1" ? 10 : 15} 个交易日为初始最长持有期，动态保护触发可提前结束；行业轮动机会另行研究。`],
   ] as const;
   return <div className="flex min-w-0 flex-col gap-3 pt-2 text-sm">
-    <dl className="grid min-w-0 gap-2 sm:grid-cols-2">{rows.map(([phase, rule]) => <div key={phase}>
+    <FactGrid columns={2} className="gap-2">{rows.map(([phase, rule]) => <div key={phase}>
       <dt className="font-medium">{recoveryPhaseLabel(phase)}</dt><dd className="leading-relaxed text-muted-foreground">{rule}</dd>
-    </div>)}</dl>
+    </div>)}</FactGrid>
     <p className="text-muted-foreground">{scope === "D1"
       ? "宽基确认要求全 A 五日广度同步改善至少 5 个百分点。"
       : "行业在超跌阶段须处于 10 日残差历史最低 20%。确认时用事件开始前固定的市场回归参数，要求三日行业残差为正、全 A 近两日无 20 日收盘新低且五日广度不恶化，另需核对行业基本面。"}</p>

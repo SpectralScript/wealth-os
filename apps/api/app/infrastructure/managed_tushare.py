@@ -16,7 +16,7 @@ from app.infrastructure.managed_data import (
 from app.infrastructure.source_control_composition import build_source_credential_resolver
 
 if TYPE_CHECKING:
-    from wealth_quant.providers.tushare import TushareProvider
+    from app.infrastructure.wealth_quant.contracts.tushare import TushareProvider
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,7 +31,7 @@ class ManagedTushareSource:
         return self.token
 
     def provider(self, *, candidate_endpoints: tuple[str, ...] = ()) -> TushareProvider:
-        from wealth_quant.providers.tushare import TushareConfig
+        from app.infrastructure.wealth_quant.contracts.tushare import TushareConfig
 
         return TushareConfig(
             timeout_seconds=self.timeout,
@@ -44,7 +44,10 @@ class ManagedTushareSource:
         )
 
     def _authorize_endpoint(self, endpoint: str) -> None:
-        from wealth_quant.providers.tushare import TushareErrorKind, TushareProviderError
+        from app.infrastructure.wealth_quant.contracts.tushare import (
+            TushareErrorKind,
+            TushareProviderError,
+        )
 
         try:
             require_registered_endpoint("tushare", endpoint)

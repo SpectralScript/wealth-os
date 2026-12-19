@@ -2,9 +2,10 @@
 
 import { useQuery } from "@tanstack/react-query";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardHeading, CardTitle } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSession } from "@/features/auth/session-context";
@@ -89,12 +90,12 @@ export function MarketEnvironmentExamples() {
       action={<Button variant="outline" size="sm" onClick={() => void query.refetch()}>重试</Button>} />;
   }
   return <Tabs defaultValue={query.data[0].id} className="min-w-0">
-    <div className="flex flex-wrap items-center justify-between gap-2">
+    <InlineGroup justify="between">
       <TabsList aria-label="市场实例">
         {query.data.map((example) => <TabsTrigger value={example.id} key={example.id}>{copy[example.id].option}</TabsTrigger>)}
       </TabsList>
       <span className="text-xs text-muted-foreground">假设数据</span>
-    </div>
+    </InlineGroup>
     {query.data.map((example) => <TabsContent value={example.id} key={example.id}>
       <ExampleContent example={example} />
     </TabsContent>)}
@@ -129,9 +130,7 @@ function ExampleContent({ example }: { example: Example }) {
         {example.risk === "unknown" ? <p className="text-xs text-muted-foreground">风险证据未提供</p> : null}
       </div>
       <Card variant="flat">
-        <CardHeader className="px-4 py-3">
-          <CardTitle asChild className="text-sm"><h4>还需核查</h4></CardTitle>
-        </CardHeader>
+        <CardHeading level={4} size="small" title="还需核查" />
         <CardContent className="px-4 pb-3 pt-0">
           <ul className="grid list-disc gap-1.5 pl-4 text-sm text-muted-foreground">
             {content.verification.map((text) => <li key={text}>{text}</li>)}

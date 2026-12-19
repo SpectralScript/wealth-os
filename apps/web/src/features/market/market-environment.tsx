@@ -8,26 +8,22 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { marketWorkspaces } from "@/components/layout/main-navigation";
-import { PageHeader } from "@/components/layout/page-header";
+import { WorkspacePage } from "@/components/layout/workspace-page";
 import { PageSectionLinks } from "@/components/layout/page-section-links";
-import { PageStack } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { MarketBenchmarkStrip, selectBenchmarks } from "./market-benchmark-strip";
 import { LoadingState } from "@/components/ui/feedback-state";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { useSession } from "@/features/auth/session-context";
-import { cn } from "@/lib/utils";
 
 import { useInstrumentMarketDialog } from "./instrument-market-dialog";
 import { MarketDailyDashboard, MarketIntradayDashboard, MarketObservationAgenda, useMarketIntraday } from "./market-daily-dashboard";
 import type { MarketDirectionView } from "./market-direction-panel";
 import {
-  formatMarketNumber, formatMarketPercent, marketChange, marketTone, type MarketBenchmark,
   readMarketActivity, readMarketBreadth, readMarketDirection, readMarketEnvironment, readMarketOverview,
   readMarketRisk, readMarketSentiment,
 } from "./market-monitor-client";
-import { MarketInstrumentSearchButton } from "./market-instrument-search";
 import { MarketWorkspaceTabs, useMarketWorkspaceView } from "./market-workspace-layout";
 import { PolicyCapitalContext } from "./policy-capital-context";
 
@@ -144,11 +140,7 @@ export function MarketEnvironment() {
       return status === "loading" || status === "incomplete" ? 30_000 : REFRESH;
     },
   });
-  const items = overview.data?.items ?? [];
-  const benchmarks = ["000001.SH", "000300.SH", "000905.SH", "000852.SH"].flatMap((symbol) => {
-    const item = items.find((candidate) => candidate.symbol === symbol && candidate.close !== null);
-    return item ? [item] : [];
-  });
+  const benchmarks=selectBenchmarks(overview.data?.items ?? []);
   const refreshQueries = view.value === "trend" ? [direction, breadth] :
     view.value === "activity" ? [activity, sentiment] :
       view.value === "risk" ? [risk] :
@@ -156,36 +148,34 @@ export function MarketEnvironment() {
           observingIntraday ? [intraday] : observingClose ? [environment, overview, ...(observingConfirmed ? [breadth, activity, sentiment, risk] : [])] : [];
 
   return (
-    <PageStack>
-      <PageHeader title={marketWorkspaces.overview.label}
-        description={observingIntraday ? "A 股盘中定点观测 · 北京时间" :
-          observingClose && snapshotDay ? `A 股市场 · ${snapshotDay} 收盘快照` : undefined}
-        actions={<>
-          {accessToken ? <MarketInstrumentSearchButton compact /> : null}
-          {accessToken ? <div className="hidden flex-wrap gap-2 sm:flex">
-            <Button asChild variant="outline" size="sm"><Link href="/research/daily">日常研究</Link></Button>
-            {view.value === "strategy" ? <Button asChild variant="outline" size="sm">
+    <WorkspacePage title={marketWorkspaces.overview.label}
+      description={observingIntraday ? "A 股盘中定点观测 · 北京时间" :
+        observingClose && snapshotDay ? `A 股市场 · ${snapshotDay} 收盘快照` : undefined}
+      actions={<>
+        {accessToken ? <div className="hidden flex-wrap gap-2 sm:flex">
+          <Button asChild variant="outline" size="sm"><Link href="/research/daily">日常研究</Link></Button>
+          {view.value === "strategy" ? <Button asChild variant="outline" size="sm">
+            <Link href="/quant/routing">策略路由</Link>
+          </Button> : null}
+        </div> : null}
+        {accessToken ? <Popover>
+          <PopoverTrigger asChild>
+            <Button type="button" variant="outline" size="sm" className="sm:hidden"><Ellipsis aria-hidden="true" />更多入口</Button>
+          </PopoverTrigger>
+          <PopoverContent align="end" className="flex w-44 flex-col gap-1 p-1.5 sm:hidden">
+            <Button asChild variant="ghost" size="sm" className="justify-start"><Link href="/research/daily">日常研究</Link></Button>
+            {view.value === "strategy" ? <Button asChild variant="ghost" size="sm" className="justify-start">
               <Link href="/quant/routing">策略路由</Link>
             </Button> : null}
-          </div> : null}
-          {accessToken ? <Popover>
-            <PopoverTrigger asChild>
-              <Button type="button" variant="outline" size="sm" className="sm:hidden"><Ellipsis aria-hidden="true" />更多入口</Button>
-            </PopoverTrigger>
-            <PopoverContent align="end" className="flex w-44 flex-col gap-1 p-1.5 sm:hidden">
-              <Button asChild variant="ghost" size="sm" className="justify-start"><Link href="/research/daily">日常研究</Link></Button>
-              {view.value === "strategy" ? <Button asChild variant="ghost" size="sm" className="justify-start">
-                <Link href="/quant/routing">策略路由</Link>
-              </Button> : null}
-            </PopoverContent>
-          </Popover> : null}
-          {refreshQueries.length ? <Button variant="outline" size="sm" className="max-sm:size-9 max-sm:p-0"
-            onClick={() => refreshQueries.forEach((query) => void query.refetch())}
-            disabled={!accessToken || refreshQueries.some((query) => query.isFetching)} aria-label="刷新当前视图">
-            <RefreshCw aria-hidden="true" /><span className="max-sm:sr-only">刷新</span>
-          </Button> : null}
-        </>}
-      />
+          </PopoverContent>
+        </Popover> : null}
+        {refreshQueries.length ? <Button variant="outline" size="sm" className="max-sm:size-9 max-sm:p-0"
+          onClick={() => refreshQueries.forEach((query) => void query.refetch())}
+          disabled={!accessToken || refreshQueries.some((query) => query.isFetching)} aria-label="刷新当前视图">
+          <RefreshCw aria-hidden="true" /><span className="max-sm:sr-only">刷新</span>
+        </Button> : null}
+      </>}
+    >
       <Tabs value={view.value} onValueChange={view.setValue} activationMode="manual"
         className="min-w-0 xl:[&_.scroll-mt-24]:scroll-mt-28">
         <MarketWorkspaceTabs label={`${marketWorkspaces.overview.label}视图`} views={views} pageNavigation />
@@ -232,40 +222,6 @@ export function MarketEnvironment() {
             retry={() => void environment.refetch()} />
         </TabsContent>
       </Tabs>
-    </PageStack>
+    </WorkspacePage>
   );
-}
-
-function MarketBenchmarkStrip({ items, summaryDate, refreshFailed, open }: {
-  items: MarketBenchmark[];
-  summaryDate?: string | null;
-  refreshFailed: boolean;
-  open: (item: MarketBenchmark) => void;
-}) {
-  return <Card density="compact">
-    <CardHeader layout="toolbar">
-      <div className="flex flex-wrap items-baseline gap-2">
-        <CardTitle asChild><h2>宽基收盘快照</h2></CardTitle>
-        {refreshFailed ? <span role="status" className="text-xs text-muted-foreground">更新失败 · 显示上次报价</span> : null}
-      </div>
-      <Button asChild size="sm" variant="ghost"><Link href="/market/indices#quotes">全部指数</Link></Button>
-    </CardHeader>
-    <CardContent className="grid grid-cols-2 gap-1 p-2 sm:grid-cols-4">
-      {items.map((item) => {
-        const change = marketChange(item.close, item.previous_close);
-        return <Button key={item.symbol} variant="ghost" onClick={() => open(item)}
-          className="grid h-auto min-w-0 justify-items-start gap-1 whitespace-normal p-2 text-left tabular-nums">
-          <span className="text-sm font-semibold">{item.name}</span>
-          <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <span className="text-base">{formatMarketNumber(item.close)}</span>
-            <span className={cn("text-xs", marketTone(change))}>{formatMarketPercent(change)}</span>
-          </span>
-          <span className="text-xs font-normal text-muted-foreground">
-            {item.trade_date ?? "—"}{item.status === "delayed" ? " · 上次可用" :
-              summaryDate && item.trade_date !== summaryDate ? " · 与总览日期不同" : ""}
-          </span>
-        </Button>;
-      })}
-    </CardContent>
-  </Card>;
 }

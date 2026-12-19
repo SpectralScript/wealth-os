@@ -1,6 +1,8 @@
-import { ReactNode } from "react";
+import { InlineGroup } from "@/components/layout/inline-group";
+import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
 
 type WorkspacePanelProps = {
@@ -24,6 +26,7 @@ type WorkspaceSectionProps = {
 };
 
 type WorkspaceMetricProps = {
+  size?: "default" | "small";
   label: string;
   value: ReactNode;
   detail?: string;
@@ -58,21 +61,9 @@ export function WorkspacePanel({
 }: WorkspacePanelProps) {
   return (
     <Card className="overflow-hidden" data-testid={testId}>
-      <CardHeader layout="toolbar">
-        <div className="grid min-w-0 gap-1">
-          <CardTitle asChild>
-            <h2>{title}</h2>
-          </CardTitle>
-          <CardDescription className="max-w-prose">{description}</CardDescription>
-        </div>
-        {badge || headerActions ? (
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            {badge}
-            {headerActions}
-          </div>
-        ) : null}
-      </CardHeader>
-      <CardContent className="flex flex-col gap-[var(--workspace-gap)]">
+      <CardHeading level={2} size="large" layout="toolbar" title={title} description={description}
+        actions={badge || headerActions ? <InlineGroup>{badge}{headerActions}</InlineGroup> : undefined} />
+      <CardContent layout="stack">
         {controls ? (
           <Card
             aria-label={controlsLabel}
@@ -98,9 +89,9 @@ export function WorkspaceSection({
   titleTestId,
 }: WorkspaceSectionProps) {
   return (
-    <section className="flex min-w-0 scroll-mt-24 flex-col gap-4" data-testid={testId}>
+    <section data-slot="workspace-section" className="flex min-w-0 scroll-mt-24 flex-col gap-3" data-testid={testId}>
       <div>
-        <h3 className="text-base font-semibold tracking-tight text-foreground" data-testid={titleTestId}>
+        <h3 className="text-base font-semibold text-foreground" data-testid={titleTestId}>
           {title}
         </h3>
         {description ? (
@@ -112,13 +103,14 @@ export function WorkspaceSection({
   );
 }
 
-export function WorkspaceMetric({ label, value, detail, status, tone }: WorkspaceMetricProps) {
+export function WorkspaceMetric({ size, label, value, detail, status, tone }: WorkspaceMetricProps) {
   return (
-    <Card asChild density="compact" variant="inset">
+    <Card asChild density="compact" variant="inset" data-workspace-fact="">
       <dl><CardContent className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3">
-        <dt className="text-xs text-muted-foreground">{label}</dt>
+        <dt className="text-[0.8125rem] font-medium text-muted-foreground">{label}</dt>
         {status && tone ? <dd><StatusPill tone={tone}>{status}</StatusPill></dd> : null}
-        <dd className="col-span-full mt-2 break-words text-2xl font-semibold tabular-nums tracking-tight text-foreground">
+        <dd className={cn("col-span-full mt-2 break-words font-semibold tabular-nums tracking-tight text-foreground",
+          size === "small" ? "text-lg" : "text-2xl")}>
           {value}
         </dd>
         {detail ? <dd className="col-span-full mt-1 text-xs leading-5 text-muted-foreground">{detail}</dd> : null}
@@ -134,9 +126,9 @@ export function WorkspaceInfoTile({
   value,
 }: WorkspaceInfoTileProps) {
   return (
-    <Card asChild density="compact" variant="inset">
+    <Card asChild density="compact" variant="inset" data-workspace-fact="">
       <dl><CardContent className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3">
-        <dt className="text-xs text-muted-foreground">{label}</dt>
+        <dt className="text-[0.8125rem] font-medium text-muted-foreground">{label}</dt>
         {aside ? <dd className="row-span-2 shrink-0">{aside}</dd> : null}
         <dd className="mt-2 break-words text-sm font-semibold text-foreground">{value}</dd>
         {detail ? <dd className="col-span-full mt-3 text-sm leading-6 text-muted-foreground">{detail}</dd> : null}
@@ -152,7 +144,7 @@ export function WorkspaceStatusTile({
   detail,
 }: WorkspaceStatusTileProps) {
   return (
-    <Card asChild density="compact" variant="inset">
+    <Card asChild density="compact" variant="inset" data-workspace-fact="">
       <dl><CardContent className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3">
         <dt className="text-sm font-semibold text-foreground">{label}</dt>
         <dd><StatusPill tone={tone}>{status}</StatusPill></dd>

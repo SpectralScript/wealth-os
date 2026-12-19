@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 
-import { fetchAutomationNotices, fetchAutomationPlans, type AutomationPlan } from "@/lib/api/automation-plans";
+import { fetchAutomationPlans } from "@/lib/api/automation-plans";
 import { fetchHealth } from "@/lib/api/platform";
 import { fetchRuns } from "@/lib/api/program-runs";
 import type { RunSummary } from "@/types/program-run";
@@ -51,25 +51,16 @@ it("只汇总核心运行，结果和异常回链到原记录", async () => {
       saved("model.baseline", { status: "FAILED", phase: "failed" }),
     ]);
   });
-  vi.mocked(fetchAutomationPlans).mockResolvedValue({
-    items: [{ id: "plan-id", enabled: true, spec: { name: "本人计划" } } as AutomationPlan], next_cursor: null,
-  });
-  vi.mocked(fetchAutomationNotices).mockResolvedValue({ items: [{
-    id: "missed:1", reason_code: "deadline_passed", kind: "missed", occurred_at: now,
-    scheduled_date: "2026-11-25", occurrence_id: "occurrence", message: "已经错过时窗。",
-  }] });
   open();
 
   expect(await screen.findByText("book_to_price · 1 日")).toBeTruthy();
   expect(screen.getByRole("link", { name: "查看因子评估结果" }).getAttribute("href")).toBe(
     "/tasks/runs?runId=factor.evaluate-run&operation=factor.evaluate#run-detail",
   );
-  expect((await screen.findByRole("link", { name: "处理计划异常" })).getAttribute("href")).toBe(
-    "/quant/strategies?plan=plan-id#automation-plans",
-  );
+  expect(screen.getByRole("link", { name: "查看全部失败与计划异常" }).getAttribute("href")).toBe("/tasks/attention");
   expect(screen.getAllByRole("link", { name: "查看失败详情" })).toHaveLength(1);
   expect(fetchRuns).toHaveBeenCalledWith("sample", "SUCCEEDED", undefined, expect.any(AbortSignal), "factor.evaluate", true);
-  expect(fetchAutomationPlans).toHaveBeenCalledWith("sample", "", expect.any(AbortSignal), { limit: 4, enabled: true });
+  expect(fetchAutomationPlans).not.toHaveBeenCalled();
   expect(await screen.findByText("正常")).toBeTruthy();
 });
 
@@ -77,7 +68,6 @@ it("单项读取失败可以重试，其他区域保留真实空态", async () =
   vi.mocked(fetchHealth).mockRejectedValueOnce(new Error("健康检查暂时不可用"));
   open();
   expect(await screen.findByText("健康检查暂时不可用")).toBeTruthy();
-  expect(await screen.findByText("暂无启用的运行计划")).toBeTruthy();
   expect(await screen.findByText("近期暂无可查看的因子评估结果")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "重试" }));
   expect(await screen.findByText("正常")).toBeTruthy();

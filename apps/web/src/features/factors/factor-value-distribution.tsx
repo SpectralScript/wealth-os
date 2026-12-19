@@ -1,5 +1,6 @@
 "use client";
 
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useMemo } from "react";
 
 import { WorkspaceBoardHighlights } from "@/components/layout/workspace-board-layout";
@@ -85,7 +86,7 @@ export function FactorValueDistribution({ distribution, selected, onSelect, onIn
   const middle = formatFactorValue(minimum / 2 + maximum / 2);
   const lower = formatFactorValue(minimum);
   const upper = formatFactorValue(maximum);
-  return <div className="grid min-w-0 gap-3">
+  return <ContentLayout layout="grid" spacing="compact">
     <WorkspaceBoardHighlights className="rounded-md sm:grid-cols-4" items={[
       { label: "有效观测", value: exactCount.format(valid), detail: `共 ${exactCount.format(total)} 条` },
       { label: "无可用值", value: exactCount.format(total - valid) },
@@ -134,5 +135,5 @@ export function FactorValueDistribution({ distribution, selected, onSelect, onIn
           : `明细显示全部 ${exactCount.format(total)} 条观测。`}
       </p>
     </FieldGroup>
-  </div>;
+  </ContentLayout>;
 }

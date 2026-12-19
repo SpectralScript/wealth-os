@@ -11,13 +11,13 @@ import { fetchStrategyApplication, fetchStrategyApplications } from "@/lib/api/s
 
 import { StrategyApplicationRuns } from "./strategy-application-runs";
 import { StrategySnapshot } from "./strategy-execution-panel";
-import { Pager } from "@/components/ui/cursor-pager";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 
 export function StrategyApplicationHistory({ token, owner, canDispatch }: {
   token: string; owner: string; canDispatch: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const [selected, setSelected] = useState("");
   const applications = useQuery({
     queryKey: ["strategy-applications", owner, cursor],
@@ -56,7 +56,7 @@ export function StrategyApplicationHistory({ token, owner, canDispatch }: {
         ))}
       </ul> : null}
       {applications.data && (cursor || applications.data.next_cursor)
-        ? <Pager cursor={cursor} next={applications.data.next_cursor} onChange={setCursor} /> : null}
+        ? <Pager label="策略应用" path={cursorPath} next={applications.data.next_cursor} disabled={applications.isFetching} onChange={setCursor} /> : null}
       {selected && application.isPending ? <LoadingState>正在验真申请</LoadingState> : null}
       {application.isError ? <ApiErrorAlert error={application.error} onRetry={() => void application.refetch()} /> : null}
       {application.data ? <>

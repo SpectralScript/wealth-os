@@ -1,31 +1,33 @@
 "use client";
 
+import { DetailFlow } from "@/components/layout/detail-flow";
+import { TextareaField } from "@/components/ui/input-field";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
-import { PageHeader } from "@/components/layout/page-header";
-import { PageStack } from "@/components/layout/page-layout";
+import { FactGrid } from "@/components/ui/fact-grid";
+import { InlineGroup } from "@/components/layout/inline-group";
+import { useAccountScope } from "@/features/portfolio/use-account-scope";
+import { AccountScopePanel } from "@/features/portfolio/account-scope-panel";
+import { WorkspacePage } from "@/components/layout/workspace-page";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Pager } from "@/components/ui/cursor-pager";
+import { Card, CardContent, CardHeader, CardHeading, CardTitle } from "@/components/ui/card";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Textarea } from "@/components/ui/textarea";
+import { FieldGroup } from "@/components/ui/field";
 import { LoginRequiredState } from "@/features/auth/login-required-state";
 import { useSession } from "@/features/auth/session-context";
-import { AccountSelect } from "@/features/portfolio/account-select";
 import { createRequestId } from "@/lib/api/core";
 import { fetchDecision, fetchDecisions, withdrawDecision, type DecisionRead } from "@/lib/api/investment-decisions";
-import { fetchActualAccounts, fetchActualPortfolios } from "@/lib/api/portfolio-opening";
 import { formatChinaDateTime } from "@/lib/time";
 
 import { InvestmentDecisionEvidence, lifecycleLabel, outcomeLabel, scenarioLabel } from "./investment-decision-evidence";
 import { InvestmentDecisionForm } from "./investment-decision-form";
 
-type Selection = { portfolio?: string; account?: string; proposal?: string; decision?: string };
+type Selection = { opportunity?: string; portfolio?: string; account?: string; proposal?: string; decision?: string };
 type Access = { token: string; owner: string; canWrite: boolean };
 
 export function InvestmentDecisionsWorkspace({ initial }: { initial: Selection }) {
@@ -40,43 +42,19 @@ export function InvestmentDecisionsWorkspace({ initial }: { initial: Selection }
 
 function Workspace({ initial, access }: { initial: Selection; access: Access }) {
   const [selection, setSelection] = useState(initial);
-  const portfolios = useQuery({
-    queryKey: ["actual-portfolios", access.owner],
-    queryFn: ({ signal }) => fetchActualPortfolios(access.token, signal),
-    retry: false,
-  });
-  const portfolioOptions = portfolios.data ?? [];
-  const portfolio = selection.portfolio ? portfolioOptions.find((row) => row.id === selection.portfolio) : portfolioOptions[0];
-  const accounts = useQuery({
-    queryKey: ["actual-accounts", access.owner, portfolio?.id],
-    queryFn: ({ signal }) => fetchActualAccounts(access.token, portfolio!.id, signal),
-    enabled: Boolean(portfolio), retry: false,
-  });
-  const accountOptions = accounts.data ?? [];
-  const account = selection.account ? accountOptions.find((row) => row.id === selection.account) : accountOptions[0];
-  return <PageStack>
-    <PageHeader title="决策记录" description="记录采纳、拒绝或暂缓调整的理由，供后续复盘核对。" />
-    {portfolios.isPending && <LoadingState>正在读取真实组合</LoadingState>}
-    {portfolios.isError && <ApiErrorAlert error={portfolios.error} onRetry={() => void portfolios.refetch()} />}
-    {portfolios.isSuccess && !portfolioOptions.length && <EmptyState title="暂无真实组合"
-      action={<Button asChild variant="outline"><Link href="/portfolio/accounts">前往组合账户</Link></Button>}>
-      先登记真实账户与调整建议。
-    </EmptyState>}
-    {portfolioOptions.length > 0 && <Card><CardContent>
-      <FieldGroup className="grid gap-4 sm:grid-cols-2">
-        <AccountSelect id="decision-portfolio" label="真实组合" value={portfolio?.id} options={portfolioOptions}
-          onChange={(id) => setSelection({ portfolio: id })} />
-        <AccountSelect id="decision-account" label="真实账户" value={account?.id} options={accountOptions}
-          onChange={(id) => setSelection({ portfolio: portfolio?.id, account: id })} />
-      </FieldGroup>
-    </CardContent></Card>}
-    {portfolio && accounts.isPending && <LoadingState>正在读取真实账户</LoadingState>}
-    {portfolio && accounts.isError && <ApiErrorAlert error={accounts.error} onRetry={() => void accounts.refetch()} />}
-    {((portfolios.isSuccess && selection.portfolio && !portfolio) || (accounts.isSuccess && !account))
-      && portfolioOptions.length > 0 && <EmptyState title="所选账户不可用">请选择本人真实账户。</EmptyState>}
+  const accountScope = useAccountScope(access, selection);
+  const { portfolio, account } = accountScope;
+  return <WorkspacePage title="决策记录" description="记录采纳、拒绝或暂缓调整的理由，供后续复盘核对。">
+    <AccountScopePanel current="/decisions/records" prefix="decision" scope={accountScope}
+      selection={selection} onChange={setSelection}>
+      <EmptyState title="暂无真实组合"
+        action={<Button asChild variant="outline"><Link href="/portfolio/accounts">前往组合账户</Link></Button>}>
+        先登记真实账户与调整建议。
+      </EmptyState>
+    </AccountScopePanel>
     {portfolio && account && <AccountDecisions key={account.id} access={access} portfolio={portfolio.id}
       account={account.id} initial={selection} />}
-  </PageStack>;
+  </WorkspacePage>;
 }
 
 function AccountDecisions({ access, portfolio, account, initial }: {
@@ -84,7 +62,7 @@ function AccountDecisions({ access, portfolio, account, initial }: {
 }) {
   const client = useQueryClient();
   const [selected, setSelected] = useState(initial.decision);
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const [replace, setReplace] = useState<DecisionRead>();
   const [formVersion, setFormVersion] = useState(0);
   const historyKey = ["investment-decisions", access.owner, account];
@@ -116,6 +94,7 @@ function AccountDecisions({ access, portfolio, account, initial }: {
   return <>
     {access.canWrite ? <InvestmentDecisionForm key={`${formVersion}:${replace?.id ?? ""}`} token={access.token}
       owner={access.owner} portfolio={portfolio} account={account} initialProposal={initial.proposal}
+      initialOpportunity={formVersion === 0 && !replace ? initial.opportunity : undefined}
       replaces={replace} onCancelReplace={() => setReplace(undefined)} onSaved={(record) => {
         save(record);
         setReplace(undefined);
@@ -126,14 +105,17 @@ function AccountDecisions({ access, portfolio, account, initial }: {
           heading?.focus({ preventScroll: true });
         });
       }} /> : <p className="text-sm text-muted-foreground">当前角色可查阅本人账户的决定历史。</p>}
+    <DetailFlow title={detail.data ? "决定 · " + formatChinaDateTime(detail.data.confirmed_at) : "决定详情"} backLabel="返回决定历史" onBack={() => setSelected(undefined)}
+      detail={selected ? <>
     {selected && detail.isPending && <LoadingState>正在读取冻结决定</LoadingState>}
     {detail.isError && <ApiErrorAlert error={detail.error} onRetry={() => void detail.refetch()} />}
     {detail.data && <DecisionRecord key={detail.data.id} record={detail.data} access={access}
       onPick={setSelected} onReplace={() => setReplacement(detail.data)} onSaved={save} />}
+      </> : null}>
     {history.isPending && <LoadingState>正在读取决定历史</LoadingState>}
     {history.isError && <ApiErrorAlert error={history.error} onRetry={() => void history.refetch()} />}
     {history.data && <Card>
-      <CardHeader><CardTitle asChild><h2>决定历史</h2></CardTitle></CardHeader>
+      <CardHeading level={2} title="决定历史" />
       <CardContent className="flex flex-col items-start gap-3">
         {history.data.items.length === 0 && <p className="text-sm text-muted-foreground">暂无正式决定。</p>}
         {history.data.items.map((item) => <Button type="button" key={item.id}
@@ -141,9 +123,10 @@ function AccountDecisions({ access, portfolio, account, initial }: {
           onClick={() => setSelected(item.id)} className="h-auto max-w-full whitespace-normal text-left">
           {formatChinaDateTime(item.confirmed_at)} · {outcomeLabel[item.outcome]} · {lifecycleLabel[item.lifecycle]} · {item.id.slice(0, 8)}
         </Button>)}
-        {(cursor || history.data.next_cursor) && <Pager cursor={cursor} next={history.data.next_cursor ?? null} onChange={setCursor} />}
+        {(cursor || history.data.next_cursor) && <Pager label="决策记录" path={cursorPath} next={history.data.next_cursor ?? null} disabled={history.isFetching} onChange={setCursor} />}
       </CardContent>
     </Card>}
+    </DetailFlow>
   </>;
 }
 
@@ -167,13 +150,13 @@ function DecisionRecord({ record, access, onPick, onReplace, onSaved }: {
   const { replaces_id: prior, replaced_by_id: successor } = record;
   return <>
     <Card id="confirmed-decision">
-      <CardHeader><div className="flex flex-wrap items-center gap-2">
+      <CardHeader><InlineGroup>
         <CardTitle asChild><h2 id="confirmed-decision-title" tabIndex={-1}>正式投资决定</h2></CardTitle>
         <Badge>{outcomeLabel[record.outcome]}</Badge>
         <Badge variant="outline">{lifecycleLabel[record.lifecycle]}</Badge>
-      </div></CardHeader>
-      <CardContent className="flex min-w-0 flex-col gap-4">
-        <dl className="grid gap-3 text-sm sm:grid-cols-2">
+      </InlineGroup></CardHeader>
+      <CardContent layout="stack">
+        <FactGrid columns={2} className="gap-3 text-sm">
           <div><dt className="text-muted-foreground">本人确认时间</dt><dd>{formatChinaDateTime(record.confirmed_at)}</dd></div>
           {record.scenario && <div><dt className="text-muted-foreground">接受方案</dt><dd>{scenarioLabel[record.scenario]}</dd></div>}
           <div className="sm:col-span-2"><dt className="text-muted-foreground">决定理由</dt>
@@ -181,8 +164,8 @@ function DecisionRecord({ record, access, onPick, onReplace, onSaved }: {
           {record.retired_at && <div><dt className="text-muted-foreground">更新状态时间</dt><dd>{formatChinaDateTime(record.retired_at)}</dd></div>}
           {record.withdrawal_reason && <div className="sm:col-span-2"><dt className="text-muted-foreground">撤回理由</dt>
             <dd className="whitespace-pre-wrap break-words">{record.withdrawal_reason}</dd></div>}
-        </dl>
-        <div className="flex flex-wrap gap-2">
+        </FactGrid>
+        <InlineGroup align="stretch">
           <Button asChild variant="outline" size="sm"><Link href={`/reviews/decisions?${links}&decision=${record.id}`}>核验结果与复盘</Link></Button>
           <Button asChild variant="outline" size="sm"><Link href={`/decisions/records?${links}&decision=${record.id}#confirmed-decision`}>决定固定链接</Link></Button>
           {prior && <Button asChild variant="outline" size="sm"><Link href={`/decisions/records?${links}&decision=${prior}#confirmed-decision`}
@@ -194,12 +177,11 @@ function DecisionRecord({ record, access, onPick, onReplace, onSaved }: {
             <Button type="button" variant="outline" size="sm" onClick={() => setWithdrawing((value) => !value)}
               aria-expanded={withdrawing} disabled={withdrawal.isPending}>撤回决定</Button>
           </>}
-        </div>
+        </InlineGroup>
         {withdrawing && record.lifecycle === "current" && <form className="flex flex-col items-start gap-3"
           onSubmit={(event) => { event.preventDefault(); if (reason.trim() && !withdrawal.isPending) withdrawal.mutate(reason.trim()); }}>
-          <FieldGroup><Field><FieldLabel htmlFor="decision-withdraw-reason">撤回理由</FieldLabel>
-            <Textarea id="decision-withdraw-reason" value={reason} maxLength={1000} required disabled={withdrawal.isPending}
-              onChange={(event) => setReason(event.target.value)} /></Field></FieldGroup>
+          <FieldGroup><TextareaField label="撤回理由" id="decision-withdraw-reason" value={reason} maxLength={1000} required disabled={withdrawal.isPending}
+            onChange={(event) => setReason(event.target.value)} /></FieldGroup>
           {withdrawal.isError && <ApiErrorAlert error={withdrawal.error} />}
           <Button variant="destructive" type="submit" disabled={!reason.trim() || withdrawal.isPending}>确认撤回</Button>
         </form>}

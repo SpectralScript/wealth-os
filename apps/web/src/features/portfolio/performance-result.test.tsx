@@ -33,5 +33,5 @@ it("展示库提供的修正迪茨、价格基准和金额归因，并回链到�
   expect(screen.getByText("样本证券 价格与成交损益")).toBeTruthy();
   expect(screen.getByText("635")).toBeTruthy();
   expect(screen.getByRole("link", { name: "查看期末估值" }).getAttribute("href")).toBe("/portfolio/performance?portfolio=p&account=a&valuation=e");
-  expect(screen.getByRole("link", { name: "查看账单与费用" }).getAttribute("href")).toBe("/decisions/reconciliation?portfolio=p&account=a&batch=b");
+  expect(screen.getByRole("link", { name: "查看账单与费用" }).getAttribute("href")).toBe("/decisions/external-facts?portfolio=p&account=a&batch=b");
 });

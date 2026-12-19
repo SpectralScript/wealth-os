@@ -1,5 +1,5 @@
 import { WorkspaceBoardTable } from "@/components/layout/workspace-board-table";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { FactGrid } from "@/components/ui/fact-grid";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import type { OpenApiSchemas } from "@/types/openapi.generated";
@@ -23,11 +23,9 @@ const states = {
 export function StockSelectionForward({ forward }: { forward: Forward }) {
   const report = forward.report;
   return <Card>
-    <CardHeader>
-      <CardTitle asChild><h2>优化前后对比</h2></CardTitle>
-      <CardDescription>冻结后按申万一级行业和形成日市值三分组比较。账户统一采用 100 万元模拟本金、60 个等权目标名额和次日开盘执行。</CardDescription>
-    </CardHeader>
-    <CardContent className="grid gap-4">
+    <CardHeading level={2} title="优化前后对比"
+      description="冻结后按申万一级行业和形成日市值三分组比较。账户统一采用 100 万元模拟本金、60 个等权目标名额和次日开盘执行。" />
+    <CardContent layout="grid">
       {report ? <>
         <FactGrid facts={[
           { label: "基线冻结截至", value: report.frozen_through },

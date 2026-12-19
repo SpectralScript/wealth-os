@@ -8,12 +8,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from app.application.quant_gateway import QuantGatewayArtifactError, QuantGatewayInputError
+from app.domain.execution_identity import content_hash
 from app.domain.model_experiments import (
     ExperimentPartition,
     ModelExperimentPlan,
     ModelExperimentReceipt,
 )
-from app.domain.risk_execution import content_hash
 from app.infrastructure.wealth_quant.data_preparation import preflight
 from app.infrastructure.wealth_quant.dataset_execution import dataset_root
 

@@ -17,9 +17,9 @@ from app.domain.financial_objects import (
 )
 from app.domain.strategy_routing import SUB_STRATEGIES_BY_CODE, SubStrategyCode
 from app.domain.strategy_watch import StrategyWatchRead, StrategyWatchTargetRead
+from app.domain.watchlist_limits import MAX_STOCK_GROUP_SIZE
 from app.models.market import Instrument
 from app.models.watchlist import Watchlist, WatchlistItem
-from app.schemas.watchlist import MAX_STOCK_GROUP_SIZE
 
 EXCHANGE_SUFFIX = {"SSE": "SH", "SZSE": "SZ", "BSE": "BJ"}
 

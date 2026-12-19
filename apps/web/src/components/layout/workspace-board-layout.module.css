@@ -1,7 +1,3 @@
-.pageHeader {
-  background: linear-gradient(105deg, hsl(var(--accent) / 0.8), hsl(var(--card)) 72%);
-}
-
 .highlight {
   background-color: color-mix(in srgb, hsl(var(--accent)) 32%, hsl(var(--card)));
 }

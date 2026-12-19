@@ -140,14 +140,26 @@ def test_application_layer_cannot_add_new_worker_dependencies() -> None:
 
 
 def test_wealth_quant_imports_are_confined_to_the_single_adapter() -> None:
-    actual = {
-        path.relative_to(API_ROOT).as_posix()
+    # 纯策略计算必须能在未加载基础设施、服务和数据库时独立导入。
+    # 唯一的领域入口只能转出公开计算名称，所有外部数据和回测装配仍归适配器。
+    kernel = APP_ROOT / "domain/strategy_kernel.py"
+    imports = {
+        path: {m for m in _imports(path) if _matches(m, ("wealth_quant",))}
         for path in APP_ROOT.rglob("*.py")
-        if any(_matches(module, ("wealth_quant",)) for module in _imports(path))
     }
-
-    assert actual
-    assert all(path.startswith("app/infrastructure/wealth_quant/") for path in actual)
+    assert imports.pop(kernel) == {"wealth_quant.strategy.series.api"}
+    body = ast.parse(kernel.read_text()).body
+    assert all(
+        isinstance(node, ast.ImportFrom)
+        and not node.level
+        and node.module == "wealth_quant.strategy.series.api"
+        and all(alias.name != "*" for alias in node.names)
+        for node in body[1:]
+    )
+    assert ast.get_docstring(ast.parse(kernel.read_text()))
+    adapter = APP_ROOT / "infrastructure/wealth_quant"
+    actual = {path for path, modules in imports.items() if modules}
+    assert actual and all(path.is_relative_to(adapter) for path in actual)
 
 
 def test_wealth_agent_由独立服务进程提供能力() -> None:

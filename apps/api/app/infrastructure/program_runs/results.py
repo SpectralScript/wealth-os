@@ -13,6 +13,7 @@ from typing import Any, Protocol
 from uuid import UUID
 
 from app.application.program_runs import ExecutionRecord
+from app.domain.execution_identity import canonical
 from app.domain.factor_execution import RESULT_CONTRACT
 from app.domain.fixed_backtest import OPERATION as BACKTEST_OPERATION
 from app.domain.fixed_backtest import RESULT_CONTRACT as BACKTEST_CONTRACT
@@ -22,7 +23,6 @@ from app.domain.model_baseline import RESULT_CONTRACT as BASELINE_CONTRACT
 from app.domain.model_baseline import baseline_result_view
 from app.domain.model_validation import OPERATION as VALIDATION_OPERATION
 from app.domain.model_validation import RESULT_CONTRACT as VALIDATION_CONTRACT
-from app.domain.risk_execution import canonical
 from app.domain.strategy_runs import OPERATION as STRATEGY_OPERATION
 from app.domain.strategy_runs import RESULT_CONTRACT as STRATEGY_CONTRACT
 from app.domain.strategy_runs import strategy_result_view

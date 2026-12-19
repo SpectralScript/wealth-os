@@ -8,7 +8,7 @@ from datetime import date
 from typing import Any
 
 from app.domain.dataset_readiness import freeze_check_input
-from app.domain.risk_execution import canonical, content_hash
+from app.domain.execution_identity import canonical, execution_request_hash
 
 OPERATION = "factor.evaluate"
 RESULT_CONTRACT = "wealth-os.factor-evaluation-result/v1"
@@ -251,11 +251,9 @@ class FactorEvaluationSubmission:
 
     @property
     def request_hash(self) -> str:
-        return content_hash(
-            {
-                "operation": self.operation,
-                "input": json.loads(self.input_json),
-                "environment_profile_id": self.environment_profile_id,
-                "persist_result": self.persist_result,
-            }
+        return execution_request_hash(
+            self.operation,
+            self.input_json,
+            self.environment_profile_id,
+            persist_result=self.persist_result,
         )

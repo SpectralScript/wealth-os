@@ -1,12 +1,14 @@
+import { useStockLabel } from "@/features/market/stock-label";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useId, useState, type FormEvent } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Button } from "@/components/ui/button";
-import { Pager } from "@/components/ui/cursor-pager";
+import { Pager, useCursorPager } from "@/components/ui/cursor-pager";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCaption, TableCell, TableColumns, TableRow } from "@/components/ui/table";
 import { fetchResearchEvidencePage, replayReversalStudy, type ReversalReplayInput, type ReversalReplayRead, type ReversalStudyDetail } from "@/lib/api/research-judgments";
 import { formatChinaDateTime } from "@/lib/time";
 
@@ -52,7 +54,7 @@ export function ReversalReplay({ access, versionId, study }: { access: JudgmentA
   const [value, setValue] = useState("");
   const [invalid, setInvalid] = useState("");
   const [opened, setOpened] = useState(false);
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor, cursorPath] = useCursorPager();
   const [evidence, setEvidence] = useState(study.plan.evidence_id);
   const [horizon, setHorizon] = useState("5");
   const patch = (value: string) => { setValue(value); setInvalid(""); };
@@ -85,7 +87,7 @@ export function ReversalReplay({ access, versionId, study }: { access: JudgmentA
               {eligible.map((item) => <SelectItem key={item.id} value={item.id}>{item.title}</SelectItem>)}
             </SelectGroup></SelectContent>
           </Select>
-          {sources.data && (cursor || sources.data.next_cursor) ? <Pager cursor={cursor} next={sources.data.next_cursor}
+          {sources.data && (cursor || sources.data.next_cursor) ? <Pager label="研究证据" path={cursorPath} next={sources.data.next_cursor}
             onChange={(page) => { setCursor(page); setEvidence(study.plan.evidence_id); }} disabled={command.isPending || sources.isFetching} /> : null}
           {sources.isError ? <ApiErrorAlert error={sources.error} onRetry={() => void sources.refetch()} /> : null}
         </Field>
@@ -93,7 +95,7 @@ export function ReversalReplay({ access, versionId, study }: { access: JudgmentA
           error={invalid} onChange={patch} onError={setInvalid}
           help="后续复权量价用于确认和退出判断。成交使用未复权原价、历史涨跌停价、开盘前已知的容量资料与适用交易制度。事件修订须提供新的证据编号。" />
       </FieldGroup>
-      <div className="flex flex-wrap gap-2">
+      <InlineGroup align="stretch">
         <Button type="button" size="sm" variant="outline" disabled={Boolean(value) || command.isPending} onClick={() => patch(JSON.stringify({
           as_of: "", sessions: study.plan.snapshot.calendar.filter((day) => day > study.result.formed_on),
           market: [], sectors: {}, stocks: {}, events: [],
@@ -104,7 +106,7 @@ export function ReversalReplay({ access, versionId, study }: { access: JudgmentA
         <Button type="submit" size="sm" disabled={command.isPending || !value.trim() || !hasEvidence}>
           {command.isPending ? "正在回放" : "运行回放"}
         </Button>
-      </div>
+      </InlineGroup>
     </form>
     {command.isError ? <ApiErrorAlert error={command.error} /> : null}
     {command.data ? <div className="mt-4 flex min-w-0 flex-col gap-3" aria-live="polite">
@@ -125,13 +127,13 @@ export function ReversalReplay({ access, versionId, study }: { access: JudgmentA
 }
 
 function ReversalReplayResults({ result, horizon, projectId }: { result: ReversalReplayRead; horizon: number; projectId: string }) {
+  const stockLabel = useStockLabel();
   const core = result.updated.engine_version === "residual-reversal-v2";
   const portfolio = result.portfolio.find((item) => item.horizon === horizon);
   return <>
     <Table aria-label="共享资金多头组合" className="min-w-[42rem]">
       <TableCaption>同一形成批次共用一份初始资金，按残差名次尝试开仓，保护条件在收盘后评估。</TableCaption>
-      <TableHeader><TableRow>{["状态", "尝试入场", "已入场 / 已退出", "组合净收益", "实际费用（元）", "未结份额"].map((label) =>
-        <TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader>
+      <TableColumns columns={["状态", "尝试入场", "已入场 / 已退出", "组合净收益", "实际费用（元）", "未结份额"]} />
       <TableBody>{portfolio ? <TableRow>
         <TableCell>{states[portfolio.state] ?? "待核对"}</TableCell><TableCell>{portfolio.attempted}</TableCell>
         <TableCell>{portfolio.filled_entries} / {portfolio.exited}</TableCell><TableCell>{reversalPct(portfolio.net_return)}</TableCell>
@@ -141,8 +143,7 @@ function ReversalReplayResults({ result, horizon, projectId }: { result: Reversa
     </Table>
     <Table aria-label="个股成本后对照" className={core ? "min-w-[58rem]" : "min-w-[45rem]"}>
       <TableCaption>均值计入已确定的现金结果。配对净收益差使用相同证券及持有窗口。</TableCaption>
-      <TableHeader><TableRow>{["方案", "样本", "已退出", "现金", "未结或待补齐", "净收益均值", ...(core ? ["净收益中位数", "盈利退出数"] : []), "配对差"].map((label) =>
-        <TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader>
+      <TableColumns columns={["方案", "样本", "已退出", "现金", "未结或待补齐", "净收益均值", ...(core ? ["净收益中位数", "盈利退出数"] : []), "配对差"]} />
       <TableBody>{result.comparison.filter((row) => row.horizon === horizon).map((row) => <TableRow key={row.variant}>
         <TableCell className="whitespace-nowrap">{variants[row.variant] ?? row.variant}</TableCell><TableCell>{row.observations}</TableCell><TableCell>{row.closed}</TableCell>
         <TableCell>{row.cash}</TableCell><TableCell>{row.unresolved}</TableCell><TableCell>{reversalPct(row.net_mean)}</TableCell>
@@ -161,12 +162,11 @@ function ReversalReplayResults({ result, horizon, projectId }: { result: Reversa
       <ReversalTimeline events={result.events} projectId={projectId} /></details> : null}
     <details><summary className="cursor-pointer font-medium">模拟成交与退出明细</summary>
       <Table aria-label="反转模拟成交与退出" className="min-w-[48rem]">
-        <TableHeader><TableRow>{["证券与方案", "信号形成", "计划入场 / 退出", "入场 / 卖出股数", "状态与退出原因"].map((label) =>
-          <TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader>
+        <TableColumns columns={["证券与方案", "信号形成", "计划入场 / 退出", "入场 / 卖出股数", "状态与退出原因"]} />
         <TableBody>{result.outcomes.filter((row) => row.signal).map((row) => {
           const event = row.executions.find((item) => item.horizon === horizon);
           return <TableRow key={`${row.symbol}-${row.variant}`}>
-            <TableCell>{row.symbol} · {variants[row.variant]}
+            <TableCell>{stockLabel(row.symbol)} · {variants[row.variant]}
               {row.matched_symbol ? <span className="block text-muted-foreground">对照 {row.matched_symbol}</span> : null}
             </TableCell><TableCell>{formatChinaDateTime(row.signal?.at)}</TableCell>
             <TableCell>{event?.buy_on ?? "—"} / {event?.sell_on ?? "—"}</TableCell>

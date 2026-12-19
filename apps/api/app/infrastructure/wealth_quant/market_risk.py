@@ -11,6 +11,7 @@ from pydantic import TypeAdapter
 from redis.exceptions import RedisError
 from redis.lock import Lock
 
+from app.infrastructure.managed_tushare import enabled_tushare_source as _enabled_source
 from app.infrastructure.wealth_quant.market_activity import _activity_dates
 from app.infrastructure.wealth_quant.market_breadth import (
     market_data_cutoff,
@@ -20,7 +21,6 @@ from app.infrastructure.wealth_quant.market_breadth import (
 from app.infrastructure.wealth_quant.market_cache import _cache, _read_cache, _write_cache
 from app.infrastructure.wealth_quant.market_monitor import (
     _SERIES_CACHE,
-    _enabled_source,
     _market_series,
     read_cached_equity_sessions,
 )
@@ -32,7 +32,7 @@ from app.infrastructure.wealth_quant.market_sentiment import (
 from app.schemas.market_risk import MarketRiskPointRead, MarketRiskRead, MarketRiskRulesRead
 
 if TYPE_CHECKING:
-    from app.infrastructure.wealth_quant.market_monitor import _Source
+    from app.infrastructure.managed_tushare import ManagedTushareSource as _Source
 
 _VISIBLE = 30
 _BENCHMARK = "000985.CSI"
@@ -54,14 +54,6 @@ def read_market_risk_for_source(source: _Source, end: date) -> tuple[MarketRiskR
     try:
         current = _cache().exists(f"{key}:fresh:{end}")
         running = _cache().exists(f"{key}:fill")
-        if snapshot is None:
-            for version in (2, 1):
-                legacy_key = f"{_SERIES_CACHE}:risk:v{version}:{source.key}"
-                legacy = _read_cache(legacy_key, _SCHEMA)
-                if legacy is not None:
-                    if _cache().exists(f"{legacy_key}:fresh:{end}"):
-                        return legacy, not running
-                    snapshot = snapshot or legacy
     except RedisError:
         fallback = snapshot or MarketRiskRead(status="unavailable", rows=[])
         return fallback.model_copy(update={"status": "unavailable", "target_date": None}), False
@@ -84,7 +76,7 @@ def refresh_market_risk() -> None:
     acquired = False
     try:
         acquired = lock.acquire()
-        if not acquired or _cache().exists(fresh_key):
+        if not acquired or (_cache().exists(fresh_key) and _read_cache(key, _SCHEMA) is not None):
             return
         snapshot, needs_equity, needs_sentiment = _load_snapshot(source, end)
         _write_cache(key, snapshot.model_dump_json(), 345_600)

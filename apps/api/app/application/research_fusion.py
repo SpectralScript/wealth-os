@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from datetime import date, datetime, time
+from typing import Literal
 from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
@@ -10,6 +11,7 @@ from sqlalchemy import select, update
 from app.application.program_runs import ExecutionNotFoundError
 from app.application.research_judgments import ResearchJudgments, current_time
 from app.application.research_projects import ResearchProjects, utc
+from app.domain.execution_identity import content_hash
 from app.domain.program_run import IdempotencyConflictError
 from app.domain.research_fusion import (
     FusionBatch,
@@ -25,7 +27,6 @@ from app.domain.research_fusion import (
     FusionStudyRead,
 )
 from app.domain.research_judgments import CHINA
-from app.domain.risk_execution import content_hash
 from app.infrastructure.wealth_quant.research_fusion import evaluate_fusion
 from app.models.research_fusion import FusionCase, FusionStudy
 from app.services.auth import write_audit
@@ -146,7 +147,7 @@ class ResearchFusion:
                 )
                 for item in case.evidence
             )
-            state = (
+            state: Literal["awaiting", "late", "recorded", "missing"] = (
                 "recorded"
                 if case.recorded_at
                 else "missing"
@@ -365,9 +366,7 @@ class ResearchFusion:
         }
         if judgment.audit.authenticity.status == "supported":
             corroboration = {
-                urlsplit(source.uri).path
-                if source.kind == "zotero" and source.uri
-                else source.uri
+                urlsplit(source.uri).path if source.kind == "zotero" and source.uri else source.uri
                 for key, (fact, source) in sources.items()
                 if key in spec.evidence_ids and fact.category == "fact" and key in usable
             }

@@ -1,10 +1,11 @@
 "use client";
 
+import { CardGrid } from "@/components/layout/page-layout";
 import Link from "next/link";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeading } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/feedback-state";
 import { TableCell, TableHead, TableRow } from "@/components/ui/table";
 import { DataTable } from "@/components/ui/data-table";
@@ -54,7 +55,7 @@ export function MarketBreadthPanel({ data, pending, error, retry }: {
         </Button>
       </div> : null}
     </header>
-    {!latest ? <Card><CardContent className="p-4">
+    {!latest ? <Card><CardContent>
       {loading ? <LoadingState>正在核验全市场日线和停牌数据…</LoadingState> :
         data?.status === "unconfigured" ? <EmptyState title="TuShare 数据源尚未启用"
           action={<Button asChild variant="outline" size="sm"><Link href="/data/sources">查看数据源</Link></Button>} /> :
@@ -68,10 +69,10 @@ export function MarketBreadthPanel({ data, pending, error, retry }: {
           {error ? "广度更新失败，显示上次结果。" : "部分交易日未核齐，显示已有数据。"}
         </p>
       ) : null}
-      <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,6fr)_minmax(0,5fr)_minmax(0,7fr)]">
+      <CardGrid aria-label="涨跌与市场广度" layout="breadth">
         <AdvanceCard point={latest} />
         <Card>
-          <CardHeader className="px-4 py-3"><CardTitle asChild className="text-sm"><h3>均线以上</h3></CardTitle></CardHeader>
+          <CardHeading size="small" title="均线以上" />
           <CardContent className="p-0 pb-2 sm:p-0 sm:pb-2">
             <DataTable aria-label="均线以上股票占比" rows={maWindows}
               columns={[
@@ -93,7 +94,7 @@ export function MarketBreadthPanel({ data, pending, error, retry }: {
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="px-4 py-3"><CardTitle asChild className="text-sm"><h3>新高与新低</h3></CardTitle></CardHeader>
+          <CardHeading size="small" title="新高与新低" />
           <CardContent className="p-0 pb-2 sm:p-0 sm:pb-2">
             <DataTable aria-label="新高新低股票家数与占比" rows={extremeWindows}
               columns={[
@@ -122,7 +123,7 @@ export function MarketBreadthPanel({ data, pending, error, retry }: {
             </DataTable>
           </CardContent>
         </Card>
-      </div>
+      </CardGrid>
       <div id="market-breadth-history" className="min-w-0" hidden={!showHistory}>
         {showHistory ? <MarketBreadthHistory overviewDate={latest.trade_date} /> : null}
       </div>
@@ -177,7 +178,7 @@ function AdvanceCard({ point }: { point: BreadthPoint }) {
     { key: "down", label: "下跌", count: point.down, bar: "bg-market-fall", text: "text-market-fall" },
   ];
   return <Card>
-    <CardHeader className="px-4 py-3"><CardTitle asChild className="text-sm"><h3>涨跌分布</h3></CardTitle></CardHeader>
+    <CardHeading size="small" title="涨跌分布" />
     <CardContent className="grid gap-3 px-4 pb-4 pt-0 sm:px-4">
       <dl>
         <dt className="mb-1 text-xs text-muted-foreground">上涨家数占比 AR</dt>

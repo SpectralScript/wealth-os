@@ -1,5 +1,6 @@
 "use client";
 
+import { ContentLayout } from "@/components/ui/content-layout";
 import { useQuery } from "@tanstack/react-query";
 import { ChartCandlestick } from "lucide-react";
 import Link from "next/link";
@@ -11,7 +12,8 @@ import { useSession } from "@/features/auth/session-context";
 import { cn } from "@/lib/utils";
 
 import { useInstrumentMarketDialog } from "./instrument-market-dialog";
-import { MarketBenchmarkBoard, SeriesTrend } from "./market-benchmark-board";
+import { SeriesTrend } from "./series-trend";
+import { MarketBenchmarkBoard } from "./market-benchmark-board";
 import { MarketBoardHeader } from "./market-board-layout";
 import { formatMarketNumber, formatMarketPercent, marketTone, readMarketBroadIndices, readMarketEqualWeight } from "./market-monitor-client";
 import { isBeijingExchangeIndex } from "./stock-listing";
@@ -38,11 +40,11 @@ export function MarketIndexQuotes({ symbol, active }: { symbol: string; active: 
     equal.data?.status === "unconfigured" ? "待配置 TuShare" :
       equal.isError || !equal.data || equal.data.status === "incomplete" ? "部分交易日尚未核齐" : "WealthQuant · TuShare";
 
-  return <div className="grid min-w-0 gap-4">
+  return <ContentLayout layout="grid">
     {sourceMissing ? <Alert>
       <AlertDescription className="flex flex-wrap items-center gap-2">
         TuShare 数据源尚未启用或凭据无法读取。
-        <Button asChild variant="link" size="sm" className="h-auto p-0"><Link href="/data/sources">查看数据源</Link></Button>
+        <Button asChild variant="outline" size="sm" className="h-auto min-h-9 max-w-full whitespace-normal"><Link href="/data/sources">查看数据源</Link></Button>
       </AlertDescription>
     </Alert> : null}
     <MarketBenchmarkBoard items={items} pending={quotes.isPending} error={quotes.isError} live={enabled}
@@ -65,5 +67,5 @@ export function MarketIndexQuotes({ symbol, active }: { symbol: string; active: 
         <SeriesTrend wide values={equal.data?.rows.slice(-30).map((row) => row.close) ?? []} className="h-14 w-full text-primary md:h-16" />
       </CardContent>
     </Card>
-  </div>;
+  </ContentLayout>;
 }

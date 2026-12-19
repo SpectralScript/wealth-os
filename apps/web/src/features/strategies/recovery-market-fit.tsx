@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useId } from "react";
 
+import { InlineGroup } from "@/components/layout/inline-group";
 import { ApiErrorAlert } from "@/components/ui/api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -69,7 +70,7 @@ export function RecoveryMarketFit({ access, scope, selected, setSelected }: {
   return <Card asChild>
     <section id="recovery-market-fit" aria-labelledby={id} className="scroll-mt-24">
       <CardHeader>
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <InlineGroup justify="between">
           <CardTitle asChild><h2 id={id}>当前修复场景</h2></CardTitle>
           <div className="flex flex-wrap gap-1.5">
             <Button asChild variant="outline" size="sm"><Link href={marketRegimeDetailHref}>查看市场判定</Link></Button>
@@ -77,25 +78,25 @@ export function RecoveryMarketFit({ access, scope, selected, setSelected }: {
               {scope === "D1" ? "查看行业修复看板" : "查看宽基修复看板"}
             </Link></Button>
           </div>
-        </div>
+        </InlineGroup>
         <CardDescription>{scope === "D1"
           ? "市场级择时 · 观察沪深 300、中证 500、中证 1000 等宽基的共同修复。候选周期 3～15 个交易日。"
           : "行业级择时与选择 · 观察电子、通信、计算机、医药等行业的独立修复。候选周期 5～20 个交易日。"}</CardDescription>
       </CardHeader>
-      <CardContent className="flex min-w-0 flex-col gap-4">
+      <CardContent layout="stack">
         {context.isPending ? <LoadingState>正在核对收盘市场状态</LoadingState> : context.isError
           ? <ApiErrorAlert error={context.error} onRetry={() => void context.refetch()} />
           : data && decision ? <>
             <Card variant="inset" density="compact">
-              <CardContent className="grid gap-2">
-                <div className="flex flex-wrap items-center gap-2">
+              <CardContent layout="grid" spacing="tight">
+                <InlineGroup>
                   <Badge variant="outline">{marketV5Label(data.market_regime)}</Badge>
                   <span className="text-xs text-muted-foreground">{data.market_date ? `${data.market_date} 收盘` : "收盘日待核对"}</span>
-                </div>
-                <div className="flex flex-wrap items-center gap-2" aria-live="polite">
+                </InlineGroup>
+                <InlineGroup aria-live="polite">
                   <h3 className="font-semibold">{riskOverride ? "系统性风控已触发" : scenario?.label ?? "修复场景待核对"}</h3>
                   <Fit fit={decision[scopes[scope]]} />
-                </div>
+                </InlineGroup>
                 <p className="text-sm text-muted-foreground">{decision.reason}</p>
                 {decision[scopes[scope]] === "rotation" ? <Button asChild size="sm" variant="outline" className="w-fit">
                   <Link href={boardPath("B1")}>查看行业 ETF 轮动</Link>

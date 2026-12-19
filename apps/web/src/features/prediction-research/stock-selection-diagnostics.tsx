@@ -1,9 +1,10 @@
 "use client";
 
+import { WorkspaceGroup } from "@/components/layout/page-layout";
 import { useState } from "react";
 
 import { WorkspaceBoardTable } from "@/components/layout/workspace-board-table";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardHeading, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/feedback-state";
 import { SelectField } from "@/components/ui/select-field";
 import { MetricChartButton, type HistoryDataset } from "@/features/metrics/metric-history";
@@ -60,7 +61,7 @@ export function StockSelectionDiagnostics({ report, models }: { report: Report; 
   const costs = new Map(scenarios.map((row) => [`${row.model}:${row.cost_bps}`, row]));
   const costSummary = scenarios.filter((row) => row.cost_bps === 0);
 
-  return <section aria-label="独立测试深入评估" className="grid min-w-0 gap-4">
+  return <WorkspaceGroup aria-label="独立测试深入评估">
     <Card variant="inset">
       <CardHeader layout="toolbar">
         <div className="grid gap-1">
@@ -70,7 +71,7 @@ export function StockSelectionDiagnostics({ report, models }: { report: Report; 
         <MetricChartButton initial={rankMetrics.map((metric) => ({ metric, subject: timeline }))}
           title="独立测试逐日 Rank IC">查看逐日 Rank IC</MetricChartButton>
       </CardHeader>
-      <CardContent className="grid gap-4">
+      <CardContent layout="grid">
         <WorkspaceBoardTable label="排序稳定性" rows={overall} rowKey={(row) => row.model} columns={[
           { id: "model", label: "模型", render: (row) => models[row.model] },
           { id: "ic", label: "平均 Rank IC", numeric: true, render: (row) => value(row.rank_ic) },
@@ -95,10 +96,8 @@ export function StockSelectionDiagnostics({ report, models }: { report: Report; 
       </CardContent>
     </Card>
     <Card variant="inset">
-      <CardHeader>
-        <CardTitle asChild><h3>五组超额收益</h3></CardTitle>
-        <CardDescription>Q1 分数最低，Q5 分数最高。组内股票等权，截面按日等权。</CardDescription>
-      </CardHeader>
+      <CardHeading title="五组超额收益"
+        description="Q1 分数最低，Q5 分数最高。组内股票等权，截面按日等权。" />
       <CardContent>
         <WorkspaceBoardTable label="五组超额收益" rows={overall} rowKey={(row) => row.model} columns={[
           { id: "model", label: "模型", render: (row) => models[row.model] },
@@ -140,7 +139,7 @@ export function StockSelectionDiagnostics({ report, models }: { report: Report; 
         {priceOptions.length ? <SelectField label="收益报价口径" options={priceOptions.map(([key, label]) => ({ value: key, label }))}
           value={displayedBasis} onChange={(key) => setPriceBasis(key as keyof typeof priceBases)} /> : null}
       </CardHeader>
-      <CardContent className="grid gap-3">
+      <CardContent layout="grid" spacing="compact">
         {costSummary.length ? <WorkspaceBoardTable label="前 20% 组合成本情景" rows={costSummary} rowKey={(row) => row.model} columns={[
           { id: "model", label: "模型", render: (row) => models[row.model] },
           { id: "traded", label: "平均买卖合计占比", numeric: true, render: (row) => percentage.format(row.traded_weight) },
@@ -156,5 +155,5 @@ export function StockSelectionDiagnostics({ report, models }: { report: Report; 
         <p className="text-sm text-muted-foreground">按买入或卖出金额扣除假设费用。毛超额只对有起止报价的持仓计算，覆盖率另列。模型按目标权重估算换手，涨跌停、停牌持仓估值、排队成交和滑点尚未模拟。</p>
       </CardContent>
     </Card>
-  </section>;
+  </WorkspaceGroup>;
 }

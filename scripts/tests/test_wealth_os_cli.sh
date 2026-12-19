@@ -160,7 +160,7 @@ FAKE_POSTGRES_CONTAINER="development-postgres-container"
 run_cli development reset-database --env-file .env.development.example \
   --confirm-development-database-reset
 assert_success
-assert_log_order "stop api data-worker data-scheduler research-worker research-scheduler" \
+assert_log_order "stop api data-worker data-scheduler research-worker signal-worker research-scheduler" \
   "up -d --wait postgres"
 assert_log_order "up -d --wait postgres" "ps -q postgres"
 assert_log_contains "inspect --format {{ index .Config.Labels \"com.docker.compose.project\" }} development-postgres-container"

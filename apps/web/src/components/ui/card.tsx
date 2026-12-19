@@ -3,6 +3,8 @@ import { Slot } from "@radix-ui/react-slot";
 
 import { cn } from "@/lib/utils";
 
+import { contentLayoutClasses, type ContentLayoutProps } from "./content-layout";
+
 type CardProps = React.HTMLAttributes<HTMLDivElement> & {
   asChild?: boolean;
   density?: "default" | "compact" | "flush";
@@ -23,6 +25,7 @@ const Card = React.forwardRef<HTMLDivElement, CardProps>(
         ref={ref}
         data-slot="card"
         data-density={density}
+        data-variant={variant}
         className={cn(
           "flex min-w-0 flex-col rounded-lg border border-border text-card-foreground",
           cardSurfaces[variant],
@@ -85,12 +88,42 @@ const CardDescription = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HT
 );
 CardDescription.displayName = "CardDescription";
 
-const CardContent = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ className, ...props }, ref) => (
+type CardHeadingProps = {
+  title: React.ReactNode;
+  level?: 2 | 3 | 4;
+  description?: React.ReactNode;
+  actions?: React.ReactNode;
+  layout?: CardHeaderProps["layout"];
+  size?: "default" | "small" | "large";
+};
+
+function CardHeading({ title, level = 3, description, actions, layout, size }: CardHeadingProps) {
+  const Heading = (`h${level}` as const);
+  const text = <>
+    <CardTitle asChild className={cn(size === "small" && "text-sm", size === "large" && "sm:text-lg")}>
+      <Heading>{title}</Heading>
+    </CardTitle>
+    {description != null && <CardDescription>{description}</CardDescription>}
+  </>;
+  return <CardHeader layout={layout ?? (actions ? "toolbar" : undefined)}>
+    {actions ? <div className="grid min-w-0 flex-1 basis-48 gap-1.5">{text}</div> : text}
+    {actions}
+  </CardHeader>;
+}
+
+type CardContentProps = React.HTMLAttributes<HTMLDivElement> & ContentLayoutProps;
+
+const CardContent = React.forwardRef<HTMLDivElement, CardContentProps>(
+  ({ className, layout, spacing = "default", ...props }, ref) => (
     <div
       ref={ref}
       data-slot="card-content"
-      className={cn("min-w-0 flex-1", className)}
+      data-spacing={layout && spacing}
+      className={cn(
+        "min-w-0 flex-1",
+        layout && contentLayoutClasses(layout, spacing),
+        className,
+      )}
       {...props}
     />
   ),
@@ -109,4 +142,4 @@ const CardFooter = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDiv
 );
 CardFooter.displayName = "CardFooter";
 
-export { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle };
+export { Card, CardContent, CardDescription, CardFooter, CardHeader, CardHeading, CardTitle };

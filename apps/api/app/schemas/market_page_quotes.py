@@ -2,8 +2,8 @@ from datetime import date, datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
-from wealth_quant.providers.futu_openapi import MAX_SNAPSHOT_SYMBOLS
 
+from app.infrastructure.wealth_quant.contracts.quotes import MAX_SNAPSHOT_SYMBOLS
 from app.schemas.market_equity_snapshot import MarketQuoteFields
 from app.schemas.market_monitor import MarketKind
 

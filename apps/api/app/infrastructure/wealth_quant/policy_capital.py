@@ -7,7 +7,11 @@ from wealth_quant.research.studies.policy_capital import assess_policy_capital
 from wealth_quant.research.studies.policy_capital.catalog import BASKETS, ENTITIES
 from wealth_quant.research.studies.policy_capital.market import at_china
 
-from app.schemas.policy_capital import PolicyCapitalBasket, PolicyCapitalCatalog, PolicyCapitalInput
+from app.application.policy_capital_types import (
+    PolicyCapitalBasket,
+    PolicyCapitalCatalog,
+    PolicyCapitalInput,
+)
 
 
 @lru_cache(maxsize=2)

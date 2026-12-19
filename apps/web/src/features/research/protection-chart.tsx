@@ -7,7 +7,7 @@ import { SVGRenderer } from "echarts/renderers";
 import { useEffect, useRef } from "react";
 
 import { MetricSeriesChart } from "@/features/metrics/metric-series-chart";
-import { echartsThemeColor } from "@/lib/echarts-theme";
+import { echartsThemeColor, financialTooltip } from "@/lib/echarts-theme";
 
 registerCharts([LineChart, ScatterChart, DataZoomComponent, GridComponent, LegendComponent, TooltipComponent, SVGRenderer]);
 
@@ -45,7 +45,7 @@ function ProtectionSessionChart({ points }: { points: ProtectionChartPoint[] }) 
       animation: false,
       textStyle: { fontFamily: "inherit", color: tick },
       legend: { top: 0, textStyle: { color: tick }, data: ["收盘价", "当期有效保护线", "首次触发"] },
-      tooltip: { trigger: "axis" },
+      tooltip: { trigger: "axis", ...financialTooltip(styles) },
       dataZoom: [{ type: "inside", zoomOnMouseWheel: true, moveOnMouseMove: true, moveOnMouseWheel: false }],
       grid: { left: 54, right: 18, top: 38, bottom: 28 },
       xAxis: { type: "category", data: labels, axisLabel: { hideOverlap: true, color: tick } },
