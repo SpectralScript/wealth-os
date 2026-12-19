@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableRow, TableHeader } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { MetricSeriesChart } from "@/features/metrics/metric-series-chart";
+import { IndexComparisonChart } from "./index-comparison";
 import { benchmarkLabel, compare, money, pct, signed, type Summary } from "./model";
 
 const colors = [
@@ -277,7 +277,8 @@ export function Comparison({
           </Table>
         ) : start && end && start !== end ? (
           <div className="min-w-0 px-3">
-            <MetricSeriesChart
+            <IndexComparisonChart
+              mode={risk ? "off" : "nav"}
               fullRange
               key={view + start + end}
               tradingSessions

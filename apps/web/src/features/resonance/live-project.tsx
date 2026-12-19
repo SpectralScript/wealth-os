@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { IndexComparisonChart } from "./index-comparison";
 import { ChevronRight, ChartNoAxesCombined, Layers3, ListChecks } from "lucide-react";
 import { InlineGroup } from "@/components/layout/inline-group";
 import { Badge } from "@/components/ui/badge";
@@ -58,7 +60,7 @@ function ReturnPreview({ rows, scale }: { rows: Rows; scale: number }) {
   return (
     <figure className="grid gap-1 text-xs tabular-nums text-muted-foreground">
       <svg
-        className="h-20 w-full text-primary"
+        className="h-20 w-full overflow-visible text-primary"
         viewBox="0 0 400 84"
         preserveAspectRatio="none"
         role="img"
@@ -78,7 +80,14 @@ function ReturnPreview({ rows, scale }: { rows: Rows; scale: number }) {
             />
           </>
         )}
-        <circle cx={end.x} cy={end.y} r="3.5" fill="currentColor" />
+        {/* 用零长度线段的圆头固定直径，避免图表横向拉伸时圆点变形。 */}
+        <path
+          d={`M${end.x} ${end.y}h0`}
+          stroke="currentColor"
+          strokeWidth="7"
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+        />
       </svg>
       <figcaption className="flex flex-wrap justify-between gap-1">
         <span>{rows.length === 1 ? last.day + " · 仅一期收盘" : rows[0].day + " 至 " + last.day}</span>
@@ -107,6 +116,7 @@ export function LiveProject({
   selected: boolean;
   select: OpenProject;
 }) {
+  const [compare, setCompare] = useState(false);
   const view = r.overview;
   const last = rows.at(-1);
   const gain = last?.nav == null ? null : last.nav - 1;
@@ -173,17 +183,32 @@ export function LiveProject({
                 <ChartNoAxesCombined className="size-4 text-primary" aria-hidden />
                 累计收益率
               </span>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="text-primary"
-                onClick={() => select(r.id, "account")}
-              >
-                账户走势
-                <ChevronRight aria-hidden />
-              </Button>
+              <InlineGroup>
+                {gain != null && rows.length > 1 && (
+                  <Button size="sm" variant="outline" type="button" aria-expanded={compare}
+                    onClick={() => setCompare(!compare)}>
+                    {compare ? "收起对比" : "指数对比"}
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="text-primary"
+                  onClick={() => select(r.id, "account")}
+                >
+                  账户走势
+                  <ChevronRight aria-hidden />
+                </Button>
+              </InlineGroup>
             </InlineGroup>
-            <ReturnPreview rows={rows} scale={scale} />
+            {compare && last && gain != null && rows.length > 1 ? (
+              <IndexComparisonChart mode="gain" compact fullRange tradingSessions label="实盘累计收益率与指数"
+                range={{ start: rows[0].day, end: last.day }}
+                plots={[{
+                  id: r.id, name: "实盘累计收益率", chart: "line", unit: "percent", unitLabel: "累计收益率",
+                  points: rows.map(({ day, nav }) => [day, nav == null ? null : nav - 1]),
+                }]} />
+            ) : <ReturnPreview rows={rows} scale={scale} />}
           </div>
           <InlineGroup className="gap-x-4 gap-y-1 text-xs tabular-nums text-muted-foreground">
             <span>

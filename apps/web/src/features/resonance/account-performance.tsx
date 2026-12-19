@@ -6,7 +6,7 @@ import { FactGrid } from "@/components/ui/fact-grid";
 import { SelectField } from "@/components/ui/select-field";
 import { SummaryTable } from "@/components/ui/summary-table";
 import { EmptyState } from "@/components/ui/feedback-state";
-import { MetricSeriesChart } from "@/features/metrics/metric-series-chart";
+import { IndexComparisonChart } from "./index-comparison";
 import { ReturnCalendar } from "@/features/metrics/return-calendar";
 import { money, signed } from "./model";
 
@@ -134,7 +134,8 @@ export function AccountPerformance({
       ) : key === "calendar" ? (
         <ReturnCalendar returns={months} />
       ) : (
-        <MetricSeriesChart
+        <IndexComparisonChart
+          mode={key === "gain" || key === "nav" ? key : "off"}
           key={key}
           compact
           fullRange

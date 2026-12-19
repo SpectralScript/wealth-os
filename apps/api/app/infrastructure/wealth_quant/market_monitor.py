@@ -78,7 +78,9 @@ from app.infrastructure.wealth_quant.source import digest
 from app.infrastructure.wealth_quant.stock_listing import stock_listing_board
 from app.schemas.instrument_market_details import InstrumentMarketDetailRead, MarketDetailSection
 from app.schemas.market_monitor import (
+    ComparisonIndex,
     EqualWeightPointRead,
+    IndexComparisonRead,
     MarketBenchmarkGroup,
     MarketBenchmarkRead,
     MarketEqualWeightRead,
@@ -211,6 +213,28 @@ def _market_series(
             return None
 
     return read_daily_series(result, namespace, start, end, now_china(), fetch)
+
+
+def index_comparison(symbol: ComparisonIndex, start: date, end: date) -> IndexComparisonRead:
+    """只投影已准入的指数日线，不参与策略决策或账户估值。"""
+    from wealth_quant.strategy.series.api import index_net_values
+
+    series = _market_series(symbol, "index", start, end, _enabled_source())
+    previous, values = index_net_values(
+        start,
+        (
+            (bar.trade_date, bar.close, bar.previous_close)
+            for bar in series.rows
+            if bar.trade_date <= end
+        ),
+    )
+    return IndexComparisonRead(
+        symbol=symbol,
+        source="TuShare",
+        status=series.status,
+        used_previous_close=previous,
+        values={day.isoformat(): nav for day, nav in values},
+    )
 
 
 def market_series(

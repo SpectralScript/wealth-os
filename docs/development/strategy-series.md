@@ -28,6 +28,12 @@ WealthOS 通过进程内 Python 公共接口单向调用 WealthQuant。开发使
 2. WealthQuant 的 `api.execution` 统一处理账户初始化、金额取整、申报单位、报价范围、融资拆单与缩单。每个系列显式传入自身费率规则。跨系列计算从公共入口调用，禁止通过其他系列的组合模块转取。
 3. WealthOS 的 `domain/resonance_controls.dividend_budget` 选取生效委托对应的费率账户、可用现金和授信事实。盘前核验与人工调整均调用 WealthQuant 的 `api.dividend_manual.auction_budget`。核对拆单明细时使用 `api.dividend_credit.execution_rows`，按实际分笔计费。
 
+### 收益图表的指数对比
+
+历史回放与实盘跟踪通过 `/api/v1/market-monitor/index-comparison/{symbol}` 只读访问上证指数、沪深300、中证1000、科创50和创业板指。沿用行情查看权限、已授权的 TuShare `index_daily` 与 `cn_index_daily_bars` 绑定，截止日取账本末日和已收盘行情截止日的较早者。展示用价格指数不参与策略决策、绩效入账或冻结回测验收。原账本自带上证基准时优先沿用该序列。
+
+WealthQuant 的 `api.index_net_values` 用区间首日昨收归一，计入首日涨跌。起始日没有行情或昨收无效时，按首个有效收盘起算并显示日期。前端按账本交易日对齐，净值以 1 为基准，累计收益率以 0 为基准。缺失不补值，切换到回撤或金额时不叠加指数。
+
 ### 跨工程验收
 
 Git 保留代码、名称表、测试样例、验收基准和[受管输入摘要](../../strategies/inputs.sha256)。行情、模型和回放原包保留在受管存储中。新检出时按清单中的相对路径装配获授权的输入，在仓库根目录运行 `shasum -a 256 -c strategies/inputs.sha256` 核对完整资料。清单涵盖历史系列，仅核验上线红利时可用 `grep '/dividend/inputs/' strategies/inputs.sha256 | shasum -a 256 -c -`。旧路径链接无需提交。缺失或不匹配时复核输入来源和版本，禁止用本地文件直接覆盖验收摘要。

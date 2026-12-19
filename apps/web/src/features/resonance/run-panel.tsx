@@ -1002,7 +1002,7 @@ export function RunPanel({
           <CardContent className="px-0">
             <AccountPerformance
               showFinancing={showFinancing}
-              showReturn={initialTab === "account"}
+              showReturn={live || initialTab === "account"}
               days={run.days}
               capital={run.capital}
               live={live}

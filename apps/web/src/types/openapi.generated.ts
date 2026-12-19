@@ -4394,6 +4394,13 @@ export type OpenApiSchemas = {
     description: string;
     due_on?: string | null;
   };
+  "IndexComparisonRead": {
+    source: "TuShare";
+    status: "ok" | "delayed" | "empty" | "unavailable" | "unconfigured";
+    symbol: "000001.SH" | "000300.SH" | "000852.SH" | "000688.SH" | "399006.SZ";
+    used_previous_close: boolean;
+    values: Record<string, number>;
+  };
   "IndustryActivityRead": {
     classified_share: number;
     previous_date: string | null;

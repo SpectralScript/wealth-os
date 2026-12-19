@@ -95,6 +95,7 @@ from app.infrastructure.wealth_quant.market_intraday import (
     refresh_market_intraday,
 )
 from app.infrastructure.wealth_quant.market_monitor import (
+    index_comparison,
     market_equal_weight,
     market_equal_weight_constituents,
     market_history_page,
@@ -178,6 +179,8 @@ from app.schemas.market_instrument_search import (
 )
 from app.schemas.market_intraday import MarketIntradayRead
 from app.schemas.market_monitor import (
+    ComparisonIndex,
+    IndexComparisonRead,
     MarketEqualWeightRead,
     MarketHistoryPageRead,
     MarketMonitorRead,
@@ -944,6 +947,24 @@ def get_market_equal_weight(
             "analytics": project_price_analytics(closes),
         }
     )
+
+
+@router.get(
+    "/index-comparison/{symbol}",
+    response_model=IndexComparisonRead,
+    dependencies=[Depends(_market_viewer)],
+    summary="查看策略收益对照用的同期价格指数净值",
+)
+def get_index_comparison(symbol: ComparisonIndex, start: date, end: date) -> IndexComparisonRead:
+    if start > end or start < date(1990, 1, 1):
+        raise HTTPException(status_code=422, detail="请核对指数对比起止日期")
+    _validate_board_symbol(symbol)
+    cutoff = min(end, market_data_cutoff())
+    if start > cutoff:
+        return IndexComparisonRead(
+            symbol=symbol, source="TuShare", status="empty", used_previous_close=False, values={}
+        )
+    return index_comparison(symbol, start, cutoff)
 
 
 @router.get(

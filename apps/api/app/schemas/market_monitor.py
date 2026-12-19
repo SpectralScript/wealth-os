@@ -83,6 +83,17 @@ class MarketVolumeForecastRead(BaseModel):
     sampled_dates: tuple[date, ...]
 
 
+ComparisonIndex = Literal["000001.SH", "000300.SH", "000852.SH", "000688.SH", "399006.SZ"]
+
+
+class IndexComparisonRead(BaseModel):
+    symbol: ComparisonIndex
+    source: Literal["TuShare"]
+    status: MarketSeriesStatus
+    used_previous_close: bool
+    values: dict[str, FiniteFloat]
+
+
 class MarketMonitorSeries(BaseModel):
     symbol: str
     kind: MarketKind

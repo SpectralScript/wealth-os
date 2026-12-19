@@ -16,7 +16,7 @@ import { SummaryTable } from "@/components/ui/summary-table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { instrumentLink } from "@/features/market/instrument-link";
 import { useSecurityLabel } from "@/features/market/stock-label";
-import { MetricSeriesChart } from "@/features/metrics/metric-series-chart";
+import { IndexComparisonChart } from "./index-comparison";
 import { money, pct, signed, usesFinancing } from "./model";
 import { AccountPerformance } from "./account-performance";
 import { Diagnostics } from "./diagnostics";
@@ -145,7 +145,9 @@ export function ReplayReport({
           </TabsList>
           <TabsContent value="performance">
             {days.length > 1 ? (
-              <MetricSeriesChart
+              <IndexComparisonChart
+                mode="nav"
+                frozenSse={Boolean(benchmark?.length)}
                 compact
                 fullRange
                 tradingSessions
@@ -158,15 +160,12 @@ export function ReplayReport({
                     name: ledger.strategy + " 回放",
                     points: days.map((d) => [d.day, d.equity / capital] as [string, number]),
                   },
-                  ...(original?.length ? [{ id: "original", name: "冻结研究基准", points: original }] : []),
-                  ...(benchmark?.length ? [{ id: "sse", name: "上证指数", points: benchmark }] : []),
+                  ...(original?.length ? [{ id: "original", name: "冻结研究基准", color: "--foreground", points: original }] : []),
+                  ...(benchmark?.length ? [{ id: "sse", name: "上证指数", color: "--chart-2", points: benchmark }] : []),
                 ].map((p) => ({ ...p, unit: "number", unitLabel: "净值", chart: "line" }))}
               />
             ) : (
               <p>该区间仅有一个交易日，可查看逐日复盘。</p>
-            )}
-            {!benchmark && (
-              <p className="text-xs text-muted-foreground">该账本未提供同期基准，仅显示回放净值。</p>
             )}
             <FactGrid
               columns={3}

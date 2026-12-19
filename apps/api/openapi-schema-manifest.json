@@ -7297,6 +7297,64 @@
         ]
       }
     },
+    "/api/v1/market-monitor/index-comparison/{symbol}": {
+      "get": {
+        "deprecated": false,
+        "operation_id": "get_index_comparison_api_v1_market_monitor_index_comparison__symbol__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "symbol",
+            "required": true,
+            "schema": {
+              "enum": [
+                "000001.SH",
+                "000300.SH",
+                "000852.SH",
+                "000688.SH",
+                "399006.SZ"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "#/components/schemas/IndexComparisonRead"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/market-monitor/industry-directory": {
       "get": {
         "deprecated": false,
@@ -18470,190 +18528,6 @@
         ]
       }
     },
-    "/api/v1/resonance/ddr-history": {
-      "get": {
-        "deprecated": false,
-        "operation_id": "ddr_replay_api_v1_resonance_ddr_history_get",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "strategy",
-            "required": true,
-            "schema": {
-              "enum": [
-                "DDR-M-R1",
-                "DDR-M",
-                "DDR-F-R1",
-                "DDR-F",
-                "DDR-Half-R1",
-                "DDR-Half",
-                "DDR-Cap6-R1",
-                "DDR-Cap6",
-                "DDR-VXR-HT-B-R1",
-                "DDR-VXR-HT-B",
-                "DDR-VXR-HT-G-R1",
-                "DDR-VXR-HT-G",
-                "DDR-VXR-HT-J-R1",
-                "DDR-VXR-HT-J",
-                "DDR-QB25-X-B-R1",
-                "DDR-QB25-X-B",
-                "DDR-QB25-X-G-R1",
-                "DDR-QB25-X-G",
-                "DDR-QB25-X-J-R1",
-                "DDR-QB25-X-J",
-                "DDR-VXR-HT-D63-B-R1",
-                "DDR-VXR-HT-D63-B",
-                "DDR-VXR-HT-D63-J-R1",
-                "DDR-VXR-HT-D63-J",
-                "DDR-QB25-X-D63-B-R1",
-                "DDR-QB25-X-D63-B",
-                "DDR-QB25-X-D63-J-R1",
-                "DDR-QB25-X-D63-J",
-                "DDR-VXR-R1",
-                "DDR-VXR",
-                "DDR-QB25-R1",
-                "DDR-QB25",
-                "DDR-V16-R1",
-                "DDR-V16",
-                "DDR-Q20-R1",
-                "DDR-Q20",
-                "DDR-TL-R1",
-                "DDR-TL",
-                "DDR-CL-R1",
-                "DDR-CL",
-                "DDR-CLS-R1",
-                "DDR-CLS"
-              ],
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "start",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "date",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            }
-          },
-          {
-            "in": "query",
-            "name": "end",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "date",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            }
-          },
-          {
-            "in": "query",
-            "name": "capital",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "exclusiveMinimum": 0.0,
-                  "maximum": 1000000000000.0,
-                  "type": "number"
-                },
-                {
-                  "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$",
-                  "type": "string"
-                }
-              ],
-              "default": "500000"
-            }
-          },
-          {
-            "in": "query",
-            "name": "phase",
-            "required": false,
-            "schema": {
-              "default": 0,
-              "maximum": 4,
-              "minimum": 0,
-              "type": "integer"
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "required": false,
-            "schema": {
-              "default": "0",
-              "enum": [
-                "0",
-                "3",
-                "5"
-              ],
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "missed",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "date",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            }
-          },
-          {
-            "in": "query",
-            "name": "execution",
-            "required": false,
-            "schema": {
-              "default": "E0",
-              "enum": [
-                "E0",
-                "E1",
-                "E2"
-              ],
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "application/json": {
-              "additionalProperties": true,
-              "type": "object"
-            }
-          },
-          "422": {
-            "application/json": {
-              "$ref": "#/components/schemas/HTTPValidationError"
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
     "/api/v1/resonance/dividend-history": {
       "get": {
         "deprecated": false,
@@ -18771,78 +18645,6 @@
                 "ordinary"
               ],
               "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "application/json": {
-              "additionalProperties": true,
-              "type": "object"
-            }
-          },
-          "422": {
-            "application/json": {
-              "$ref": "#/components/schemas/HTTPValidationError"
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/v1/resonance/history": {
-      "get": {
-        "deprecated": false,
-        "operation_id": "history_api_v1_resonance_history_get",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "start",
-            "required": true,
-            "schema": {
-              "format": "date",
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "end",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "date",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            }
-          },
-          {
-            "in": "query",
-            "name": "strategy",
-            "required": false,
-            "schema": {
-              "default": "N4",
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "capital",
-            "required": false,
-            "schema": {
-              "default": 100000,
-              "maximum": 100000000,
-              "minimum": 0.01,
-              "multipleOf": 0.01,
-              "type": "number"
             }
           }
         ],
@@ -51134,6 +50936,51 @@
       },
       "required": [
         "description"
+      ],
+      "type": "object"
+    },
+    "IndexComparisonRead": {
+      "properties": {
+        "source": {
+          "const": "TuShare",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "delayed",
+            "empty",
+            "unavailable",
+            "unconfigured"
+          ],
+          "type": "string"
+        },
+        "symbol": {
+          "enum": [
+            "000001.SH",
+            "000300.SH",
+            "000852.SH",
+            "000688.SH",
+            "399006.SZ"
+          ],
+          "type": "string"
+        },
+        "used_previous_close": {
+          "type": "boolean"
+        },
+        "values": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "symbol",
+        "source",
+        "status",
+        "used_previous_close",
+        "values"
       ],
       "type": "object"
     },

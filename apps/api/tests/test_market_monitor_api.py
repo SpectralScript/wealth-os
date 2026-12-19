@@ -1423,3 +1423,43 @@ def test_风险缓存不再借用旧版本且孤立新鲜标记不能阻断重�
     risk.refresh_market_risk()
     assert set(checked) == {key}
     assert writes == {key: snapshot.model_dump_json(), fresh: "1"}
+
+
+def test_指数对比限制权限品种和截止日(board_source, monkeypatch):
+    app = create_app()
+    path = "/api/v1/market-monitor/index-comparison/"
+    params = {"start": "2026-12-16", "end": "2026-12-18"}
+    cutoff = date(2026, 12, 17)
+    monkeypatch.setattr(market_monitor, "market_data_cutoff", lambda: cutoff)
+    monkeypatch.setattr(market_monitor_adapter, "_enabled_source", lambda: None)
+    with TestClient(app) as client:
+        assert client.get(path + "000300.SH", params=params).status_code == 401
+        roles: set[str] = {"auditor"}
+        app.dependency_overrides[get_data_platform_principal] = lambda: CatalogPrincipal(
+            "user:market-viewer", frozenset(roles)
+        )
+        assert client.get(path + "000300.SH", params=params).status_code == 403
+        roles.add("viewer")
+        assert client.get(path + "600000.SH", params=params).status_code == 422
+        assert client.get(path + "000300.SH", params=params).json()["status"] == "unconfigured"
+        assert client.get(
+            path + "000300.SH", params={**params, "start": "2026-12-19"}
+        ).status_code == 422
+
+        def daily(symbol, kind, start, end, source):
+            assert kind == "index" and end == cutoff and start.isoformat() == params["start"]
+            return MarketMonitorSeries(
+                symbol=symbol, kind=kind, source="TuShare", status="delayed",
+                rows=[MarketMonitorBar(
+                    trade_date=start, previous_close=100, open=100, high=105, low=99,
+                    close=105, volume=None,
+                )],
+            )
+
+        monkeypatch.setattr(market_monitor_adapter, "_market_series", daily)
+        for symbol in ("000001.SH", "000300.SH", "000852.SH", "000688.SH", "399006.SZ"):
+            result = client.get(path + symbol, params=params)
+            assert result.json() == {
+                "symbol": symbol, "source": "TuShare", "status": "delayed",
+                "used_previous_close": True, "values": {"2026-12-16": 1.05},
+            }
